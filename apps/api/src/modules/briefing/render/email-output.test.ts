@@ -76,9 +76,10 @@ const eventHeader = (
   over: Partial<Extract<ResolvedBlockNode, { type: "event_header" }>> = {},
 ): ResolvedBlockNode => ({
   type: "event_header",
+  mode: "eventHeader",
   title: "Launch Night",
   date: "Friday 12 June",
-  venue: "Warehouse 8",
+  location: "Warehouse 8",
   bannerImage: null,
   backgroundColor: "#F7F7F8",
   textColor: "#1C1C1D",
@@ -198,6 +199,7 @@ describe("renderEmailHtml", () => {
     const banner = renderEmailHtml(
       model([
         eventHeader({
+          mode: "banner",
           bannerImage: {
             url: "https://files.example.test/header.jpg",
             alt: "Crowd at the entrance",

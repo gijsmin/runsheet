@@ -17,6 +17,7 @@ import {
 import { PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { BlockCanvas } from "../components/block-canvas";
+import type { EventHeaderPreviewData } from "../components/cards/system-block-preview";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
 import { DeferredWorksheetSurface } from "../components/deferred-worksheet-surface";
 import { EmailSubjectCard } from "../components/email-subject-card";
@@ -51,8 +52,8 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   referencedCount?: number;
   /** ISO timestamp of the last server save — shown as "Last saved". */
   lastSavedAt?: string | null;
-  /** Event monogram for the header logo tile (else a generic glyph). */
-  eventInitials?: string | undefined;
+  /** Event data used by the event-header card and panel previews. */
+  eventHeaderPreview?: EventHeaderPreviewData | undefined;
   header?: ReactNode;
   banner?: ReactNode;
   footer?: ReactNode;
@@ -151,6 +152,7 @@ const RightPanel = ({
             movable={capabilities.movable}
             readOnly={props.readOnly}
             resolveImageUrl={props.resolveImageUrl}
+            eventHeaderPreview={props.eventHeaderPreview}
             uploadHandler={props.uploadHandler}
             onChange={(next: BlockNode) => doc.replace(selected.id, next)}
             onMove={(direction) => doc.move(selected.id, direction)}
@@ -338,7 +340,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
                       resolveImageUrl={props.resolveImageUrl}
                       uploadHandler={props.uploadHandler}
                       accentDefault={props.styleConfiguration.accentColor}
-                      eventInitials={props.eventInitials}
+                      eventHeaderPreview={props.eventHeaderPreview}
                       onContentChange={doc.replace}
                       blocks={doc.blocks}
                       addControl={
@@ -423,6 +425,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
               supportsVisibility={definition.supportsVisibilityRules}
               readOnly={props.readOnly}
               resolveImageUrl={props.resolveImageUrl}
+              eventHeaderPreview={props.eventHeaderPreview}
               uploadHandler={props.uploadHandler}
               onOpenCustomVisibility={(id) => setCustomVisibilityFor(id)}
             />

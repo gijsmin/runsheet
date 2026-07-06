@@ -7,6 +7,10 @@
  */
 export type * from "./enums";
 export {
+  type EventHeaderDateInput,
+  formatEventHeaderDateLabel,
+} from "./event-header";
+export {
   type ImagePresentation,
   imagePresentation,
 } from "./image-presentation";

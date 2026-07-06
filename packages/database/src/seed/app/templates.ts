@@ -101,9 +101,12 @@ const mapLink = (href: string, label: string): BlockNode => ({
 const eventHeader = (): DynamicBlockNode => ({
   type: "event_header",
   attrs: {
-    showVenue: true,
+    mode: "eventHeader",
+    bannerImage: null,
     backgroundColor: EVENT_HEADER_DEFAULT_BACKGROUND,
     textColor: EVENT_HEADER_DEFAULT_TEXT,
+    showLocation: true,
+    showDateRange: true,
   },
 });
 const section = (

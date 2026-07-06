@@ -2,6 +2,7 @@ import { useTranslation } from "@runsheet/i18n";
 import type { BlockNode } from "@runsheet/validation";
 import type { TemplateUploadHandler } from "../../core/editor-state";
 import { managedPanelSubtitleKey } from "../cards/managed-placeholder";
+import type { EventHeaderPreviewData } from "../cards/system-block-preview";
 import { ManagedBlockDetailsBody } from "./managed-block-details-body";
 
 /**
@@ -17,6 +18,7 @@ export const ManagedBlockPanel = ({
   movable,
   readOnly,
   resolveImageUrl,
+  eventHeaderPreview,
   uploadHandler,
   onChange,
   onMove,
@@ -27,6 +29,7 @@ export const ManagedBlockPanel = ({
   movable: boolean;
   readOnly: boolean;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  eventHeaderPreview?: EventHeaderPreviewData | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (node: BlockNode) => void;
   onMove: (direction: "up" | "down") => void;
@@ -52,6 +55,7 @@ export const ManagedBlockPanel = ({
           movable={movable}
           readOnly={readOnly}
           resolveImageUrl={resolveImageUrl}
+          eventHeaderPreview={eventHeaderPreview}
           uploadHandler={uploadHandler}
           onChange={onChange}
           onMove={onMove}

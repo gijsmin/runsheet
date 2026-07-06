@@ -244,7 +244,7 @@ const buildFestival = (): EventBlueprint => {
     name: "Upclose 2026",
     status: "active",
     timezone: "Europe/Amsterdam",
-    location: "Spaarnwoude",
+    location: "Spaarnwoude event terrain",
     createdDaysAgo: 42,
     dates: [
       {

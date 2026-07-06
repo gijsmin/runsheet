@@ -184,9 +184,10 @@ describe("buildTemplateRenderModel", () => {
 
     expect(model.content[0]).toMatchObject({
       type: "event_header",
+      mode: "banner",
       title: "Launch Night",
-      date: "18:00 - 23:30",
-      venue: "Warehouse 8",
+      date: "12 June 2026",
+      location: "Warehouse 8",
       backgroundColor: "#101010",
       textColor: "#FFFFFF",
       bannerImage: {
@@ -228,7 +229,25 @@ describe("buildTemplateRenderModel", () => {
 
     expect(model.content[0]).toMatchObject({
       type: "event_header",
-      date: "16 May 2026 - 17 May 2026",
+      date: "16-17 May 2026",
+    });
+  });
+
+  it("hides event header location and date range when configured", async () => {
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "event_header",
+          attrs: { showLocation: false, showDateRange: false },
+        },
+      ]),
+      makeDeps({}),
+    );
+
+    expect(model.content[0]).toMatchObject({
+      type: "event_header",
+      location: null,
+      date: null,
     });
   });
 
@@ -238,7 +257,8 @@ describe("buildTemplateRenderModel", () => {
         {
           type: "event_header",
           attrs: {
-            bannerImage: { fileId: "missing-file" },
+            mode: "banner",
+            bannerImage: { fileId: FILE_ID },
             backgroundColor: "#f7f7f8",
             textColor: "#1c1c1d",
           },
@@ -249,6 +269,7 @@ describe("buildTemplateRenderModel", () => {
 
     expect(model.content[0]).toMatchObject({
       type: "event_header",
+      mode: "eventHeader",
       title: "Launch Night",
       bannerImage: null,
       backgroundColor: "#F7F7F8",

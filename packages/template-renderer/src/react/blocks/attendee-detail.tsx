@@ -6,7 +6,7 @@ import {
 import { cx } from "../cx";
 
 const titleClass =
-  "m-0 text-[19px] font-[650] leading-[1.3] tracking-normal text-[color:var(--tpl-text)]";
+  "m-0 text-lg font-semibold leading-snug tracking-normal text-[color:var(--tpl-text)]";
 
 export const AttendeeDetails = ({
   node,
@@ -18,7 +18,7 @@ export const AttendeeDetails = ({
   return (
     <section id="details">
       {node.heading ? <h2 className={titleClass}>{node.heading}</h2> : null}
-      <dl className="mt-4">
+      <dl className="mt-3">
         {node.rows.map((row, index) => (
           <AttendeeDetailsRow
             key={index}
@@ -47,19 +47,19 @@ const AttendeeDetailsRow = ({
   return (
     <div
       className={cx(
-        "grid grid-cols-1 gap-[5px] border-[color:var(--tpl-border)] border-t py-3 first:border-t-0 min-[781px]:grid-cols-[150px_1fr] min-[781px]:items-baseline min-[781px]:gap-5 min-[781px]:py-[13px]",
+        "grid grid-cols-1 gap-1.5 border-[color:var(--tpl-border)] border-t py-3 first:border-t-0 first:pt-0 min-[781px]:flex min-[781px]:items-baseline min-[781px]:gap-5 min-[781px]:py-3.5 min-[781px]:first:pt-0",
         groups.length > 0 && "min-[781px]:items-start",
       )}
     >
-      <dt className="m-0 font-mono font-medium text-[13px] text-[color:var(--tpl-muted)] tracking-normal">
+      <dt className="m-0 font-mono font-medium text-xs text-[color:var(--tpl-muted)] tracking-normal min-[781px]:w-36 min-[781px]:shrink-0">
         {label}
       </dt>
-      <dd className="m-0 text-[15px] text-[color:var(--tpl-text)] font-[550] leading-[1.5] [overflow-wrap:anywhere]">
+      <dd className="m-0 min-w-0 font-medium text-sm text-[color:var(--tpl-text)] leading-normal [overflow-wrap:anywhere]">
         {groups.length > 0 ? (
           <div className="flex flex-col gap-4">
             {groups.map((group) => (
               <div className="flex flex-col gap-1.5" key={group.label}>
-                <div className="text-[12px] text-[color:var(--tpl-muted)] font-[650] tracking-normal">
+                <div className="font-semibold text-xs text-[color:var(--tpl-muted)] tracking-normal">
                   {group.label}
                 </div>
                 {group.items.map((item) => (
@@ -67,10 +67,10 @@ const AttendeeDetailsRow = ({
                     className="flex items-baseline gap-2.5"
                     key={`${group.label}-${item.quantity}-${item.name}`}
                   >
-                    <span className="min-w-[30px] font-mono text-[14px] text-[color:var(--tpl-text)] font-normal tabular-nums">
+                    <span className="min-w-8 font-mono font-normal text-sm text-[color:var(--tpl-text)] tabular-nums">
                       {item.quantity}
                     </span>
-                    <span className="text-[15px] text-[color:var(--tpl-text)] font-[550] leading-[1.45]">
+                    <span className="font-medium text-sm text-[color:var(--tpl-text)] leading-snug">
                       {item.name}
                     </span>
                   </div>

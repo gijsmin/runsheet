@@ -150,9 +150,10 @@ describe("renderTemplate (briefing_page, attendee context)", () => {
         (block) => block.type === "event_header",
       );
       expect(header).toMatchObject({
+        mode: "eventHeader",
         title: "Launch Night",
-        date: "18:00 - 23:30",
-        venue: "Warehouse 8",
+        date: "12 June 2026",
+        location: "Warehouse 8",
       });
     }
   });

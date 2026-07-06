@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { formatEventHeaderDateLabel } from "@runsheet/template-renderer";
 import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import {
@@ -30,10 +31,7 @@ import {
   type ConditionCatalogData,
 } from "../editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "../editor/registries/template-variable-catalog";
-import {
-  humanizeCategory,
-  initialsFromName,
-} from "../lib/template-editor-display";
+import { humanizeCategory } from "../lib/template-editor-display";
 import {
   supportsAttendeeEmailSend,
   supportsAttendeePreview,
@@ -196,7 +194,15 @@ export const TemplateEditorForm = ({
     () => buildConditionCatalog(lowerType, conditionData, t),
     [lowerType, conditionData, t],
   );
-  const eventInitials = initialsFromName(itemsData?.eventBySlug?.name ?? "");
+  const eventHeaderPreview = useMemo(() => {
+    const event = itemsData?.eventBySlug;
+    if (!event) return undefined;
+    return {
+      title: event.name.trim() || t("templates.editor.preview.eventName"),
+      location: event.location?.trim() || null,
+      date: formatEventHeaderDateLabel(event.dates, event.timezone),
+    };
+  }, [itemsData?.eventBySlug, t]);
   // High-level dirty areas, so the save bar can report a real count ("2 unsaved
   // changes") rather than a boolean. Cleared on a successful save.
   const [dirtyAreas, setDirtyAreas] = useState<ReadonlySet<DirtyArea>>(
@@ -343,7 +349,7 @@ export const TemplateEditorForm = ({
           typeLocked={typeLocked}
           referencedCount={referenced}
           lastSavedAt={template?.updatedAt ?? null}
-          eventInitials={eventInitials}
+          eventHeaderPreview={eventHeaderPreview}
           onTypeChange={(next) => {
             setType(TYPE_TO_GQL[next]);
             markDirty("metadata");

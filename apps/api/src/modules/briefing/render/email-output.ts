@@ -94,7 +94,7 @@ const imageHtml = (
 const eventHeaderHtmlText = (
   block: Extract<ResolvedBlockNode, { type: "event_header" }>,
 ): string =>
-  [block.title, block.date, block.venue]
+  [block.title, block.date, block.location]
     .filter((value): value is string => Boolean(value))
     .map(escapeHtml)
     .join("<br />");
@@ -227,7 +227,7 @@ const renderEmailBlockText = (block: ResolvedBlockNode): string => {
     case "image":
       return block.alt ?? "";
     case "event_header":
-      return [block.title, block.date, block.venue]
+      return [block.title, block.date, block.location]
         .filter((value): value is string => Boolean(value))
         .join("\n");
     case "file_download":

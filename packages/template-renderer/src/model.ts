@@ -8,6 +8,7 @@ import type {
   CalloutTone,
   DynamicBlockKind,
   EventHeaderImagePosition,
+  EventHeaderMode,
   EventHeaderObjectFit,
   HeadingLevel,
   ImageAlignment,
@@ -110,9 +111,10 @@ export type ResolvedEventHeaderBannerImage = {
 
 export type ResolvedEventHeader = {
   type: "event_header";
+  mode: EventHeaderMode;
   title: string;
   date: string | null;
-  venue: string | null;
+  location: string | null;
   bannerImage: ResolvedEventHeaderBannerImage | null;
   backgroundColor: string;
   textColor: string;

@@ -149,7 +149,7 @@ const hexColorSchema = z
     return `#${full.toUpperCase()}`;
   });
 
-export const eventHeaderModeValues = ["default", "banner", "styled"] as const;
+export const eventHeaderModeValues = ["eventHeader", "banner"] as const;
 export type EventHeaderMode = (typeof eventHeaderModeValues)[number];
 
 export const eventHeaderObjectFitValues = ["cover", "contain"] as const;
@@ -163,8 +163,8 @@ export const eventHeaderImagePositionValues = [
 export type EventHeaderImagePosition =
   (typeof eventHeaderImagePositionValues)[number];
 
-export const EVENT_HEADER_DEFAULT_BACKGROUND = "#F7F7F8";
-export const EVENT_HEADER_DEFAULT_TEXT = "#1C1C1D";
+export const EVENT_HEADER_DEFAULT_BACKGROUND = "#E7E4F5";
+export const EVENT_HEADER_DEFAULT_TEXT = "#2F2947";
 
 export const eventHeaderBannerImageSchema = z
   .object({
@@ -178,19 +178,42 @@ export type EventHeaderBannerImage = z.infer<
   typeof eventHeaderBannerImageSchema
 >;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const canonicalizeEventHeaderConfig = (value: unknown): unknown => {
+  if (!isRecord(value)) return value;
+  const next = { ...value };
+  if (next.mode === "default" || next.mode === "styled") {
+    next.mode = "eventHeader";
+  }
+  if (next.mode === undefined && isRecord(next.bannerImage)) {
+    next.mode = "banner";
+  }
+  if (next.showLocation === undefined && typeof next.showVenue === "boolean") {
+    next.showLocation = next.showVenue;
+  }
+  delete next.showVenue;
+  return next;
+};
+
 // Briefing event header (system block) — event identity shown at the top of every
-// briefing. Render-time data (event name/date/venue); media references store
+// briefing. Render-time data (event name/date/location); media references store
 // `fileId` only, matching the template media model.
-export const eventHeaderConfigSchema = z
-  .object({
-    heading: z.string().trim().max(120).optional(),
-    showVenue: z.boolean().default(true),
-    mode: z.enum(eventHeaderModeValues).optional(),
-    bannerImage: eventHeaderBannerImageSchema.nullable().optional(),
-    backgroundColor: hexColorSchema.default(EVENT_HEADER_DEFAULT_BACKGROUND),
-    textColor: hexColorSchema.default(EVENT_HEADER_DEFAULT_TEXT),
-  })
-  .strict();
+export const eventHeaderConfigSchema = z.preprocess(
+  canonicalizeEventHeaderConfig,
+  z
+    .object({
+      heading: z.string().trim().max(120).optional(),
+      mode: z.enum(eventHeaderModeValues).default("eventHeader"),
+      bannerImage: eventHeaderBannerImageSchema.nullable().optional(),
+      backgroundColor: hexColorSchema.default(EVENT_HEADER_DEFAULT_BACKGROUND),
+      textColor: hexColorSchema.default(EVENT_HEADER_DEFAULT_TEXT),
+      showLocation: z.boolean().default(true),
+      showDateRange: z.boolean().default(true),
+    })
+    .strict(),
+);
 export type EventHeaderConfig = z.infer<typeof eventHeaderConfigSchema>;
 
 /** Kinds of blocks whose data resolves only at render time. */

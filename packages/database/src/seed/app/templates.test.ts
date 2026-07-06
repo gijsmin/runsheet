@@ -121,6 +121,21 @@ describe("demo seed templates", () => {
     const detailBlock = briefing?.content.content.find(
       (block) => block.type === "attendee_details",
     );
+    const eventHeaderBlock = briefing?.content.content.find(
+      (block) => block.type === "event_header",
+    );
+    expect(eventHeaderBlock?.type).toBe("event_header");
+    if (eventHeaderBlock?.type !== "event_header") {
+      throw new Error("Expected briefing template to seed an event header");
+    }
+    expect(eventHeaderBlock.attrs).toMatchObject({
+      mode: "eventHeader",
+      bannerImage: null,
+      backgroundColor: "#E7E4F5",
+      textColor: "#2F2947",
+      showLocation: true,
+      showDateRange: true,
+    });
     const fields =
       detailBlock?.type === "attendee_details"
         ? (detailBlock.attrs.fields as AttendeeDetailsField[])

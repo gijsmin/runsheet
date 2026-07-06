@@ -16,7 +16,10 @@ import type { VariableScopeGroup } from "../../registries/template-variable-cata
 import type { EditorBlock } from "../../state/editor-block";
 import { RichTextBody } from "../rich-text/rich-text-body";
 import { AttendeeDetailsInlineEditor } from "./attendee-details-inline-editor";
-import { SystemBlockPreview } from "./system-block-preview";
+import {
+  type EventHeaderPreviewData,
+  SystemBlockPreview,
+} from "./system-block-preview";
 
 const ImageBody = ({
   node,
@@ -106,8 +109,8 @@ export type CardBodyContext = {
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button fallback when it has no own accent. */
   accentDefault: string;
-  /** Event monogram for the header logo tile (else a generic glyph). */
-  eventInitials?: string | undefined;
+  /** Event data used by the event-header card preview. */
+  eventHeaderPreview?: EventHeaderPreviewData | undefined;
   onContentChange: (id: string, node: BlockNode) => void;
 };
 
@@ -181,7 +184,7 @@ export const CardBody = ({
           <SystemBlockPreview
             node={node}
             resolveImageUrl={ctx.resolveImageUrl}
-            eventInitials={ctx.eventInitials}
+            eventHeaderPreview={ctx.eventHeaderPreview}
           />
         );
       }

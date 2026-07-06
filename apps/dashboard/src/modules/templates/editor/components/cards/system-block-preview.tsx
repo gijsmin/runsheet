@@ -8,6 +8,12 @@ import {
   VARIABLE_PILL_STYLE,
 } from "../../lib/editor-control-styles";
 
+export type EventHeaderPreviewData = {
+  title: string;
+  date: string | null;
+  location: string | null;
+};
+
 /** A variable chip used in the managed-block previews — a monospace token tinted
  *  with the live template accent so the preview mirrors the rendered page. */
 const Chip = ({ children }: { children: string }) => (
@@ -32,11 +38,11 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 const EventHeaderPreview = ({
   attrs,
   resolveImageUrl,
-  eventInitials,
+  previewData,
 }: {
   attrs: Record<string, unknown>;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
-  eventInitials?: string | undefined;
+  previewData?: EventHeaderPreviewData | undefined;
 }) => {
   const t = useTranslation();
   const parsed = eventHeaderConfigSchema.safeParse(attrs);
@@ -46,65 +52,57 @@ const EventHeaderPreview = ({
   const imageUrl = config.bannerImage
     ? resolveImageUrl?.(config.bannerImage.fileId)
     : undefined;
-  const meta = (
-    <div className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Chip>{t("templates.editor.preview.eventName")}</Chip>
-        <Chip>{t("templates.editor.preview.eventDate")}</Chip>
-        {config.showVenue ? (
-          <Chip>{t("templates.editor.preview.venue")}</Chip>
-        ) : null}
-      </div>
-      <p className="mt-1.5 text-[11px] opacity-70">
-        {t("templates.editor.preview.pageTitle")}
-      </p>
-    </div>
-  );
-  if (imageUrl) {
+  if (config.mode === "banner") {
     return (
-      <div className="space-y-2">
-        <img
-          src={imageUrl}
-          alt={config.bannerImage?.alt ?? ""}
-          className="block aspect-[3/1] w-full rounded-md"
-          style={{
-            objectFit: config.bannerImage?.objectFit ?? "cover",
-            objectPosition: config.bannerImage?.position ?? "center",
-          }}
-        />
-        <div style={{ color: config.textColor }}>{meta}</div>
+      <div className="overflow-hidden rounded-md border border-border-1 bg-surface-2">
+        {imageUrl ? (
+          <img
+            src={imageUrl}
+            alt={config.bannerImage?.alt ?? ""}
+            className="block aspect-[16/7] w-full"
+            style={{
+              objectFit: config.bannerImage?.objectFit ?? "cover",
+              objectPosition: config.bannerImage?.position ?? "center",
+            }}
+          />
+        ) : (
+          <div className="flex aspect-[16/7] items-center gap-2 px-4 text-left text-text-3">
+            <ImageIcon className="size-5" aria-hidden="true" />
+            <span className="font-medium text-xs">
+              {t("templates.editor.managed.noBanner")}
+            </span>
+          </div>
+        )}
       </div>
     );
   }
+  const title = previewData?.title || t("templates.editor.preview.eventName");
+  const meta = [
+    config.showLocation
+      ? (previewData?.location ?? t("templates.editor.preview.venue"))
+      : null,
+    config.showDateRange
+      ? (previewData?.date ?? t("templates.editor.preview.eventDate"))
+      : null,
+  ].filter((value): value is string => Boolean(value));
   return (
     <div
-      className="-mx-3 -mb-2.5 flex items-center gap-3 px-3 py-3"
+      className="-mx-3 -mb-2.5 flex min-h-32 items-end px-4 py-4"
       style={{
         backgroundColor: config.backgroundColor,
         color: config.textColor,
       }}
     >
-      <div
-        className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-md text-white"
-        style={{ backgroundColor: "var(--tpl-accent)" }}
-      >
-        <span
-          className="absolute inset-0"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(45deg, rgba(255,255,255,0.18) 0 4px, transparent 4px 8px)",
-          }}
-          aria-hidden="true"
-        />
-        {eventInitials ? (
-          <span className="relative font-semibold text-sm tracking-wide">
-            {eventInitials}
-          </span>
-        ) : (
-          <ImageIcon className="relative size-5" aria-hidden="true" />
-        )}
+      <div className="min-w-0">
+        <p className="m-0 text-balance font-semibold text-xl leading-tight">
+          {title}
+        </p>
+        {meta.length > 0 ? (
+          <p className="m-0 mt-2 text-xs leading-relaxed opacity-75">
+            {meta.join(" · ")}
+          </p>
+        ) : null}
       </div>
-      {meta}
     </div>
   );
 };
@@ -137,18 +135,18 @@ const AttendeeDetailsPreview = () => {
 export const SystemBlockPreview = ({
   node,
   resolveImageUrl,
-  eventInitials,
+  eventHeaderPreview,
 }: {
   node: BlockNode;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
-  eventInitials?: string | undefined;
+  eventHeaderPreview?: EventHeaderPreviewData | undefined;
 }): ReactNode => {
   if (node.type === "event_header")
     return (
       <EventHeaderPreview
         attrs={"attrs" in node ? node.attrs : {}}
         resolveImageUrl={resolveImageUrl}
-        eventInitials={eventInitials}
+        previewData={eventHeaderPreview}
       />
     );
   if (node.type === "attendee_details") return <AttendeeDetailsPreview />;

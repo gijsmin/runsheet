@@ -44,6 +44,9 @@ export type ImageAlignment = (typeof imageAlignmentValues)[number];
 export const eventHeaderObjectFitValues = ["cover", "contain"] as const;
 export type EventHeaderObjectFit = (typeof eventHeaderObjectFitValues)[number];
 
+export const eventHeaderModeValues = ["eventHeader", "banner"] as const;
+export type EventHeaderMode = (typeof eventHeaderModeValues)[number];
+
 export const eventHeaderImagePositionValues = [
   "center",
   "top",

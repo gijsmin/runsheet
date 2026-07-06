@@ -8,6 +8,7 @@ import {
   calloutToneValues as vCalloutToneValues,
   dynamicBlockKinds as vDynamicBlockKinds,
   eventHeaderImagePositionValues as vEventHeaderImagePositionValues,
+  eventHeaderModeValues as vEventHeaderModeValues,
   eventHeaderObjectFitValues as vEventHeaderObjectFitValues,
   headingLevelValues as vHeadingLevelValues,
   imageAlignmentValues as vImageAlignmentValues,
@@ -24,6 +25,7 @@ import {
   calloutToneValues,
   dynamicBlockKinds,
   eventHeaderImagePositionValues,
+  eventHeaderModeValues,
   eventHeaderObjectFitValues,
   headingLevelValues,
   imageAlignmentValues,
@@ -71,6 +73,11 @@ describe("render-model enums stay in parity with @runsheet/validation", () => {
   it("event header object fits", () => {
     expect(members(eventHeaderObjectFitValues)).toEqual(
       members(vEventHeaderObjectFitValues),
+    );
+  });
+  it("event header modes", () => {
+    expect(members(eventHeaderModeValues)).toEqual(
+      members(vEventHeaderModeValues),
     );
   });
   it("event header image positions", () => {

@@ -44,6 +44,7 @@ import type { EditorBlock } from "../state/editor-block";
 import { BlockCardShell } from "./block-card-shell";
 import { CardBody, type CardBodyContext } from "./cards/card-body";
 import { managedCardSubtitleKey } from "./cards/managed-placeholder";
+import type { EventHeaderPreviewData } from "./cards/system-block-preview";
 
 type CardHandlers = {
   templateType: TemplateType;
@@ -59,8 +60,8 @@ type CardHandlers = {
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button preview fallback (mirrors the renderer). */
   accentDefault: string;
-  /** Event monogram for the header logo tile (else a generic glyph). */
-  eventInitials?: string | undefined;
+  /** Event data used by the event-header card preview. */
+  eventHeaderPreview?: EventHeaderPreviewData | undefined;
   onSelect: (id: string) => void;
   onMove: (id: string, direction: "up" | "down") => void;
   onDuplicate: (id: string) => void;
@@ -157,7 +158,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     resolveImageUrl: handlers.resolveImageUrl,
     uploadHandler: handlers.uploadHandler,
     accentDefault: handlers.accentDefault,
-    eventInitials: handlers.eventInitials,
+    eventHeaderPreview: handlers.eventHeaderPreview,
     onContentChange: handlers.onContentChange,
   };
   return {

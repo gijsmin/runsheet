@@ -39,6 +39,12 @@ const V3_STYLE: TemplateStyleConfiguration = {
   cardRadius: 13,
 };
 
+const EVENT_HEADER_PREVIEW = {
+  title: "Upclose 2026",
+  location: "Spaarnwoude event terrain",
+  date: "16-17 May 2026",
+};
+
 const StatefulBlockEditor = ({
   initialType,
   readOnly = false,
@@ -47,6 +53,7 @@ const StatefulBlockEditor = ({
   initialStyle,
   chrome,
   desktopChrome,
+  resolveImageUrl,
 }: {
   initialType: TemplateType;
   readOnly?: boolean;
@@ -59,6 +66,7 @@ const StatefulBlockEditor = ({
   /** When set, renders the full desktop chrome (header / action-row right /
    *  floating save pill) so the editor can be verified against the v3 designs. */
   desktopChrome?: { title: string; description: string };
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
 }) => {
   const t = useTranslation();
   const [style, setStyle] = useState<TemplateStyleConfiguration>(
@@ -107,12 +115,14 @@ const StatefulBlockEditor = ({
         readOnly={readOnly}
         saveBarVisible={(chrome?.unsavedCount ?? 0) > 0}
         uploadHandler={async () => undefined}
+        resolveImageUrl={resolveImageUrl}
         placeholder={t("templates.editor.canvas.placeholder")}
         typeValue={initialType}
         typeLocked
         onTypeChange={() => undefined}
         onDocChange={() => undefined}
         onStyleChange={setStyle}
+        eventHeaderPreview={EVENT_HEADER_PREVIEW}
         subject={subject}
         onSubjectChange={setSubject}
         mobileActionBar={chrome ? true : undefined}
@@ -300,6 +310,7 @@ export const SelectingABlockOpensSettings: Story = {
     initialContent: sampleBriefingDocument,
   },
   play: async ({ canvas }) => {
+    if (window.innerWidth < 1024) return;
     // The styles panel ("Template styles") is the default; selecting the system
     // Event header block switches the right panel to its managed-block panel.
     await expect(canvas.getByText("Template styles")).toBeInTheDocument();
@@ -312,9 +323,14 @@ export const SelectingABlockOpensSettings: Story = {
       ),
     ).toBeInTheDocument();
     await expect(canvas.getByText("Header style")).toBeInTheDocument();
-    await expect(canvas.getByText("Banner image")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Event header" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await expect(canvas.getByText("Background")).toBeInTheDocument();
     await expect(canvas.getByText("Text")).toBeInTheDocument();
+    await expect(canvas.getByText("Show location")).toBeInTheDocument();
+    await expect(canvas.getByText("Show date range")).toBeInTheDocument();
+    await expect(canvas.queryByText("Banner image")).not.toBeInTheDocument();
   },
 };
 
@@ -338,6 +354,57 @@ const BRIEFING_WITH_SECTION: TemplateDocument = {
       ],
     },
   ],
+};
+
+const HEADER_BANNER_FILE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const HEADER_BANNER_URL = `data:image/svg+xml,${encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 680">
+  <rect width="1560" height="680" fill="#e7e4f5"/>
+  <rect x="96" y="96" width="1368" height="488" rx="42" fill="#d9d4ef"/>
+  <text x="160" y="356" text-anchor="start" font-family="Inter, sans-serif" font-size="76" font-weight="700" fill="#2f2947">Upclose 2026</text>
+</svg>`)}`;
+
+const BRIEFING_WITH_HEADER_BANNER: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    {
+      type: "event_header",
+      attrs: {
+        mode: "banner",
+        bannerImage: {
+          fileId: HEADER_BANNER_FILE_ID,
+          alt: "Upclose 2026 banner",
+        },
+      },
+    },
+    {
+      type: "attendee_details",
+      attrs: { heading: "General information" },
+    },
+  ],
+};
+
+export const EventHeaderBannerSelected: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_HEADER_BANNER,
+    resolveImageUrl: (fileId) =>
+      fileId === HEADER_BANNER_FILE_ID ? HEADER_BANNER_URL : undefined,
+  },
+  play: async ({ canvas }) => {
+    if (window.innerWidth < 1024) return;
+    await userEvent.click(canvas.getByText("Event header"));
+    await expect(
+      canvas.getByRole("button", { name: "Banner" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByText("Banner image")).toBeInTheDocument();
+    await expect(canvas.getByText("Banner selected")).toBeInTheDocument();
+    await expect(canvas.queryByText("Background")).not.toBeInTheDocument();
+    const banner = canvas.getAllByAltText("Upclose 2026 banner")[0];
+    if (!banner) throw new Error("Missing banner preview");
+    await expect(banner).toBeVisible();
+  },
 };
 
 const BRIEFING_WITH_SECTION_VARIABLE: TemplateDocument = {
