@@ -21,6 +21,5 @@ export const resolveTemplateRenderStyle = (
     borderColor: style.borderColor,
     contentWidth: style.contentWidth,
     cardRadius: style.cardRadius,
-    blockSpacing: style.blockSpacing,
   };
 };

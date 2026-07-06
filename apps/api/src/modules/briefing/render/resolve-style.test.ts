@@ -26,7 +26,6 @@ describe("resolveTemplateRenderStyle", () => {
       borderColor: "#DDDDDD",
       contentWidth: 800,
       cardRadius: 16,
-      blockSpacing: "spacious",
       paddingDensity: "comfortable",
       contentSpacing: "normal",
     });
@@ -39,7 +38,6 @@ describe("resolveTemplateRenderStyle", () => {
       borderColor: "#DDDDDD",
       contentWidth: 800,
       cardRadius: 16,
-      blockSpacing: "spacious",
     });
   });
 });

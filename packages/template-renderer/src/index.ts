@@ -20,7 +20,6 @@ export type {
   ButtonPresentation,
 } from "./presentation";
 export {
-  blockSpacingToGap,
   buttonPresentation,
   calloutPalette,
   isAccentedInlineName,

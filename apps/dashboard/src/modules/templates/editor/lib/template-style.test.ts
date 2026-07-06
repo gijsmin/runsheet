@@ -30,7 +30,6 @@ describe("getTemplateStyleVars", () => {
     expect(vars["--tpl-card-radius"]).toBe(
       `${DEFAULT_TEMPLATE_STYLE.cardRadius}px`,
     );
-    expect(vars["--tpl-block-gap"]).toBe("24px");
   });
 
   it("derives a translucent accent-soft from the accent color", () => {
@@ -62,12 +61,10 @@ describe("getTemplateStyleVars", () => {
       ...DEFAULT_TEMPLATE_STYLE,
       contentWidth: 960,
       cardRadius: 4,
-      blockSpacing: "spacious",
       contentBackground: "#101010",
     }) as Record<string, string>;
     expect(vars["--tpl-content-width"]).toBe("960px");
     expect(vars["--tpl-card-radius"]).toBe("4px");
-    expect(vars["--tpl-block-gap"]).toBe("36px");
     expect(vars["--tpl-content-bg"]).toBe("#101010");
   });
 

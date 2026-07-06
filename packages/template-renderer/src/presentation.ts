@@ -125,20 +125,6 @@ export const parseAssignedItemGroups = (
   return groups;
 };
 
-/** Converts template block-spacing setting to a pixel gap. */
-export const blockSpacingToGap = (
-  value: TemplateRenderStyle["blockSpacing"],
-): number => {
-  switch (value) {
-    case "compact":
-      return 16;
-    case "spacious":
-      return 36;
-    default:
-      return 24;
-  }
-};
-
 /** Maps resolved template style to the runtime CSS variables renderers consume. */
 export const templateRootStyle = (style: TemplateRenderStyle) => ({
   background: style.pageBackground,
@@ -173,41 +159,6 @@ export const templateCardRadiusClass = (cardRadius: number): string => {
   return "md:rounded-3xl";
 };
 
-export const templateBlockGapClass = (
-  blockSpacing: TemplateRenderStyle["blockSpacing"],
-): string => {
-  switch (blockSpacing) {
-    case "compact":
-      return "gap-4";
-    case "spacious":
-      return "gap-9";
-    default:
-      return "gap-6";
-  }
-};
-
-export const templateHeaderInsetClass = (
-  blockSpacing: TemplateRenderStyle["blockSpacing"],
-): string => {
-  switch (blockSpacing) {
-    case "compact":
-      return "mb-2 md:mb-8";
-    case "spacious":
-      return "-mb-3 md:mb-3";
-    default:
-      return "mb-0 md:mb-6";
-  }
-};
-
-export const templateTitleContentGapClass = (
-  blockSpacing: TemplateRenderStyle["blockSpacing"],
-): string => {
-  switch (blockSpacing) {
-    case "compact":
-      return "mt-0";
-    case "spacious":
-      return "-mt-5";
-    default:
-      return "-mt-2";
-  }
-};
+export const TEMPLATE_BLOCK_GAP_CLASS = "gap-6";
+export const TEMPLATE_HEADER_INSET_CLASS = "mb-0 md:mb-6";
+export const TEMPLATE_TITLE_CONTENT_GAP_CLASS = "-mt-2";

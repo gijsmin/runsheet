@@ -16,7 +16,6 @@ const STYLE: TemplateRenderModel["style"] = {
   borderColor: "#E5E7EB",
   contentWidth: 720,
   cardRadius: 12,
-  blockSpacing: "regular",
 };
 
 const model = (content: ResolvedBlockNode[]): TemplateRenderModel => ({

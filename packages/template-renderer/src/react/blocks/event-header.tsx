@@ -1,29 +1,16 @@
-import type { BlockSpacing } from "../../enums";
 import type { ResolvedEventHeader } from "../../model";
-import { templateHeaderInsetClass } from "../../presentation";
+import { TEMPLATE_HEADER_INSET_CLASS } from "../../presentation";
 import { cx } from "../cx";
 
-const headerShellClass = (blockSpacing: BlockSpacing) =>
-  cx(
-    "relative -mx-6 -mt-6 overflow-hidden border-border border-b md:-mx-12 md:-mt-12",
-    templateHeaderInsetClass(blockSpacing),
-  );
+const headerShellClass = cx(
+  "relative -mx-6 -mt-6 overflow-hidden border-border border-b md:-mx-12 md:-mt-12",
+  TEMPLATE_HEADER_INSET_CLASS,
+);
 
-export const EventHeader = ({
-  node,
-  blockSpacing = "regular",
-}: {
-  node: ResolvedEventHeader;
-  blockSpacing?: BlockSpacing;
-}) => {
+export const EventHeader = ({ node }: { node: ResolvedEventHeader }) => {
   if (node.mode === "banner" && node.bannerImage) {
     return (
-      <div
-        className={cx(
-          headerShellClass(blockSpacing),
-          "aspect-16/7 bg-background",
-        )}
-      >
+      <div className={cx(headerShellClass, "aspect-16/7 bg-background")}>
         <img
           src={node.bannerImage.url}
           alt={node.bannerImage.alt ?? ""}
@@ -40,7 +27,7 @@ export const EventHeader = ({
   return (
     <div
       className={cx(
-        headerShellClass(blockSpacing),
+        headerShellClass,
         "flex min-h-32 items-end px-7 py-7 md:min-h-44 md:px-12 md:py-8",
       )}
       style={{

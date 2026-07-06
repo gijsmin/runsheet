@@ -15,7 +15,7 @@ const node = {
 
 describe("EventHeader", () => {
   it("keeps the post-header inset equal to the card side padding", () => {
-    const element = EventHeader({ node, blockSpacing: "regular" });
+    const element = EventHeader({ node });
 
     expect(isValidElement(element)).toBe(true);
     expect(String(element.props.className)).toContain("mb-0");

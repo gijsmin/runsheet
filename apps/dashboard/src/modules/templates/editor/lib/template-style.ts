@@ -1,8 +1,4 @@
-import { blockSpacingToGap } from "@runsheet/template-renderer";
-import {
-  type BlockSpacing,
-  mergeTemplateStyleConfiguration,
-} from "@runsheet/validation";
+import { mergeTemplateStyleConfiguration } from "@runsheet/validation";
 import type { CSSProperties } from "react";
 
 /**
@@ -13,8 +9,8 @@ import type { CSSProperties } from "react";
  * root sets these variables; the content surface reads them via `var(--tpl-*)`,
  * so changing a value updates the preview immediately.
  *
- * The styles panel exposes the page background, colour fields, card radius, and
- * block spacing. `contentWidth` stays fixed at its default — it remains in the
+ * The styles panel exposes the page background, colour fields, and card radius.
+ * `contentWidth` stays fixed at its default — it remains in the
  * schema and is preserved in persisted documents.
  */
 export const getTemplateStyleVars = (style: unknown): CSSProperties => {
@@ -34,7 +30,6 @@ export const getTemplateStyleVars = (style: unknown): CSSProperties => {
     "--tpl-token-border": `color-mix(in srgb, ${s.textColor} 16%, transparent)`,
     "--tpl-content-width": `${s.contentWidth}px`,
     "--tpl-card-radius": `${s.cardRadius}px`,
-    "--tpl-block-gap": `${blockSpacingToGap(s.blockSpacing)}px`,
   } as CSSProperties;
 };
 
@@ -81,9 +76,3 @@ export const cardRadiusToOption = (value: number): CardRadiusOption =>
 
 export const cardRadiusOptionToValue = (value: CardRadiusOption): number =>
   CARD_RADIUS_OPTIONS.find((option) => option.value === value)?.radius ?? 0;
-
-export const BLOCK_SPACING_OPTIONS = [
-  { value: "compact", gap: 16 },
-  { value: "regular", gap: 24 },
-  { value: "spacious", gap: 36 },
-] as const satisfies readonly { value: BlockSpacing; gap: number }[];

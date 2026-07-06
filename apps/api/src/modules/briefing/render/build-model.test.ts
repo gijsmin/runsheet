@@ -40,7 +40,6 @@ const makeDeps = (files: Record<string, FakeFile | null>): BuildModelDeps => {
       borderColor: "#E5E7EB",
       contentWidth: 720,
       cardRadius: 12,
-      blockSpacing: "regular",
     },
   };
 };

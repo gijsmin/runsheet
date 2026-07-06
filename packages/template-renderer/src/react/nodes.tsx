@@ -6,8 +6,8 @@ import type {
 } from "../model";
 import {
   buttonPresentation,
-  templateBlockGapClass,
-  templateTitleContentGapClass,
+  TEMPLATE_BLOCK_GAP_CLASS,
+  TEMPLATE_TITLE_CONTENT_GAP_CLASS,
 } from "../presentation";
 import { AttendeeDetails } from "./blocks/attendee-detail";
 import { ButtonBlock } from "./blocks/button";
@@ -78,12 +78,7 @@ export const renderBlock = (
     case "image":
       return <ImageBlock node={block} isFirst={options.isFirst === true} />;
     case "event_header":
-      return (
-        <EventHeader
-          node={block}
-          blockSpacing={context.blockSpacing ?? "regular"}
-        />
-      );
+      return <EventHeader node={block} />;
     case "file_download":
       return <FileDownload node={block} />;
     case "link_block":
@@ -131,7 +126,7 @@ export const Blocks = ({
           ))}
         </div>
       );
-      rendered.push(wrapBlock(group, index, afterTitle, context));
+      rendered.push(wrapBlock(group, index, afterTitle));
       index = buttonIndex - 1;
       continue;
     }
@@ -140,38 +135,19 @@ export const Blocks = ({
         renderBlock(node, context, { isFirst: index === 0 }),
         index,
         afterTitle,
-        context,
       ),
     );
   }
   return (
-    <div
-      className={
-        className ??
-        cx(
-          "flex flex-col",
-          templateBlockGapClass(context.blockSpacing ?? "regular"),
-        )
-      }
-    >
+    <div className={className ?? cx("flex flex-col", TEMPLATE_BLOCK_GAP_CLASS)}>
       {rendered}
     </div>
   );
 };
 
-const wrapBlock = (
-  element: ReactNode,
-  key: number,
-  afterTitle: boolean,
-  context: RenderBlockContext,
-) =>
+const wrapBlock = (element: ReactNode, key: number, afterTitle: boolean) =>
   afterTitle ? (
-    <div
-      className={templateTitleContentGapClass(
-        context.blockSpacing ?? "regular",
-      )}
-      key={key}
-    >
+    <div className={TEMPLATE_TITLE_CONTENT_GAP_CLASS} key={key}>
       {element}
     </div>
   ) : (

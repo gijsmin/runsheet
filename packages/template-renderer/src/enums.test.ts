@@ -1,6 +1,5 @@
 import {
   attendeeDetailsDensityValues as vAttendeeDetailsDensityValues,
-  blockSpacingValues as vBlockSpacingValues,
   buttonAlignmentValues as vButtonAlignmentValues,
   buttonStyleValues as vButtonStyleValues,
   buttonVariantValues as vButtonVariantValues,
@@ -17,7 +16,6 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   attendeeDetailsDensityValues,
-  blockSpacingValues,
   buttonAlignmentValues,
   buttonStyleValues,
   buttonVariantValues,
@@ -89,9 +87,6 @@ describe("render-model enums stay in parity with @runsheet/validation", () => {
     expect(members(attendeeDetailsDensityValues)).toEqual(
       members(vAttendeeDetailsDensityValues),
     );
-  });
-  it("block spacing options", () => {
-    expect(members(blockSpacingValues)).toEqual(members(vBlockSpacingValues));
   });
   it("dynamic block kinds", () => {
     expect(members(dynamicBlockKinds)).toEqual(members(vDynamicBlockKinds));

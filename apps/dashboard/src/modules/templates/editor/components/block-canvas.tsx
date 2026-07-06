@@ -43,7 +43,6 @@ import type { VariableScopeGroup } from "../registries/template-variable-catalog
 import type { EditorBlock } from "../state/editor-block";
 import { BlockCardShell } from "./block-card-shell";
 import { CardBody, type CardBodyContext } from "./cards/card-body";
-import { managedCardSubtitleKey } from "./cards/managed-placeholder";
 import type { EventHeaderPreviewData } from "./cards/system-block-preview";
 
 type CardHandlers = {
@@ -79,15 +78,6 @@ const useBlockLabel = () => {
     return node.type === "section"
       ? t("templates.editor.untitledSection")
       : t(blockLabelKey(node.type));
-  };
-};
-
-/** The card subtitle for a required system block (else none). */
-const useBlockDescription = () => {
-  const t = useTranslation();
-  return (node: BlockNode): string | undefined => {
-    const key = managedCardSubtitleKey(node.type);
-    return key ? t(key) : undefined;
   };
 };
 
@@ -181,12 +171,10 @@ const SortableBlockCard = ({
   block,
   handlers,
   label,
-  description,
 }: {
   block: EditorBlock;
   handlers: CardHandlers;
   label: string;
-  description?: string | undefined;
 }) => {
   const t = useTranslation();
   const common = cardCommon(block, handlers);
@@ -214,7 +202,7 @@ const SortableBlockCard = ({
     >
       <BlockCardShell
         label={label}
-        description={description}
+        bare={block.node.type === "event_header"}
         dragHandle={
           common.capabilities.movable && !handlers.readOnly ? (
             <button
@@ -245,12 +233,10 @@ const DragPreviewCard = ({
   block,
   handlers,
   label,
-  description,
 }: {
   block: EditorBlock;
   handlers: CardHandlers;
   label: string;
-  description?: string | undefined;
 }) => {
   const common = cardCommon(block, {
     ...handlers,
@@ -264,7 +250,7 @@ const DragPreviewCard = ({
     >
       <BlockCardShell
         label={label}
-        description={description}
+        bare={block.node.type === "event_header"}
         dragHandle={
           <span className="p-0.5 text-text-2">
             <GripVerticalIcon className="size-4" aria-hidden="true" />
@@ -293,7 +279,6 @@ export type BlockCanvasProps = CardHandlers & {
  */
 export const BlockCanvas = (props: BlockCanvasProps) => {
   const label = useBlockLabel();
-  const description = useBlockDescription();
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -320,7 +305,7 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
   };
 
   return (
-    <div className="flex flex-col" style={{ gap: "var(--tpl-block-gap)" }}>
+    <div className="flex flex-col gap-6">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -335,7 +320,6 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
               block={block}
               handlers={handlers}
               label={label(block.node)}
-              description={description(block.node)}
             />
           ))}
         </SortableContext>
@@ -345,7 +329,6 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
               block={activeBlock}
               handlers={handlers}
               label={label(activeBlock.node)}
-              description={description(activeBlock.node)}
             />
           ) : null}
         </DragOverlay>

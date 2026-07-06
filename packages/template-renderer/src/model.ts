@@ -1,6 +1,5 @@
 import type {
   AttendeeDetailsDensity,
-  BlockSpacing,
   ButtonAlignment,
   ButtonStyle,
   ButtonVariant,
@@ -195,7 +194,6 @@ export type TemplateRenderStyle = {
   borderColor: string;
   contentWidth: number;
   cardRadius: number;
-  blockSpacing: BlockSpacing;
 };
 
 export type TemplateRenderModel = {

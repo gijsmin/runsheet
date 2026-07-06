@@ -185,6 +185,7 @@ export const CardBody = ({
             node={node}
             resolveImageUrl={ctx.resolveImageUrl}
             eventHeaderPreview={ctx.eventHeaderPreview}
+            frameless={node.type === "event_header"}
           />
         );
       }

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { TemplateRenderModel } from "../model";
 import {
-  templateBlockGapClass,
+  TEMPLATE_BLOCK_GAP_CLASS,
   templateCardRadiusClass,
   templateContentWidthClass,
   templateRootStyle,
@@ -19,7 +19,6 @@ export const TemplateRenderer = ({
   surface?: TemplateRendererSurface;
 }) => {
   const widthClass = templateContentWidthClass(model.style.contentWidth);
-  const blockGapClass = templateBlockGapClass(model.style.blockSpacing);
   return (
     <div
       className={cx(
@@ -37,11 +36,10 @@ export const TemplateRenderer = ({
           templateCardRadiusClass(model.style.cardRadius),
         )}
       >
-        <div className={cx("flex flex-col p-6 md:p-12", blockGapClass)}>
-          <Blocks
-            content={model.content}
-            context={{ blockSpacing: model.style.blockSpacing }}
-          />
+        <div
+          className={cx("flex flex-col p-6 md:p-12", TEMPLATE_BLOCK_GAP_CLASS)}
+        >
+          <Blocks content={model.content} context={{}} />
         </div>
       </main>
       <footer

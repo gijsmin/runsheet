@@ -169,8 +169,6 @@ export {
   updateTemplateInputSchema,
 } from "./templates/schemas";
 export {
-  type BlockSpacing,
-  blockSpacingValues,
   DEFAULT_TEMPLATE_STYLE,
   mergeTemplateStyleConfiguration,
   parseTemplateStyleConfiguration,

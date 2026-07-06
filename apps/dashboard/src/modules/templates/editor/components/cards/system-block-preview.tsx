@@ -39,10 +39,12 @@ const EventHeaderPreview = ({
   attrs,
   resolveImageUrl,
   previewData,
+  frameless,
 }: {
   attrs: Record<string, unknown>;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   previewData?: EventHeaderPreviewData | undefined;
+  frameless: boolean;
 }) => {
   const t = useTranslation();
   const parsed = eventHeaderConfigSchema.safeParse(attrs);
@@ -54,7 +56,12 @@ const EventHeaderPreview = ({
     : undefined;
   if (config.mode === "banner") {
     return (
-      <div className="overflow-hidden rounded-md border border-border-1 bg-surface-2">
+      <div
+        className={cn(
+          "overflow-hidden bg-surface-2",
+          !frameless && "rounded-md border border-border-1",
+        )}
+      >
         {imageUrl ? (
           <img
             src={imageUrl}
@@ -87,7 +94,10 @@ const EventHeaderPreview = ({
   ].filter((value): value is string => Boolean(value));
   return (
     <div
-      className="flex min-h-32 items-end rounded-md border border-border-1 px-4 py-4"
+      className={cn(
+        "flex min-h-32 items-end px-4 py-4",
+        !frameless && "rounded-md border border-border-1",
+      )}
       style={{
         backgroundColor: config.backgroundColor,
         color: config.textColor,
@@ -136,10 +146,12 @@ export const SystemBlockPreview = ({
   node,
   resolveImageUrl,
   eventHeaderPreview,
+  frameless = false,
 }: {
   node: BlockNode;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
   eventHeaderPreview?: EventHeaderPreviewData | undefined;
+  frameless?: boolean;
 }): ReactNode => {
   if (node.type === "event_header")
     return (
@@ -147,6 +159,7 @@ export const SystemBlockPreview = ({
         attrs={"attrs" in node ? node.attrs : {}}
         resolveImageUrl={resolveImageUrl}
         previewData={eventHeaderPreview}
+        frameless={frameless}
       />
     );
   if (node.type === "attendee_details") return <AttendeeDetailsPreview />;

@@ -558,10 +558,6 @@ export const templates = {
     cardRadiusSoft: "Soft",
     cardRadiusRound: "Round",
     cardRadiusPill: "Pill",
-    blockSpacing: "Block spacing",
-    blockSpacingCompact: "Compact",
-    blockSpacingRegular: "Regular",
-    blockSpacingSpacious: "Spacious",
   },
   save: {
     unsaved: "Unsaved changes",

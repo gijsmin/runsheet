@@ -19,10 +19,10 @@ import type { ReactNode } from "react";
 
 export type BlockCardShellProps = {
   label: string;
-  /** A subtitle under the title (required cards: "Shown at the top of …"). */
-  description?: string | undefined;
   /** A chip rendered next to the label (visibility). */
   badge?: ReactNode;
+  /** Renders only the body inside the selectable card frame. */
+  bare?: boolean;
   selected: boolean;
   readOnly: boolean;
   capabilities: BlockCapabilities;
@@ -44,8 +44,8 @@ export type BlockCardShellProps = {
  */
 export const BlockCardShell = ({
   label,
-  description,
   badge,
+  bare = false,
   selected,
   readOnly,
   capabilities,
@@ -85,86 +85,92 @@ export const BlockCardShell = ({
         borderRadius: "var(--tpl-card-radius)",
         boxShadow: selected ? "0 0 0 1px var(--tpl-accent)" : undefined,
       }}
-      className="group/card relative cursor-pointer border transition-colors"
+      className={`group/card relative cursor-pointer border transition-colors ${
+        bare ? "overflow-hidden" : ""
+      }`}
     >
-      <div className="flex items-start gap-2 px-3 py-2.5 sm:px-4 sm:py-4">
-        {dragHandle ? (
-          <div className="-ml-1 shrink-0 pt-0.5">{dragHandle}</div>
-        ) : null}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="truncate font-medium text-sm">{label}</span>
-            {badge}
-          </div>
-          {description ? (
-            <p className="mt-0.5 text-xs opacity-70">{description}</p>
+      {bare ? (
+        <>
+          <span className="sr-only">{label}</span>
+          {children}
+        </>
+      ) : (
+        <div className="flex items-start gap-2 px-3 py-2.5 sm:px-4 sm:py-4">
+          {dragHandle ? (
+            <div className="-ml-1 shrink-0 pt-0.5">{dragHandle}</div>
           ) : null}
-          {children ? <div className="mt-2 text-sm">{children}</div> : null}
-        </div>
-        {onOpenActions ? (
-          <Button
-            type="button"
-            size="icon-xs"
-            variant="ghost"
-            aria-label={t("templates.editor.block.moreActions")}
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpenActions();
-            }}
-          >
-            <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-          </Button>
-        ) : hasMenu ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={t("templates.editor.block.moreActions")}
-                  onClick={(event) => event.stopPropagation()}
-                />
-              }
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="truncate font-medium text-base">{label}</span>
+              {badge}
+            </div>
+            {children ? <div className="mt-2 text-sm">{children}</div> : null}
+          </div>
+          {onOpenActions ? (
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              aria-label={t("templates.editor.block.moreActions")}
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpenActions();
+              }}
             >
               <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-44"
-              onClick={(event) => event.stopPropagation()}
-            >
-              {capabilities.movable && onMove ? (
-                <>
-                  <DropdownMenuItem onClick={() => onMove("up")}>
-                    <ArrowUpIcon aria-hidden="true" />
-                    {t("templates.editor.block.moveUp")}
+            </Button>
+          ) : hasMenu ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={t("templates.editor.block.moreActions")}
+                    onClick={(event) => event.stopPropagation()}
+                  />
+                }
+              >
+                <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="w-44"
+                onClick={(event) => event.stopPropagation()}
+              >
+                {capabilities.movable && onMove ? (
+                  <>
+                    <DropdownMenuItem onClick={() => onMove("up")}>
+                      <ArrowUpIcon aria-hidden="true" />
+                      {t("templates.editor.block.moveUp")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onMove("down")}>
+                      <ArrowDownIcon aria-hidden="true" />
+                      {t("templates.editor.block.moveDown")}
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+                {capabilities.duplicateable && onDuplicate ? (
+                  <DropdownMenuItem onClick={onDuplicate}>
+                    <CopyIcon aria-hidden="true" />
+                    {t("templates.editor.block.duplicate")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onMove("down")}>
-                    <ArrowDownIcon aria-hidden="true" />
-                    {t("templates.editor.block.moveDown")}
-                  </DropdownMenuItem>
-                </>
-              ) : null}
-              {capabilities.duplicateable && onDuplicate ? (
-                <DropdownMenuItem onClick={onDuplicate}>
-                  <CopyIcon aria-hidden="true" />
-                  {t("templates.editor.block.duplicate")}
-                </DropdownMenuItem>
-              ) : null}
-              {capabilities.removable && onRemove ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={onRemove}>
-                    <Trash2Icon aria-hidden="true" />
-                    {t("templates.editor.block.delete")}
-                  </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
-      </div>
+                ) : null}
+                {capabilities.removable && onRemove ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={onRemove}>
+                      <Trash2Icon aria-hidden="true" />
+                      {t("templates.editor.block.delete")}
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 };

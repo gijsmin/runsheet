@@ -288,7 +288,6 @@ describe("style configuration", () => {
   it("does not expose obsolete padding or spacing style settings", () => {
     expect("paddingDensity" in DEFAULT_TEMPLATE_STYLE).toBe(false);
     expect("contentSpacing" in DEFAULT_TEMPLATE_STYLE).toBe(false);
-    expect("blockSpacing" in DEFAULT_TEMPLATE_STYLE).toBe(true);
     expect(
       templateStyleConfigurationSchema.safeParse({
         ...DEFAULT_TEMPLATE_STYLE,
@@ -372,7 +371,6 @@ describe("mergeTemplateStyleConfiguration", () => {
     const full = {
       ...DEFAULT_TEMPLATE_STYLE,
       pageBackground: "#000000",
-      blockSpacing: "spacious",
     };
     expect(mergeTemplateStyleConfiguration(full)).toEqual(full);
   });

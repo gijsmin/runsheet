@@ -6,12 +6,9 @@ import {
   isAccentedInlineName,
   isAssignedItemsDetailRow,
   parseAssignedItemGroups,
-  templateBlockGapClass,
   templateCardRadiusClass,
   templateContentWidthClass,
-  templateHeaderInsetClass,
   templateRootStyle,
-  templateTitleContentGapClass,
 } from "./presentation";
 
 const button = (overrides: Partial<ResolvedButton> = {}): ResolvedButton => ({
@@ -37,7 +34,6 @@ const style = (
   borderColor: "#DDDDDD",
   contentWidth: 720,
   cardRadius: 12,
-  blockSpacing: "regular" as const,
   ...overrides,
 });
 
@@ -186,20 +182,5 @@ describe("template style helpers", () => {
     expect(templateCardRadiusClass(12)).toBe("md:rounded-xl");
     expect(templateCardRadiusClass(16)).toBe("md:rounded-2xl");
     expect(templateCardRadiusClass(24)).toBe("md:rounded-3xl");
-  });
-
-  it("maps block spacing to existing gap utilities", () => {
-    expect(templateBlockGapClass("compact")).toBe("gap-4");
-    expect(templateBlockGapClass("regular")).toBe("gap-6");
-    expect(templateBlockGapClass("spacious")).toBe("gap-9");
-  });
-
-  it("keeps header and title inset math on the existing spacing scale", () => {
-    expect(templateHeaderInsetClass("compact")).toBe("mb-2 md:mb-8");
-    expect(templateHeaderInsetClass("regular")).toBe("mb-0 md:mb-6");
-    expect(templateHeaderInsetClass("spacious")).toBe("-mb-3 md:mb-3");
-    expect(templateTitleContentGapClass("compact")).toBe("mt-0");
-    expect(templateTitleContentGapClass("regular")).toBe("-mt-2");
-    expect(templateTitleContentGapClass("spacious")).toBe("-mt-5");
   });
 });

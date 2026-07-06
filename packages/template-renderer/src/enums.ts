@@ -59,9 +59,6 @@ export const attendeeDetailsDensityValues = ["compact", "comfortable"] as const;
 export type AttendeeDetailsDensity =
   (typeof attendeeDetailsDensityValues)[number];
 
-export const blockSpacingValues = ["compact", "regular", "spacious"] as const;
-export type BlockSpacing = (typeof blockSpacingValues)[number];
-
 /** Kinds of blocks whose data resolves only at render time. */
 export const dynamicBlockKinds = [
   "event_header",

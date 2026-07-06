@@ -2,12 +2,10 @@ import { type TranslationKey, useTranslation } from "@runsheet/i18n";
 import { SegmentedControl } from "@runsheet/ui/components/forms/segmented-control";
 import { Separator } from "@runsheet/ui/components/ui/separator";
 import type {
-  BlockSpacing,
   TemplateStyleConfiguration,
   TemplateType,
 } from "@runsheet/validation";
 import {
-  BLOCK_SPACING_OPTIONS,
   type CardRadiusOption,
   cardRadiusOptionToValue,
   cardRadiusToOption,
@@ -102,12 +100,6 @@ const CARD_RADIUS_OPTIONS: readonly CardRadiusOption[] = [
   "pill",
 ];
 
-const BLOCK_SPACING_LABEL_KEY: Record<BlockSpacing, TranslationKey> = {
-  compact: "templates.properties.blockSpacingCompact",
-  regular: "templates.properties.blockSpacingRegular",
-  spacious: "templates.properties.blockSpacingSpacious",
-};
-
 const SectionLabel = ({ children }: { children: string }) => (
   <p className="font-medium text-[12px] text-text-3 uppercase tracking-wide">
     {children}
@@ -178,22 +170,6 @@ export const TemplateStylesForm = ({
             onValueChange={(next) =>
               onChange({ ...value, cardRadius: cardRadiusOptionToValue(next) })
             }
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-text-2 text-xs">
-            {t("templates.properties.blockSpacing")}
-          </span>
-          <SegmentedControl
-            ariaLabel={t("templates.properties.blockSpacing")}
-            className="w-full [&>button]:flex-1"
-            options={BLOCK_SPACING_OPTIONS.map((option) => ({
-              value: option.value,
-              label: t(BLOCK_SPACING_LABEL_KEY[option.value]),
-              disabled,
-            }))}
-            value={value.blockSpacing}
-            onValueChange={(next) => onChange({ ...value, blockSpacing: next })}
           />
         </div>
       </section>

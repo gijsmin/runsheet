@@ -76,7 +76,6 @@ export const Default: Story = {
     ).toBeInTheDocument();
     // Layout controls are segmented choices; the old padding knob stays gone.
     await expect(canvas.getByText("Card radius")).toBeInTheDocument();
-    await expect(canvas.getByText("Block spacing")).toBeInTheDocument();
     expect(canvas.queryByText("Section padding")).toBeNull();
     await expect(
       canvas.getByRole("group", { name: "Card radius" }),
@@ -85,9 +84,6 @@ export const Default: Story = {
       "aria-pressed",
       "true",
     );
-    await expect(
-      canvas.getByRole("button", { name: "Regular" }),
-    ).toHaveAttribute("aria-pressed", "true");
     // Content background is now editable; muted text is not shown.
     await expect(canvas.getByText("Content background")).toBeInTheDocument();
     expect(canvas.queryByText("Muted text")).toBeNull();
@@ -107,16 +103,6 @@ export const CardRadiusSegmentedControl: Story = {
       "aria-pressed",
       "true",
     );
-  },
-};
-
-export const BlockSpacingSegmentedControl: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Spacious" }));
-    await expect(
-      canvas.getByRole("button", { name: "Spacious" }),
-    ).toHaveAttribute("aria-pressed", "true");
   },
 };
 
@@ -141,8 +127,5 @@ export const Disabled: Story = {
     expect(canvas.getByRole("button", { name: "Soft" })).toBeDisabled();
     expect(canvas.getByRole("button", { name: "Round" })).toBeDisabled();
     expect(canvas.getByRole("button", { name: "Pill" })).toBeDisabled();
-    expect(canvas.getByRole("button", { name: "Compact" })).toBeDisabled();
-    expect(canvas.getByRole("button", { name: "Regular" })).toBeDisabled();
-    expect(canvas.getByRole("button", { name: "Spacious" })).toBeDisabled();
   },
 };

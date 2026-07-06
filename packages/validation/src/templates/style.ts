@@ -5,9 +5,6 @@ const hexColorSchema = z
   .trim()
   .regex(/^#[0-9A-Fa-f]{6}$/, "color must be a #RRGGBB hex color");
 
-export const blockSpacingValues = ["compact", "regular", "spacious"] as const;
-export type BlockSpacing = (typeof blockSpacingValues)[number];
-
 /**
  * Simple, product-facing global style configuration. Stored in the loose
  * `style_configuration` JSON column. The dashboard editor previews these values
@@ -25,7 +22,6 @@ export const templateStyleConfigurationSchema = z
     borderColor: hexColorSchema,
     contentWidth: z.number().int().min(320).max(1200),
     cardRadius: z.number().int().min(0).max(48),
-    blockSpacing: z.enum(blockSpacingValues),
   })
   .strict();
 
@@ -44,7 +40,6 @@ export const DEFAULT_TEMPLATE_STYLE: TemplateStyleConfiguration = {
   borderColor: "#E5E7EB",
   contentWidth: 720,
   cardRadius: 12,
-  blockSpacing: "regular",
 };
 
 /**
