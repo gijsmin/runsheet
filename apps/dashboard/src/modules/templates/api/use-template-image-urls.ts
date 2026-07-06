@@ -5,19 +5,20 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useClient } from "urql";
 import { FileQuery } from "@/graphql/queries/file";
+import type { TemplateMediaPreview } from "../editor/core/editor-state";
 
 /**
  * Resolves the media `fileId`s referenced in template content to short-lived
- * signed preview URLs for the editor canvas. Each file is fetched via the
+ * signed preview data for the editor canvas. Each file is fetched via the
  * `file(id)` query (content only ever stores the `fileId` — never a URL or
- * storage key); the returned resolver feeds the editor's `resolveImageUrl`.
+ * storage key); the returned resolver feeds the editor's image/file previews.
  * Re-queries only when the *set* of referenced file ids changes.
  */
-export const useTemplateImageUrls = (
+export const useTemplateMediaFiles = (
   content: TemplateDocument,
-): ((fileId: string) => string | undefined) => {
+): ((fileId: string) => TemplateMediaPreview | undefined) => {
   const client = useClient();
-  const [urls, setUrls] = useState<ReadonlyMap<string, string>>(
+  const [files, setFiles] = useState<ReadonlyMap<string, TemplateMediaPreview>>(
     () => new Map(),
   );
   const fileIdsKey = useMemo(
@@ -28,27 +29,49 @@ export const useTemplateImageUrls = (
   useEffect(() => {
     const ids = fileIdsKey ? fileIdsKey.split(",") : [];
     if (ids.length === 0) {
-      setUrls(new Map());
+      setFiles(new Map());
       return;
     }
     let active = true;
     void Promise.all(
       ids.map(async (id) => {
         const result = await client.query(FileQuery, { id }).toPromise();
-        return [id, result.data?.file?.url ?? null] as const;
+        const file = result.data?.file;
+        return [
+          id,
+          file
+            ? {
+                id: file.id,
+                name: file.name,
+                mimeType: file.mimeType,
+                sizeBytes: file.sizeBytes,
+                url: file.url,
+              }
+            : null,
+        ] as const;
       }),
     ).then((entries) => {
       if (!active) return;
-      const next = new Map<string, string>();
-      for (const [id, url] of entries) {
-        if (typeof url === "string") next.set(id, url);
+      const next = new Map<string, TemplateMediaPreview>();
+      for (const [id, file] of entries) {
+        if (file) next.set(id, file);
       }
-      setUrls(next);
+      setFiles(next);
     });
     return () => {
       active = false;
     };
   }, [fileIdsKey, client]);
 
-  return useCallback((fileId: string) => urls.get(fileId), [urls]);
+  return useCallback((fileId: string) => files.get(fileId), [files]);
+};
+
+export const useTemplateImageUrls = (
+  content: TemplateDocument,
+): ((fileId: string) => string | undefined) => {
+  const resolveMediaFile = useTemplateMediaFiles(content);
+  return useCallback(
+    (fileId: string) => resolveMediaFile(fileId)?.url ?? undefined,
+    [resolveMediaFile],
+  );
 };

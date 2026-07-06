@@ -59,6 +59,30 @@ export const imageInsertContent = (
   },
 });
 
+export const fileDownloadInsertContent = (
+  filename: string,
+  uploaded: {
+    id: string;
+    name?: string | null | undefined;
+    mimeType?: string | null | undefined;
+    sizeBytes?: number | null | undefined;
+    url?: string | null | undefined;
+  },
+): JSONContent => {
+  const label = (uploaded.name ?? filename).trim() || filename;
+  return {
+    type: "file_download",
+    attrs: {
+      fileId: uploaded.id,
+      label,
+      previewUrl: typeof uploaded.url === "string" ? uploaded.url : null,
+      filename: label,
+      mimeType: uploaded.mimeType ?? null,
+      sizeBytes: uploaded.sizeBytes ?? null,
+    },
+  };
+};
+
 export const calloutInsertContent = (tone: CalloutTone): JSONContent => ({
   type: "callout",
   attrs: { tone },

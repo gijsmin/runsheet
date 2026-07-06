@@ -225,7 +225,7 @@ const AttendeeDetailsPreview = ({
     );
   }
   return (
-    <div className="divide-y divide-border-1 rounded-md border border-border-1 bg-surface-2 px-3">
+    <div className="divide-y divide-border-1 rounded-md border border-border-1 bg-surface-2 px-3 mt-3">
       {rows.map((field) => (
         <div key={field.id} className="flex items-center gap-3 py-2.5">
           <p className="w-28 shrink-0 truncate font-medium text-[10px] text-text-4 uppercase tracking-wide">
@@ -457,7 +457,7 @@ export const AttendeeDetailsInlineEditor = ({
   }
 
   return (
-    <div className="rounded-md border border-border-1 bg-surface-2 px-2">
+    <div className="rounded-md border border-border-1 bg-surface-2 px-2 mt-3">
       {fields.length === 0 ? (
         <p className="px-2 py-4 text-center text-text-3 text-xs">
           {t("templates.editor.managed.fields.emptyRows")}

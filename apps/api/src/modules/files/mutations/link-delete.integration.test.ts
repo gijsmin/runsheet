@@ -5,6 +5,7 @@ import { truncateAll } from "@test/helpers/db";
 import {
   createActiveGraphQLEvent,
   createGraphQLEvent,
+  insertTestEventMembership,
 } from "@test/helpers/events";
 import {
   type AuthHeaders,
@@ -234,6 +235,74 @@ describeWithTestApp(
       );
     });
 
+    it("lets event viewers resolve uploaded template media previews", async () => {
+      const owner = await registerGraphQLUser(testApp.app);
+      const viewer = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
+      const eventId = await createEvent(testApp, owner.auth, workspaceId);
+      const fileId = await createUploadedFile(testApp, owner.auth, {
+        kind: "TEMPLATE_MEDIA",
+        eventId,
+      });
+      const workspaceViewer = await getSystemRole(
+        testApp.getDb(),
+        "workspace",
+        "viewer",
+      );
+      const eventViewer = await getSystemRole(
+        testApp.getDb(),
+        "event",
+        "viewer",
+      );
+      const membership = await insertTestMembership(testApp.getDb(), {
+        workspaceId,
+        userId: viewer.id,
+        roleId: workspaceViewer.id,
+      });
+      await insertTestEventMembership(testApp.getDb(), {
+        workspaceId,
+        eventId,
+        workspaceMembershipId: membership.id,
+        roleId: eventViewer.id,
+      });
+
+      const fileBody = await postGraphQL<{
+        file: { id: string; status: string; url: string | null } | null;
+      }>({
+        app: testApp.app,
+        query: FILE_QUERY,
+        variables: { id: fileId },
+        headers: viewer.auth,
+      });
+
+      expectNoGraphQLErrors(fileBody);
+      expect(fileBody.data?.file?.id).toBe(fileId);
+      expect(fileBody.data?.file?.url).toContain("https://files.test/");
+    });
+
+    it("does not expose uploaded template media to users without event view", async () => {
+      const owner = await registerGraphQLUser(testApp.app);
+      const stranger = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createGraphQLWorkspace(testApp.app, owner.auth);
+      const eventId = await createEvent(testApp, owner.auth, workspaceId);
+      const fileId = await createUploadedFile(testApp, owner.auth, {
+        kind: "TEMPLATE_MEDIA",
+        eventId,
+      });
+
+      const fileBody = await postGraphQL<{
+        file: { id: string; status: string; url: string | null } | null;
+      }>({
+        app: testApp.app,
+        query: FILE_QUERY,
+        variables: { id: fileId },
+        headers: stranger.auth,
+      });
+
+      expectNoGraphQLErrors(fileBody);
+      expect(fileBody.data?.file).toBeNull();
+    });
+
     it("lets the uploader delete an unlinked event image after the event is archived", async () => {
       const me = await registerGraphQLUser(testApp.app);
       const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
@@ -345,7 +414,7 @@ const createPendingFile = async (
   testApp: TestApp,
   auth: AuthHeaders,
   input: {
-    kind: "WORKSPACE_LOGO" | "EVENT_IMAGE" | "USER_AVATAR";
+    kind: "WORKSPACE_LOGO" | "EVENT_IMAGE" | "USER_AVATAR" | "TEMPLATE_MEDIA";
     workspaceId?: string;
     eventId?: string;
   },

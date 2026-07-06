@@ -338,6 +338,7 @@ export const BlockEditor = (props: BlockEditorProps) => {
                       )}
                       placeholder={props.placeholder}
                       resolveImageUrl={props.resolveImageUrl}
+                      resolveMediaFile={props.resolveMediaFile}
                       uploadHandler={props.uploadHandler}
                       accentDefault={props.styleConfiguration.accentColor}
                       eventHeaderPreview={props.eventHeaderPreview}

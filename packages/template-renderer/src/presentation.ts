@@ -39,6 +39,75 @@ export type ButtonPresentation = {
   textColor: string;
 };
 
+const FILE_TYPE_BY_MIME: Record<string, string> = {
+  "application/pdf": "PDF",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+    "DOCX",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "XLSX",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+    "PPTX",
+  "application/vnd.oasis.opendocument.text": "ODT",
+  "application/vnd.oasis.opendocument.spreadsheet": "ODS",
+  "application/vnd.oasis.opendocument.presentation": "ODP",
+  "text/calendar": "ICS",
+  "image/png": "PNG",
+  "image/jpeg": "JPG",
+  "image/webp": "WEBP",
+};
+
+const extensionFromName = (name: string | null | undefined): string | null => {
+  if (!name) return null;
+  const index = name.lastIndexOf(".");
+  if (index <= 0 || index === name.length - 1) return null;
+  return name.slice(index + 1).toUpperCase();
+};
+
+export const fileTypeLabel = (
+  mimeType: string | null | undefined,
+  name?: string | null | undefined,
+): string => {
+  if (mimeType && FILE_TYPE_BY_MIME[mimeType])
+    return FILE_TYPE_BY_MIME[mimeType];
+  return extensionFromName(name) ?? "FILE";
+};
+
+export const formatFileSize = (
+  sizeBytes: number | null | undefined,
+): string | null => {
+  if (typeof sizeBytes !== "number" || !Number.isFinite(sizeBytes)) return null;
+  if (sizeBytes < 1000) return `${Math.max(0, sizeBytes)} B`;
+  const units = [
+    { suffix: "KB", bytes: 1000 },
+    { suffix: "MB", bytes: 1000 * 1000 },
+    { suffix: "GB", bytes: 1000 * 1000 * 1000 },
+  ] as const;
+  const unit =
+    [...units].reverse().find((candidate) => sizeBytes >= candidate.bytes) ??
+    units[0];
+  const value = sizeBytes / unit.bytes;
+  const formatted =
+    value >= 10 || Number.isInteger(value)
+      ? Math.round(value).toString()
+      : value.toFixed(1);
+  return `${formatted} ${unit.suffix}`;
+};
+
+export const fileDownloadMetadataLabel = ({
+  name,
+  mimeType,
+  sizeBytes,
+}: {
+  name?: string | null | undefined;
+  mimeType?: string | null | undefined;
+  sizeBytes?: number | null | undefined;
+}): string => {
+  const type = fileTypeLabel(mimeType, name);
+  const size = formatFileSize(sizeBytes);
+  return [type, size]
+    .filter((value): value is string => Boolean(value))
+    .join(" · ");
+};
+
 /** Resolves button variant, alignment, width, and color presentation. */
 export const buttonPresentation = (
   node: ResolvedButton,

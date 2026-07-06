@@ -238,6 +238,24 @@ describe("section content validation", () => {
       ).success,
     ).toBe(true);
   });
+
+  it("accepts a file download inside a section body", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: true, title: "Downloads" }, [
+            { type: "paragraph" },
+            {
+              type: "file_download",
+              attrs: { fileId: ITEM, label: "Travel & site map.pdf" },
+            },
+            { type: "paragraph" },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
+  });
 });
 
 describe("section visibility (show / hide mode)", () => {

@@ -14,7 +14,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { useDebouncedCallback } from "@/lib/use-debounced-callback";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
-import { useTemplateImageUrls } from "../api/use-template-image-urls";
+import { useTemplateMediaFiles } from "../api/use-template-image-urls";
 import type {
   CreateTemplateInput,
   TemplateRecord,
@@ -140,7 +140,11 @@ export const TemplateEditorForm = ({
     (getDocument: () => TemplateDocument) => setMediaDoc(getDocument()),
     250,
   );
-  const resolveImageUrl = useTemplateImageUrls(mediaDoc);
+  const resolveMediaFile = useTemplateMediaFiles(mediaDoc);
+  const resolveImageUrl = useMemo(
+    () => (fileId: string) => resolveMediaFile(fileId)?.url ?? undefined,
+    [resolveMediaFile],
+  );
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -294,6 +298,7 @@ export const TemplateEditorForm = ({
 
   const canSave =
     name.trim().length > 0 && (!isEmailType || subject.trim().length > 0);
+  const showSaveBar = canManage && saveState === "dirty";
   // Desktop action-row overflow holds only the manage actions (send / archive).
   const hasManageMenu = canManage && (canSend || template !== null);
   // Mobile folds attendee preview into the same "…" sheet as the manage actions.
@@ -339,11 +344,10 @@ export const TemplateEditorForm = ({
           attendeeDetailsCustomFields={conditionData.customFields}
           styleConfiguration={style}
           readOnly={readOnly}
-          saveBarVisible={
-            canManage && saveState !== "idle" && saveState !== "saved"
-          }
+          saveBarVisible={showSaveBar}
           uploadHandler={uploadHandler}
           resolveImageUrl={resolveImageUrl}
+          resolveMediaFile={resolveMediaFile}
           placeholder={t("templates.editor.canvas.placeholder")}
           typeValue={lowerType}
           typeLocked={typeLocked}
@@ -420,7 +424,7 @@ export const TemplateEditorForm = ({
             ) : null
           }
           footer={
-            canManage ? (
+            showSaveBar ? (
               isMobile ? (
                 <MobileSaveBar
                   state={saveState}

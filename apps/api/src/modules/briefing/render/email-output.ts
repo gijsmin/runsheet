@@ -1,6 +1,7 @@
 import {
   buttonPresentation,
   calloutPalette,
+  fileDownloadMetadataLabel,
   imagePresentation,
 } from "@runsheet/template-renderer";
 import type {
@@ -91,6 +92,22 @@ const imageHtml = (
   return `<table role="presentation" align="${presentation.alignment}" cellpadding="0" cellspacing="0" style="margin:0 0 14px;${tableWidth}"><tr><td><img src="${escapeAttr(block.url)}" alt="${escapeAttr(block.alt ?? "")}" style="display:block;max-width:100%;${widthStyle}border-radius:6px;" /></td></tr></table>`;
 };
 
+const fileDownloadLabel = (
+  block: Extract<ResolvedBlockNode, { type: "file_download" }>,
+): string => block.label ?? block.name ?? block.url;
+
+const fileDownloadHtml = (
+  block: Extract<ResolvedBlockNode, { type: "file_download" }>,
+  style: TemplateRenderStyle,
+): string => {
+  const label = escapeHtml(fileDownloadLabel(block));
+  const metadata = fileDownloadMetadataLabel(block);
+  const metaHtml = metadata
+    ? `<br /><span style="color:${style.mutedTextColor};font-size:12px;">${escapeHtml(metadata)}</span>`
+    : "";
+  return `<p style="margin:0 0 14px;"><a href="${escapeAttr(block.url)}" style="color:${style.accentColor};">${label}</a>${metaHtml}</p>`;
+};
+
 const eventHeaderHtmlText = (
   block: Extract<ResolvedBlockNode, { type: "event_header" }>,
 ): string =>
@@ -161,7 +178,7 @@ const renderEmailBlockHtml = (
     case "event_header":
       return eventHeaderHtml(block);
     case "file_download":
-      return `<p style="margin:0 0 14px;"><a href="${escapeAttr(block.url)}" style="color:${style.accentColor};">${escapeHtml(block.label ?? block.url)}</a></p>`;
+      return fileDownloadHtml(block, style);
     case "link_block":
     case "map_link":
       return `<p style="margin:0 0 14px;"><a href="${escapeAttr(block.href)}" style="color:${style.accentColor};">${escapeHtml(block.label ?? block.href)}</a></p>`;
@@ -231,7 +248,7 @@ const renderEmailBlockText = (block: ResolvedBlockNode): string => {
         .filter((value): value is string => Boolean(value))
         .join("\n");
     case "file_download":
-      return block.label ? `${block.label}: ${block.url}` : block.url;
+      return `${fileDownloadLabel(block)}: ${block.url}`;
     case "link_block":
     case "map_link":
       return block.label ? `${block.label}: ${block.href}` : block.href;

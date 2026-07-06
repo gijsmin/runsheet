@@ -211,6 +211,7 @@ export const templates = {
       link: "Link",
       alert: "Alert",
       image: "Image",
+      file: "File",
       textFormatting: "Text formatting",
       linkPlaceholder: "https://…",
       undo: "Undo",
@@ -227,6 +228,11 @@ export const templates = {
       sizeFull: "Full width",
       sizeBleed: "Edge to edge",
       resize: "Drag to resize",
+    },
+    file: {
+      replace: "Replace",
+      remove: "Remove file",
+      menu: "File options",
     },
     callout: {
       info: "Info",

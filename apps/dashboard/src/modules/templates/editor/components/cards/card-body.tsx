@@ -6,6 +6,7 @@ import {
 import { ImageIcon } from "lucide-react";
 import type {
   AttendeeDetailsCustomFieldOption,
+  TemplateMediaPreview,
   TemplateUploadHandler,
 } from "../../core/editor-state";
 import {
@@ -106,6 +107,9 @@ export type CardBodyContext = {
   attendeeDetailsCustomFields: AttendeeDetailsCustomFieldOption[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  resolveMediaFile?:
+    | ((fileId: string) => TemplateMediaPreview | undefined)
+    | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button fallback when it has no own accent. */
   accentDefault: string;
@@ -135,6 +139,7 @@ export const CardBody = ({
           placeholder={ctx.placeholder}
           variableCatalog={ctx.variableCatalog}
           resolveImageUrl={ctx.resolveImageUrl}
+          resolveMediaFile={ctx.resolveMediaFile}
           uploadHandler={ctx.uploadHandler}
           onChange={(content) =>
             ctx.onContentChange(block.id, { ...node, content })
@@ -150,6 +155,7 @@ export const CardBody = ({
           placeholder={ctx.placeholder}
           variableCatalog={ctx.variableCatalog}
           resolveImageUrl={ctx.resolveImageUrl}
+          resolveMediaFile={ctx.resolveMediaFile}
           uploadHandler={ctx.uploadHandler}
           onChange={(content) => {
             const next = content.find((child) => child.type === "callout");

@@ -3,6 +3,9 @@ import type { ResolvedButton, TemplateRenderStyle } from "./model";
 import {
   buttonPresentation,
   calloutPalette,
+  fileDownloadMetadataLabel,
+  fileTypeLabel,
+  formatFileSize,
   isAccentedInlineName,
   isAssignedItemsDetailRow,
   parseAssignedItemGroups,
@@ -104,6 +107,31 @@ describe("buttonPresentation", () => {
       "right",
     );
     expect(buttonPresentation(button({ widthMode: "full" })).full).toBe(true);
+  });
+});
+
+describe("file download presentation", () => {
+  it("formats type and size metadata", () => {
+    expect(formatFileSize(1_234_567)).toBe("1.2 MB");
+    expect(formatFileSize(24_000)).toBe("24 KB");
+    expect(formatFileSize(120)).toBe("120 B");
+    expect(fileTypeLabel("application/pdf", "Travel & site map.pdf")).toBe(
+      "PDF",
+    );
+    expect(
+      fileTypeLabel(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "schedule.xlsx",
+      ),
+    ).toBe("XLSX");
+    expect(fileTypeLabel(null, "calendar.ics")).toBe("ICS");
+    expect(
+      fileDownloadMetadataLabel({
+        name: "Travel & site map.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 1_234_567,
+      }),
+    ).toBe("PDF · 1.2 MB");
   });
 });
 

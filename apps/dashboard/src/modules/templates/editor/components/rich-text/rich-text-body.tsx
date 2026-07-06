@@ -10,7 +10,10 @@ import {
   useRef,
   useState,
 } from "react";
-import type { TemplateUploadHandler } from "../../core/editor-state";
+import type {
+  TemplateMediaPreview,
+  TemplateUploadHandler,
+} from "../../core/editor-state";
 import { replaceInlineNode } from "../../lib/replace-inline-node";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { VariablePicker } from "../variable-picker";
@@ -42,6 +45,7 @@ const ActiveBody = ({
   placeholder,
   variableCatalog,
   resolveImageUrl,
+  resolveMediaFile,
   uploadHandler,
   onChange,
 }: {
@@ -49,6 +53,9 @@ const ActiveBody = ({
   placeholder?: string | undefined;
   variableCatalog: VariableScopeGroup[];
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  resolveMediaFile?:
+    | ((fileId: string) => TemplateMediaPreview | undefined)
+    | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (content: BlockNode[]) => void;
 }) => {
@@ -69,6 +76,7 @@ const ActiveBody = ({
     ariaLabel: t("templates.editor.canvas.label"),
     variableCatalog,
     resolveImageUrl,
+    resolveMediaFile,
     uploadHandler,
     onChange,
     // The variable pill reports its click position; PM re-mounts the inline-atom
@@ -106,7 +114,11 @@ const ActiveBody = ({
   }, [editor]);
   if (!editor)
     return (
-      <StaticRichText content={content} resolveImageUrl={resolveImageUrl} />
+      <StaticRichText
+        content={content}
+        resolveImageUrl={resolveImageUrl}
+        resolveMediaFile={resolveMediaFile}
+      />
     );
   // Float the desktop toolbar above the whole CARD (resolved by the effect above
   // once the editor DOM is attached), falling back to the content for the first
@@ -265,6 +277,7 @@ export const RichTextBody = ({
   placeholder,
   variableCatalog,
   resolveImageUrl,
+  resolveMediaFile,
   uploadHandler,
   onChange,
 }: {
@@ -274,6 +287,9 @@ export const RichTextBody = ({
   placeholder?: string | undefined;
   variableCatalog: VariableScopeGroup[];
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  resolveMediaFile?:
+    | ((fileId: string) => TemplateMediaPreview | undefined)
+    | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (content: BlockNode[]) => void;
 }) => {
@@ -284,6 +300,7 @@ export const RichTextBody = ({
         placeholder={placeholder}
         variableCatalog={variableCatalog}
         resolveImageUrl={resolveImageUrl}
+        resolveMediaFile={resolveMediaFile}
         uploadHandler={uploadHandler}
         onChange={onChange}
       />
@@ -296,6 +313,7 @@ export const RichTextBody = ({
     <StaticRichText
       content={content}
       resolveImageUrl={resolveImageUrl}
+      resolveMediaFile={resolveMediaFile}
       variableCatalog={readOnly ? undefined : variableCatalog}
       onEditVariable={
         readOnly

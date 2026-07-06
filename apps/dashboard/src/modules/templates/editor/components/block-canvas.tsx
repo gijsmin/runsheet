@@ -25,6 +25,7 @@ import { GripVerticalIcon, SlidersHorizontalIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type {
   AttendeeDetailsCustomFieldOption,
+  TemplateMediaPreview,
   TemplateUploadHandler,
 } from "../core/editor-state";
 import { reorderBlockIdsForDrag } from "../lib/block-drag";
@@ -55,6 +56,9 @@ type CardHandlers = {
   guestlistOptions: ConditionValueOption[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  resolveMediaFile?:
+    | ((fileId: string) => TemplateMediaPreview | undefined)
+    | undefined;
   /** Uploads a picked file for inline section images. */
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button preview fallback (mirrors the renderer). */
@@ -146,6 +150,7 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     attendeeDetailsCustomFields: handlers.attendeeDetailsCustomFields,
     placeholder: handlers.placeholder,
     resolveImageUrl: handlers.resolveImageUrl,
+    resolveMediaFile: handlers.resolveMediaFile,
     uploadHandler: handlers.uploadHandler,
     accentDefault: handlers.accentDefault,
     eventHeaderPreview: handlers.eventHeaderPreview,
@@ -178,6 +183,23 @@ const SortableBlockCard = ({
 }) => {
   const t = useTranslation();
   const common = cardCommon(block, handlers);
+  const sectionNode = block.node.type === "section" ? block.node : null;
+  const editableLabel =
+    sectionNode && !handlers.readOnly
+      ? {
+          value: sectionNode.attrs.title ?? "",
+          placeholder: t("templates.editor.untitledSection"),
+          ariaLabel: t("templates.editor.section.sectionTitle"),
+          onChange: (value: string) =>
+            handlers.onContentChange(block.id, {
+              ...sectionNode,
+              attrs: {
+                ...sectionNode.attrs,
+                title: value || undefined,
+              },
+            }),
+        }
+      : undefined;
   const {
     attributes,
     listeners,
@@ -202,6 +224,7 @@ const SortableBlockCard = ({
     >
       <BlockCardShell
         label={label}
+        editableLabel={editableLabel}
         bare={block.node.type === "event_header"}
         dragHandle={
           common.capabilities.movable && !handlers.readOnly ? (
@@ -305,7 +328,7 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}

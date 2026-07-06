@@ -3,6 +3,7 @@ import { ApiError } from "@/core/errors/api-error";
 import { requireAuth } from "@/core/graphql/guards";
 import {
   canViewLinkedFile,
+  canViewTemplateMediaFile,
   isUploadedVisibleFile,
 } from "../helpers/visibility";
 import { isFileWorkspaceDeactivated } from "../helpers/workspace-status";
@@ -22,6 +23,8 @@ export const fileResolver: NonNullable<QueryResolvers["file"]> = async (
   if (!isUploadedVisibleFile(file)) {
     return file.uploadedBy === ctx.user.id ? toFileParent(file) : null;
   }
+
+  if (await canViewTemplateMediaFile(ctx, file)) return toFileParent(file);
 
   const references = await ctx.repos.files.findActiveFileReferences(file.id);
   if (references.length === 0) {

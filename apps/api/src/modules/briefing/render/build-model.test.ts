@@ -16,6 +16,9 @@ type FakeFile = {
   eventId: string;
   deletedAt: Date | null;
   storageKey: string;
+  name?: string | null;
+  mimeType?: string | null;
+  sizeBytes?: number | null;
 };
 
 const makeDeps = (files: Record<string, FakeFile | null>): BuildModelDeps => {
@@ -328,6 +331,39 @@ describe("buildTemplateRenderModel", () => {
     });
     // `filename` is an editor-only chip label — it never reaches the render model.
     expect(JSON.stringify(model)).not.toContain("south-gate-map.jpg");
+  });
+
+  it("resolves file downloads with stored file metadata", async () => {
+    const deps = makeDeps({
+      "file-1": {
+        kind: "template_media",
+        status: "uploaded",
+        eventId: "ev-1",
+        deletedAt: null,
+        storageKey: "file-1.pdf",
+        name: "Travel & site map.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 1_234_567,
+      },
+    });
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "file_download",
+          attrs: { fileId: "file-1", label: "Download map" },
+        },
+      ]),
+      deps,
+    );
+
+    expect(model.content[0]).toEqual({
+      type: "file_download",
+      url: "https://files.test/file-1.pdf",
+      label: "Download map",
+      name: "Travel & site map.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 1_234_567,
+    });
   });
 
   it("drops foreign-event / deleted / wrong-kind / not-uploaded media", async () => {

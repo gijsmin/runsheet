@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { type ChangeEvent, useRef, useState } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
+import { TEMPLATE_IMAGE_ACCEPT } from "../../lib/template-media-upload";
 import { managedDescriptionKey } from "../cards/managed-placeholder";
 import {
   type EventHeaderPreviewData,
@@ -308,7 +309,7 @@ const EventHeaderControls = ({
               <input
                 ref={inputRef}
                 type="file"
-                accept="image/*"
+                accept={TEMPLATE_IMAGE_ACCEPT}
                 className="hidden"
                 disabled={readOnly || !uploadHandler}
                 onChange={onImageFile}

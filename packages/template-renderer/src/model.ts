@@ -123,6 +123,9 @@ export type ResolvedFileDownload = {
   type: "file_download";
   url: string;
   label: string | null;
+  name: string | null;
+  mimeType: string | null;
+  sizeBytes: number | null;
 };
 
 export type ResolvedLinkBlock = {

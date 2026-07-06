@@ -61,6 +61,18 @@ const imageBlock = (
   ...over,
 });
 
+const fileDownloadBlock = (
+  over: Partial<Extract<ResolvedBlockNode, { type: "file_download" }>> = {},
+): ResolvedBlockNode => ({
+  type: "file_download",
+  url: "https://files.example.test/travel.pdf",
+  label: null,
+  name: "Travel & site map.pdf",
+  mimeType: "application/pdf",
+  sizeBytes: 1_234_567,
+  ...over,
+});
+
 const attendeeDetails = (
   over: Partial<Extract<ResolvedBlockNode, { type: "attendee_details" }>> = {},
 ): ResolvedBlockNode => ({
@@ -185,6 +197,13 @@ describe("renderEmailHtml", () => {
     expect(html).toContain("max-width:100%;");
   });
 
+  it("renders file-download links with file metadata in email HTML", () => {
+    const html = renderEmailHtml(model([fileDownloadBlock()]));
+    expect(html).toContain('href="https://files.example.test/travel.pdf"');
+    expect(html).toContain("Travel &amp; site map.pdf");
+    expect(html).toContain("PDF · 1.2 MB");
+  });
+
   it("renders a styled event header and banner image", () => {
     const styled = renderEmailHtml(model([eventHeader()]));
     expect(styled).toContain("Launch Night");
@@ -239,6 +258,12 @@ describe("renderEmailText", () => {
   it("includes event header text in the text fallback", () => {
     expect(renderEmailText(model([eventHeader()]))).toBe(
       "Launch Night\nFriday 12 June\nWarehouse 8",
+    );
+  });
+
+  it("uses the file name in file-download text fallback", () => {
+    expect(renderEmailText(model([fileDownloadBlock()]))).toBe(
+      "Travel & site map.pdf: https://files.example.test/travel.pdf",
     );
   });
 });

@@ -19,6 +19,14 @@ import type { ReactNode } from "react";
 
 export type BlockCardShellProps = {
   label: string;
+  editableLabel?:
+    | {
+        value: string;
+        placeholder: string;
+        ariaLabel: string;
+        onChange: (value: string) => void;
+      }
+    | undefined;
   /** A chip rendered next to the label (visibility). */
   badge?: ReactNode;
   /** Renders only the body inside the selectable card frame. */
@@ -44,6 +52,7 @@ export type BlockCardShellProps = {
  */
 export const BlockCardShell = ({
   label,
+  editableLabel,
   badge,
   bare = false,
   selected,
@@ -101,7 +110,22 @@ export const BlockCardShell = ({
           ) : null}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="truncate font-medium text-base">{label}</span>
+              {editableLabel && !readOnly ? (
+                <input
+                  type="text"
+                  value={editableLabel.value}
+                  placeholder={editableLabel.placeholder}
+                  aria-label={editableLabel.ariaLabel}
+                  onChange={(event) =>
+                    editableLabel.onChange(event.target.value)
+                  }
+                  onClick={(event) => event.stopPropagation()}
+                  onFocus={onSelect}
+                  className="-mx-1 min-w-0 flex-1 rounded bg-transparent px-1 font-medium text-base outline-none placeholder:text-text-4 focus:bg-background/40 focus:ring-1 focus:ring-[color:var(--tpl-accent)]"
+                />
+              ) : (
+                <span className="truncate font-medium text-base">{label}</span>
+              )}
               {badge}
             </div>
             {children ? <div className="mt-2 text-sm">{children}</div> : null}

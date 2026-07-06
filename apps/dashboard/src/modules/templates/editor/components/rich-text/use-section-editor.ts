@@ -12,13 +12,17 @@ import Underline from "@tiptap/extension-underline";
 import { Placeholder, TrailingNode, UndoRedo } from "@tiptap/extensions";
 import { type Editor, useEditor } from "@tiptap/react";
 import { useRef } from "react";
-import type { TemplateUploadHandler } from "../../core/editor-state";
+import type {
+  TemplateMediaPreview,
+  TemplateUploadHandler,
+} from "../../core/editor-state";
 import {
   docToSectionContent,
   sectionContentToDoc,
 } from "../../lib/section-prosemirror";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { SectionCalloutNode } from "./section-callout-node";
+import { SectionFileDownloadNode } from "./section-file-download-node";
 import { SectionImageNode } from "./section-image-node";
 import { SectionVariableNode } from "./section-variable-node";
 
@@ -38,6 +42,9 @@ export const useSectionEditor = (options: {
   placeholder?: string | undefined;
   ariaLabel: string;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  resolveMediaFile?:
+    | ((fileId: string) => TemplateMediaPreview | undefined)
+    | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
   variableCatalog: VariableScopeGroup[];
   onChange: (content: BlockNode[]) => void;
@@ -54,6 +61,8 @@ export const useSectionEditor = (options: {
   onChangeRef.current = options.onChange;
   const resolveRef = useRef(options.resolveImageUrl);
   resolveRef.current = options.resolveImageUrl;
+  const resolveMediaRef = useRef(options.resolveMediaFile);
+  resolveMediaRef.current = options.resolveMediaFile;
   const uploadRef = useRef(options.uploadHandler);
   uploadRef.current = options.uploadHandler;
   // Snapshot the catalog at creation — it's stable per template type (the editor
@@ -116,6 +125,16 @@ export const useSectionEditor = (options: {
             sizeFull: t("templates.editor.image.sizeFull"),
             sizeBleed: t("templates.editor.image.sizeBleed"),
             resize: t("templates.editor.image.resize"),
+          },
+        }),
+        SectionFileDownloadNode.configure({
+          resolveMediaFile: (fileId) => resolveMediaRef.current?.(fileId),
+          uploadHandler: (file) =>
+            uploadRef.current?.(file) ?? Promise.resolve(undefined),
+          labels: {
+            menu: t("templates.editor.file.menu"),
+            replace: t("templates.editor.file.replace"),
+            remove: t("templates.editor.file.remove"),
           },
         }),
       ],

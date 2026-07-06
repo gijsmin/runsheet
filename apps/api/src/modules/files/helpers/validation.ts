@@ -2,11 +2,36 @@ import type { FileKind as GraphQLFileKind } from "@generated/resolvers";
 import type { FileKind } from "@runsheet/database";
 import { z } from "@runsheet/validation";
 
-const allowedFileMimeTypes = ["image/png", "image/jpeg", "image/webp"] as const;
+const imageFileMimeTypes = ["image/png", "image/jpeg", "image/webp"] as const;
+
+const templateDocumentMimeTypes = [
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.oasis.opendocument.text",
+  "application/vnd.oasis.opendocument.spreadsheet",
+  "application/vnd.oasis.opendocument.presentation",
+  "text/calendar",
+] as const;
+
+const allowedFileMimeTypes = [
+  ...imageFileMimeTypes,
+  ...templateDocumentMimeTypes,
+] as const;
 
 export type AllowedFileMimeType = (typeof allowedFileMimeTypes)[number];
 
 const allowedFileMimeTypeSet = new Set<string>(allowedFileMimeTypes);
+const imageFileMimeTypeSet = new Set<string>(imageFileMimeTypes);
+const templateMediaMimeTypeSet = new Set<string>(allowedFileMimeTypes);
+
+const allowedMimeTypesByKind: Record<FileKind, ReadonlySet<string>> = {
+  workspace_logo: imageFileMimeTypeSet,
+  event_image: imageFileMimeTypeSet,
+  user_avatar: imageFileMimeTypeSet,
+  template_media: templateMediaMimeTypeSet,
+};
 
 /**
  * Maps a validated MIME type to the file extension used in the (public) object
@@ -18,10 +43,41 @@ const fileExtensionByMimeType: Record<AllowedFileMimeType, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
   "image/webp": "webp",
+  "application/pdf": "pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+    "docx",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+    "pptx",
+  "application/vnd.oasis.opendocument.text": "odt",
+  "application/vnd.oasis.opendocument.spreadsheet": "ods",
+  "application/vnd.oasis.opendocument.presentation": "odp",
+  "text/calendar": "ics",
 };
 
 export const fileExtensionForMimeType = (mime: AllowedFileMimeType): string =>
   fileExtensionByMimeType[mime];
+
+const allowedFileNameExtensionsByMimeType: Record<
+  AllowedFileMimeType,
+  readonly string[]
+> = {
+  "image/png": ["png"],
+  "image/jpeg": ["jpg", "jpeg"],
+  "image/webp": ["webp"],
+  "application/pdf": ["pdf"],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+    "docx",
+  ],
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ["xlsx"],
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
+    "pptx",
+  ],
+  "application/vnd.oasis.opendocument.text": ["odt"],
+  "application/vnd.oasis.opendocument.spreadsheet": ["ods"],
+  "application/vnd.oasis.opendocument.presentation": ["odp"],
+  "text/calendar": ["ics"],
+};
 
 export type NormalizedCreateFileUploadInput = {
   kind: FileKind;
@@ -50,6 +106,12 @@ export const isAllowedFileMimeType = (
 ): value is AllowedFileMimeType =>
   value !== undefined && allowedFileMimeTypeSet.has(value);
 
+export const isAllowedFileMimeTypeForKind = (
+  kind: FileKind,
+  value: string | undefined,
+): value is AllowedFileMimeType =>
+  isAllowedFileMimeType(value) && allowedMimeTypesByKind[kind].has(value);
+
 export const createFileUploadInputSchema = (maxBytes: number) =>
   z
     .object({
@@ -66,7 +128,8 @@ export const createFileUploadInputSchema = (maxBytes: number) =>
       sizeBytes: z.number().int().positive().max(maxBytes),
     })
     .superRefine((value, ctx) => {
-      if (!isAllowedFileMimeType(value.contentType)) {
+      const dbKind = toDbFileKind(value.kind);
+      if (!isAllowedFileMimeTypeForKind(dbKind, value.contentType)) {
         ctx.addIssue({
           code: "custom",
           path: ["contentType"],
@@ -91,6 +154,26 @@ export const createFileUploadInputSchema = (maxBytes: number) =>
           input: value.name,
           message: "File name must be 255 characters or fewer",
         });
+      } else {
+        const extension = fileExtensionFromName(normalizedName);
+        if (!extension) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["name"],
+            message: "File name must include a supported extension",
+          });
+        } else if (
+          isAllowedFileMimeType(value.contentType) &&
+          !allowedFileNameExtensionsByMimeType[value.contentType].includes(
+            extension,
+          )
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["name"],
+            message: "File extension does not match content type",
+          });
+        }
       }
 
       const workspaceId = value.workspaceId ?? null;
@@ -160,4 +243,10 @@ export const createFileUploadInputSchema = (maxBytes: number) =>
 export const normalizeFileName = (value: string): string => {
   const normalizedSeparators = value.trim().replaceAll("\\", "/");
   return (normalizedSeparators.split("/").pop() ?? "").trim();
+};
+
+const fileExtensionFromName = (name: string): string | null => {
+  const index = name.lastIndexOf(".");
+  if (index <= 0 || index === name.length - 1) return null;
+  return name.slice(index + 1).toLowerCase();
 };

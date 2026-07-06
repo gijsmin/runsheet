@@ -22,6 +22,9 @@ export type {
 export {
   buttonPresentation,
   calloutPalette,
+  fileDownloadMetadataLabel,
+  fileTypeLabel,
+  formatFileSize,
   isAccentedInlineName,
   isAssignedItemsDetailRow,
   parseAssignedItemGroups,

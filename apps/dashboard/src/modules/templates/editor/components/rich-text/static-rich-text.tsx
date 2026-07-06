@@ -6,8 +6,9 @@ import type {
   Mark,
   VariableNode,
 } from "@runsheet/validation";
-import { ImageIcon } from "lucide-react";
+import { DownloadIcon, FileTextIcon, ImageIcon } from "lucide-react";
 import { createContext, type ReactNode, useContext, useState } from "react";
+import type { TemplateMediaPreview } from "../../core/editor-state";
 import { VARIABLE_PILL_STYLE } from "../../lib/editor-control-styles";
 import {
   imageContainerLayout,
@@ -15,6 +16,7 @@ import {
   normalizeWidth,
   normalizeWidthMode,
 } from "../../lib/image-layout";
+import { formatTemplateFileMetadata } from "../../lib/template-media-upload";
 import type {
   VariablePresentation,
   VariableScopeGroup,
@@ -40,6 +42,9 @@ import { humanizeVariableKey } from "./variable-label";
  */
 
 type Resolve = ((fileId: string) => string | undefined) | undefined;
+type ResolveMedia =
+  | ((fileId: string) => TemplateMediaPreview | undefined)
+  | undefined;
 
 type StaticEditApi = {
   variableCatalog: VariableScopeGroup[];
@@ -191,13 +196,53 @@ const StaticImage = ({
   );
 };
 
+const StaticFileDownload = ({
+  node,
+  resolveMediaFile,
+}: {
+  node: Extract<BlockNode, { type: "file_download" }>;
+  resolveMediaFile: ResolveMedia;
+}) => {
+  const attrs = node.attrs as typeof node.attrs & {
+    filename?: string | undefined;
+    mimeType?: string | undefined;
+    sizeBytes?: number | undefined;
+  };
+  const media = attrs.fileId ? resolveMediaFile?.(attrs.fileId) : undefined;
+  const name = attrs.filename ?? media?.name ?? attrs.label ?? "Download";
+  const metadata = formatTemplateFileMetadata({
+    name,
+    mimeType: attrs.mimeType ?? media?.mimeType,
+    sizeBytes: attrs.sizeBytes ?? media?.sizeBytes,
+  });
+  return (
+    <div className="my-2 flex items-center gap-3 rounded-md border border-border-2 bg-card px-3 py-3 text-[color:var(--tpl-text)]">
+      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-2 text-[color:var(--tpl-accent)]">
+        <FileTextIcon className="size-5" aria-hidden="true" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-medium text-sm">{name}</span>
+        <span className="truncate text-text-3 text-xs uppercase">
+          {metadata}
+        </span>
+      </span>
+      <DownloadIcon
+        className="size-4 shrink-0 text-text-3"
+        aria-hidden="true"
+      />
+    </div>
+  );
+};
+
 const ListItems = ({
   node,
   resolveImageUrl,
+  resolveMediaFile,
   compact,
 }: {
   node: BlockNode;
   resolveImageUrl: Resolve;
+  resolveMediaFile: ResolveMedia;
   compact?: boolean;
 }): ReactNode => {
   if (node.type !== "bulletList" && node.type !== "orderedList") return null;
@@ -208,6 +253,7 @@ const ListItems = ({
           key={childIndex}
           node={child}
           resolveImageUrl={resolveImageUrl}
+          resolveMediaFile={resolveMediaFile}
           compact={compact === true}
         />
       ))}
@@ -218,10 +264,12 @@ const ListItems = ({
 const Block = ({
   node,
   resolveImageUrl,
+  resolveMediaFile,
   compact = false,
 }: {
   node: BlockNode;
   resolveImageUrl: Resolve;
+  resolveMediaFile: ResolveMedia;
   compact?: boolean;
 }): ReactNode => {
   switch (node.type) {
@@ -257,6 +305,7 @@ const Block = ({
           <ListItems
             node={node}
             resolveImageUrl={resolveImageUrl}
+            resolveMediaFile={resolveMediaFile}
             compact={compact}
           />
         </ul>
@@ -267,6 +316,7 @@ const Block = ({
           <ListItems
             node={node}
             resolveImageUrl={resolveImageUrl}
+            resolveMediaFile={resolveMediaFile}
             compact={compact}
           />
         </ol>
@@ -295,6 +345,7 @@ const Block = ({
                 key={index}
                 node={child}
                 resolveImageUrl={resolveImageUrl}
+                resolveMediaFile={resolveMediaFile}
                 compact
               />
             ))}
@@ -304,6 +355,10 @@ const Block = ({
     }
     case "image":
       return <StaticImage node={node} resolveImageUrl={resolveImageUrl} />;
+    case "file_download":
+      return (
+        <StaticFileDownload node={node} resolveMediaFile={resolveMediaFile} />
+      );
     default:
       return null;
   }
@@ -312,11 +367,13 @@ const Block = ({
 export const StaticRichText = ({
   content,
   resolveImageUrl,
+  resolveMediaFile,
   variableCatalog,
   onEditVariable,
 }: {
   content: BlockNode[];
   resolveImageUrl?: Resolve;
+  resolveMediaFile?: ResolveMedia;
   /** When both are set, the variable pills become single-click editable. */
   variableCatalog?: VariableScopeGroup[] | undefined;
   onEditVariable?:
@@ -335,7 +392,12 @@ export const StaticRichText = ({
       )}
     >
       {content.map((node, index) => (
-        <Block key={index} node={node} resolveImageUrl={resolveImageUrl} />
+        <Block
+          key={index}
+          node={node}
+          resolveImageUrl={resolveImageUrl}
+          resolveMediaFile={resolveMediaFile}
+        />
       ))}
     </div>
   );

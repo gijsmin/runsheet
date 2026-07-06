@@ -179,6 +179,9 @@ const resolveBlock = async (
           type: "file_download",
           url: media.url,
           label: node.attrs.label ?? null,
+          name: media.name,
+          mimeType: media.mimeType,
+          sizeBytes: media.sizeBytes,
         },
       ];
     }

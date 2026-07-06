@@ -15,6 +15,7 @@ type UploadFileInput = Omit<
   "name" | "contentType" | "sizeBytes"
 > & {
   file: File;
+  contentType?: string | undefined;
 };
 
 export const useFileUpload = () => {
@@ -26,12 +27,12 @@ export const useFileUpload = () => {
 
   const uploadFile = useCallback(
     async (input: UploadFileInput) => {
-      const { file, ...createInput } = input;
+      const { file, contentType, ...createInput } = input;
       const created = await createMutation({
         input: {
           ...createInput,
           name: file.name,
-          contentType: file.type,
+          contentType: contentType ?? file.type,
           sizeBytes: file.size,
         },
       }).then(unwrapMutationPayload((data) => data?.createFileUpload));

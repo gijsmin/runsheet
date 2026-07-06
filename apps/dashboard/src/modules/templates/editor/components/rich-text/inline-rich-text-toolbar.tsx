@@ -23,6 +23,7 @@ import { cn } from "@runsheet/ui/lib/utils";
 import { type Editor, useEditorState } from "@tiptap/react";
 import {
   BoldIcon,
+  FileTextIcon,
   ImageIcon,
   ItalicIcon,
   ListIcon,
@@ -37,12 +38,17 @@ import type { TemplateUploadHandler } from "../../core/editor-state";
 import { EDITOR_ICON_BUTTON_CLASS } from "../../lib/editor-control-styles";
 import {
   calloutInsertContent,
+  fileDownloadInsertContent,
   getRichTextBlockType,
   INLINE_RICH_TEXT_CONTROLS,
   type InlineRichTextControlId,
   imageInsertContent,
   variableInsertContent,
 } from "../../lib/inline-rich-text-toolbar";
+import {
+  TEMPLATE_FILE_DOWNLOAD_ACCEPT,
+  TEMPLATE_IMAGE_ACCEPT,
+} from "../../lib/template-media-upload";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { VariablePicker } from "../variable-picker";
 import {
@@ -83,6 +89,7 @@ export const InlineRichTextToolbar = ({
   const t = useTranslation();
   const [variableOpen, setVariableOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const onImageFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -94,6 +101,19 @@ export const InlineRichTextToolbar = ({
         .chain()
         .focus()
         .insertContent(imageInsertContent(file.name, uploaded))
+        .run();
+    });
+  };
+  const onDownloadFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !uploadHandler) return;
+    void uploadHandler(file).then((uploaded) => {
+      if (!uploaded) return;
+      editor
+        .chain()
+        .focus()
+        .insertContent(fileDownloadInsertContent(file.name, uploaded))
         .run();
     });
   };
@@ -257,12 +277,20 @@ export const InlineRichTextToolbar = ({
       </DropdownMenu>
 
       {uploadHandler ? (
-        <RichTextToolbarButton
-          label={t("templates.editor.toolbar.image")}
-          onClick={() => imageInputRef.current?.click()}
-        >
-          <ImageIcon className="size-4" />
-        </RichTextToolbarButton>
+        <>
+          <RichTextToolbarButton
+            label={t("templates.editor.toolbar.image")}
+            onClick={() => imageInputRef.current?.click()}
+          >
+            <ImageIcon className="size-4" />
+          </RichTextToolbarButton>
+          <RichTextToolbarButton
+            label={t("templates.editor.toolbar.file")}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <FileTextIcon className="size-4" />
+          </RichTextToolbarButton>
+        </>
       ) : null}
 
       <Separator orientation="vertical" className="mx-0.5 h-5" />
@@ -301,13 +329,22 @@ export const InlineRichTextToolbar = ({
         </PopoverContent>
       </Popover>
       {uploadHandler ? (
-        <input
-          ref={imageInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={onImageFile}
-        />
+        <>
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept={TEMPLATE_IMAGE_ACCEPT}
+            className="hidden"
+            onChange={onImageFile}
+          />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={TEMPLATE_FILE_DOWNLOAD_ACCEPT}
+            className="hidden"
+            onChange={onDownloadFile}
+          />
+        </>
       ) : null}
     </div>
   );

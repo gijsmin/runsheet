@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calloutInsertContent,
+  fileDownloadInsertContent,
   getRichTextBlockType,
   imageInsertContent,
   variableInsertContent,
@@ -39,6 +40,28 @@ describe("insert payloads", () => {
       fileId: "file_1",
       filename: "map.png",
       previewUrl: null,
+    });
+  });
+
+  it("builds file-download insert content from the upload result", () => {
+    expect(
+      fileDownloadInsertContent("Travel & site map.pdf", {
+        id: "file_2",
+        url: "blob:http://localhost/file_2",
+        name: "Travel & site map.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 1_234_567,
+      }),
+    ).toEqual({
+      type: "file_download",
+      attrs: {
+        fileId: "file_2",
+        label: "Travel & site map.pdf",
+        previewUrl: "blob:http://localhost/file_2",
+        filename: "Travel & site map.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 1_234_567,
+      },
     });
   });
 
