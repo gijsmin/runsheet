@@ -99,10 +99,34 @@ describe("demo seed templates", () => {
     );
     expect(briefing).toBeDefined();
     const order = (briefing?.content.content ?? []).map((block) => block.type);
-    expect(order.at(0)).toBe("event_header");
-    expect(order).toContain("attendee_details");
+    expect(order).toEqual([
+      "event_header",
+      "heading",
+      "paragraph",
+      "divider",
+      "attendee_details",
+      "callout",
+      "button",
+      "button",
+      "divider",
+      "heading",
+      "paragraph",
+      "bulletList",
+      "paragraph",
+      "heading",
+      "paragraph",
+      "map_link",
+      "paragraph",
+      "paragraph",
+      "file_download",
+      "heading",
+      "paragraph",
+      "callout",
+      "paragraph",
+    ]);
     expect(order).not.toContain("link_block");
     expect(order).toContain("map_link");
+    expect(order).toContain("file_download");
   });
 
   it("briefing_page seeds the external design demo content", () => {
@@ -157,11 +181,9 @@ describe("demo seed templates", () => {
       "check your details",
       "Download ticket(s)",
       "Add to calendar",
-      "You are checked in",
       "Collect your accreditation at the Guest Desk",
       "A few things worth knowing before you arrive",
       "Read the full event guide",
-      "Entry is not possible after 22:00",
       "Getting there",
       "SITE & TRAVEL MAP - 1280 x 720",
       "Travel & site map.pdf",
@@ -171,11 +193,14 @@ describe("demo seed templates", () => {
     ]) {
       expect(serialized).toContain(expected);
     }
+    expect(serialized).not.toContain("You are checked in");
+    expect(serialized).not.toContain("Entry is not possible after 22:00");
+    expect(serialized).toContain('"type":"file_download"');
     expect(
       [...serialized.matchAll(/"tone":"(info|success|warning|danger)"/g)].map(
         (match) => match[1],
       ),
-    ).toEqual(expect.arrayContaining(["success", "info", "danger", "warning"]));
+    ).toEqual(["info", "warning"]);
   });
 
   it("attendee_email keeps a required action button at top level", () => {

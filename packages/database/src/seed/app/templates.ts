@@ -10,6 +10,7 @@ import {
   type DynamicBlockNode,
   EVENT_HEADER_DEFAULT_BACKGROUND,
   EVENT_HEADER_DEFAULT_TEXT,
+  type FileDownloadNode,
   type HeadingLevel,
   type HeadingNode,
   type InlineNode,
@@ -86,6 +87,10 @@ const button = (
   kind: StaticButtonKind,
   attrs: ButtonNode["attrs"],
 ): ButtonNode => ({ type: kind, attrs });
+const fileDownload = (fileId: string, label: string): FileDownloadNode => ({
+  type: "file_download",
+  attrs: { fileId, label },
+});
 const dynamic = (
   kind: DynamicBlockNode["type"],
   attrs: Record<string, unknown>,
@@ -140,6 +145,10 @@ export type DemoTemplateDefinition = {
  * (`seedBriefingAssignments`) never drift.
  */
 const BRIEFING_TEMPLATE_NAME = "Guest list confirmation";
+const BRIEFING_PDF_FILE_ID = "6f98340d-0f9f-45b5-b2bb-f19f70ef1a39";
+const BRIEFING_PDF_STORAGE_KEY = "seed/upclose-2026/travel-site-map.pdf";
+const BRIEFING_PDF_NAME = "Travel & site map.pdf";
+const BRIEFING_PDF_SIZE_BYTES = 1_200_000;
 
 /**
  * The seeded briefing page reproduces the approved external design
@@ -170,15 +179,6 @@ const briefingPage: DemoTemplateDefinition = {
       ),
       linkText("check your details", "#details"),
       text(" and bring this confirmation with you."),
-    ),
-    callout(
-      "success",
-      heading(3, text("You are checked in")),
-      paragraph(
-        text(
-          "Your guest list request has been approved. Show this confirmation at the entrance together with a valid photo ID.",
-        ),
-      ),
     ),
     divider(),
     dynamic("attendee_details", {
@@ -286,15 +286,6 @@ const briefingPage: DemoTemplateDefinition = {
         "https://runsheet.events/event-guide",
       ),
     ),
-    callout(
-      "danger",
-      heading(3, text("Entry is not possible after 22:00")),
-      paragraph(
-        text(
-          "Last entry is at 22:00 sharp. Make sure you arrive before this time, even if you already have a wristband.",
-        ),
-      ),
-    ),
     heading(3, text("Getting there")),
     paragraph(
       text(
@@ -315,12 +306,7 @@ const briefingPage: DemoTemplateDefinition = {
         "Cycling? There is guarded bike parking at the North gate, free for guest list attendees.",
       ),
     ),
-    paragraph(
-      linkText(
-        "Travel & site map.pdf",
-        "https://runsheet.events/travel-site-map.pdf",
-      ),
-    ),
+    fileDownload(BRIEFING_PDF_FILE_ID, BRIEFING_PDF_NAME),
     heading(3, text("Sustainability")),
     paragraph(
       text(
@@ -536,6 +522,8 @@ export const seedAppTemplates = async (
   repos: Repositories,
   args: { workspaceId: string; eventId: string; createdBy: string },
 ): Promise<void> => {
+  await seedBriefingPdfFile(repos, args);
+
   for (const def of DEMO_TEMPLATE_DEFINITIONS) {
     const existing = await repos.templates.findByEventTypeAndName({
       eventId: args.eventId,
@@ -555,6 +543,34 @@ export const seedAppTemplates = async (
       createdBy: args.createdBy,
     });
   }
+};
+
+const seedBriefingPdfFile = async (
+  repos: Repositories,
+  args: { workspaceId: string; eventId: string; createdBy: string },
+): Promise<void> => {
+  if (await repos.files.findById(BRIEFING_PDF_FILE_ID)) return;
+
+  const pending = await repos.files.insertPending({
+    id: BRIEFING_PDF_FILE_ID,
+    workspaceId: args.workspaceId,
+    eventId: args.eventId,
+    userId: null,
+    kind: "template_media",
+    storageProvider: "s3",
+    bucket: "seed-template-media",
+    storageKey: BRIEFING_PDF_STORAGE_KEY,
+    name: BRIEFING_PDF_NAME,
+    mimeType: "application/pdf",
+    sizeBytes: BRIEFING_PDF_SIZE_BYTES,
+    uploadedBy: args.createdBy,
+    uploadExpiresAt: new Date(Date.now() + 60_000),
+  });
+  const uploaded = await repos.files.markUploaded(pending.id, {
+    mimeType: "application/pdf",
+    sizeBytes: BRIEFING_PDF_SIZE_BYTES,
+  });
+  if (!uploaded) throw new Error("seed briefing PDF upload failed");
 };
 
 /**
