@@ -1,19 +1,17 @@
 import { type TranslationKey, useTranslation } from "@runsheet/i18n";
-import { Label } from "@runsheet/ui/components/ui/label";
+import { SegmentedControl } from "@runsheet/ui/components/forms/segmented-control";
 import { Separator } from "@runsheet/ui/components/ui/separator";
-import { Slider } from "@runsheet/ui/components/ui/slider";
 import type {
+  BlockSpacing,
   TemplateStyleConfiguration,
   TemplateType,
 } from "@runsheet/validation";
-import type { CSSProperties } from "react";
 import {
-  contentSpacingToStepIndex,
-  paddingDensityToStepIndex,
-  stepIndexToContentSpacing,
-  stepIndexToPaddingDensity,
+  BLOCK_SPACING_OPTIONS,
+  type CardRadiusOption,
+  cardRadiusOptionToValue,
+  cardRadiusToOption,
 } from "../lib/template-style";
-import { StepSliderField } from "./step-slider-field";
 import { StyleColorRow } from "./style-color-row";
 import { TemplateMetaBlock } from "./template-meta-block";
 
@@ -90,12 +88,25 @@ const FIELD_PALETTE: Record<ColorField, readonly string[]> = {
   ],
 };
 
-/** Card-corner radius is a free 0–24px value (shown in px). */
-const CARD_RADIUS_MAX = 24;
-/** Representative px per padding step (compact / comfortable / spacious). */
-const PADDING_PX = [16, 24, 32] as const;
-/** Representative px per spacing step (tight / snug / normal / relaxed / airy). */
-const SPACING_PX = [8, 10, 12, 16, 20] as const;
+const CARD_RADIUS_LABEL_KEY: Record<CardRadiusOption, TranslationKey> = {
+  none: "templates.properties.cardRadiusNone",
+  soft: "templates.properties.cardRadiusSoft",
+  round: "templates.properties.cardRadiusRound",
+  pill: "templates.properties.cardRadiusPill",
+};
+
+const CARD_RADIUS_OPTIONS: readonly CardRadiusOption[] = [
+  "none",
+  "soft",
+  "round",
+  "pill",
+];
+
+const BLOCK_SPACING_LABEL_KEY: Record<BlockSpacing, TranslationKey> = {
+  compact: "templates.properties.blockSpacingCompact",
+  regular: "templates.properties.blockSpacingRegular",
+  spacious: "templates.properties.blockSpacingSpacious",
+};
 
 const SectionLabel = ({ children }: { children: string }) => (
   <p className="font-medium text-[12px] text-text-3 uppercase tracking-wide">
@@ -104,11 +115,10 @@ const SectionLabel = ({ children }: { children: string }) => (
 );
 
 /**
- * Template styles panel body: the editable colour tokens as compact swatch rows
- * (page background, content background, accent, text, card border), the Layout
- * controls (card radius / section padding / card spacing) with px readouts, and
- * a bottom Template metadata block (type, referenced-by, last saved). Muted text
- * and content width stay fixed and are not shown.
+ * Template styles panel body: editable colour tokens as compact swatch rows
+ * (page background, content background, accent, text, card border), a discrete
+ * card-radius control, and the Template metadata block (type, referenced-by,
+ * last saved). Muted text and content width stay fixed and are not shown.
  */
 export const TemplateStylesForm = ({
   value,
@@ -130,9 +140,7 @@ export const TemplateStylesForm = ({
   lastSavedAt?: string | null;
 }) => {
   const t = useTranslation();
-  const px = (n: number) => t("templates.properties.pxValue", { value: n });
-  const paddingSteps = PADDING_PX.map(px);
-  const spacingSteps = SPACING_PX.map(px);
+  const radiusOption = cardRadiusToOption(value.cardRadius);
 
   return (
     <div className="flex flex-col gap-5 p-4">
@@ -152,60 +160,42 @@ export const TemplateStylesForm = ({
 
       <Separator orientation="horizontal" className="mx-[-16px]" />
 
-      {/* Re-point --primary to the template accent so the sliders' track + thumb
-          tint with the accent (mirrors the v3 design — green accent → green
-          slider), without a separate arbitrary-colour class. */}
-      <section
-        className="flex flex-col gap-4"
-        style={{ "--primary": String(value.accentColor) } as CSSProperties}
-      >
+      <section className="flex flex-col gap-3">
         <SectionLabel>{t("templates.properties.layout")}</SectionLabel>
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Label className="text-text-2 text-xs">
-              {t("templates.properties.cardRadius")}
-            </Label>
-            <span className="text-text-3 text-xs">{px(value.cardRadius)}</span>
-          </div>
-          <Slider
-            aria-label={t("templates.properties.cardRadius")}
-            value={value.cardRadius}
-            min={0}
-            max={CARD_RADIUS_MAX}
-            step={1}
-            disabled={disabled}
+          <span className="text-text-2 text-xs">
+            {t("templates.properties.cardRadius")}
+          </span>
+          <SegmentedControl
+            ariaLabel={t("templates.properties.cardRadius")}
+            className="w-full [&>button]:flex-1"
+            options={CARD_RADIUS_OPTIONS.map((option) => ({
+              value: option,
+              label: t(CARD_RADIUS_LABEL_KEY[option]),
+              disabled,
+            }))}
+            value={radiusOption}
             onValueChange={(next) =>
-              onChange({
-                ...value,
-                cardRadius: typeof next === "number" ? next : (next[0] ?? 0),
-              })
+              onChange({ ...value, cardRadius: cardRadiusOptionToValue(next) })
             }
           />
         </div>
-        <StepSliderField
-          label={t("templates.properties.sectionPadding")}
-          steps={paddingSteps}
-          index={paddingDensityToStepIndex(value.paddingDensity)}
-          onIndexChange={(next) =>
-            onChange({
-              ...value,
-              paddingDensity: stepIndexToPaddingDensity(next),
-            })
-          }
-          disabled={disabled}
-        />
-        <StepSliderField
-          label={t("templates.properties.cardSpacing")}
-          steps={spacingSteps}
-          index={contentSpacingToStepIndex(value.contentSpacing)}
-          onIndexChange={(next) =>
-            onChange({
-              ...value,
-              contentSpacing: stepIndexToContentSpacing(next),
-            })
-          }
-          disabled={disabled}
-        />
+        <div className="flex flex-col gap-1.5">
+          <span className="text-text-2 text-xs">
+            {t("templates.properties.blockSpacing")}
+          </span>
+          <SegmentedControl
+            ariaLabel={t("templates.properties.blockSpacing")}
+            className="w-full [&>button]:flex-1"
+            options={BLOCK_SPACING_OPTIONS.map((option) => ({
+              value: option.value,
+              label: t(BLOCK_SPACING_LABEL_KEY[option.value]),
+              disabled,
+            }))}
+            value={value.blockSpacing}
+            onValueChange={(next) => onChange({ ...value, blockSpacing: next })}
+          />
+        </div>
       </section>
 
       <Separator orientation="horizontal" className="mx-[-16px]" />

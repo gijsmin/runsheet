@@ -587,6 +587,7 @@ describeWithTestApp("template resolvers", (getTestApp) => {
       borderColor: "#E5E7EB",
       contentWidth: 720,
       cardRadius: 12,
+      blockSpacing: "regular",
     };
     const create = await postGraphQL<{ createTemplate: { id: string } }>({
       app: testApp.app,

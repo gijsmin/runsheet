@@ -1,16 +1,13 @@
 import { DEFAULT_TEMPLATE_STYLE } from "@runsheet/validation";
 import { describe, expect, it } from "vitest";
 import {
+  CARD_RADIUS_OPTIONS,
   CARD_RADIUS_STEPS,
+  cardRadiusOptionToValue,
+  cardRadiusToOption,
   cardRadiusToStepIndex,
-  contentSpacingToStepIndex,
-  getTemplateContentSpacingClass,
-  getTemplatePaddingClass,
   getTemplateStyleVars,
-  paddingDensityToStepIndex,
   stepIndexToCardRadius,
-  stepIndexToContentSpacing,
-  stepIndexToPaddingDensity,
 } from "./template-style";
 
 describe("getTemplateStyleVars", () => {
@@ -33,6 +30,7 @@ describe("getTemplateStyleVars", () => {
     expect(vars["--tpl-card-radius"]).toBe(
       `${DEFAULT_TEMPLATE_STYLE.cardRadius}px`,
     );
+    expect(vars["--tpl-block-gap"]).toBe("24px");
   });
 
   it("derives a translucent accent-soft from the accent color", () => {
@@ -64,10 +62,12 @@ describe("getTemplateStyleVars", () => {
       ...DEFAULT_TEMPLATE_STYLE,
       contentWidth: 960,
       cardRadius: 4,
+      blockSpacing: "spacious",
       contentBackground: "#101010",
     }) as Record<string, string>;
     expect(vars["--tpl-content-width"]).toBe("960px");
     expect(vars["--tpl-card-radius"]).toBe("4px");
+    expect(vars["--tpl-block-gap"]).toBe("36px");
     expect(vars["--tpl-content-bg"]).toBe("#101010");
   });
 
@@ -81,54 +81,6 @@ describe("getTemplateStyleVars", () => {
     expect(vars["--tpl-content-width"]).toBe(
       `${DEFAULT_TEMPLATE_STYLE.contentWidth}px`,
     );
-  });
-});
-
-describe("getTemplatePaddingClass", () => {
-  it("maps each density to a responsive, var-driven padding class", () => {
-    expect(
-      getTemplatePaddingClass({
-        ...DEFAULT_TEMPLATE_STYLE,
-        paddingDensity: "compact",
-      }),
-    ).toBe("[--tpl-pad:1rem] md:[--tpl-pad:1.5rem] p-[var(--tpl-pad)]");
-    expect(
-      getTemplatePaddingClass({
-        ...DEFAULT_TEMPLATE_STYLE,
-        paddingDensity: "comfortable",
-      }),
-    ).toBe("[--tpl-pad:1.5rem] md:[--tpl-pad:2rem] p-[var(--tpl-pad)]");
-    expect(
-      getTemplatePaddingClass({
-        ...DEFAULT_TEMPLATE_STYLE,
-        paddingDensity: "spacious",
-      }),
-    ).toBe("[--tpl-pad:2rem] md:[--tpl-pad:3rem] p-[var(--tpl-pad)]");
-  });
-
-  it("applies padding on every side via the var (balanced, never per-axis)", () => {
-    for (const density of ["compact", "comfortable", "spacious"] as const) {
-      const cls = getTemplatePaddingClass({
-        ...DEFAULT_TEMPLATE_STYLE,
-        paddingDensity: density,
-      });
-      // Bleed images escape via -m-[var(--tpl-pad)], so the card must publish the
-      // padding as the variable and apply it uniformly — never per-axis.
-      expect(cls).toContain("p-[var(--tpl-pad)]");
-      expect(cls).not.toMatch(/\bp[xy]-/);
-    }
-  });
-
-  it("falls back to comfortable for missing/untrusted input", () => {
-    const comfortable =
-      "[--tpl-pad:1.5rem] md:[--tpl-pad:2rem] p-[var(--tpl-pad)]";
-    expect(getTemplatePaddingClass(null)).toBe(comfortable);
-    expect(
-      getTemplatePaddingClass({
-        ...DEFAULT_TEMPLATE_STYLE,
-        paddingDensity: undefined,
-      }),
-    ).toBe(comfortable);
   });
 });
 
@@ -152,80 +104,26 @@ describe("card radius step mapping", () => {
   });
 });
 
-describe("padding density step mapping", () => {
-  it("round-trips each density", () => {
-    (["compact", "comfortable", "spacious"] as const).forEach(
-      (density, index) => {
-        expect(paddingDensityToStepIndex(density)).toBe(index);
-        expect(stepIndexToPaddingDensity(index)).toBe(density);
-      },
-    );
+describe("card radius segmented options", () => {
+  it("offers four named choices for the segmented control", () => {
+    expect(CARD_RADIUS_OPTIONS).toEqual([
+      { value: "none", radius: 0 },
+      { value: "soft", radius: 8 },
+      { value: "round", radius: 16 },
+      { value: "pill", radius: 24 },
+    ]);
   });
 
-  it("defaults to comfortable for missing density", () => {
-    expect(paddingDensityToStepIndex(undefined)).toBe(1);
-    expect(stepIndexToPaddingDensity(1)).toBe("comfortable");
+  it("maps arbitrary stored radii to the nearest named option", () => {
+    expect(cardRadiusToOption(0)).toBe("none");
+    expect(cardRadiusToOption(12)).toBe("round");
+    expect(cardRadiusToOption(48)).toBe("pill");
   });
 
-  it("clamps out-of-range step indices", () => {
-    expect(stepIndexToPaddingDensity(-1)).toBe("compact");
-    expect(stepIndexToPaddingDensity(99)).toBe("spacious");
-  });
-});
-
-describe("getTemplateContentSpacingClass", () => {
-  it("normal reproduces the historical block rhythm", () => {
-    expect(
-      getTemplateContentSpacingClass({
-        ...DEFAULT_TEMPLATE_STYLE,
-        contentSpacing: "normal",
-      }),
-    ).toContain("[&_p]:my-2");
-  });
-
-  it("scales the paragraph rhythm per step", () => {
-    expect(
-      getTemplateContentSpacingClass({
-        ...DEFAULT_TEMPLATE_STYLE,
-        contentSpacing: "tight",
-      }),
-    ).toContain("[&_p]:my-1");
-    expect(
-      getTemplateContentSpacingClass({
-        ...DEFAULT_TEMPLATE_STYLE,
-        contentSpacing: "relaxed",
-      }),
-    ).toContain("[&_p]:my-3");
-    expect(
-      getTemplateContentSpacingClass({
-        ...DEFAULT_TEMPLATE_STYLE,
-        contentSpacing: "airy",
-      }),
-    ).toContain("[&_p]:my-4");
-  });
-
-  it("falls back to normal for missing/untrusted input", () => {
-    expect(getTemplateContentSpacingClass(null)).toContain("[&_p]:my-2");
-  });
-});
-
-describe("content spacing step mapping", () => {
-  it("round-trips each spacing step", () => {
-    (["tight", "snug", "normal", "relaxed", "airy"] as const).forEach(
-      (spacing, index) => {
-        expect(contentSpacingToStepIndex(spacing)).toBe(index);
-        expect(stepIndexToContentSpacing(index)).toBe(spacing);
-      },
-    );
-  });
-
-  it("defaults to normal (the middle step) for missing spacing", () => {
-    expect(contentSpacingToStepIndex(undefined)).toBe(2);
-    expect(stepIndexToContentSpacing(2)).toBe("normal");
-  });
-
-  it("clamps out-of-range step indices", () => {
-    expect(stepIndexToContentSpacing(-1)).toBe("tight");
-    expect(stepIndexToContentSpacing(99)).toBe("airy");
+  it("maps named options back to stored radius values", () => {
+    expect(cardRadiusOptionToValue("none")).toBe(0);
+    expect(cardRadiusOptionToValue("soft")).toBe(8);
+    expect(cardRadiusOptionToValue("round")).toBe(16);
+    expect(cardRadiusOptionToValue("pill")).toBe(24);
   });
 });

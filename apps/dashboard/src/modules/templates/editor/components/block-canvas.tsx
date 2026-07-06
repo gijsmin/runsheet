@@ -317,7 +317,7 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col" style={{ gap: "var(--tpl-block-gap)" }}>
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}

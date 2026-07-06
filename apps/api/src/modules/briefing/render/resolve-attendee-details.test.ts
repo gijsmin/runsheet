@@ -247,7 +247,45 @@ describe("resolveAttendeeDetailsBlock", () => {
       }),
     );
     expect(block?.rows).toEqual([
-      { label: "Assigned items", value: "Token, Pass" },
+      {
+        label: "Assigned items",
+        value: "Token, Pass",
+        valueKind: "assigned_items",
+      },
+    ]);
+  });
+
+  it("marks assigned-item rows by source, not by the visible label", () => {
+    const block = resolveAttendeeDetailsBlock(
+      config({
+        fields: [
+          {
+            id: "items",
+            label: "ASSIGNEDITEMS",
+            source: { type: "variable", scope: "assignedItems", key: "list" },
+            visible: true,
+          },
+        ],
+      }),
+      data({
+        assignedItems: [
+          {
+            itemId: "i1",
+            itemName: "Token",
+            note: null,
+            category: "credential",
+            status: "approved",
+            eventDateId: null,
+          },
+        ],
+      }),
+    );
+    expect(block?.rows).toEqual([
+      {
+        label: "ASSIGNEDITEMS",
+        value: "Token",
+        valueKind: "assigned_items",
+      },
     ]);
   });
 

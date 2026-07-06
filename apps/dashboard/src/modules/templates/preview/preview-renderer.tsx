@@ -267,12 +267,18 @@ const PreviewBlock = ({
 };
 
 const PreviewBlocks = ({ blocks }: { blocks: ResolvedBlockNode[] }) => (
-  <div className="flex flex-col gap-3">
+  <div className="flex flex-col" style={{ gap: "var(--tpl-block-gap)" }}>
     {blocks.map((block, index) => (
       <PreviewBlock key={index} block={block} isFirst={index === 0} />
     ))}
   </div>
 );
+
+const blockSpacingGap = (s: TemplateRenderStyle): number => {
+  if (s.blockSpacing === "compact") return 16;
+  if (s.blockSpacing === "spacious") return 36;
+  return 24;
+};
 
 const pageStyle = (s: TemplateRenderStyle): CSSProperties =>
   ({
@@ -280,6 +286,7 @@ const pageStyle = (s: TemplateRenderStyle): CSSProperties =>
     "--tpl-accent": s.accentColor,
     "--tpl-border": s.borderColor,
     "--tpl-muted": s.mutedTextColor,
+    "--tpl-block-gap": `${blockSpacingGap(s)}px`,
   }) as CSSProperties;
 
 export const PreviewModelRenderer = ({

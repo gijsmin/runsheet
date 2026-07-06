@@ -16,12 +16,18 @@ const withMarks = (
       case "underline":
         return <u key={markIndex}>{acc}</u>;
       case "link":
+        if (mark.href.startsWith("#")) {
+          return (
+            <a key={markIndex} href={mark.href} className="tpl-inline-link">
+              {acc}
+            </a>
+          );
+        }
         return (
           <a
             key={markIndex}
             href={mark.href}
-            className="underline underline-offset-2"
-            style={{ color: "var(--tpl-accent)" }}
+            className="tpl-inline-link"
             target="_blank"
             rel="noreferrer noopener"
           >

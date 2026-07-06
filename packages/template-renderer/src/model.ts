@@ -1,5 +1,6 @@
 import type {
   AttendeeDetailsDensity,
+  BlockSpacing,
   ButtonAlignment,
   ButtonStyle,
   ButtonVariant,
@@ -129,8 +130,15 @@ export type ResolvedLinkBlock = {
   label: string | null;
 };
 
+export type AttendeeDetailRowValueKind = "assigned_items";
+
 /** One row of the attendee_details description list (`<dt>`/`<dd>`). */
-export type AttendeeDetailRow = { label: string; value: string };
+export type AttendeeDetailRow = {
+  label: string;
+  value: string;
+  /** Optional renderer hint for values that need richer display than plain text. */
+  valueKind?: AttendeeDetailRowValueKind;
+};
 
 /** Resolved single-attendee description list (spec 0037, task 05). */
 export type ResolvedAttendeeDetails = {
@@ -185,6 +193,7 @@ export type TemplateRenderStyle = {
   borderColor: string;
   contentWidth: number;
   cardRadius: number;
+  blockSpacing: BlockSpacing;
 };
 
 export type TemplateRenderModel = {

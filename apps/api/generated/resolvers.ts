@@ -149,6 +149,11 @@ export type Attendee = {
   activeCheckIn?: Maybe<CheckIn>;
   assignedItems: Array<AssignedItem>;
   /**
+   * Personal external briefing page URL. Contains a bearer access key; expose only
+   * to authenticated dashboard viewers who can read this attendee.
+   */
+  briefingUrl: Scalars['String']['output'];
+  /**
    * All active (not-undone) check-ins — one per checked-in event date. Requires
    * checkin.view; resolves empty for viewers without it. Drives the per-date
    * check-in state on the live check-in surface.
@@ -3175,6 +3180,7 @@ export type AssignedItemResolvers<ContextType = GraphQLContext, ParentType exten
 export type AttendeeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Attendee'] = ResolversParentTypes['Attendee']> = {
   activeCheckIn?: Resolver<Maybe<ResolversTypes['CheckIn']>, ParentType, ContextType>;
   assignedItems?: Resolver<Array<ResolversTypes['AssignedItem']>, ParentType, ContextType>;
+  briefingUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   checkIns?: Resolver<Array<ResolversTypes['CheckIn']>, ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
   customFieldValues?: Resolver<Array<ResolversTypes['AttendeeCustomFieldValue']>, ParentType, ContextType>;

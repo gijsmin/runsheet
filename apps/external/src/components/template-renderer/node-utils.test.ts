@@ -5,7 +5,9 @@ import {
   buttonPresentation,
   calloutPalette,
   isAccentedInlineName,
+  isAssignedItemsDetailRow,
   isSupportedNode,
+  parseAssignedItemGroups,
   SUPPORTED_NODE_TYPES,
 } from "./node-utils";
 
@@ -116,6 +118,54 @@ describe("attendeeDetailsRowPadding", () => {
   it("tightens rows for compact and relaxes them for comfortable", () => {
     expect(attendeeDetailsRowPadding("compact")).toBe("py-1");
     expect(attendeeDetailsRowPadding("comfortable")).toBe("py-2");
+  });
+});
+
+describe("parseAssignedItemGroups", () => {
+  it("parses grouped multiline assigned-item values", () => {
+    expect(
+      parseAssignedItemGroups(
+        [
+          "Saturday 16 May",
+          "1 × Crew meal",
+          "",
+          "Sunday 17 May",
+          "1 × VIP Wristband",
+          "1 × Parking pass",
+        ].join("\n"),
+      ),
+    ).toEqual([
+      {
+        label: "Saturday 16 May",
+        items: [{ quantity: "1 ×", name: "Crew meal" }],
+      },
+      {
+        label: "Sunday 17 May",
+        items: [
+          { quantity: "1 ×", name: "VIP Wristband" },
+          { quantity: "1 ×", name: "Parking pass" },
+        ],
+      },
+    ]);
+  });
+});
+
+describe("isAssignedItemsDetailRow", () => {
+  it("uses the resolved source marker instead of the visible label", () => {
+    expect(
+      isAssignedItemsDetailRow({
+        label: "Whatever the editor label says",
+        valueKind: "assigned_items",
+      }),
+    ).toBe(true);
+  });
+
+  it("keeps a tolerant label fallback for older resolved payloads", () => {
+    expect(
+      isAssignedItemsDetailRow({
+        label: "ASSIGNEDITEMS",
+      }),
+    ).toBe(true);
   });
 });
 

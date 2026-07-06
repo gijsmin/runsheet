@@ -62,6 +62,7 @@ export const attendees = {
     copyEmail: "Copy email address",
     emailCopied: "Email address copied",
     copyEmailFailed: "Couldn’t copy the email address",
+    openBriefingPage: "Open briefing page",
     notFoundTitle: "Attendee not found",
     notFoundDescription:
       "This attendee may have been removed, or you may not have access.",

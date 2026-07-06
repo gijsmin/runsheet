@@ -9,10 +9,12 @@ import type {
   RelatedAttendeeResolvers,
 } from "@generated/resolvers";
 import { formatAttendeeDisplayId } from "@runsheet/validation";
+import { env } from "@/app/config";
 import { ApiError } from "@/core/errors/api-error";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { loadRequired } from "@/core/graphql/loaders/required";
 import { toAuthUser } from "@/modules/auth/mapper";
+import { buildAttendeeActionUrl } from "@/modules/briefing/attendee-action-url";
 import { toGraphQLEventDate } from "@/modules/events/dates/mapper";
 import {
   requireEventPermission,
@@ -107,6 +109,8 @@ export const attendeeFieldResolvers: AttendeeResolvers = {
     const guestlist = await loadOwnedGuestlist(ctx, parent);
     return formatAttendeeDisplayId(guestlist.codePrefix, parent.displayNumber);
   },
+  briefingUrl: (parent) =>
+    buildAttendeeActionUrl(env.externalOrigins[0] ?? "", parent.accessKey),
   customFieldValues: async (parent, _args, ctx) => {
     const rows = await ctx.loaders.attendeeCustomFieldValuesByAttendeeId.load(
       parent.id,

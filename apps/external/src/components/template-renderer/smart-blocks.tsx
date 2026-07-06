@@ -1,6 +1,8 @@
-import { cn } from "@/lib/cn";
 import type { ResolvedAttendeeDetails } from "./model";
-import { attendeeDetailsRowPadding, borderStyle } from "./node-utils";
+import {
+  isAssignedItemsDetailRow,
+  parseAssignedItemGroups,
+} from "./node-utils";
 
 export const AttendeeDetails = ({
   node,
@@ -9,33 +11,66 @@ export const AttendeeDetails = ({
 }) => {
   if (node.rows.length === 0) return null;
 
-  const rowPadding = attendeeDetailsRowPadding(node.density);
   return (
-    <div style={{ color: "var(--tpl-text)" }}>
+    <section className="tpl-details" id="details">
       {node.heading ? (
-        <p className="mb-2 text-[15px] font-semibold leading-[1.4]">
-          {node.heading}
-        </p>
+        <h2 className="tpl-title tpl-title-flush">{node.heading}</h2>
       ) : null}
-      <dl>
+      <dl className="tpl-details-list" data-density={node.density}>
         {node.rows.map((row, index) => (
-          <div
+          <AttendeeDetailsRow
             key={index}
-            className={cn(
-              "flex flex-col gap-0.5 border-t first:border-t-0 sm:grid sm:grid-cols-[168px_1fr] sm:items-baseline sm:gap-[18px]",
-              rowPadding,
-            )}
-            style={borderStyle}
-          >
-            <dt className="text-[13px] font-normal sm:text-[14px]">
-              {row.label}
-            </dt>
-            <dd className="text-[15px] font-medium leading-[1.45]">
-              {row.value}
-            </dd>
-          </div>
+            label={row.label}
+            value={row.value}
+            valueKind={row.valueKind}
+          />
         ))}
       </dl>
+    </section>
+  );
+};
+
+const AttendeeDetailsRow = ({
+  label,
+  valueKind,
+  value,
+}: {
+  label: string;
+  valueKind?: ResolvedAttendeeDetails["rows"][number]["valueKind"];
+  value: string;
+}) => {
+  const groups = isAssignedItemsDetailRow({ label, valueKind })
+    ? parseAssignedItemGroups(value)
+    : [];
+  return (
+    <div
+      className={
+        groups.length > 0 ? "tpl-detail-row is-rich" : "tpl-detail-row"
+      }
+    >
+      <dt>{label}</dt>
+      <dd>
+        {groups.length > 0 ? (
+          <div className="tpl-assigned">
+            {groups.map((group) => (
+              <div className="tpl-assigned-group" key={group.label}>
+                <div className="tpl-assigned-date">{group.label}</div>
+                {group.items.map((item) => (
+                  <div
+                    className="tpl-assigned-line"
+                    key={`${group.label}-${item.quantity}-${item.name}`}
+                  >
+                    <span className="tpl-assigned-qty">{item.quantity}</span>
+                    <span className="tpl-assigned-name">{item.name}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        ) : (
+          value
+        )}
+      </dd>
     </div>
   );
 };

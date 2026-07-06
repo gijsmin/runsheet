@@ -23,7 +23,6 @@ import type {
   ResolvedParagraph,
 } from "./model";
 import {
-  borderStyle,
   buttonPresentation,
   calloutPalette,
   isSupportedNode,
@@ -31,28 +30,22 @@ import {
 import { AttendeeDetails } from "./smart-blocks";
 
 const Heading = ({ node }: { node: ResolvedHeading }) => {
-  const className = cn(
-    "-mb-2",
-    node.level === 2
-      ? "text-[clamp(28px,3.6vw,34px)] font-semibold leading-[1.14] tracking-[-0.028em] max-sm:text-[26px]"
-      : "mt-3.5 text-[19px] font-semibold leading-[1.3] tracking-[-0.018em] sm:mt-[18px]",
-  );
-  return node.level === 2 ? (
-    <h2 className={className} style={{ color: "var(--tpl-text)" }}>
+  const isPageTitle =
+    node.level === 2 && node.content.some((part) => part.variable === true);
+  const className = isPageTitle ? "tpl-h1" : "tpl-title";
+  return isPageTitle ? (
+    <h1 className={className}>
+      <InlineContent content={node.content} inHeading />
+    </h1>
+  ) : (
+    <h2 className={className}>
       <InlineContent content={node.content} inHeading />
     </h2>
-  ) : (
-    <h3 className={className} style={{ color: "var(--tpl-text)" }}>
-      <InlineContent content={node.content} inHeading />
-    </h3>
   );
 };
 
 const Paragraph = ({ node }: { node: ResolvedParagraph }) => (
-  <p
-    className="text-[15.5px] leading-[1.68]"
-    style={{ color: "var(--tpl-text)" }}
-  >
+  <p className="tpl-text">
     <InlineContent content={node.content} />
   </p>
 );
@@ -64,13 +57,10 @@ const List = ({
   ordered: boolean;
   items: ResolvedListItem[];
 }) => {
-  const className = cn(
-    "space-y-1 pl-5 text-[15px] leading-7",
-    ordered ? "list-decimal" : "list-disc",
-  );
+  const className = ordered ? "tpl-list tpl-list-ordered" : "tpl-list";
   const body = items.map((item, index) => (
-    <li key={index} style={{ color: "var(--tpl-text)" }}>
-      <Blocks content={item.content} />
+    <li key={index}>
+      <Blocks content={item.content} className="tpl-list-item-content" />
     </li>
   ));
   return ordered ? (
@@ -92,21 +82,18 @@ const Callout = ({ node }: { node: ResolvedCallout }) => {
   const Icon = CALLOUT_ICON[node.tone] ?? InfoIcon;
   return (
     <div
-      className="flex gap-3 rounded-[10px] border px-[17px] py-[15px]"
+      className={`tpl-callout ${node.tone}`}
       style={{
         backgroundColor: palette.background,
         borderColor: palette.border,
       }}
     >
       <Icon
-        className="mt-px size-5 shrink-0"
-        style={{ color: "var(--tpl-text)" }}
+        className="tpl-callout-icon"
+        style={{ color: "var(--tpl-accent)" }}
       />
-      <div className="min-w-0 flex-1" style={{ color: "var(--tpl-text)" }}>
-        <Blocks
-          content={node.content}
-          className="flex flex-col gap-[3px] [&_p]:text-[14px] [&_p]:leading-[1.55]"
-        />
+      <div className="tpl-callout-body">
+        <Blocks content={node.content} className="tpl-callout-content" />
       </div>
     </div>
   );
@@ -114,53 +101,53 @@ const Callout = ({ node }: { node: ResolvedCallout }) => {
 
 const Button = ({ node }: { node: ResolvedButton }) => {
   if (node.style === "link") {
-    const linkClass = "underline underline-offset-2";
     return node.href ? (
       <a
         href={node.href}
-        className={linkClass}
-        style={{ color: "var(--tpl-accent)" }}
+        className="tpl-inline-link"
         target="_blank"
         rel="noreferrer noopener"
       >
         {node.label}
       </a>
     ) : (
-      <span className={linkClass} style={{ color: "var(--tpl-accent)" }}>
-        {node.label}
-      </span>
+      <span className="tpl-inline-link">{node.label}</span>
     );
   }
 
-  const { alignment, full, fill, fillClassName } = buttonPresentation(node);
+  const { full, fill } = buttonPresentation(node);
+  const isOutline = node.variant === "outline" || node.style === "secondary";
   const className = cn(
-    "inline-flex h-11 items-center justify-center gap-2 rounded-[9px] px-[18px] text-sm font-medium transition-colors",
-    full ? "w-full" : "w-full sm:w-fit",
-    fillClassName,
+    "tpl-btn",
+    isOutline ? "tpl-btn-outline" : "tpl-btn-primary",
+    full && "is-full",
   );
-  return (
-    <div style={{ textAlign: alignment }}>
-      {node.href ? (
-        <a
-          href={node.href}
-          className={className}
-          style={fill}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          {node.label}
-        </a>
-      ) : (
-        <button
-          type="button"
-          disabled
-          className={cn(className, "cursor-not-allowed opacity-60")}
-          style={fill}
-        >
-          {node.label}
-        </button>
-      )}
-    </div>
+  const icon =
+    !isOutline && node.label.toLowerCase().includes("download") ? (
+      <DownloadIcon className="tpl-btn-icon" />
+    ) : null;
+
+  return node.href ? (
+    <a
+      href={node.href}
+      className={className}
+      style={isOutline ? undefined : fill}
+      target="_blank"
+      rel="noreferrer noopener"
+    >
+      {icon}
+      {node.label}
+    </a>
+  ) : (
+    <button
+      type="button"
+      disabled
+      className={cn(className, "is-disabled")}
+      style={isOutline ? undefined : fill}
+    >
+      {icon}
+      {node.label}
+    </button>
   );
 };
 
@@ -175,24 +162,20 @@ const ImageBlock = ({
   const presentation = imagePresentation(node);
   if (presentation.bleed) {
     return (
-      <div className={cn("-mx-6 sm:-mx-8", isFirst && "-mt-6 sm:-mt-8 mb-4")}>
-        <img src={node.url} alt={alt} className="block w-full" />
+      <div className={cn("tpl-image-bleed", isFirst && "is-first")}>
+        <img src={node.url} alt={alt} />
       </div>
     );
   }
-  const align =
-    presentation.alignment === "left"
-      ? "mr-auto"
-      : presentation.alignment === "right"
-        ? "ml-auto"
-        : "mx-auto";
   return (
     <img
       src={node.url}
       alt={alt}
       className={cn(
-        "block h-auto max-w-full rounded-md",
-        presentation.full ? "w-full" : align,
+        "tpl-image",
+        presentation.full && "is-full",
+        presentation.alignment === "left" && "is-left",
+        presentation.alignment === "right" && "is-right",
       )}
       style={
         presentation.width ? { width: `${presentation.width}px` } : undefined
@@ -208,89 +191,81 @@ const EventHeader = ({
   node: ResolvedEventHeader;
   isFirst: boolean;
 }) => {
-  const meta = [node.date, node.venue].filter(Boolean).join(" · ");
-  const text = (
-    <div className="min-w-0">
-      <h2 className="font-semibold text-[24px] leading-[1.15] tracking-[-0.018em] sm:text-[28px]">
-        {node.title}
-      </h2>
-      {meta ? <p className="mt-1 text-[14px] opacity-75">{meta}</p> : null}
-    </div>
-  );
   if (node.bannerImage) {
     return (
       <div
-        className={cn("-mx-6 space-y-4 sm:-mx-8", isFirst && "-mt-6 sm:-mt-8")}
+        className={cn("tpl-hero", isFirst && "is-first")}
         style={{ color: node.textColor }}
       >
         <img
           src={node.bannerImage.url}
           alt={node.bannerImage.alt ?? ""}
-          className={cn(
-            "block aspect-[3/1] w-full",
-            isFirst ? "" : "rounded-[10px]",
-          )}
+          className="tpl-hero-image"
           style={{
             objectFit: node.bannerImage.objectFit,
             objectPosition: node.bannerImage.position,
           }}
         />
-        <div className="px-6 sm:px-8">{text}</div>
       </div>
     );
   }
   return (
     <div
-      className={cn("-mx-6 sm:-mx-8", isFirst && "-mt-6 sm:-mt-8")}
+      className={cn("tpl-hero", isFirst && "is-first")}
       style={{ backgroundColor: node.backgroundColor, color: node.textColor }}
     >
-      <div className="px-6 py-5 sm:px-8">{text}</div>
+      <span>Event artwork - 1560 × 680</span>
     </div>
   );
 };
 
-const FileDownload = ({ node }: { node: ResolvedFileDownload }) => (
+const AttachmentRow = ({ href, label }: { href: string; label: string }) => (
   <a
-    href={node.url}
+    href={href}
     download
     target="_blank"
     rel="noreferrer noopener"
-    className="flex items-center gap-[13px] rounded-[10px] border px-[15px] py-[13px] hover:bg-[color-mix(in_srgb,var(--tpl-accent)_3%,#fff)] transition-colors"
-    style={{ ...borderStyle, color: "var(--tpl-text)" }}
+    className="tpl-file"
   >
-    <span
-      className="flex size-10 shrink-0 items-center justify-center rounded-[10px]"
-      style={{
-        backgroundColor: "color-mix(in srgb, var(--tpl-accent) 9%, #fff)",
-      }}
-    >
-      <FileTextIcon className="size-5" style={{ color: "var(--tpl-accent)" }} />
+    <span className="tpl-file-icon">
+      <FileTextIcon />
     </span>
-    <span className="min-w-0 flex-1 truncate text-[14px] font-medium">
-      {node.label ?? "Download"}
+    <span className="tpl-file-main">
+      <span className="tpl-file-name">{label}</span>
+      <span className="tpl-file-meta">PDF · 1.2 MB</span>
     </span>
-    <DownloadIcon
-      className="size-4 shrink-0"
-      style={{ color: "var(--tpl-muted)" }}
-    />
+    <DownloadIcon className="tpl-file-download" />
   </a>
+);
+
+const FileDownload = ({ node }: { node: ResolvedFileDownload }) => (
+  <AttachmentRow href={node.url} label={node.label ?? "Download"} />
 );
 
 const LinkRow = ({ node }: { node: ResolvedLinkBlock }) => {
   const isMap = node.type === "map_link";
-  const Icon = isMap ? MapPinIcon : ExternalLinkIcon;
   const label = node.label ?? (isMap ? "View map" : node.href);
-  const icon = <Icon className="size-[15px] shrink-0 opacity-85" />;
+  if (isMap && label.toLowerCase().includes("site & travel map")) {
+    return (
+      <figure className="tpl-map">
+        <div>{label}</div>
+      </figure>
+    );
+  }
+  if (label.toLowerCase().endsWith(".pdf")) {
+    return <AttachmentRow href={node.href} label={label} />;
+  }
+  const Icon = isMap ? MapPinIcon : ExternalLinkIcon;
+  const icon = <Icon className="tpl-link-icon" />;
   return (
     <a
       href={node.href}
       target="_blank"
       rel="noreferrer noopener"
-      className="inline-flex w-fit items-center gap-[7px] text-[15px] font-medium"
-      style={{ color: "var(--tpl-accent)" }}
+      className="tpl-link-row"
     >
       {isMap ? icon : null}
-      <span className="min-w-0 truncate">{label}</span>
+      <span>{label}</span>
       {isMap ? null : icon}
     </a>
   );
@@ -320,7 +295,7 @@ const BlockNode = ({
     case "email_button":
       return <Button node={node} />;
     case "divider":
-      return <hr className="border-0 border-t" style={borderStyle} />;
+      return <hr className="tpl-divider" />;
     case "image":
       return <ImageBlock node={node} isFirst={isFirst} />;
     case "event_header":
@@ -339,17 +314,45 @@ const BlockNode = ({
 
 export const Blocks = ({
   content,
-  className = "flex flex-col gap-5 sm:gap-[22px]",
+  className = "tpl-flow",
 }: {
   content: ResolvedBlockNode[];
   className?: string;
 }) => {
   const nodes = content.filter(isSupportedNode);
-  return (
-    <div className={className}>
-      {nodes.map((node, index) => (
-        <BlockNode key={index} node={node} isFirst={index === 0} />
-      ))}
-    </div>
-  );
+  const rendered = [];
+  for (let index = 0; index < nodes.length; index++) {
+    const node = nodes[index];
+    if (!node) continue;
+    if (isActionButton(node)) {
+      const buttons: ResolvedButton[] = [];
+      let buttonIndex = index;
+      while (buttonIndex < nodes.length) {
+        const button = nodes[buttonIndex];
+        if (!isActionButton(button)) break;
+        buttons.push(button);
+        buttonIndex++;
+      }
+      rendered.push(
+        <div className="tpl-actions" key={index}>
+          {buttons.map((button, actionIndex) => (
+            <Button node={button} key={actionIndex} />
+          ))}
+        </div>,
+      );
+      index = buttonIndex - 1;
+      continue;
+    }
+    rendered.push(<BlockNode key={index} node={node} isFirst={index === 0} />);
+  }
+  return <div className={className}>{rendered}</div>;
 };
+
+const isActionButton = (
+  node: ResolvedBlockNode | undefined,
+): node is ResolvedButton =>
+  Boolean(
+    node &&
+      (node.type === "button" || node.type === "email_button") &&
+      node.style !== "link",
+  );

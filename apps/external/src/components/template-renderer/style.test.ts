@@ -13,6 +13,7 @@ const style = (
   borderColor: "#DDDDDD",
   contentWidth: 720,
   cardRadius: 12,
+  blockSpacing: "regular",
   ...overrides,
 });
 
@@ -26,6 +27,7 @@ describe("templateRootStyle", () => {
     expect(root["--tpl-muted"]).toBe("#777777");
     expect(root["--tpl-border"]).toBe("#DDDDDD");
     expect(root["--tpl-radius"]).toBe("12px");
+    expect(root["--tpl-block-gap"]).toBe("24px");
   });
 });
 

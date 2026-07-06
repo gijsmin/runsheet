@@ -169,12 +169,10 @@ export {
   updateTemplateInputSchema,
 } from "./templates/schemas";
 export {
-  type ContentSpacing,
-  contentSpacingValues,
+  type BlockSpacing,
+  blockSpacingValues,
   DEFAULT_TEMPLATE_STYLE,
   mergeTemplateStyleConfiguration,
-  type PaddingDensity,
-  paddingDensityValues,
   parseTemplateStyleConfiguration,
   type TemplateStyleConfiguration,
   templateStyleConfigurationSchema,

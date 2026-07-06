@@ -7,6 +7,7 @@ const data = (
   over: {
     customFieldValues?: Map<string, AttendeeCustomFieldValueData>;
     assignedItems?: BriefingAssignedItem[];
+    eventDates?: BriefingData["eventDates"];
   } = {},
 ): BriefingData => ({
   attendee: {
@@ -19,11 +20,14 @@ const data = (
     id: "gl-1",
     name: "Crew",
   } as unknown as BriefingData["guestlist"],
-  event: { name: "Launch Night" } as unknown as BriefingData["event"],
+  event: {
+    name: "Launch Night",
+    timezone: "Europe/Amsterdam",
+  } as unknown as BriefingData["event"],
   customFieldValues: over.customFieldValues ?? new Map(),
   customFields: [],
   assignedItems: over.assignedItems ?? [],
-  eventDates: [],
+  eventDates: over.eventDates ?? [],
 });
 
 describe("resolveBriefingVariable", () => {
@@ -100,6 +104,86 @@ describe("resolveBriefingVariable", () => {
         data({ assignedItems: assignedItems() }),
       ),
     ).toBe("Token, Pass");
+  });
+
+  it("groups assignedItems.list by event date with quantities", () => {
+    const saturday = "date-sat";
+    const sunday = "date-sun";
+    expect(
+      resolveBriefingVariable(
+        { scope: "assignedItems", key: "list" },
+        data({
+          eventDates: [
+            {
+              id: saturday,
+              startsAt: new Date("2026-05-16T10:00:00.000Z"),
+              endsAt: new Date("2026-05-16T21:30:00.000Z"),
+              isShowDay: true,
+            },
+            {
+              id: sunday,
+              startsAt: new Date("2026-05-17T10:00:00.000Z"),
+              endsAt: new Date("2026-05-17T21:30:00.000Z"),
+              isShowDay: true,
+            },
+          ],
+          assignedItems: [
+            {
+              itemId: "meal",
+              itemName: "Crew meal",
+              note: null,
+              category: "voucher",
+              status: "approved",
+              eventDateId: saturday,
+            },
+            {
+              itemId: "vip",
+              itemName: "VIP Wristband",
+              note: null,
+              category: "access",
+              status: "approved",
+              eventDateId: sunday,
+            },
+            {
+              itemId: "parking",
+              itemName: "Parking pass",
+              note: null,
+              category: "logistics",
+              status: "approved",
+              eventDateId: sunday,
+            },
+            {
+              itemId: "drink",
+              itemName: "Drink tokens",
+              note: null,
+              category: "voucher",
+              status: "approved",
+              eventDateId: null,
+            },
+            {
+              itemId: "drink",
+              itemName: "Drink tokens",
+              note: null,
+              category: "voucher",
+              status: "approved",
+              eventDateId: null,
+            },
+          ],
+        }),
+      ),
+    ).toBe(
+      [
+        "Saturday 16 May",
+        "1 × Crew meal",
+        "",
+        "Sunday 17 May",
+        "1 × VIP Wristband",
+        "1 × Parking pass",
+        "",
+        "All event days",
+        "2 × Drink tokens",
+      ].join("\n"),
+    );
   });
 
   it("returns empty string for off-catalog variables", () => {

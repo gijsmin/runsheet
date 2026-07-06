@@ -14,6 +14,7 @@ import {
   parseTemplateStyleConfiguration,
   type TemplateDocument,
   templateStatusValues,
+  templateStyleConfigurationSchema,
   templateTypeValues,
   updateTemplateInputSchema,
   validateTemplateContent,
@@ -284,6 +285,40 @@ describe("style configuration", () => {
     ).toEqual(DEFAULT_TEMPLATE_STYLE);
   });
 
+  it("does not expose obsolete padding or spacing style settings", () => {
+    expect("paddingDensity" in DEFAULT_TEMPLATE_STYLE).toBe(false);
+    expect("contentSpacing" in DEFAULT_TEMPLATE_STYLE).toBe(false);
+    expect("blockSpacing" in DEFAULT_TEMPLATE_STYLE).toBe(true);
+    expect(
+      templateStyleConfigurationSchema.safeParse({
+        ...DEFAULT_TEMPLATE_STYLE,
+        paddingDensity: "comfortable",
+      }).success,
+    ).toBe(false);
+    expect(
+      templateStyleConfigurationSchema.safeParse({
+        ...DEFAULT_TEMPLATE_STYLE,
+        contentSpacing: "normal",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("drops obsolete layout keys from stored style JSON without losing valid style fields", () => {
+    expect(
+      parseTemplateStyleConfiguration({
+        ...DEFAULT_TEMPLATE_STYLE,
+        accentColor: "#123ABC",
+        cardRadius: 16,
+        paddingDensity: "spacious",
+        contentSpacing: "airy",
+      }),
+    ).toEqual({
+      ...DEFAULT_TEMPLATE_STYLE,
+      accentColor: "#123ABC",
+      cardRadius: 16,
+    });
+  });
+
   it("accepts a valid configuration on update input", () => {
     const parsed = updateTemplateInputSchema.parse({
       styleConfiguration: { ...DEFAULT_TEMPLATE_STYLE, accentColor: "#123ABC" },
@@ -329,8 +364,6 @@ describe("mergeTemplateStyleConfiguration", () => {
         accentColor: "not-a-hex",
         contentWidth: 99999,
         cardRadius: -4,
-        paddingDensity: "huge",
-        contentSpacing: "nope",
       }),
     ).toEqual(DEFAULT_TEMPLATE_STYLE);
   });
@@ -339,8 +372,7 @@ describe("mergeTemplateStyleConfiguration", () => {
     const full = {
       ...DEFAULT_TEMPLATE_STYLE,
       pageBackground: "#000000",
-      paddingDensity: "spacious" as const,
-      contentSpacing: "airy" as const,
+      blockSpacing: "spacious",
     };
     expect(mergeTemplateStyleConfiguration(full)).toEqual(full);
   });

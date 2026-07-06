@@ -23,7 +23,7 @@ import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/
 
 /**
  * The v3 mock's template style (indigo accent on lavender, 13px corners, 16px
- * spacing) — the briefing + email PNGs are all authored in this style, so the
+ * corners) — the briefing + email PNGs are all authored in this style, so the
  * stories adopt it as their default to compare like-for-like. The product
  * default (`DEFAULT_TEMPLATE_STYLE`, teal) is unchanged; the custom-theme story
  * overrides to the green/cream mock instead. Components never hardcode a colour —
@@ -37,7 +37,6 @@ const V3_STYLE: TemplateStyleConfiguration = {
   textColor: "#1C1C1D",
   borderColor: "#E7E5E2",
   cardRadius: 13,
-  contentSpacing: "relaxed",
 };
 
 const StatefulBlockEditor = ({
@@ -711,8 +710,7 @@ export const DesktopSectionVisibility: Story = {
 };
 
 /** A saved custom theme (green accent, cream surfaces) — verifies the colour
- *  tokens flow into the cards AND that the Layout sliders tint with the accent
- *  (green track), matching the v3 custom-theme design. */
+ *  tokens flow into the cards, matching the v3 custom-theme design. */
 const CUSTOM_STYLE: TemplateStyleConfiguration = {
   ...DEFAULT_TEMPLATE_STYLE,
   pageBackground: "#F1ECDF",

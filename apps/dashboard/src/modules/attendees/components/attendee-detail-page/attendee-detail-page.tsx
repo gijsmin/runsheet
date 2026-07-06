@@ -206,6 +206,7 @@ export const AttendeeDetailPage = ({
       <AttendeeDetailMobileActions
         editing={editing}
         status={effectiveAttendee.status}
+        briefingUrl={effectiveAttendee.briefingUrl}
         onOptimisticDecision={setOptimisticStatus}
       />
     </main>
