@@ -11,7 +11,7 @@ export const Paragraph = ({
 }) => (
   <p
     className={cx(
-      "m-0 max-w-prose text-base leading-relaxed",
+      "m-0 text-base leading-relaxed",
       muted
         ? "text-sm text-muted-foreground leading-normal"
         : "text-foreground",

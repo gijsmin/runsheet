@@ -18,7 +18,7 @@ export const AttendeeDetails = ({
   return (
     <section id="details">
       {node.heading ? <h2 className={titleClass}>{node.heading}</h2> : null}
-      <dl className="mt-3">
+      <dl className="mt-5">
         {node.rows.map((row, index) => (
           <AttendeeDetailsRow
             key={index}
@@ -47,14 +47,19 @@ const AttendeeDetailsRow = ({
   return (
     <div
       className={cx(
-        "grid grid-cols-1 gap-2 border-t border-border py-3 first:border-t-0 first:pt-0 md:grid-cols-[190px_1fr] md:items-baseline md:gap-5 md:py-3.5 md:first:pt-0",
-        groups.length > 0 && "md:items-start",
+        "grid grid-cols-1 border-t border-border py-3 first:border-t-0 first:pt-0 md:grid-cols-[190px_1fr] md:items-baseline md:gap-5 md:py-3.5 md:first:pt-0",
+        groups.length > 0 ? "gap-4 md:items-start" : "gap-2",
       )}
     >
       <dt className="m-0 pt-0.5 font-mono font-medium text-muted-foreground text-xs uppercase tracking-widest">
         {label}
       </dt>
-      <dd className="m-0 min-w-0 max-w-prose break-words font-medium text-base text-foreground leading-relaxed">
+      <dd
+        className={cx(
+          "m-0 min-w-0 break-words font-medium text-base text-foreground leading-relaxed",
+          groups.length > 0 && "md:pt-1",
+        )}
+      >
         {groups.length > 0 ? (
           <div className="flex flex-col gap-4">
             {groups.map((group) => (

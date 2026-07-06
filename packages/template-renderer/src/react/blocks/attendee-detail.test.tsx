@@ -45,8 +45,10 @@ describe("AttendeeDetails", () => {
     expect(allClasses).toContain("text-foreground");
     expect(allClasses).toContain("text-muted-foreground");
     expect(allClasses).toContain("font-mono");
-    expect(allClasses).toContain("max-w-prose");
+    expect(allClasses).toContain("gap-4");
+    expect(allClasses).toContain("md:pt-1");
     expect(allClasses).toContain("md:grid-cols-[190px_1fr]");
+    expect(allClasses).not.toContain("max-w-prose");
     expect(allClasses).not.toContain("md:w-36");
     expect(allClasses).not.toMatch(/\bb-(text|label|date-label)\b/);
   });

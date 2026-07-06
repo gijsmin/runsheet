@@ -2,7 +2,7 @@ import type { ResolvedHeading } from "../../model";
 import { renderInline } from "../inline";
 
 const titleClass =
-  "m-0 font-semibold text-lg text-foreground leading-tight tracking-normal md:mt-5";
+  "m-0 font-semibold text-lg text-foreground leading-tight tracking-normal";
 
 export const isPageTitle = (node: ResolvedHeading): boolean =>
   node.level === 2 && node.content.some((part) => part.variable === true);

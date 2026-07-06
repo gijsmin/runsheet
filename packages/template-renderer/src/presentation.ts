@@ -226,6 +226,6 @@ export const templateCardRadiusClass = (cardRadius: number): string => {
   return "md:rounded-3xl";
 };
 
-export const TEMPLATE_BLOCK_GAP_CLASS = "gap-6";
+export const TEMPLATE_BLOCK_GAP_CLASS = "gap-7";
 export const TEMPLATE_HEADER_INSET_CLASS = "mb-0 md:mb-6";
 export const TEMPLATE_TITLE_CONTENT_GAP_CLASS = "-mt-2";
