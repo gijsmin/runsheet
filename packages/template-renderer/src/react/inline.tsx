@@ -2,8 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import type { ResolvedInlineNode, ResolvedMark } from "../model";
 import { isAccentedInlineName } from "../presentation";
 
-const linkClass =
-  "text-[color:var(--tpl-accent)] underline underline-offset-2";
+const linkClass = "text-[color:var(--tpl-accent)] underline underline-offset-2";
 
 const withMarks = (
   text: ReactNode,

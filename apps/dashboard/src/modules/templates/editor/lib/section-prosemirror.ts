@@ -10,13 +10,14 @@ import type { JSONContent } from "@tiptap/core";
  */
 
 /** Kinds a section body may contain (mirrors content-validation): text-structural
- *  blocks plus inline `image`. */
+ *  blocks plus inline image and alert callouts. */
 const SECTION_BODY_KINDS: ReadonlySet<string> = new Set([
   "paragraph",
   "heading",
   "bulletList",
   "orderedList",
   "image",
+  "callout",
 ]);
 
 /** Deep-removes `null`-valued keys (Tiptap emits `null` for unset attrs). */

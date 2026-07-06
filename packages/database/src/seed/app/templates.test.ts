@@ -142,16 +142,25 @@ describe("demo seed templates", () => {
       "check your details",
       "Download ticket(s)",
       "Add to calendar",
+      "You are checked in",
+      "Collect your accreditation at the Guest Desk",
       "A few things worth knowing before you arrive",
       "Read the full event guide",
+      "Entry is not possible after 22:00",
       "Getting there",
       "SITE & TRAVEL MAP - 1280 x 720",
       "Travel & site map.pdf",
       "Sustainability",
+      "Cup deposit is €1 per cup",
       "Everyone deserves a safe and respectful weekend",
     ]) {
       expect(serialized).toContain(expected);
     }
+    expect(
+      [...serialized.matchAll(/"tone":"(info|success|warning|danger)"/g)].map(
+        (match) => match[1],
+      ),
+    ).toEqual(expect.arrayContaining(["success", "info", "danger", "warning"]));
   });
 
   it("attendee_email keeps a required action button at top level", () => {

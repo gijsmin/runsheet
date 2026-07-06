@@ -108,7 +108,7 @@ describe("normalizeTemplateDocument", () => {
     expect(twice).toEqual(once);
   });
 
-  it("pulls non-text editable blocks out to standalone top level", () => {
+  it("absorbs callout alerts into section bodies", () => {
     const result = normalizeTemplateDocument(
       docOf([
         paragraph("intro"),
@@ -121,13 +121,16 @@ describe("normalizeTemplateDocument", () => {
       ]),
       "attendee_email",
     );
-    // The callout splits the run: section, standalone callout, section — never a
-    // callout inside a section body.
-    expect(result.content.map((node) => node.type)).toEqual([
-      "section",
-      "callout",
-      "section",
-    ]);
+    expect(result.content.map((node) => node.type)).toEqual(["section"]);
+    const section = result.content[0];
+    expect(section?.type).toBe("section");
+    if (section?.type === "section") {
+      expect(section.content.map((node) => node.type)).toEqual([
+        "paragraph",
+        "callout",
+        "paragraph",
+      ]);
+    }
     expect(validateTemplateContent(result, "attendee_email").success).toBe(
       true,
     );

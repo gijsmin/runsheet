@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
-import type { ResolvedBlockNode, ResolvedButton, ResolvedListItem } from "../model";
+import type {
+  ResolvedBlockNode,
+  ResolvedButton,
+  ResolvedListItem,
+} from "../model";
 import { buttonPresentation, isSupportedNode } from "../presentation";
 import { AttendeeDetails } from "./blocks/attendee-detail";
 import { ButtonBlock } from "./blocks/button";
@@ -44,7 +48,7 @@ export const renderBlock = (
     case "paragraph":
       return <Paragraph node={block} muted={context.mutedText === true} />;
     case "heading":
-      return <Heading node={block} />;
+      return <Heading node={block} compact={context.compactText === true} />;
     case "bulletList":
       return <List ordered={false} items={block.content} context={context} />;
     case "orderedList":
@@ -57,7 +61,7 @@ export const renderBlock = (
           <Blocks
             content={block.content}
             className="flex flex-col gap-[3px]"
-            context={{ ...context, mutedText: true }}
+            context={{ ...context, compactText: true, mutedText: true }}
           />
         </Callout>
       );

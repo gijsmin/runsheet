@@ -1,3 +1,4 @@
+import type { CalloutTone } from "@runsheet/validation";
 import type { JSONContent } from "@tiptap/core";
 
 const RICH_TEXT_BLOCK_TYPES = ["paragraph", "h2", "h3"] as const;
@@ -56,6 +57,22 @@ export const imageInsertContent = (
     filename,
     previewUrl: typeof uploaded.url === "string" ? uploaded.url : null,
   },
+});
+
+export const calloutInsertContent = (tone: CalloutTone): JSONContent => ({
+  type: "callout",
+  attrs: { tone },
+  content: [
+    {
+      type: "heading",
+      attrs: { level: 3 },
+      content: [{ type: "text", text: "Alert title" }],
+    },
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Alert description" }],
+    },
+  ],
 });
 
 export const variableInsertContent = ({

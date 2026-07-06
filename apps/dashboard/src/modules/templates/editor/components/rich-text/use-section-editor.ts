@@ -18,14 +18,15 @@ import {
   sectionContentToDoc,
 } from "../../lib/section-prosemirror";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
+import { SectionCalloutNode } from "./section-callout-node";
 import { SectionImageNode } from "./section-image-node";
 import { SectionVariableNode } from "./section-variable-node";
 
 /**
  * Builds the per-section Tiptap instance — the ONLY place Tiptap runs. Its schema
- * is exactly the section-body allow-list (paragraph / heading / lists + bold /
- * italic / underline / link + variable). No whole-document block nodes, no
- * drag/drop plugins. It serializes back to strict TemplateDocument blocks on
+ * is exactly the section-body allow-list (paragraph / heading / lists / callout
+ * + bold / italic / underline / link + variable). No whole-document block nodes,
+ * no drag/drop plugins. It serializes back to strict TemplateDocument blocks on
  * every change (`onChange`); raw Tiptap JSON is never persisted.
  */
 export const useSectionEditor = (options: {
@@ -80,6 +81,7 @@ export const useSectionEditor = (options: {
         BulletList,
         OrderedList,
         ListItem,
+        SectionCalloutNode,
         // Persist only `href` (the strict link mark rejects target/rel/class).
         Link.extend({
           addAttributes() {

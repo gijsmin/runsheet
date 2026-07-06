@@ -35,6 +35,10 @@ const escapeHtml = (value: string): string =>
 const escapeAttr = (value: string): string =>
   value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
+type EmailRenderContext = {
+  compactText?: boolean;
+};
+
 const inlineHtml = (nodes: ResolvedInlineNode[]): string =>
   nodes
     .map((node) => {
@@ -109,33 +113,43 @@ const eventHeaderHtml = (
 const renderEmailBlockHtml = (
   block: ResolvedBlockNode,
   style: TemplateRenderStyle,
+  context: EmailRenderContext = {},
 ): string => {
   switch (block.type) {
     case "paragraph":
-      return `<p style="margin:0 0 14px;">${inlineHtml(block.content)}</p>`;
+      return context.compactText
+        ? `<p style="margin:0;color:${style.mutedTextColor};font-size:14px;line-height:1.55;">${inlineHtml(block.content)}</p>`
+        : `<p style="margin:0 0 14px;">${inlineHtml(block.content)}</p>`;
     case "heading": {
-      const size = block.level === 2 ? "20px" : "16px";
-      return `<h${block.level} style="margin:0 0 12px;font-size:${size};font-weight:600;">${inlineHtml(block.content)}</h${block.level}>`;
+      const size = context.compactText
+        ? "14px"
+        : block.level === 2
+          ? "20px"
+          : "16px";
+      const margin = context.compactText ? "0 0 3px" : "0 0 12px";
+      return `<h${block.level} style="margin:${margin};font-size:${size};font-weight:600;line-height:1.35;">${inlineHtml(block.content)}</h${block.level}>`;
     }
     case "bulletList":
       return `<ul style="margin:0 0 14px;padding-left:22px;">${block.content
         .map(
           (item) =>
-            `<li style="margin:0 0 6px;">${blocksHtml(item.content, style)}</li>`,
+            `<li style="margin:0 0 6px;">${blocksHtml(item.content, style, context)}</li>`,
         )
         .join("")}</ul>`;
     case "orderedList":
       return `<ol style="margin:0 0 14px;padding-left:22px;">${block.content
         .map(
           (item) =>
-            `<li style="margin:0 0 6px;">${blocksHtml(item.content, style)}</li>`,
+            `<li style="margin:0 0 6px;">${blocksHtml(item.content, style, context)}</li>`,
         )
         .join("")}</ol>`;
     case "listItem":
-      return blocksHtml(block.content, style);
+      return blocksHtml(block.content, style, context);
     case "callout": {
       const palette = calloutPalette(block.tone);
-      return `<div style="margin:0 0 14px;padding:12px 14px;background:${palette.background};border:1px solid ${palette.border};border-radius:8px;">${blocksHtml(block.content, style)}</div>`;
+      const icon =
+        block.tone === "success" ? "✓" : block.tone === "info" ? "i" : "!";
+      return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 14px;background:${palette.background};border:1px solid ${palette.border};border-radius:10px;"><tr><td style="width:20px;padding:15px 0 15px 17px;vertical-align:top;color:${palette.icon};font-weight:700;line-height:20px;text-align:center;">${icon}</td><td style="padding:15px 17px 15px 13px;vertical-align:top;">${blocksHtml(block.content, style, { ...context, compactText: true })}</td></tr></table>`;
     }
     case "button":
     case "email_button":
@@ -173,8 +187,9 @@ const renderEmailBlockHtml = (
 const blocksHtml = (
   blocks: ResolvedBlockNode[],
   style: TemplateRenderStyle,
+  context: EmailRenderContext = {},
 ): string =>
-  blocks.map((block) => renderEmailBlockHtml(block, style)).join("");
+  blocks.map((block) => renderEmailBlockHtml(block, style, context)).join("");
 
 /** Renders the resolved model to a full, email-client-safe HTML document. */
 export const renderEmailHtml = (model: TemplateRenderModel): string => {

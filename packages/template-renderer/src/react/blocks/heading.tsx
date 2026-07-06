@@ -7,8 +7,18 @@ const titleClass =
 export const isPageTitle = (node: ResolvedHeading): boolean =>
   node.level === 2 && node.content.some((part) => part.variable === true);
 
-export const Heading = ({ node }: { node: ResolvedHeading }) =>
-  isPageTitle(node) ? (
+export const Heading = ({
+  node,
+  compact = false,
+}: {
+  node: ResolvedHeading;
+  compact?: boolean;
+}) =>
+  compact ? (
+    <h3 className="m-0 text-[14px] font-semibold leading-[1.35] tracking-normal text-[color:var(--tpl-text)]">
+      {renderInline(node.content, { inHeading: true })}
+    </h3>
+  ) : isPageTitle(node) ? (
     <h1 className="m-0 text-balance text-[25px] text-[color:var(--tpl-text)] font-[650] leading-[1.14] tracking-normal min-[781px]:text-[34px]">
       {renderInline(node.content, { inHeading: true })}
     </h1>

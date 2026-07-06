@@ -11,6 +11,11 @@ export {
   imagePresentation,
 } from "./image-presentation";
 export type * from "./model";
+export type {
+  AssignedItemDisplayGroup,
+  ButtonPresentation,
+  SupportedBlockNode,
+} from "./presentation";
 export {
   blockSpacingToGap,
   buttonPresentation,
@@ -22,9 +27,4 @@ export {
   SUPPORTED_NODE_TYPES,
   templateContentStyle,
   templateRootStyle,
-} from "./presentation";
-export type {
-  AssignedItemDisplayGroup,
-  ButtonPresentation,
-  SupportedBlockNode,
 } from "./presentation";

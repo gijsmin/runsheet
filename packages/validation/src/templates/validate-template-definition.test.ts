@@ -103,14 +103,14 @@ describe("validateAgainstTemplateDefinition — required blocks", () => {
   });
 
   it("finds a required block nested inside a container block", () => {
-    const callout = {
-      type: "callout",
-      attrs: { tone: "info" },
+    const container = {
+      type: "conditional_content",
+      attrs: { version: 1, logic: "all", conditions: [] },
       content: [attendeeDetails],
     };
     expect(
       validateAgainstTemplateDefinition(
-        doc([eventHeader, callout]),
+        doc([eventHeader, container]),
         "briefing_page",
       ).success,
     ).toBe(true);

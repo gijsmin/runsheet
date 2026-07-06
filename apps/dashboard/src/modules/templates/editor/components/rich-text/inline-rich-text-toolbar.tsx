@@ -1,6 +1,12 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@runsheet/ui/components/ui/dropdown-menu";
+import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -22,6 +28,7 @@ import {
   ListIcon,
   ListOrderedIcon,
   type LucideIcon,
+  MessageSquareWarningIcon,
   Sparkles,
   UnderlineIcon,
 } from "lucide-react";
@@ -29,6 +36,7 @@ import { type ChangeEvent, useRef, useState } from "react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
 import { EDITOR_ICON_BUTTON_CLASS } from "../../lib/editor-control-styles";
 import {
+  calloutInsertContent,
   getRichTextBlockType,
   INLINE_RICH_TEXT_CONTROLS,
   type InlineRichTextControlId,
@@ -37,6 +45,13 @@ import {
 } from "../../lib/inline-rich-text-toolbar";
 import type { VariableScopeGroup } from "../../registries/template-variable-catalog";
 import { VariablePicker } from "../variable-picker";
+import {
+  CALLOUT_ICONS,
+  CALLOUT_TONE_LABEL_KEYS,
+  CALLOUT_TONES,
+  calloutStyle,
+  readCalloutTone,
+} from "./callout-style";
 import { LinkPopover } from "./link-popover";
 import { RichTextToolbarButton } from "./toolbar-button";
 
@@ -94,6 +109,11 @@ export const InlineRichTextToolbar = ({
         underline: instance.isActive("underline"),
         bulletList: instance.isActive("bulletList"),
         orderedList: instance.isActive("orderedList"),
+        callout: instance.isActive("callout"),
+        calloutTone:
+          CALLOUT_TONES.find((tone) =>
+            instance.isActive("callout", { tone }),
+          ) ?? null,
         heading2: instance.isActive("heading", { level: 2 }),
         heading3: instance.isActive("heading", { level: 3 }),
         // Track link state + selection emptiness so the link button reacts to a
@@ -121,6 +141,18 @@ export const InlineRichTextToolbar = ({
     else if (id === "bulletList") chain.toggleBulletList().run();
     else chain.toggleOrderedList().run();
   };
+  const onCallout = (tone: string) => {
+    const next = readCalloutTone(tone);
+    const chain = editor.chain().focus();
+    if (editor.isActive("callout")) {
+      chain.updateAttributes("callout", { tone: next }).run();
+      return;
+    }
+    chain.insertContent(calloutInsertContent(next)).run();
+  };
+  const ActiveCalloutIcon = state.calloutTone
+    ? CALLOUT_ICONS[state.calloutTone]
+    : MessageSquareWarningIcon;
 
   return (
     <div
@@ -182,6 +214,47 @@ export const InlineRichTextToolbar = ({
         empty={state.selectionEmpty}
         href={state.linkHref}
       />
+
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className={cn(EDITOR_ICON_BUTTON_CLASS, "h-7 gap-1 px-2")}
+              aria-label={t("templates.editor.toolbar.alert")}
+              aria-pressed={state.callout}
+              onMouseDown={(event) => event.preventDefault()}
+            />
+          }
+        >
+          <ActiveCalloutIcon className="size-4" aria-hidden="true" />
+          {t("templates.editor.toolbar.alert")}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-44">
+          {CALLOUT_TONES.map((tone) => {
+            const Icon = CALLOUT_ICONS[tone];
+            const style = calloutStyle(tone);
+            return (
+              <DropdownMenuItem
+                key={tone}
+                onClick={() => onCallout(tone)}
+                className={
+                  state.calloutTone === tone ? "bg-overlay-item-hover" : ""
+                }
+              >
+                <Icon
+                  className="size-4"
+                  style={{ color: style.color }}
+                  aria-hidden="true"
+                />
+                {t(CALLOUT_TONE_LABEL_KEYS[tone])}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       {uploadHandler ? (
         <RichTextToolbarButton

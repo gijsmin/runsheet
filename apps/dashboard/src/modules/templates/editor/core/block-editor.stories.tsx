@@ -963,6 +963,70 @@ const BRIEFING_WITH_IMAGE: TemplateDocument = {
   ],
 };
 
+const BRIEFING_WITH_CALLOUT: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "attendee_details",
+      attrs: { heading: "General information" },
+    },
+    {
+      type: "section",
+      attrs: { showTitle: true, title: "Travel & access" },
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Approach via the South Gate." }],
+        },
+        {
+          type: "callout",
+          attrs: { tone: "warning" },
+          content: [
+            {
+              type: "heading",
+              attrs: { level: 3 },
+              content: [{ type: "text", text: "Gate closes at 18:00" }],
+            },
+            {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "Arrive early to clear security." },
+              ],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Stewards may ask to see this page." },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+export const DesktopSectionCallout: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_CALLOUT,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Activating the section mounts the editor; the callout renders with its
+    // icon, editable title + body, and the drag handle wires up without error.
+    await userEvent.click(canvas.getByText("Travel & access"));
+    await expect(
+      await canvas.findByText("Gate closes at 18:00"),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByText("Arrive early to clear security."),
+    ).toBeInTheDocument();
+  },
+};
+
 export const DesktopSectionImage: Story = {
   args: {
     initialType: "briefing_page",

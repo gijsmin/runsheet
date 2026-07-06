@@ -1,6 +1,10 @@
 export const PoweredByRunsheet = () => (
   <span className="inline-flex items-center gap-2">
-    <svg viewBox="0 0 28 28" aria-hidden="true" className="size-[18px] shrink-0">
+    <svg
+      viewBox="0 0 28 28"
+      aria-hidden="true"
+      className="size-[18px] shrink-0"
+    >
       <path
         d="M4 14.4C4 8.7 8.7 4 14.4 4h7.1v7.1c0 5.7-4.7 10.4-10.4 10.4H4z"
         fill="currentColor"

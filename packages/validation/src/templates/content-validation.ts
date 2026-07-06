@@ -26,6 +26,15 @@ export type TemplateContentValidationResult =
 const MAX_NODES = 2000;
 const MAX_DEPTH = 40;
 
+/** A callout alert holds only text-structural blocks — no nested callouts,
+ *  images, sections, or action blocks. */
+const CALLOUT_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
+  "paragraph",
+  "heading",
+  "bulletList",
+  "orderedList",
+]);
+
 class ContentValidationFailure extends Error {
   constructor(
     message: string,
@@ -130,8 +139,25 @@ const validateBlock = (
       });
       return;
     case "listItem":
+      node.content.forEach((child, index) => {
+        validateBlock(
+          child,
+          templateType,
+          [...path, "content", index],
+          depth + 1,
+          state,
+          insideConditional,
+        );
+      });
+      return;
     case "callout":
       node.content.forEach((child, index) => {
+        if (!CALLOUT_BODY_KINDS.has(child.type)) {
+          throw new ContentValidationFailure(
+            `Block "${child.type}" is not allowed inside a callout`,
+            [...path, "content", index],
+          );
+        }
         validateBlock(
           child,
           templateType,

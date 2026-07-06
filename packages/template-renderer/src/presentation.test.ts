@@ -51,9 +51,9 @@ describe("isSupportedNode", () => {
   });
 
   it("skips dynamic_block placeholders and unknown kinds defensively", () => {
-    expect(isSupportedNode({ type: "dynamic_block" } as ResolvedBlockNode)).toBe(
-      false,
-    );
+    expect(
+      isSupportedNode({ type: "dynamic_block" } as ResolvedBlockNode),
+    ).toBe(false);
     expect(
       isSupportedNode({ type: "script" } as unknown as ResolvedBlockNode),
     ).toBe(false);
@@ -66,6 +66,7 @@ describe("calloutPalette", () => {
     expect(calloutPalette("warning").background).toBe("#FBF1DD");
     expect(calloutPalette("success").background).toBe("#E7F6EF");
     expect(calloutPalette("danger").background).toBe("#FBE9E8");
+    expect(calloutPalette("success").icon).toBe("#15824B");
   });
 
   it("falls back to the info tint for an unrecognized tone", () => {

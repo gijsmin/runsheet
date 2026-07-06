@@ -138,6 +138,22 @@ export const CardBody = ({
           }
         />
       );
+    case "callout":
+      return (
+        <RichTextBody
+          content={[node]}
+          active={ctx.selected}
+          readOnly={ctx.readOnly || !ctx.contentEditable}
+          placeholder={ctx.placeholder}
+          variableCatalog={ctx.variableCatalog}
+          resolveImageUrl={ctx.resolveImageUrl}
+          uploadHandler={ctx.uploadHandler}
+          onChange={(content) => {
+            const next = content.find((child) => child.type === "callout");
+            if (next) ctx.onContentChange(block.id, next);
+          }}
+        />
+      );
     case "divider":
       return <hr className="my-1 border-border-2 border-t" />;
     case "image":

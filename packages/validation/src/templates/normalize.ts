@@ -24,7 +24,7 @@ import type { TemplateType } from "./enums";
  * - A top-level `conditional_content` becomes a `section` carrying that rule as
  *   its `visibility`.
  * - Standalone `divider` and all system/hybrid blocks stay at top level; loose
- *   `image`s are absorbed into a section body (images are inline rich text now).
+ *   `image`s and `callout`s are absorbed into a section body (rich text now).
  * - A `briefing_page` gains an `event_header` at the top if it lacks one.
  */
 export const normalizeTemplateDocument = (
@@ -81,8 +81,8 @@ export const normalizeTemplateDocument = (
         continue;
       }
     }
-    // Text-structural blocks and inline images make up a section body; other
-    // editable blocks (divider, callout, button, …) live standalone at top level.
+    // Text-structural blocks, inline images, and callouts make up a section
+    // body; other editable blocks (divider, button, …) live standalone.
     if (isSectionBodyKind(node.type)) {
       open = true;
       buffer.push(node);

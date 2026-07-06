@@ -133,6 +133,47 @@ describe("section content validation", () => {
     ).toBe(true);
   });
 
+  it("accepts a callout alert inside a section body", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: false }, [
+            {
+              type: "callout",
+              attrs: { tone: "success" },
+              content: [
+                {
+                  type: "heading",
+                  attrs: { level: 3 },
+                  content: [{ type: "text", text: "You are checked in" }],
+                },
+                { type: "paragraph" },
+              ],
+            },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
+  });
+
+  it("rejects a non-text block (image) inside a callout alert", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: false }, [
+            {
+              type: "callout",
+              attrs: { tone: "info" },
+              content: [{ type: "image", attrs: { fileId: ITEM } }],
+            },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
+  });
+
   it("rejects a standalone-only block (divider) inside a section body", () => {
     expect(
       validateTemplateContent(

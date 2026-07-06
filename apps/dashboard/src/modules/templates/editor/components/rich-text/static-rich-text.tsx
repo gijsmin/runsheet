@@ -20,6 +20,7 @@ import type {
   VariableScopeGroup,
 } from "../../registries/template-variable-catalog";
 import { VariablePicker } from "../variable-picker";
+import { CALLOUT_ICONS, calloutStyle, readCalloutTone } from "./callout-style";
 import {
   FLOATING_PICKER_PANEL_CLASS,
   FloatingPopover,
@@ -193,9 +194,11 @@ const StaticImage = ({
 const ListItems = ({
   node,
   resolveImageUrl,
+  compact,
 }: {
   node: BlockNode;
   resolveImageUrl: Resolve;
+  compact?: boolean;
 }): ReactNode => {
   if (node.type !== "bulletList" && node.type !== "orderedList") return null;
   return node.content.map((item, index) => (
@@ -205,6 +208,7 @@ const ListItems = ({
           key={childIndex}
           node={child}
           resolveImageUrl={resolveImageUrl}
+          compact={compact === true}
         />
       ))}
     </li>
@@ -214,19 +218,31 @@ const ListItems = ({
 const Block = ({
   node,
   resolveImageUrl,
+  compact = false,
 }: {
   node: BlockNode;
   resolveImageUrl: Resolve;
+  compact?: boolean;
 }): ReactNode => {
   switch (node.type) {
     case "paragraph":
       return (
-        <p>
+        <p
+          className={
+            compact
+              ? "text-sm leading-[1.55] text-[color:var(--tpl-muted)]"
+              : ""
+          }
+        >
           <InlineContent content={node.content} />
         </p>
       );
     case "heading":
-      return node.attrs.level === 2 ? (
+      return compact ? (
+        <h3 className="font-semibold text-sm leading-[1.35]">
+          <InlineContent content={node.content} />
+        </h3>
+      ) : node.attrs.level === 2 ? (
         <h2>
           <InlineContent content={node.content} />
         </h2>
@@ -238,15 +254,54 @@ const Block = ({
     case "bulletList":
       return (
         <ul className="list-disc pl-5">
-          <ListItems node={node} resolveImageUrl={resolveImageUrl} />
+          <ListItems
+            node={node}
+            resolveImageUrl={resolveImageUrl}
+            compact={compact}
+          />
         </ul>
       );
     case "orderedList":
       return (
         <ol className="list-decimal pl-5">
-          <ListItems node={node} resolveImageUrl={resolveImageUrl} />
+          <ListItems
+            node={node}
+            resolveImageUrl={resolveImageUrl}
+            compact={compact}
+          />
         </ol>
       );
+    case "callout": {
+      const tone = readCalloutTone(node.attrs.tone);
+      const Icon = CALLOUT_ICONS[tone];
+      const style = calloutStyle(tone);
+      return (
+        <div
+          data-callout=""
+          className="my-2 flex gap-[13px] rounded-[10px] border px-[17px] py-[15px]"
+          style={{
+            backgroundColor: style.backgroundColor,
+            borderColor: style.borderColor,
+          }}
+        >
+          <Icon
+            className="mt-px size-5 shrink-0"
+            style={{ color: style.color }}
+            aria-hidden="true"
+          />
+          <div className="min-w-0 flex-1 space-y-[3px]">
+            {node.content.map((child, index) => (
+              <Block
+                key={index}
+                node={child}
+                resolveImageUrl={resolveImageUrl}
+                compact
+              />
+            ))}
+          </div>
+        </div>
+      );
+    }
     case "image":
       return <StaticImage node={node} resolveImageUrl={resolveImageUrl} />;
     default:

@@ -209,6 +209,7 @@ export const templates = {
       bulletList: "Bulleted list",
       orderedList: "Numbered list",
       link: "Link",
+      alert: "Alert",
       image: "Image",
       textFormatting: "Text formatting",
       linkPlaceholder: "https://…",
@@ -226,6 +227,12 @@ export const templates = {
       sizeFull: "Full width",
       sizeBleed: "Edge to edge",
       resize: "Drag to resize",
+    },
+    callout: {
+      info: "Info",
+      success: "Success",
+      warning: "Warning",
+      danger: "Danger",
     },
     link: {
       menu: "Link options",

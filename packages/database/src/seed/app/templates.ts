@@ -172,6 +172,15 @@ const briefingPage: DemoTemplateDefinition = {
       linkText("check your details", "#details"),
       text(" and bring this confirmation with you."),
     ),
+    callout(
+      "success",
+      heading(3, text("You are checked in")),
+      paragraph(
+        text(
+          "Your guest list request has been approved. Show this confirmation at the entrance together with a valid photo ID.",
+        ),
+      ),
+    ),
     divider(),
     dynamic("attendee_details", {
       heading: "Attendee details",
@@ -215,6 +224,15 @@ const briefingPage: DemoTemplateDefinition = {
         },
       ],
     }),
+    callout(
+      "info",
+      heading(3, text("Collect your accreditation at the Guest Desk")),
+      paragraph(
+        text(
+          "West entrance, open from 12:00. Bring this confirmation and a photo ID.",
+        ),
+      ),
+    ),
     button("button", {
       label: "Download ticket(s)",
       style: "primary",
@@ -267,6 +285,15 @@ const briefingPage: DemoTemplateDefinition = {
       "https://runsheet.events/event-guide",
       "Read the full event guide",
     ),
+    callout(
+      "danger",
+      heading(3, text("Entry is not possible after 22:00")),
+      paragraph(
+        text(
+          "Last entry is at 22:00 sharp. Make sure you arrive before this time, even if you already have a wristband.",
+        ),
+      ),
+    ),
     heading(3, text("Getting there")),
     paragraph(
       text(
@@ -295,6 +322,15 @@ const briefingPage: DemoTemplateDefinition = {
     paragraph(
       text(
         "Upclose is a single-use-plastic-free event. We work with reusable cups, separated waste streams and a fully green-powered site. Please help us keep the terrain clean.",
+      ),
+    ),
+    callout(
+      "warning",
+      heading(3, text("Cup deposit is €1 per cup")),
+      paragraph(
+        text(
+          "Return cups at any bar to get your deposit back, or keep them as a souvenir.",
+        ),
       ),
     ),
     paragraph(

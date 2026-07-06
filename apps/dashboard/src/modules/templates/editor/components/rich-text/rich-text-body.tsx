@@ -3,7 +3,9 @@ import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import { cn } from "@runsheet/ui/lib/utils";
 import { motion, useReducedMotion } from "@runsheet/ui/motion/react";
 import type { BlockNode } from "@runsheet/validation";
+import { DragHandle } from "@tiptap/extension-drag-handle-react";
 import { type Editor, EditorContent } from "@tiptap/react";
+import { GripVerticalIcon } from "lucide-react";
 import {
   type MouseEvent as ReactMouseEvent,
   useEffect,
@@ -188,6 +190,15 @@ const ActiveBody = ({
     // biome-ignore lint/a11y/useKeyWithClickEvents: the click only opens an editor for an already-rendered link; keyboard users reach and edit links via the toolbar, so nothing is keyboard-inaccessible.
     <div onClick={openLinkEditor}>
       <EditorContent editor={editor} className={EDITOR_PROSE} />
+      {/* Floating grip to drag-reorder top-level section blocks (incl. the
+          callout as a whole). `nested` stays off: blocks inside a callout are
+          not individually reorderable. */}
+      <DragHandle
+        editor={editor}
+        className="flex cursor-grab items-center rounded p-0.5 text-text-3 opacity-60 transition-opacity hover:bg-overlay-item-hover hover:opacity-100 data-[dragging=true]:cursor-grabbing"
+      >
+        <GripVerticalIcon className="size-4" aria-hidden="true" />
+      </DragHandle>
     </div>
   );
   const toolbar = (

@@ -39,12 +39,12 @@ export const isSupportedNode = (
 
 const CALLOUT_PALETTE: Record<
   CalloutTone,
-  { background: string; border: string }
+  { background: string; border: string; icon: string }
 > = {
-  info: { background: "#EEF0FB", border: "#C9CEF3" },
-  success: { background: "#E7F6EF", border: "#B7E2CC" },
-  warning: { background: "#FBF1DD", border: "#EFD9A8" },
-  danger: { background: "#FBE9E8", border: "#F0C2BE" },
+  info: { background: "#EEF0FB", border: "#C9CEF3", icon: "#5B5BD6" },
+  success: { background: "#E7F6EF", border: "#B7E2CC", icon: "#15824B" },
+  warning: { background: "#FBF1DD", border: "#EFD9A8", icon: "#B86E00" },
+  danger: { background: "#FBE9E8", border: "#F0C2BE", icon: "#C8362D" },
 };
 
 /** Returns the visual tint pair for a callout tone. */

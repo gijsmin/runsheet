@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calloutInsertContent,
   getRichTextBlockType,
   INLINE_RICH_TEXT_CONTROLS,
   imageInsertContent,
@@ -86,6 +87,24 @@ describe("insert payloads", () => {
     ).toEqual({
       type: "variable",
       attrs: { scope: "attendee", key: "firstName" },
+    });
+  });
+
+  it("builds alert insert content with editable title and body", () => {
+    expect(calloutInsertContent("danger")).toEqual({
+      type: "callout",
+      attrs: { tone: "danger" },
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 3 },
+          content: [{ type: "text", text: "Alert title" }],
+        },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Alert description" }],
+        },
+      ],
     });
   });
 });

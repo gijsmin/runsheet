@@ -437,10 +437,10 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
 
 /**
  * The block kinds allowed inside a `section` body — a single rich-text region:
- * text-structural blocks (paragraph / heading / lists) plus inline `image`
- * (embedded in the section's rich text, never a top-level block). Other editable
- * blocks (divider, callout, button, …) live at top level beside sections, never
- * inside them; `listItem` is validated within its list.
+ * text-structural blocks (paragraph / heading / lists), inline `image`, and
+ * callout alerts embedded in the section's rich text. Other editable blocks
+ * (divider, button, …) live at top level beside sections; `listItem` is
+ * validated within its list.
  */
 const SECTION_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
   "paragraph",
@@ -448,6 +448,7 @@ const SECTION_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
   "bulletList",
   "orderedList",
   "image",
+  "callout",
 ]);
 
 /**
