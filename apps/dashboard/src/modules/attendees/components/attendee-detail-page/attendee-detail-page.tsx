@@ -106,10 +106,10 @@ export const AttendeeDetailPage = ({
   const [expanded, setExpanded] = useState(defaultFieldsExpanded);
 
   // Optimistic approve/decline: flip the header badge + hide the decision
-  // buttons the instant the action is dispatched, then let the resolved mutation
-  // (which graphcache patches into `data.attendee.status`) become the base. The
-  // transition reverts to the base status if the mutation rejects. A pending
-  // attendee has no issued/checked-in state yet, so the predicted stage is exact.
+  // buttons the instant the action is dispatched, and hold that status until the
+  // handler's awaited refetch makes it the base. The transition reverts to the
+  // base status if the mutation rejects. A pending attendee has no issued/
+  // checked-in state yet, so the predicted stage is exact.
   const [optimisticStatus, setOptimisticStatus] = useOptimistic(
     data.attendee.status,
   );

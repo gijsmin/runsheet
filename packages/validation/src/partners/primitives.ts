@@ -8,7 +8,9 @@ const PARTNER_PHONE_MAX = 40;
 
 /** Trims a partner website and prefixes `https://` when no scheme is present; null when empty. */
 export const normalizePartnerWebsite = (value: string): string | null => {
-  const trimmed = value.trim();
+  // Strip leading slashes so a scheme-relative "//host" doesn't become the
+  // malformed "https:////host".
+  const trimmed = value.trim().replace(/^\/+/, "");
   if (trimmed.length === 0) return null;
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 };
@@ -40,7 +42,11 @@ export const partnerWebsiteSchema = z
   .trim()
   .max(PARTNER_WEBSITE_MAX)
   .transform((value) => normalizePartnerWebsite(value))
-  .pipe(z.url().nullable())
+  // `hostname` requires a dotted host, rejecting single-label inputs like
+  // "notaurl" or "localhost" that `z.url()` alone accepts.
+  .pipe(
+    z.url({ hostname: /\./, error: "Enter a valid website URL." }).nullable(),
+  )
   .nullable();
 
 export const partnerEmailDomainSchema = z

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { AttendeeStatus } from "../../enums";
-import { type Attendee, attendees, events } from "../../schema";
+import { type Attendee, attendees, events, guestlists } from "../../schema";
 import type { DbClient } from "../../types";
 import { encodeAttendeesCursor } from "./cursor";
 import {
@@ -198,9 +198,10 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
 
   /**
    * Non-deleted attendee counts grouped by event id, for the events list
-   * "Attendees" column. Counts every status (soft-deleted rows excluded) so it
-   * matches the sum of the per-guestlist sidebar counts. Batches the requested
-   * ids in one query to back the `attendeeCountByEventId` DataLoader.
+   * "Attendees" column. Counts only attendees in active (non-archived,
+   * non-deleted) guestlists so it equals the event sidebar total, which sums the
+   * same active guestlists. Batches the requested ids to back the
+   * `attendeeCountByEventId` DataLoader.
    */
   countActiveByEventIds: async (args: {
     eventIds: readonly string[];
@@ -209,10 +210,13 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
     const rows = await db
       .select({ eventId: attendees.eventId, value: count() })
       .from(attendees)
+      .innerJoin(guestlists, eq(attendees.guestlistId, guestlists.id))
       .where(
         and(
           inArray(attendees.eventId, [...args.eventIds]),
           isNull(attendees.deletedAt),
+          eq(guestlists.status, "active"),
+          isNull(guestlists.deletedAt),
         ),
       )
       .groupBy(attendees.eventId);

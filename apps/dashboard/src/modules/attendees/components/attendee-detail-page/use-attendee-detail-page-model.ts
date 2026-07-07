@@ -68,6 +68,8 @@ export type AttendeeDetailPageModel = {
   history: AttendeeDetailHistory;
   /** Refetches the attendee detail + activity queries (network-only). */
   refetch: () => void;
+  /** Awaits the authoritative detail refetch (approve/decline); activity refreshes in the background. */
+  refetchAsync: () => Promise<void>;
 };
 
 export type AttendeeDetailPageModelArgs = {
@@ -218,6 +220,11 @@ export const useAttendeeDetailPageModel = ({
     void activity.refetch();
   }, [detail.refetch, activity.refetch]);
 
+  const refetchAsync = useCallback(async () => {
+    await detail.refetchAsync();
+    void activity.refetch();
+  }, [detail.refetchAsync, activity.refetch]);
+
   const history = useMemo<AttendeeDetailHistory>(
     () => ({
       total: activity.totalCount ?? activity.rows.length,
@@ -243,5 +250,6 @@ export const useAttendeeDetailPageModel = ({
     edit,
     history,
     refetch,
+    refetchAsync,
   };
 };

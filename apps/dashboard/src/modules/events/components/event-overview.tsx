@@ -13,6 +13,7 @@ import {
 import { canManageEventSettings } from "@/lib/permissions";
 import { DEFAULT_ATTENDEE_LIST_SEARCH } from "@/modules/attendees/lib/attendee-list-search";
 import { ALL_GUESTLISTS_SLUG } from "@/modules/attendees/lib/attendee-routes";
+import { DEFAULT_CHECK_IN_SEARCH } from "@/modules/check-in/lib/check-in-search";
 import { useEventNavGuestlists } from "@/modules/events/api/use-event-nav-guestlists";
 import { useActiveEvent } from "@/modules/events/context/event-context";
 import {
@@ -155,7 +156,7 @@ export const EventOverview = () => {
             <Link
               to="/$workspaceSlug/events/$eventSlug/check-in/{-$attendeeId}"
               params={params}
-              search={{ date: null, q: "" }}
+              search={DEFAULT_CHECK_IN_SEARCH}
               className={actionClassName}
             >
               <QrCodeIcon className="size-4 text-text-3" aria-hidden="true" />

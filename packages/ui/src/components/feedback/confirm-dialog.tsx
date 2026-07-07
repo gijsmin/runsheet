@@ -48,8 +48,9 @@ export const ConfirmDialog = ({
   <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent
       showCloseButton={false}
-      // Destructive confirms announce assertively as an alert dialog.
-      role={tone === "destructive" ? "alertdialog" : undefined}
+      // Only set role when destructive: a present role={undefined} would
+      // overwrite Base UI's default role="dialog" during prop merge.
+      {...(tone === "destructive" ? { role: "alertdialog" } : {})}
       className={cn("gap-5 p-5 sm:max-w-md", className)}
     >
       <DialogHeader className="gap-1.5">

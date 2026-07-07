@@ -213,17 +213,17 @@ export const AttendeeDetailRoutePage = ({
           }),
         canApprove: edit.canApprove,
         canDecline: edit.canDecline,
-        // Refetch after the decision resolves so the detail reflects the new
-        // status — the header's optimistic flip otherwise reverts to stale base
-        // data once the transition ends. Mirrors the other detail actions.
+        // Await the authoritative refetch so the header holds its optimistic
+        // status until fresh data lands — no flash back to pending, and the
+        // decision buttons don't reappear mid-refetch.
         onApprove: () =>
-          mutations.approveAttendee(edit.attendeeId).then((result) => {
-            model.refetch();
+          mutations.approveAttendee(edit.attendeeId).then(async (result) => {
+            await model.refetchAsync();
             return result;
           }),
         onDecline: () =>
-          mutations.declineAttendee(edit.attendeeId).then((result) => {
-            model.refetch();
+          mutations.declineAttendee(edit.attendeeId).then(async (result) => {
+            await model.refetchAsync();
             return result;
           }),
       }

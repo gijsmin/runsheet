@@ -1,4 +1,7 @@
-import { normalizePartnerWebsite } from "@runsheet/validation";
+import {
+  normalizePartnerWebsite,
+  partnerWebsiteSchema,
+} from "@runsheet/validation";
 import type { CreatePartnerInput } from "@/modules/partners/api/use-create-partner";
 import type { CreatePartnerContactInput } from "@/modules/partners/api/use-create-partner-contact";
 import type { PartnerType } from "@/modules/partners/lib/partner-types";
@@ -106,24 +109,10 @@ export const validatePartnerDraft = (
   return { ok: true };
 };
 
-/**
- * A partner website is optional, but when present it must parse to an http(s)
- * URL with a dotted host. `new URL("https://notaurl")` succeeds with a bare
- * single-label host, so the dot check is what rejects inputs like "notaurl".
- */
-const isValidPartnerWebsite = (value: string): boolean => {
-  const normalized = normalizePartnerWebsite(value);
-  if (normalized === null) return true;
-  try {
-    const url = new URL(normalized);
-    return (
-      (url.protocol === "http:" || url.protocol === "https:") &&
-      url.hostname.includes(".")
-    );
-  } catch {
-    return false;
-  }
-};
+/** Optional partner website; delegates to the shared schema so the client and
+ *  server agree (empty is allowed; "notaurl" and single-label hosts are not). */
+const isValidPartnerWebsite = (value: string): boolean =>
+  partnerWebsiteSchema.safeParse(value).success;
 
 /** Validates the partner contact draft before create/update submission. */
 export const validatePartnerContactDraft = (

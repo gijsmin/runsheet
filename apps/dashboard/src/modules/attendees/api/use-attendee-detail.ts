@@ -1,4 +1,5 @@
-import { useQuery } from "urql";
+import { useCallback } from "react";
+import { useClient, useQuery } from "urql";
 import { AttendeeQuery } from "@/graphql/queries/attendee";
 import type { ResultOf } from "@/lib/graphql";
 
@@ -30,6 +31,7 @@ export const useAttendeeDetail = ({
   includeAssignedItems: boolean;
   pause?: boolean | undefined;
 }) => {
+  const client = useClient();
   const [result, reexecuteQuery] = useQuery({
     query: AttendeeQuery,
     variables: {
@@ -41,6 +43,32 @@ export const useAttendeeDetail = ({
     pause: pause === true || !attendeeId,
   });
   const attendee = result.data?.attendee;
+
+  // Awaitable network refetch (`reexecuteQuery` is fire-and-forget). The shared
+  // operation key means the reactive query above also receives the fresh result,
+  // so a caller can await authoritative data before dropping an optimistic value.
+  const refetchAsync = useCallback(
+    () =>
+      client
+        .query(
+          AttendeeQuery,
+          {
+            id: attendeeId ?? "",
+            includeRemarks,
+            includeRelatedAttendees,
+            includeAssignedItems,
+          },
+          { requestPolicy: "network-only" },
+        )
+        .toPromise(),
+    [
+      client,
+      attendeeId,
+      includeRemarks,
+      includeRelatedAttendees,
+      includeAssignedItems,
+    ],
+  );
 
   return {
     attendee: attendee
@@ -54,5 +82,6 @@ export const useAttendeeDetail = ({
     fetching: result.fetching,
     error: result.error,
     refetch: () => reexecuteQuery({ requestPolicy: "network-only" }),
+    refetchAsync,
   };
 };

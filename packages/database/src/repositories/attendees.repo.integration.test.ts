@@ -277,6 +277,83 @@ describeRepository("attendee repositories", (ctx) => {
     ).toEqual([]);
   });
 
+  it("counts non-deleted attendees in active guestlists grouped by event (excludes archived/deleted guestlists + soft-deleted; omits empty/unknown)", async () => {
+    const a = await seedEventWithGuestlist(ctx.db);
+    const b = await seedEventWithGuestlist(ctx.db);
+    const insertGuestlist = (
+      name: string,
+      overrides: { status?: "active" | "archived"; deletedAt?: Date },
+    ) =>
+      ctx.db
+        .insert(guestlists)
+        .values({
+          workspaceId: a.workspaceId,
+          eventId: a.eventId,
+          name,
+          slug: `${name}-${randomUUID()}`,
+          codePrefix: name.slice(0, 3).toUpperCase(),
+          sortOrder: 1,
+          ...overrides,
+        })
+        .returning()
+        .then(([row]) => {
+          if (!row) throw new Error(`${name} guestlist seed failed`);
+          return row;
+        });
+    const archived = await insertGuestlist("archived", { status: "archived" });
+    const deletedList = await insertGuestlist("deleted", {
+      deletedAt: new Date(),
+    });
+
+    const baseA = { workspaceId: a.workspaceId, eventId: a.eventId };
+    await ctx.repos.attendees.create({
+      ...baseA,
+      guestlistId: a.guestlistId,
+      displayNumber: 1,
+      name: "Active A",
+    });
+    const removed = await ctx.repos.attendees.create({
+      ...baseA,
+      guestlistId: a.guestlistId,
+      displayNumber: 2,
+      name: "Removed",
+    });
+    await ctx.repos.attendees.softDelete({ id: removed.id });
+    // Members of archived/soft-deleted guestlists must not inflate the count.
+    await ctx.repos.attendees.create({
+      ...baseA,
+      guestlistId: archived.id,
+      displayNumber: 3,
+      name: "Archived-list member",
+    });
+    await ctx.repos.attendees.create({
+      ...baseA,
+      guestlistId: deletedList.id,
+      displayNumber: 4,
+      name: "Deleted-list member",
+    });
+    await ctx.repos.attendees.create({
+      workspaceId: b.workspaceId,
+      eventId: b.eventId,
+      guestlistId: b.guestlistId,
+      displayNumber: 1,
+      name: "Event B",
+    });
+
+    const counts = await ctx.repos.attendees.countActiveByEventIds({
+      eventIds: [a.eventId, b.eventId, randomUUID()],
+    });
+    const byId = new Map(counts.map((row) => [row.eventId, row.count]));
+    // Event A: only "Active A" survives. Event B: 1. Unknown event: no row.
+    expect(byId.get(a.eventId)).toBe(1);
+    expect(byId.get(b.eventId)).toBe(1);
+    expect(byId.size).toBe(2);
+
+    expect(
+      await ctx.repos.attendees.countActiveByEventIds({ eventIds: [] }),
+    ).toEqual([]);
+  });
+
   it("counts active attendees in the largest non-archived event for a workspace", async () => {
     const a = await seedEventWithGuestlist(ctx.db);
     const base = {

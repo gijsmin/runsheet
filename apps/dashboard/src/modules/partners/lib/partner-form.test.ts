@@ -97,6 +97,15 @@ describe("partner website validation", () => {
       partnerDraftToMutationInput(partnerDraft("example.com")).website,
     ).toBe("https://example.com");
   });
+
+  it("normalizes a scheme-relative host without producing https:////", () => {
+    expect(validatePartnerDraft(partnerDraft("//example.com"))).toEqual({
+      ok: true,
+    });
+    expect(
+      partnerDraftToMutationInput(partnerDraft("//example.com")).website,
+    ).toBe("https://example.com");
+  });
 });
 
 describe("partner contact form helpers", () => {

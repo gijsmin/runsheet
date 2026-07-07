@@ -34,6 +34,9 @@ describe("partner normalization helpers", () => {
     );
     expect(normalizePartnerWebsite("http://x.io")).toBe("http://x.io");
     expect(normalizePartnerWebsite("HTTPS://x.io")).toBe("HTTPS://x.io");
+    expect(normalizePartnerWebsite("//example.com")).toBe(
+      "https://example.com",
+    );
     expect(normalizePartnerWebsite("   ")).toBeNull();
   });
 
@@ -84,6 +87,16 @@ describe("createPartnerInputSchema", () => {
     ).toThrow();
     expect(() =>
       createPartnerInputSchema.parse({ name: "ok", type: "PARTNER" }),
+    ).toThrow();
+  });
+
+  it("rejects a website with no dotted host", () => {
+    expect(() =>
+      createPartnerInputSchema.parse({
+        name: "Acme",
+        type: "OTHER",
+        website: "notaurl",
+      }),
     ).toThrow();
   });
 });

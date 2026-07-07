@@ -7,6 +7,8 @@ import {
   itemDates,
   itemGuestlists,
   items,
+  roles,
+  workspaces,
 } from "@runsheet/database";
 import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
@@ -14,6 +16,7 @@ import { createProGraphQLWorkspace } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
 import {
   activateGraphQLEvent,
+  insertTestEventMembership,
   postActivateGraphQLEvent,
 } from "@test/helpers/events";
 import {
@@ -75,6 +78,14 @@ const EVENT_QUERY = /* GraphQL */ `
   }
 `;
 
+const EVENTS_ATTENDEE_COUNT_QUERY = /* GraphQL */ `
+  query EventsCount($workspaceSlug: String!) {
+    events(workspaceSlug: $workspaceSlug, first: 25) {
+      edges { node { id attendeeCount } }
+    }
+  }
+`;
+
 describeWithTestApp("event resolvers", (getTestApp) => {
   let testApp: TestApp;
 
@@ -82,6 +93,124 @@ describeWithTestApp("event resolvers", (getTestApp) => {
     testApp = getTestApp();
     await truncateAll(testApp.getDb());
     await seedSystemData(testApp.getDb());
+  });
+
+  it("Event.attendeeCount counts active-guestlist attendees for attendee.view holders, is null without the permission, and never leaks across workspaces", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const wsId = await createProGraphQLWorkspace(testApp, me.auth);
+    const db = testApp.getDb();
+
+    const created = await postGraphQL<{ createEvent: { id: string } }>({
+      app: testApp.app,
+      query: CREATE_EVENT,
+      variables: {
+        workspaceId: wsId,
+        input: buildCreateEventInput({ slug: "counted" }),
+      },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(created);
+    const eventId = created.data?.createEvent.id ?? "";
+
+    const [workspace] = await db
+      .select({ slug: workspaces.slug })
+      .from(workspaces)
+      .where(eq(workspaces.id, wsId));
+    const workspaceSlug = workspace?.slug ?? "";
+
+    const [guestlist] = await db
+      .select()
+      .from(guestlists)
+      .where(eq(guestlists.eventId, eventId));
+    if (!guestlist) throw new Error("guestlist missing");
+    await testApp.repos.attendees.create({
+      workspaceId: wsId,
+      eventId,
+      guestlistId: guestlist.id,
+      displayNumber: 1,
+      name: "Attendee A",
+    });
+
+    const countFor = (
+      body: Awaited<
+        ReturnType<
+          typeof postGraphQL<{
+            events: {
+              edges: Array<{
+                node: { id: string; attendeeCount: number | null };
+              }>;
+            } | null;
+          }>
+        >
+      >,
+    ) =>
+      body.data?.events?.edges.find((edge) => edge.node.id === eventId)?.node
+        .attendeeCount;
+
+    const listAs = (headers: AuthHeaders) =>
+      postGraphQL<{
+        events: {
+          edges: Array<{ node: { id: string; attendeeCount: number | null } }>;
+        } | null;
+      }>({
+        app: testApp.app,
+        query: EVENTS_ATTENDEE_COUNT_QUERY,
+        variables: { workspaceSlug },
+        headers,
+      });
+
+    const asOwner = await listAs(me.auth);
+    expectNoGraphQLErrors(asOwner);
+    expect(countFor(asOwner)).toBe(1);
+
+    // Member with event.view but not attendee.view: the list must still return
+    // the event with a null count rather than a per-row FORBIDDEN error.
+    const viewer = await registerGraphQLUser(testApp.app);
+    const [noView] = await db
+      .insert(roles)
+      .values({
+        workspaceId: wsId,
+        scope: "workspace",
+        name: "NoView",
+        permissions: [],
+      })
+      .returning();
+    const membership = await insertTestMembership(db, {
+      workspaceId: wsId,
+      userId: viewer.id,
+      roleId: noView?.id ?? "",
+    });
+    const [eventViewOnly] = await db
+      .insert(roles)
+      .values({
+        workspaceId: wsId,
+        scope: "event",
+        name: "EventViewOnly",
+        permissions: ["event.view"],
+      })
+      .returning();
+    await insertTestEventMembership(db, {
+      workspaceId: wsId,
+      eventId,
+      workspaceMembershipId: membership.id,
+      roleId: eventViewOnly?.id ?? "",
+      createdBy: me.id,
+    });
+
+    const asViewer = await listAs(viewer.auth);
+    expectNoGraphQLErrors(asViewer);
+    expect(
+      asViewer.data?.events?.edges.some((edge) => edge.node.id === eventId),
+    ).toBe(true);
+    expect(countFor(asViewer)).toBeNull();
+
+    // A user outside the workspace cannot list its events (no count leak).
+    const outsider = await registerGraphQLUser(testApp.app);
+    await createProGraphQLWorkspace(testApp, outsider.auth);
+    const asOutsider = await listAs(outsider.auth);
+    const leaked =
+      asOutsider.errors === undefined && countFor(asOutsider) !== undefined;
+    expect(leaked).toBe(false);
   });
 
   it("createEvent creates setup rows atomically, returns ACTIVE, records activity, and does not grant creator event membership", async () => {

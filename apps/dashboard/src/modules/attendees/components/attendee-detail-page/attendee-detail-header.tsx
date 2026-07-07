@@ -21,7 +21,7 @@ import {
   MoreHorizontalIcon,
   XIcon,
 } from "lucide-react";
-import { startTransition, useState } from "react";
+import { startTransition, useRef, useState } from "react";
 import { toast } from "sonner";
 import { InlineEditableValue } from "@/components/inline-edit";
 import { coerceAppError, getSafeAppErrorMessageKey } from "@/lib/app-error";
@@ -230,6 +230,7 @@ const DecisionButtons = ({
 }) => {
   const t = useTranslation();
   const [pending, setPending] = useState<"approve" | "decline" | null>(null);
+  const submittingRef = useRef(false);
 
   if (status !== "pending") return null;
   if (!editing.canApprove && !editing.canDecline) return null;
@@ -239,10 +240,12 @@ const DecisionButtons = ({
     action: () => Promise<unknown>,
     successMessage: string,
   ) => {
+    // Ref guard blocks a same-tick double-click before `disabled` re-renders.
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setPending(kind);
-    // The optimistic status set + the awaited action share one transition, so
-    // React reverts the optimistic badge when the action settles without the
-    // base status (query data) catching up — i.e. on error.
+    // `action` resolves only after the awaited refetch, so the optimistic status
+    // holds until the base catches up; the transition reverts it only on error.
     startTransition(async () => {
       onOptimisticDecision?.(kind === "approve" ? "approved" : "declined");
       try {
@@ -252,6 +255,7 @@ const DecisionButtons = ({
         toast.error(t(getSafeAppErrorMessageKey(coerceAppError(error))));
       } finally {
         setPending(null);
+        submittingRef.current = false;
       }
     });
   };
