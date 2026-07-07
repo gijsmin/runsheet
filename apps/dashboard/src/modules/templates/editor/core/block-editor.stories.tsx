@@ -205,9 +205,11 @@ export const AttendeeEmail: Story = {
     await expect(canvas.getByText("Event name")).toBeInTheDocument();
     // The default attendee email body: titled Intro / Footer & instructions
     // sections around the required confirmation button.
-    await expect(canvas.getByText("Intro")).toBeInTheDocument();
+    await expect(canvas.getByDisplayValue("Intro")).toBeInTheDocument();
     await expect(canvas.getByText("Confirmation button")).toBeInTheDocument();
-    await expect(canvas.getByText("Footer & instructions")).toBeInTheDocument();
+    await expect(
+      canvas.getByDisplayValue("Footer & instructions"),
+    ).toBeInTheDocument();
   },
 };
 
@@ -544,7 +546,7 @@ const BRIEFING_WITH_SECTION_LINK: TemplateDocument = {
 export const SectionSelected: Story = {
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(canvas.getByDisplayValue("Travel & access"));
     await expect(
       await canvas.findByText("Editable section · owned by your team."),
     ).toBeInTheDocument();
@@ -581,7 +583,11 @@ export const AddSectionInsertsDirectly: Story = {
     await expect(
       await canvas.findByText("Editable section · owned by your team."),
     ).toBeInTheDocument();
-    await expect(canvas.getByDisplayValue("New section")).toBeInTheDocument();
+    // New section is inserted and auto-selected, so its title appears twice
+    // (the card's inline title + the panel's title field) — both hold the value.
+    await expect(
+      canvas.getAllByDisplayValue("New section").length,
+    ).toBeGreaterThan(0);
     // No legacy add-menu choices appear.
     await expect(
       screen.queryByText("Rich text section"),
@@ -618,7 +624,7 @@ export const DesktopSectionSelected: Story = {
     desktopChrome: DESKTOP_CHROME,
   },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(canvas.getByDisplayValue("Travel & access"));
     // Selecting a section swaps the panel and shows the floating save pill.
     await expect(
       await canvas.findByText("Editable section · owned by your team."),
@@ -767,7 +773,7 @@ export const DesktopSectionVisibility: Story = {
   play: async ({ canvas }) => {
     // The card carries the audience chip; selecting it resolves the sentence.
     await expect(canvas.getByText("Artists only")).toBeInTheDocument();
-    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(canvas.getByDisplayValue("Travel & access"));
     await expect(
       await canvas.findByText("Shown only to Artists."),
     ).toBeInTheDocument();
@@ -867,7 +873,7 @@ export const MobileAddSection: Story = {
   play: async ({ canvas }) => {
     // Mobile `+ Add section` inserts directly too — a new card, no add sheet.
     await userEvent.click(canvas.getByRole("button", { name: "Add section" }));
-    await expect(await canvas.findByText("New section")).toBeVisible();
+    await expect(await canvas.findByDisplayValue("New section")).toBeVisible();
     await expect(
       screen.queryByText("Rich text section"),
     ).not.toBeInTheDocument();
@@ -896,9 +902,11 @@ export const MobileManagedDetails: Story = {
   parameters: MOBILE,
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
-    // Cards: event header, general information, Travel & access.
+    // The event header is a bare card with no actions menu, so the "…" buttons
+    // are [general information, Travel & access]; index 0 opens the managed
+    // general-information sheet.
     const more = canvas.getAllByRole("button", { name: "More actions" });
-    if (more[1]) await userEvent.click(more[1]);
+    if (more[0]) await userEvent.click(more[0]);
     await expect(await screen.findByText("You can change")).toBeVisible();
     await expect(screen.getByText("Heading")).toBeVisible();
   },
@@ -940,7 +948,7 @@ export const MobileTextEditing: Story = {
   play: async ({ canvas }) => {
     // Tapping a section activates editing → the contextual toolbar appears,
     // only while editing (no global toolbar).
-    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(canvas.getByDisplayValue("Travel & access"));
     // The contextual toolbar fades in; wait for it to settle before asserting
     // visibility so we never sample it mid-animation.
     const bold = await canvas.findByLabelText("Bold");
@@ -1038,7 +1046,7 @@ export const DesktopSectionCallout: Story = {
   play: async ({ canvas }) => {
     // Activating the section mounts the editor; the callout renders with its
     // icon, editable title + body, and the drag handle wires up without error.
-    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(canvas.getByDisplayValue("Travel & access"));
     await expect(
       await canvas.findByText("Gate closes at 18:00"),
     ).toBeInTheDocument();
@@ -1058,7 +1066,7 @@ export const DesktopSectionImage: Story = {
     // Selecting the section activates editing; selecting the embedded image opens
     // its floating toolbar (alignment / size / replace / remove). The toolbar
     // renders in a portal, so assert its controls on the document body.
-    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(canvas.getByDisplayValue("Travel & access"));
     const chip = await canvas.findByText("south-gate-map.jpg");
     await expect(chip).toBeInTheDocument();
     await userEvent.click(chip);
@@ -1080,7 +1088,7 @@ export const MobileSectionImage: Story = {
   play: async ({ canvas }) => {
     // Mobile: tapping the section docks the toolbar; tapping the image opens its
     // floating controls (portaled) while the filename chip stays in place.
-    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(canvas.getByDisplayValue("Travel & access"));
     const chip = await canvas.findByText("south-gate-map.jpg");
     await expect(chip).toBeVisible();
     await userEvent.click(chip);
@@ -1099,7 +1107,7 @@ export const DesktopVariableEditing: Story = {
   play: async ({ canvas }) => {
     // Activate the section, click the variable pill to open the in-place catalog
     // popover (portaled), and swap the variable — the pill updates to the new one.
-    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(canvas.getByDisplayValue("Travel & access"));
     const pill = await canvas.findByRole("button", { name: "First name" });
     await userEvent.click(pill);
     await userEvent.click(
@@ -1142,7 +1150,7 @@ export const DesktopListVariableEditing: Story = {
   play: async ({ canvas }) => {
     // Activate the section, then click a variable pill INSIDE A LIST — it should
     // open the in-place catalog popover and swap, exactly like a paragraph variable.
-    await userEvent.click(canvas.getByText("What's next"));
+    await userEvent.click(canvas.getByDisplayValue("What's next"));
     await userEvent.click(
       await canvas.findByRole("button", { name: "Full name" }),
     );
@@ -1166,7 +1174,7 @@ export const DesktopLinkEditing: Story = {
     // editor (portaled) opens pre-filled with the current URL, with a Remove
     // control. Confirms clicking an existing link is editable, not just the
     // toolbar create flow.
-    await userEvent.click(canvas.getByText("Travel & access"));
+    await userEvent.click(canvas.getByDisplayValue("Travel & access"));
     await userEvent.click(await canvas.findByText("travel guide"));
     await expect(
       await screen.findByDisplayValue("https://example.com/guide"),
@@ -1220,7 +1228,7 @@ export const DesktopSectionCustomVisibility: Story = {
   play: async ({ canvas }) => {
     // A custom rule shows a readable summary of the rule in the panel (the
     // resolved field/operator/value), not just the generic "A custom rule…" hint.
-    await userEvent.click(canvas.getByText("Crew notes"));
+    await userEvent.click(canvas.getByDisplayValue("Crew notes"));
     await expect(await canvas.findByText(/Artists/)).toBeInTheDocument();
   },
 };
