@@ -103,16 +103,13 @@ export const validatePartnerDraft = (
   if (draft.name.trim().length === 0) {
     return { ok: false, errorKey: "partners.validation.partnerNameRequired" };
   }
-  if (!isValidPartnerWebsite(draft.website)) {
+  // Optional website; the shared schema keeps client and server in agreement
+  // (empty is allowed; "notaurl" and single-label hosts are not).
+  if (!partnerWebsiteSchema.safeParse(draft.website).success) {
     return { ok: false, errorKey: "partners.validation.websiteInvalid" };
   }
   return { ok: true };
 };
-
-/** Optional partner website; delegates to the shared schema so the client and
- *  server agree (empty is allowed; "notaurl" and single-label hosts are not). */
-const isValidPartnerWebsite = (value: string): boolean =>
-  partnerWebsiteSchema.safeParse(value).success;
 
 /** Validates the partner contact draft before create/update submission. */
 export const validatePartnerContactDraft = (
