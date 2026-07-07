@@ -2,11 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   contactDraftFromRecord,
   contactDraftToMutationInput,
+  emptyPartnerDraft,
   partnerDraftFromRecord,
   partnerDraftToMutationInput,
   validatePartnerContactDraft,
   validatePartnerDraft,
 } from "@/modules/partners/lib/partner-form";
+
+const partnerDraft = (website: string) => ({
+  ...emptyPartnerDraft(),
+  name: "Acme",
+  website,
+});
 
 describe("partner form helpers", () => {
   it("requires a non-empty partner name", () => {
@@ -61,6 +68,34 @@ describe("partner form helpers", () => {
       phone: "",
       notes: "Notes",
     });
+  });
+});
+
+describe("partner website validation", () => {
+  it("accepts an empty (optional) website", () => {
+    expect(validatePartnerDraft(partnerDraft(""))).toEqual({ ok: true });
+  });
+
+  it("rejects a website with no dotted host", () => {
+    expect(validatePartnerDraft(partnerDraft("notaurl"))).toEqual({
+      ok: false,
+      errorKey: "partners.validation.websiteInvalid",
+    });
+  });
+
+  it("accepts a bare domain and a full URL", () => {
+    expect(validatePartnerDraft(partnerDraft("example.com"))).toEqual({
+      ok: true,
+    });
+    expect(validatePartnerDraft(partnerDraft("https://acme.io/x"))).toEqual({
+      ok: true,
+    });
+  });
+
+  it("normalizes a bare website to https on save", () => {
+    expect(
+      partnerDraftToMutationInput(partnerDraft("example.com")).website,
+    ).toBe("https://example.com");
   });
 });
 

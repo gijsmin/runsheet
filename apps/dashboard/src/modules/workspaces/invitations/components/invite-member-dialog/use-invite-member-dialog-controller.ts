@@ -11,6 +11,7 @@ import type { PlanLimitErrorInfo } from "@/modules/workspaces/billing/lib/plan-l
 import type { ActiveWorkspace } from "@/modules/workspaces/context/workspace-context";
 import { useInviteWorkspaceMember } from "@/modules/workspaces/invitations/api/use-invite-workspace-member";
 import type { InviteMemberRoleOption } from "@/modules/workspaces/invitations/components/invite-member-dialog/form-fields";
+import { pickDefaultInviteRoleId } from "@/modules/workspaces/invitations/lib/default-invite-role";
 import {
   addGrantToDraft,
   type InviteEventGrantDraftRow,
@@ -55,12 +56,9 @@ export const useInviteMemberDialogController = ({
     () => getAssignableWorkspaceRoles(roles, workspace.role?.key),
     [roles, workspace.role?.key],
   );
-  // Default to the least-privilege assignable role instead of the first (which
-  // is Owner for an Owner caller) so a hurried Send can't grant full ownership.
-  const defaultRoleId = (
-    visibleRoles.find((role) => role.key === "viewer") ?? visibleRoles[0]
-  )?.id;
-  const selectedRoleId = roleId || defaultRoleId || "";
+  // Least-privilege default (Viewer, not the first/Owner) so a hurried Send
+  // can't grant full ownership.
+  const selectedRoleId = roleId || pickDefaultInviteRoleId(visibleRoles);
   const selectedRole = visibleRoles.find((role) => role.id === selectedRoleId);
   const allEvents = selectedRole
     ? roleCollapsesToAllEvents(selectedRole)
