@@ -26,8 +26,8 @@ Build the properties panel — a **simplified** global styles form, a selected-b
 ## Scope
 
 - **Properties shell** (`components/properties-panel.tsx`): Template-styles / Selected-block tabs.
-- **Template styles form** — only: `pageBackground`, `contentBackground`, `accentColor`, `textColor`, `mutedTextColor`, `borderColor` (`ColorPicker`), `contentWidth`, `cardRadius` (numeric), `paddingDensity?` (`compact|comfortable|spacious`). Edits `TemplateStyleConfiguration`. Changes are **previewed live in the editor canvas** (mapped to `--tpl-*` CSS variables on the canvas root via `getTemplateStyleVars`); an info note that styles are previewed here and saved with the template. The live preview is **not** runtime rendering — final page/email rendering and variable resolution stay deferred.
-- **Selected-block inspector** — per-block config bound to the selected node's `attrs`, validated by the block `configSchema` (e.g. `attendee_details` field/density toggles). Order/email block config rendered only for those (gated) types.
+- **Template styles form** — only: `pageBackground`, `contentBackground`, `accentColor`, `textColor`, `mutedTextColor`, `borderColor` (`ColorPicker`), `contentWidth`, and `cardRadius` (numeric). Edits `TemplateStyleConfiguration`. Changes are **previewed live in the editor canvas** (mapped to `--tpl-*` CSS variables on the canvas root via `getTemplateStyleVars`); an info note that styles are previewed here and saved with the template. The live preview is **not** runtime rendering — final page/email rendering and variable resolution stay deferred.
+- **Selected-block inspector** — per-block config bound to the selected node's `attrs`, validated by the block `configSchema` (e.g. `attendee_details` field toggles). Order/email block config rendered only for those (gated) types.
 - **Save states** — explicit `idle/dirty/saving/saved/error` machine + footer ("Unsaved changes" → "Saving…" → "Saved"); calls one `updateTemplate` with `{ name, type, status, content: validatedDocument, styleConfiguration }`. **Not** autosave.
 
 ## Non-scope
@@ -65,10 +65,9 @@ A product-feedback polish pass reshaped several decisions above. Current state:
 - **Styles panel — colours only.** Exposes the **template type** plus four colour
   fields: `pageBackground` (Surfaces) and `accentColor` / `textColor` /
   `mutedTextColor` / `borderColor` (Colors). `contentBackground`, `contentWidth`,
-  `cardRadius`, and `paddingDensity` are **no longer editable** — they remain in
-  `TemplateStyleConfiguration` (backward-compatible; still accepted in saved docs)
-  but are fixed from `DEFAULT_TEMPLATE_STYLE`. The canvas uses a fixed width
-  (`DEFAULT_TEMPLATE_STYLE.contentWidth`) and one balanced padding (`p-6 md:p-8`).
+  and `cardRadius` are fixed from `DEFAULT_TEMPLATE_STYLE`. The canvas uses a
+  fixed width (`DEFAULT_TEMPLATE_STYLE.contentWidth`) and one balanced padding
+  (`p-6 md:p-8`).
   The "styles change only the rendered page" info note and the "saved as
   structured JSON" save-bar copy were removed; the canvas label / px metadata and
   the Edit/Render-preview segmented control were removed (device toggle moved to

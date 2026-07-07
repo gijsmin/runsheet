@@ -38,6 +38,7 @@ export const BaseLayout = ({
     }}
   >
     <Head>
+      {/* No React Email primitive exists for client colour-scheme meta/style tags. */}
       <meta name="color-scheme" content="light only" />
       <meta name="supported-color-schemes" content="light" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />

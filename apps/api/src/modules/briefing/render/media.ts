@@ -2,7 +2,12 @@ import type { Repositories } from "@runsheet/database";
 import type { StorageProvider } from "@/core/storage/storage.types";
 import { isPublicFileKind } from "@/modules/files/helpers/file-visibility";
 
-export type ResolvedMedia = { url: string } | null;
+export type ResolvedMedia = {
+  url: string;
+  name: string | null;
+  mimeType: string | null;
+  sizeBytes: number | null;
+} | null;
 
 type MediaRepos = Pick<Repositories, "files">;
 
@@ -33,5 +38,12 @@ export const resolveTemplateMedia = async (
   }
 
   const url = storage.getPublicUrl(file.storageKey);
-  return url ? { url } : null;
+  return url
+    ? {
+        url,
+        name: file.name,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+      }
+    : null;
 };

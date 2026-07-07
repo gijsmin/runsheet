@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { formatEventHeaderDateLabel } from "@runsheet/template-renderer";
 import { AlertMessage } from "@runsheet/ui/components/feedback/alert-message";
 import { useIsMobile } from "@runsheet/ui/hooks/use-mobile";
 import {
@@ -13,7 +14,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { useDebouncedCallback } from "@/lib/use-debounced-callback";
 import { useEventItemsQuery } from "@/modules/items/api/use-event-items-query";
-import { useTemplateImageUrls } from "../api/use-template-image-urls";
+import { useTemplateMediaFiles } from "../api/use-template-image-urls";
 import type {
   CreateTemplateInput,
   TemplateRecord,
@@ -30,10 +31,7 @@ import {
   type ConditionCatalogData,
 } from "../editor/registries/template-condition-catalog";
 import { buildVariableScopeGroups } from "../editor/registries/template-variable-catalog";
-import {
-  humanizeCategory,
-  initialsFromName,
-} from "../lib/template-editor-display";
+import { humanizeCategory } from "../lib/template-editor-display";
 import {
   supportsAttendeeEmailSend,
   supportsAttendeePreview,
@@ -142,7 +140,11 @@ export const TemplateEditorForm = ({
     (getDocument: () => TemplateDocument) => setMediaDoc(getDocument()),
     250,
   );
-  const resolveImageUrl = useTemplateImageUrls(mediaDoc);
+  const resolveMediaFile = useTemplateMediaFiles(mediaDoc);
+  const resolveImageUrl = useMemo(
+    () => (fileId: string) => resolveMediaFile(fileId)?.url ?? undefined,
+    [resolveMediaFile],
+  );
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -196,7 +198,15 @@ export const TemplateEditorForm = ({
     () => buildConditionCatalog(lowerType, conditionData, t),
     [lowerType, conditionData, t],
   );
-  const eventInitials = initialsFromName(itemsData?.eventBySlug?.name ?? "");
+  const eventHeaderPreview = useMemo(() => {
+    const event = itemsData?.eventBySlug;
+    if (!event) return undefined;
+    return {
+      title: event.name.trim() || t("templates.editor.preview.eventName"),
+      location: event.location?.trim() || null,
+      date: formatEventHeaderDateLabel(event.dates, event.timezone),
+    };
+  }, [itemsData?.eventBySlug, t]);
   // High-level dirty areas, so the save bar can report a real count ("2 unsaved
   // changes") rather than a boolean. Cleared on a successful save.
   const [dirtyAreas, setDirtyAreas] = useState<ReadonlySet<DirtyArea>>(
@@ -288,6 +298,7 @@ export const TemplateEditorForm = ({
 
   const canSave =
     name.trim().length > 0 && (!isEmailType || subject.trim().length > 0);
+  const showSaveBar = canManage && saveState === "dirty";
   // Desktop action-row overflow holds only the manage actions (send / archive).
   const hasManageMenu = canManage && (canSend || template !== null);
   // Mobile folds attendee preview into the same "…" sheet as the manage actions.
@@ -333,17 +344,16 @@ export const TemplateEditorForm = ({
           attendeeDetailsCustomFields={conditionData.customFields}
           styleConfiguration={style}
           readOnly={readOnly}
-          saveBarVisible={
-            canManage && saveState !== "idle" && saveState !== "saved"
-          }
+          saveBarVisible={showSaveBar}
           uploadHandler={uploadHandler}
           resolveImageUrl={resolveImageUrl}
+          resolveMediaFile={resolveMediaFile}
           placeholder={t("templates.editor.canvas.placeholder")}
           typeValue={lowerType}
           typeLocked={typeLocked}
           referencedCount={referenced}
           lastSavedAt={template?.updatedAt ?? null}
-          eventInitials={eventInitials}
+          eventHeaderPreview={eventHeaderPreview}
           onTypeChange={(next) => {
             setType(TYPE_TO_GQL[next]);
             markDirty("metadata");
@@ -414,7 +424,7 @@ export const TemplateEditorForm = ({
             ) : null
           }
           footer={
-            canManage ? (
+            showSaveBar ? (
               isMobile ? (
                 <MobileSaveBar
                   state={saveState}

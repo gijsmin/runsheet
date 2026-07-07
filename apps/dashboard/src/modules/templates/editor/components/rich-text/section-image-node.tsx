@@ -21,6 +21,7 @@ import {
   imageContainerLayout,
 } from "../../lib/image-layout";
 import { readSectionImageAttrs } from "../../lib/section-image-attrs";
+import { TEMPLATE_IMAGE_ACCEPT } from "../../lib/template-media-upload";
 import { FloatingPopover } from "./floating-popover";
 import { ImageToolbar, type ImageToolbarLabels } from "./image-toolbar";
 
@@ -196,7 +197,7 @@ const SectionImageView = (props: NodeViewProps) => {
         <input
           ref={fileRef}
           type="file"
-          accept="image/*"
+          accept={TEMPLATE_IMAGE_ACCEPT}
           className="hidden"
           onChange={onReplaceFile}
         />

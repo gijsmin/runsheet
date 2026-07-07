@@ -35,6 +35,11 @@ export const createTemplateResolver: NonNullable<
   assertEventEditable(event);
 
   const parsed = parseInput(createTemplateInputSchema, input);
+  if (parsed.type === "order_page" || parsed.type === "order_email") {
+    throw new ApiError("INVALID_INPUT", "Template type is not supported yet", {
+      path: ["type"],
+    });
+  }
   const definition = getTemplateDefinition(parsed.type);
 
   // Email types require a non-empty subject; non-email types store null.

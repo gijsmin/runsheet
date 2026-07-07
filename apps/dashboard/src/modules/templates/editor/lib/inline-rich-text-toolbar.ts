@@ -1,3 +1,4 @@
+import type { CalloutTone } from "@runsheet/validation";
 import type { JSONContent } from "@tiptap/core";
 
 const RICH_TEXT_BLOCK_TYPES = ["paragraph", "h2", "h3"] as const;
@@ -57,6 +58,49 @@ export const imageInsertContent = (
     previewUrl: typeof uploaded.url === "string" ? uploaded.url : null,
   },
 });
+
+export const fileDownloadInsertContent = (
+  filename: string,
+  uploaded: {
+    id: string;
+    name?: string | null | undefined;
+    mimeType?: string | null | undefined;
+    sizeBytes?: number | null | undefined;
+    url?: string | null | undefined;
+  },
+): JSONContent => {
+  const label = (uploaded.name ?? filename).trim() || filename;
+  return {
+    type: "file_download",
+    attrs: {
+      fileId: uploaded.id,
+      label,
+      previewUrl: typeof uploaded.url === "string" ? uploaded.url : null,
+      filename: label,
+      mimeType: uploaded.mimeType ?? null,
+      sizeBytes: uploaded.sizeBytes ?? null,
+    },
+  };
+};
+
+export const calloutInsertContent = (tone: CalloutTone): JSONContent => ({
+  type: "callout",
+  attrs: { tone },
+  content: [
+    {
+      type: "heading",
+      attrs: { level: 3 },
+      content: [{ type: "text", text: "Alert title" }],
+    },
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Alert description" }],
+    },
+  ],
+});
+
+/** Builds the rich-text line node inserted by the section toolbar. */
+export const dividerInsertContent = (): JSONContent => ({ type: "divider" });
 
 export const variableInsertContent = ({
   scope,

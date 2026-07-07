@@ -122,6 +122,7 @@ const validateUploadedObject = async (
   const detectedMimeType = await detectAllowedStorageObjectMimeType(
     storage,
     file.storageKey,
+    file.kind,
   );
   if (detectedMimeType !== file.mimeType) {
     throw uploadValidationError("mime_type_mismatch");

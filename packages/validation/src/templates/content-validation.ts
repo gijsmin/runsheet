@@ -26,6 +26,15 @@ export type TemplateContentValidationResult =
 const MAX_NODES = 2000;
 const MAX_DEPTH = 40;
 
+/** A callout alert holds only text-structural blocks — no nested callouts,
+ *  images, sections, or action blocks. */
+const CALLOUT_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
+  "paragraph",
+  "heading",
+  "bulletList",
+  "orderedList",
+]);
+
 class ContentValidationFailure extends Error {
   constructor(
     message: string,
@@ -91,6 +100,7 @@ const validateBlock = (
   depth: number,
   state: WalkState,
   insideConditional: boolean,
+  insideCallout: boolean,
 ): void => {
   state.nodes += 1;
   if (state.nodes > MAX_NODES) {
@@ -105,6 +115,16 @@ const validateBlock = (
   if (!isBlockAllowedForType(node.type, templateType)) {
     throw new ContentValidationFailure(
       `Block "${node.type}" is not allowed in ${templateType} templates`,
+      path,
+    );
+  }
+  if (
+    insideCallout &&
+    node.type !== "listItem" &&
+    !CALLOUT_BODY_KINDS.has(node.type)
+  ) {
+    throw new ContentValidationFailure(
+      `Block "${node.type}" is not allowed inside a callout`,
       path,
     );
   }
@@ -126,11 +146,11 @@ const validateBlock = (
           depth + 1,
           state,
           insideConditional,
+          insideCallout,
         );
       });
       return;
     case "listItem":
-    case "callout":
       node.content.forEach((child, index) => {
         validateBlock(
           child,
@@ -139,6 +159,26 @@ const validateBlock = (
           depth + 1,
           state,
           insideConditional,
+          insideCallout,
+        );
+      });
+      return;
+    case "callout":
+      node.content.forEach((child, index) => {
+        if (!CALLOUT_BODY_KINDS.has(child.type)) {
+          throw new ContentValidationFailure(
+            `Block "${child.type}" is not allowed inside a callout`,
+            [...path, "content", index],
+          );
+        }
+        validateBlock(
+          child,
+          templateType,
+          [...path, "content", index],
+          depth + 1,
+          state,
+          insideConditional,
+          true,
         );
       });
       return;
@@ -169,6 +209,7 @@ const validateBlock = (
           depth + 1,
           state,
           insideConditional,
+          false,
         );
       });
       return;
@@ -202,15 +243,15 @@ const validateBlock = (
           depth + 1,
           state,
           true,
+          insideCallout,
         );
       });
       return;
     }
     case "button":
-    case "email_button":
-    case "order_button": {
+    case "email_button": {
       if (
-        (node.type === "email_button" || node.type === "order_button") &&
+        node.type === "email_button" &&
         (node.attrs.href !== undefined || node.attrs.variableHref !== undefined)
       ) {
         throw new ContentValidationFailure(
@@ -269,7 +310,15 @@ export const validateTemplateContent = (
   try {
     const state: WalkState = { nodes: 0 };
     parsed.data.content.forEach((node, index) => {
-      validateBlock(node, templateType, ["content", index], 0, state, false);
+      validateBlock(
+        node,
+        templateType,
+        ["content", index],
+        0,
+        state,
+        false,
+        false,
+      );
     });
     return { success: true, document: parsed.data };
   } catch (error) {

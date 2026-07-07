@@ -12,9 +12,7 @@ const linkStyle = {
 export const Footer = ({ locale }: { locale: Locale }): React.ReactElement => {
   const t = createTranslator(locale);
   const footerLinks = useEmailFooterLinks();
-  const dotSep = (
-    <span style={{ color: colors.textSecondary, padding: "0 6px" }}>·</span>
-  );
+  const dotSep = " · ";
   const managePreferencesUrl =
     footerLinks.managePreferencesUrl ?? t("email.common.managePreferencesUrl");
   return (
@@ -45,6 +43,7 @@ export const Footer = ({ locale }: { locale: Locale }): React.ReactElement => {
           fontFamily,
           fontSize: typography.caption.fontSize,
           lineHeight: typography.caption.lineHeight,
+          color: colors.textSecondary,
         }}
       >
         <Link href={t("email.common.helpCenterUrl")} style={linkStyle}>

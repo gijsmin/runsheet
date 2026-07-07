@@ -17,6 +17,7 @@ import {
   useTemplateMutations,
 } from "../api/use-template-mutations";
 import type { TemplateUploadHandler } from "../editor/core/editor-state";
+import { contentTypeForTemplateUpload } from "../editor/lib/template-media-upload";
 import { getTemplateEditorMode } from "../lib/template-list-state";
 import { TEMPLATE_EDIT_TO, TEMPLATES_INDEX_TO } from "../lib/template-routes";
 import { TemplateEditorForm } from "./template-editor-form";
@@ -95,9 +96,16 @@ export const TemplateEditorPage = ({
         kind: "TEMPLATE_MEDIA",
         eventId: shellEvent.id,
         file,
+        contentType: contentTypeForTemplateUpload(file),
       });
       return uploaded
-        ? { id: uploaded.id, url: uploaded.url ?? undefined }
+        ? {
+            id: uploaded.id,
+            name: uploaded.name,
+            mimeType: uploaded.mimeType,
+            sizeBytes: uploaded.sizeBytes,
+            url: uploaded.url ?? undefined,
+          }
         : undefined;
     },
     [uploadFile, shellEvent.id],

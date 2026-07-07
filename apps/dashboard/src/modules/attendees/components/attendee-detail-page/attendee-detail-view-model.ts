@@ -123,6 +123,7 @@ export type AttendeeDetailData = {
     name: string;
     displayId: string;
     email: string;
+    briefingUrl: string;
     status: LifecycleTone;
     statusLabel: string;
     /** Header meta line, e.g. "6 dates · 2 show days" — absent for single-date events. */
@@ -497,6 +498,7 @@ export const mapAttendeeDetailToViewModel = ({
       name: record.name,
       displayId: record.displayId,
       email: record.email ?? "",
+      briefingUrl: record.briefingUrl,
       status: lifecycleStageTone(record.lifecycleStage),
       statusLabel: translate(lifecycleStageLabelKey(record.lifecycleStage)),
       datesSummaryLabel: formatAttendeeDatesMeta(dateSummary) ?? undefined,

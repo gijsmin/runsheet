@@ -12,10 +12,9 @@
 //   ourselves, analytics, or `localStorage`.
 //
 import { authExchange } from "@urql/exchange-auth";
-import { cacheExchange } from "@urql/exchange-graphcache";
 import { persistedExchange } from "@urql/exchange-persisted";
 import type { TadaPersistedDocumentNode } from "gql.tada";
-import { type Client, createClient, fetchExchange } from "urql";
+import { type Client, cacheExchange, createClient, fetchExchange } from "urql";
 import { hasUnauthenticatedGraphQLError } from "@/lib/app-error";
 import {
   addCsrfHeaderToOperation,
@@ -23,8 +22,6 @@ import {
 } from "@/lib/csrf";
 import { csrfRetryExchange } from "@/lib/csrf-retry-exchange";
 import { graphqlUrl, refreshUrl } from "@/lib/env";
-import { GRAPHQL_CACHE_KEYS } from "@/lib/graphql-cache/keys";
-import { GRAPHQL_CACHE_UPDATES } from "@/lib/graphql-cache/updates";
 
 type AuthLostHandler = () => void;
 
@@ -53,10 +50,7 @@ export const createDashboardUrqlClient = (): Client =>
     // post-mutation lifecycle refreshes opt into `network-only` at the callsite.
     requestPolicy: "cache-first",
     exchanges: [
-      cacheExchange({
-        keys: GRAPHQL_CACHE_KEYS,
-        updates: GRAPHQL_CACHE_UPDATES,
-      }),
+      cacheExchange,
       authExchange(async () => ({
         addAuthToOperation: (operation) =>
           addCsrfHeaderToOperation(operation, readCsrfCookieFromDocument()),
@@ -82,9 +76,8 @@ export const createDashboardUrqlClient = (): Client =>
       // Send only the persisted documentId (the operation name), never the query
       // text: the API allowlists these ids and, in production, rejects anything
       // not in the generated manifest. Every operation is a gql.tada persisted
-      // document, so it always carries a documentId; the runtime AST is retained
-      // for graphcache. Placed last so it transforms the outgoing request just
-      // before fetch.
+      // document, so it always carries a documentId. Placed last so it
+      // transforms the outgoing request just before fetch.
       persistedExchange({
         enforcePersistedQueries: true,
         enableForMutation: true,

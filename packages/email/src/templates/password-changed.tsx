@@ -33,6 +33,7 @@ const PasswordChangedEmail = ({
   const whereValue = whereNote ? (
     <>
       {where}
+      {/* React Email has no inline text-style primitive; span is safest here. */}
       <span style={{ color: colors.textMuted }}>
         {t("email.passwordChanged.metaWhereNote", { whereNote })}
       </span>

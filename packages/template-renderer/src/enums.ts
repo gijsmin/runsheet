@@ -44,6 +44,9 @@ export type ImageAlignment = (typeof imageAlignmentValues)[number];
 export const eventHeaderObjectFitValues = ["cover", "contain"] as const;
 export type EventHeaderObjectFit = (typeof eventHeaderObjectFitValues)[number];
 
+export const eventHeaderModeValues = ["eventHeader", "banner"] as const;
+export type EventHeaderMode = (typeof eventHeaderModeValues)[number];
+
 export const eventHeaderImagePositionValues = [
   "center",
   "top",
@@ -52,18 +55,6 @@ export const eventHeaderImagePositionValues = [
 export type EventHeaderImagePosition =
   (typeof eventHeaderImagePositionValues)[number];
 
-export const attendeeDetailsDensityValues = ["compact", "comfortable"] as const;
-export type AttendeeDetailsDensity =
-  (typeof attendeeDetailsDensityValues)[number];
-
 /** Kinds of blocks whose data resolves only at render time. */
-export const dynamicBlockKinds = [
-  "event_header",
-  "attendee_details",
-  "order_summary",
-  "order_items_table",
-  "order_deadline",
-  "partner_instructions",
-  "deadline_notice",
-] as const;
+export const dynamicBlockKinds = ["event_header", "attendee_details"] as const;
 export type DynamicBlockKind = (typeof dynamicBlockKinds)[number];

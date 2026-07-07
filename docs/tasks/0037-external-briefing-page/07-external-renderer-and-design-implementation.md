@@ -5,10 +5,16 @@
 > "decision I (shared typed-node renderer)" below; external is the only consumer (the dashboard never
 > imported it). See the [spec Approval Record](../../specs/0037-external-briefing-page.md). The render
 > behavior, model wire contract, and node kinds described here are unchanged.
+>
+> **Update (`2026-07-06`):** the renderer is re-shared as
+> `@runsheet/template-renderer/react` so the external briefing page and dashboard
+> preview dialog use the same switch-based React renderer. API email output keeps
+> its separate email-safe HTML/text serializer and shares pure presentation
+> helpers from `@runsheet/template-renderer`.
 
 ## Objective
 
-Implement the **app-local typed-node renderer** that turns the resolved render model (task 04) into the
+Implement the **shared typed-node renderer** that turns the resolved render model (task 04) into the
 attendee briefing page, matching the external briefing design across desktop and mobile: a centered
 **white content box (max-width 720px)** on a configurable outer background, an optional banner image,
 the full supported block set, the two smart blocks, and a "Powered by Runsheet" footer — with no
@@ -30,11 +36,11 @@ dashboard/profile styling, no raw HTML, and no invented CTAs.
 
 ## Scope
 
-1. **App-local typed-node renderer** (decision I, reversed `2026-06-26` — see the top note). The React
-   renderer lives in `apps/external/src/components/template-renderer/` (external is the only consumer; the
-   dashboard never imported it). It takes the resolved model and emits typed nodes only (**no
-   `dangerouslySetInnerHTML`**). **`apps/external` must not import dashboard chrome/auth/session code**, and
-   the renderer stays dependency-light (React + a few lucide icons + a local `cn`).
+1. **Shared typed-node renderer** (`2026-07-06` — see the top note). The React
+   renderer lives in `@runsheet/template-renderer/react` and is consumed by
+   `apps/external` plus the dashboard preview dialog. It takes the resolved
+   model and emits typed nodes only (**no `dangerouslySetInnerHTML`**).
+   **`apps/external` must not import dashboard chrome/auth/session code**.
 2. **Page frame (match the design):**
    - Centered **white content container**, **max-width 720px** on desktop; the content box is
      **always white** regardless of theme.
@@ -89,8 +95,8 @@ dashboard/profile styling, no raw HTML, and no invented CTAs.
 
 ## Acceptance criteria
 
-- [ ] The typed-node renderer lives app-local in `apps/external/src/components/template-renderer/`
-      (un-shared `2026-06-26`); `apps/external` imports no dashboard chrome/auth/session code; no
+- [ ] The typed-node renderer lives in `@runsheet/template-renderer/react`;
+      `apps/external` imports no dashboard chrome/auth/session code; no
       `dangerouslySetInnerHTML`.
 - [ ] Desktop: centered **white** content box, **max-width 720px**, configurable outer background,
       optional banner image, "Powered by Runsheet" footer — matching `briefing.png`.

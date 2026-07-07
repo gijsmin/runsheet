@@ -9,7 +9,6 @@ import {
 describe("block categories", () => {
   it("classifies data-driven blocks as system", () => {
     expect(getBlockCategory("attendee_details")).toBe("system");
-    expect(getBlockCategory("order_summary")).toBe("system");
   });
 
   it("classifies user-owned content blocks as editable", () => {
@@ -23,7 +22,6 @@ describe("block categories", () => {
 
   it("classifies context action buttons as hybrid", () => {
     expect(getBlockCategory("email_button")).toBe("hybrid");
-    expect(getBlockCategory("order_button")).toBe("hybrid");
   });
 
   it("assigns exactly one valid category to every registered block kind", () => {

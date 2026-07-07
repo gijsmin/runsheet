@@ -1,6 +1,7 @@
 import type { BlockNode } from "@runsheet/validation";
 import { LockIcon } from "lucide-react";
 import type { TemplateUploadHandler } from "../../core/editor-state";
+import type { EventHeaderPreviewData } from "../cards/system-block-preview";
 import { ManagedBlockDetailsBody } from "../panels/managed-block-details-body";
 import { EditorBottomSheet } from "./editor-bottom-sheet";
 
@@ -13,6 +14,7 @@ export const MobileManagedDetailsSheet = ({
   removable,
   readOnly,
   resolveImageUrl,
+  eventHeaderPreview,
   uploadHandler,
   onChange,
 }: {
@@ -23,6 +25,7 @@ export const MobileManagedDetailsSheet = ({
   removable: boolean;
   readOnly: boolean;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  eventHeaderPreview?: EventHeaderPreviewData | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
   onChange: (node: BlockNode) => void;
 }) => (
@@ -39,6 +42,7 @@ export const MobileManagedDetailsSheet = ({
         removable={removable}
         readOnly={readOnly}
         resolveImageUrl={resolveImageUrl}
+        eventHeaderPreview={eventHeaderPreview}
         uploadHandler={uploadHandler}
         onChange={onChange}
       />

@@ -108,7 +108,26 @@ describe("normalizeTemplateDocument", () => {
     expect(twice).toEqual(once);
   });
 
-  it("pulls non-text editable blocks out to standalone top level", () => {
+  it("keeps existing top-level dividers standalone while grouping text", () => {
+    const result = normalizeTemplateDocument(
+      docOf([
+        heading("A"),
+        paragraph("a"),
+        { type: "divider" },
+        paragraph("b"),
+      ]),
+      "briefing_page",
+    );
+
+    expect(result.content.map((node) => node.type)).toEqual([
+      "event_header",
+      "section",
+      "divider",
+      "section",
+    ]);
+  });
+
+  it("absorbs callout alerts into section bodies", () => {
     const result = normalizeTemplateDocument(
       docOf([
         paragraph("intro"),
@@ -121,13 +140,16 @@ describe("normalizeTemplateDocument", () => {
       ]),
       "attendee_email",
     );
-    // The callout splits the run: section, standalone callout, section — never a
-    // callout inside a section body.
-    expect(result.content.map((node) => node.type)).toEqual([
-      "section",
-      "callout",
-      "section",
-    ]);
+    expect(result.content.map((node) => node.type)).toEqual(["section"]);
+    const section = result.content[0];
+    expect(section?.type).toBe("section");
+    if (section?.type === "section") {
+      expect(section.content.map((node) => node.type)).toEqual([
+        "paragraph",
+        "callout",
+        "paragraph",
+      ]);
+    }
     expect(validateTemplateContent(result, "attendee_email").success).toBe(
       true,
     );
@@ -161,6 +183,10 @@ describe("stripRemovedBlockKinds + parse migration", () => {
         { type: "attendee_table", attrs: {} },
         { type: "credential_summary", attrs: {} },
         { type: "confirmation_details", attrs: {} },
+        {
+          type: "link_block",
+          attrs: { href: "https://example.com", label: "Legacy link" },
+        },
         { type: "event_header", attrs: { showVenue: true } },
       ],
     }) as { content: { type: string }[] };
@@ -190,7 +216,7 @@ describe("stripRemovedBlockKinds + parse migration", () => {
     ]);
   });
 
-  it("strips legacy hybrid action targets at the parse boundary", () => {
+  it("strips legacy hybrid action targets and removed order buttons at the parse boundary", () => {
     const parsed = parseTemplateDocument({
       type: "doc",
       version: 1,
@@ -218,11 +244,28 @@ describe("stripRemovedBlockKinds + parse migration", () => {
         type: "email_button",
         attrs: { label: "Confirm attendance", style: "primary" },
       },
-      {
-        type: "order_button",
-        attrs: { label: "Open worksheet", style: "primary" },
-      },
     ]);
+  });
+
+  it("strips unknown attendee-details attrs without losing known config", () => {
+    const parsed = parseTemplateDocument({
+      type: "doc",
+      version: 1,
+      content: [
+        {
+          type: "attendee_details",
+          attrs: {
+            heading: "General information",
+            extra: true,
+          },
+        },
+      ],
+    });
+    expect(parsed.content[0]).toMatchObject({
+      type: "attendee_details",
+      attrs: { heading: "General information" },
+    });
+    expect(JSON.stringify(parsed)).not.toContain("extra");
   });
 
   it("salvages a persisted doc with a removed block instead of emptying it", () => {

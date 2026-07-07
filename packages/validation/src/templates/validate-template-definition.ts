@@ -51,9 +51,7 @@ const collectBlockKinds = (document: TemplateDocument): Set<string> => {
  * Validates content against a template type's definition: first the strict,
  * type-scoped content rules (`validateTemplateContent` — shape, allowed
  * blocks/variables/conditions, safe hrefs, size/depth caps), then required-block
- * presence. Only the `enforced` requirements are checked; `forward_seam`
- * requirements (whose block kinds do not exist yet) are not enforced, so authors
- * are never blocked on a kind they cannot insert.
+ * presence.
  *
  * This is additive: `validateTemplateContent` (consumed by the briefing render
  * path and the existing CRUD resolvers) is left unchanged.

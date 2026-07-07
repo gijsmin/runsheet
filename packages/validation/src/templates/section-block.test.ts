@@ -133,13 +133,111 @@ describe("section content validation", () => {
     ).toBe(true);
   });
 
-  it("rejects a standalone-only block (divider) inside a section body", () => {
+  it("accepts a callout alert inside a section body", () => {
     expect(
       validateTemplateContent(
-        doc([section({ showTitle: false }, [{ type: "divider" }])]),
+        doc([
+          section({ showTitle: false }, [
+            {
+              type: "callout",
+              attrs: { tone: "success" },
+              content: [
+                {
+                  type: "heading",
+                  attrs: { level: 3 },
+                  content: [{ type: "text", text: "You are checked in" }],
+                },
+                { type: "paragraph" },
+              ],
+            },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
+  });
+
+  it("rejects a non-text block (image) inside a callout alert", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: false }, [
+            {
+              type: "callout",
+              attrs: { tone: "info" },
+              content: [{ type: "image", attrs: { fileId: ITEM } }],
+            },
+          ]),
+        ]),
         "briefing_page",
       ).success,
     ).toBe(false);
+  });
+
+  it.each([
+    ["image", { type: "image", attrs: { fileId: ITEM } }],
+    [
+      "nested callout",
+      {
+        type: "callout",
+        attrs: { tone: "warning" },
+        content: [{ type: "paragraph" }],
+      },
+    ],
+    ["button", { type: "button", attrs: { label: "Open", style: "primary" } }],
+  ])("rejects a %s inside a callout list item", (_label, child) => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: false }, [
+            {
+              type: "callout",
+              attrs: { tone: "info" },
+              content: [
+                {
+                  type: "bulletList",
+                  content: [
+                    {
+                      type: "listItem",
+                      content: [{ type: "paragraph" }, child],
+                    },
+                  ],
+                },
+              ],
+            },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
+  });
+
+  it("rejects a standalone-only block (button) inside a section body", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: false }, [
+            { type: "button", attrs: { label: "Open", style: "primary" } },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(false);
+  });
+
+  it("accepts a divider inside a section body", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: true, title: "Travel & access" }, [
+            { type: "paragraph" },
+            { type: "divider" },
+            { type: "paragraph" },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
   });
 
   it("accepts an inline image (with filename) inside a section body", () => {
@@ -151,6 +249,24 @@ describe("section content validation", () => {
             {
               type: "image",
               attrs: { fileId: ITEM, filename: "south-gate-map.jpg" },
+            },
+            { type: "paragraph" },
+          ]),
+        ]),
+        "briefing_page",
+      ).success,
+    ).toBe(true);
+  });
+
+  it("accepts a file download inside a section body", () => {
+    expect(
+      validateTemplateContent(
+        doc([
+          section({ showTitle: true, title: "Downloads" }, [
+            { type: "paragraph" },
+            {
+              type: "file_download",
+              attrs: { fileId: ITEM, label: "Travel & site map.pdf" },
             },
             { type: "paragraph" },
           ]),

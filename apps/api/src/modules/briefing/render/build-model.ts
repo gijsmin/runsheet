@@ -1,8 +1,8 @@
 import type { Repositories } from "@runsheet/database";
+import { formatEventHeaderDateLabel } from "@runsheet/template-renderer";
 import {
   attendeeDetailsConfigSchema,
   type BlockNode,
-  DYNAMIC_BLOCK_CONFIG_SCHEMAS,
   type DynamicBlockKind,
   dynamicBlockKinds,
   eventHeaderConfigSchema,
@@ -38,52 +38,6 @@ export type BuildModelDeps = {
 
 const isDynamicBlockKind = (type: string): type is DynamicBlockKind =>
   (dynamicBlockKinds as readonly string[]).includes(type);
-
-const formatDatePart = (
-  date: Date,
-  timeZone: string,
-  options: Intl.DateTimeFormatOptions,
-): string => {
-  try {
-    return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(
-      date,
-    );
-  } catch {
-    return new Intl.DateTimeFormat("en-GB", options).format(date);
-  }
-};
-
-const eventDateLabel = (data: BriefingData): string | null => {
-  const showDays = data.eventDates.filter((date) => date.isShowDay);
-  const dates = (showDays.length ? showDays : data.eventDates)
-    .slice()
-    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-  const first = dates[0];
-  if (!first) return null;
-
-  const last = dates[dates.length - 1] ?? first;
-  const timeZone = data.event.timezone;
-  const dateOnly = (date: Date) =>
-    formatDatePart(date, timeZone, {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  const dateKey = (date: Date) =>
-    formatDatePart(date, timeZone, {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  const time = (date: Date) =>
-    formatDatePart(date, timeZone, { hour: "2-digit", minute: "2-digit" });
-
-  if (dates.length > 1 || dateKey(first.startsAt) !== dateKey(first.endsAt)) {
-    return `${dateOnly(first.startsAt)} - ${dateOnly(last.startsAt)}`;
-  }
-
-  return `${time(first.startsAt)} - ${time(first.endsAt)}`;
-};
 
 const resolveMarks = (
   marks: Mark[] | undefined,
@@ -224,6 +178,9 @@ const resolveBlock = async (
           type: "file_download",
           url: media.url,
           label: node.attrs.label ?? null,
+          name: media.name,
+          mimeType: media.mimeType,
+          sizeBytes: media.sizeBytes,
         },
       ];
     }
@@ -266,27 +223,34 @@ const resolveBlock = async (
         const parsed = config.success
           ? config.data
           : eventHeaderConfigSchema.parse({});
-        const banner = parsed.bannerImage
+        const bannerConfig =
+          parsed.mode === "banner" ? (parsed.bannerImage ?? null) : null;
+        const banner = bannerConfig
           ? await resolveTemplateMedia(deps.repos, deps.storage, {
-              fileId: parsed.bannerImage.fileId,
+              fileId: bannerConfig.fileId,
               eventId: deps.eventId,
             })
           : null;
+        const title =
+          data.event.name.trim() || parsed.heading?.trim() || "Event briefing";
         return [
           {
             type: "event_header",
-            title: parsed.heading?.trim() || data.event.name.trim(),
-            date: eventDateLabel(data),
-            venue: parsed.showVenue
+            mode: parsed.mode === "banner" && banner ? "banner" : "eventHeader",
+            title,
+            date: parsed.showDateRange
+              ? formatEventHeaderDateLabel(data.eventDates, data.event.timezone)
+              : null,
+            location: parsed.showLocation
               ? (data.event.location?.trim() ?? null)
               : null,
             bannerImage:
-              banner && parsed.bannerImage
+              banner && bannerConfig
                 ? {
                     url: banner.url,
-                    alt: parsed.bannerImage.alt ?? null,
-                    objectFit: parsed.bannerImage.objectFit,
-                    position: parsed.bannerImage.position,
+                    alt: bannerConfig.alt ?? null,
+                    objectFit: bannerConfig.objectFit,
+                    position: bannerConfig.position,
                   }
                 : null,
             backgroundColor: parsed.backgroundColor,
@@ -305,17 +269,7 @@ const resolveBlock = async (
         return resolved ? [resolved] : [];
       }
 
-      // Other dynamic kinds: typed, config-validated placeholder.
-      const parsed = DYNAMIC_BLOCK_CONFIG_SCHEMAS[node.type].safeParse(attrs);
-      return [
-        {
-          type: "dynamic_block",
-          kind: node.type,
-          config: parsed.success
-            ? (parsed.data as Record<string, unknown>)
-            : {},
-        },
-      ];
+      return [];
     }
   }
 };

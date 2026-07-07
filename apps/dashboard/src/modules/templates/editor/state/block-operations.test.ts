@@ -101,22 +101,13 @@ describe("moveBlock", () => {
       "s1",
     ]);
   });
-  it("moves the required event header (it is movable, just not removable)", () => {
+  it("keeps the event header pinned at the top", () => {
     const blocks = [eventHeader("h"), section("s")];
-    expect(moveBlock(blocks, "h", "down", briefing).map((b) => b.id)).toEqual([
-      "s",
-      "h",
-    ]);
+    expect(moveBlock(blocks, "h", "down", briefing)).toBe(blocks);
   });
-  it("moves a required system block past another required block", () => {
+  it("does not move another block above the event header", () => {
     const blocks = [eventHeader("h"), attendeeDetails("d"), section("s")];
-    // Both required cards are movable now, so general information can move up
-    // past the event header.
-    expect(moveBlock(blocks, "d", "up", briefing).map((b) => b.id)).toEqual([
-      "d",
-      "h",
-      "s",
-    ]);
+    expect(moveBlock(blocks, "d", "up", briefing)).toBe(blocks);
   });
   it("is a no-op at the boundaries", () => {
     const blocks = [section("s1"), section("s2")];
@@ -137,5 +128,11 @@ describe("reorderByIds", () => {
   it("appends blocks omitted from the order", () => {
     const blocks = [section("a"), section("b")];
     expect(reorderByIds(blocks, ["b"]).map((b) => b.id)).toEqual(["b", "a"]);
+  });
+  it("keeps non-movable blocks anchored when a template type is provided", () => {
+    const blocks = [eventHeader("h"), attendeeDetails("d"), section("s")];
+    expect(
+      reorderByIds(blocks, ["s", "d", "h"], briefing).map((b) => b.id),
+    ).toEqual(["h", "s", "d"]);
   });
 });

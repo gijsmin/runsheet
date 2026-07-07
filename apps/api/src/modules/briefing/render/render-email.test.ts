@@ -30,6 +30,26 @@ const modelWith = (href: string | null): TemplateRenderModel => ({
   content: [
     { type: "paragraph", content: [{ type: "text", text: "Hello Ada" }] },
     {
+      type: "callout",
+      tone: "warning",
+      content: [
+        {
+          type: "heading",
+          level: 3,
+          content: [{ type: "text", text: "Cup deposit is €1 per cup" }],
+        },
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Return cups at any bar to get your deposit back.",
+            },
+          ],
+        },
+      ],
+    },
+    {
       type: "email_button",
       label: "Confirm attendance",
       style: "primary",
@@ -69,6 +89,8 @@ describe("renderAttendeeEmailTemplate", () => {
     if (result.status === "ok") {
       expect(result.subject).toBe("Hi Ada");
       expect(result.html).toContain("Hello Ada");
+      expect(result.html).toContain("Cup deposit is €1 per cup");
+      expect(result.html).toContain("#FBF1DD");
       expect(result.html).toContain('href="https://ext.example.com/b/KEY"');
       expect(result.text).toContain(
         "Confirm attendance: https://ext.example.com/b/KEY",

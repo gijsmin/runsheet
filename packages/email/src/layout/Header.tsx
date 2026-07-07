@@ -1,5 +1,5 @@
 import React from "react";
-import { Column, Container, Row, Text } from "react-email";
+import { Column, Container, Row, Section, Text } from "react-email";
 import { colors, fontFamily, radii, sizing } from "../theme";
 
 /**
@@ -26,15 +26,19 @@ export const Header = (): React.ReactElement => (
           verticalAlign: "middle",
         }}
       >
-        <div
+        <Section
           style={{
             width: sizing.logoSquare,
             height: sizing.logoSquare,
             backgroundColor: colors.textPrimary,
             borderRadius: radii.logo,
             display: "block",
+            fontSize: 0,
+            lineHeight: 0,
           }}
-        />
+        >
+          &nbsp;
+        </Section>
       </Column>
       <Column style={{ verticalAlign: "middle" }}>
         <Text

@@ -14,17 +14,6 @@ export const managedDescriptionKey = (
 ): TranslationKey =>
   MANAGED_DESCRIPTION[kind] ?? "templates.editor.managed.placeholderNote";
 
-/** Short card subtitle for a required system block (under the card title). */
-const CARD_SUBTITLE: Partial<Record<BlockNode["type"], TranslationKey>> = {
-  event_header: "templates.editor.managed.cardEventHeader",
-  attendee_details: "templates.editor.managed.cardAttendeeDetails",
-};
-
-/** The card-subtitle i18n key for a required system block, if it has one. */
-export const managedCardSubtitleKey = (
-  kind: BlockNode["type"],
-): TranslationKey | undefined => CARD_SUBTITLE[kind];
-
 /** Inspector subtitle for a required system block (under the REQUIRED title). */
 const PANEL_SUBTITLE: Partial<Record<BlockNode["type"], TranslationKey>> = {
   event_header: "templates.editor.managed.panelEventHeader",

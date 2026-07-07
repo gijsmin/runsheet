@@ -29,24 +29,17 @@ const settingsChildKeys = (permissions: string[]): string[] => {
 };
 
 describe("buildEventNavGroups", () => {
-  it("shows the ungated placeholder sections for a bare viewer", () => {
-    // Operations is fully gated (Check-in + Activity), so a bare viewer drops it.
-    expect(groupKeys([])).toEqual(["primary", "resources", "manage"]);
+  it("shows only built sections for a bare viewer", () => {
+    // Operations is fully gated (Check-in), so a bare viewer drops it.
+    expect(groupKeys([])).toEqual(["primary", "resources"]);
     expect(entryKeys([], "primary")).toEqual(["overview", "attendees"]);
-    expect(entryKeys([], "resources")).toEqual(["briefings", "templates"]);
+    expect(entryKeys([], "resources")).toEqual(["templates"]);
     expect(entryKeys([], "operations")).toEqual([]);
-    // Manage keeps Reports even without any manage permission.
-    expect(entryKeys([], "manage")).toEqual(["reports"]);
+    expect(entryKeys([], "manage")).toEqual([]);
   });
 
-  it("gates Check-in by checkin.view and Activity by event.activity.view", () => {
+  it("gates Check-in by checkin.view", () => {
     expect(entryKeys(["checkin.view"], "operations")).toEqual(["check-in"]);
-    expect(entryKeys(["event.activity.view"], "operations")).toEqual([
-      "activity",
-    ]);
-    expect(
-      entryKeys(["checkin.view", "event.activity.view"], "operations"),
-    ).toEqual(["check-in", "activity"]);
   });
 
   it("reveals the Settings entry with event.settings.manage", () => {
@@ -85,14 +78,11 @@ describe("buildEventNavGroups", () => {
   });
 
   it("hides the Settings entry without event.view or either manage key", () => {
-    expect(entryKeys([], "manage")).toEqual(["reports"]);
+    expect(entryKeys([], "manage")).toEqual([]);
   });
 
   it("event.members.manage surfaces Settings without a standalone Members entry", () => {
-    expect(entryKeys(["event.members.manage"], "manage")).toEqual([
-      "reports",
-      "settings",
-    ]);
+    expect(entryKeys(["event.members.manage"], "manage")).toEqual(["settings"]);
   });
 
   it("renders Attendees as a direct link without nested guestlists", () => {
@@ -103,17 +93,14 @@ describe("buildEventNavGroups", () => {
   });
 
   it("shows Settings when guestlists is the only visible settings child", () => {
-    expect(entryKeys(["guestlist.view"], "manage")).toEqual([
-      "reports",
-      "settings",
-    ]);
+    expect(entryKeys(["guestlist.view"], "manage")).toEqual(["settings"]);
     expect(settingsChildKeys(["guestlist.view"])).toEqual([
       "settings-guestlists",
     ]);
   });
 
   it("shows Settings when items is the only visible settings child", () => {
-    expect(entryKeys(["item.view"], "manage")).toEqual(["reports", "settings"]);
+    expect(entryKeys(["item.view"], "manage")).toEqual(["settings"]);
     expect(settingsChildKeys(["item.view"])).toEqual(["settings-items"]);
   });
 });

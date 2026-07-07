@@ -4,6 +4,7 @@ import { RegisterMutation } from "@/graphql/mutations/register";
 import { refetchAppBootstrap } from "@/graphql/queries/app-bootstrap";
 import type { VariablesOf } from "@/lib/graphql";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
+import { AUTH_SESSION_RESTORED_EVENT } from "@/modules/auth/lib/auth-session-events";
 
 type RegisterInput = VariablesOf<typeof RegisterMutation>["input"];
 
@@ -19,6 +20,7 @@ export const useRegister = () => {
       );
       if (payload) {
         await refetchAppBootstrap(client);
+        window.dispatchEvent(new Event(AUTH_SESSION_RESTORED_EVENT));
       }
       return payload;
     },

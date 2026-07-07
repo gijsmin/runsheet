@@ -14,6 +14,7 @@ export const AttendeeDetailFragment = graphql(
   `
     fragment AttendeeDetail on Attendee {
       ...AttendeeListItem
+      briefingUrl
       source
       createdAt
       updatedAt

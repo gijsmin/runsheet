@@ -44,9 +44,25 @@ describe("docToSectionContent", () => {
   it("drops non-section-body nodes defensively", () => {
     const json = {
       type: "doc",
-      content: [para("keep"), { type: "divider" }],
+      content: [
+        para("keep"),
+        { type: "button", attrs: { label: "Open", style: "primary" } },
+      ],
     } as unknown as JSONContent;
     expect(docToSectionContent(json).map((node) => node.type)).toEqual([
+      "paragraph",
+    ]);
+  });
+
+  it("keeps dividers in section bodies", () => {
+    const json = {
+      type: "doc",
+      content: [para("before"), { type: "divider" }, para("after")],
+    } as unknown as JSONContent;
+
+    expect(docToSectionContent(json).map((node) => node.type)).toEqual([
+      "paragraph",
+      "divider",
       "paragraph",
     ]);
   });
@@ -96,6 +112,51 @@ describe("docToSectionContent", () => {
 
     expect(docToSectionContent(json)).toEqual([
       { type: "image", attrs: { fileId, filename: "new-map.jpg" } },
+    ]);
+  });
+
+  it("round-trips a file download and strips editor-only preview metadata", () => {
+    const fileId = "11111111-1111-4111-8111-111111111111";
+    const json = {
+      type: "doc",
+      content: [
+        para("before"),
+        {
+          type: "file_download",
+          attrs: {
+            fileId,
+            label: "Travel & site map.pdf",
+            previewUrl: "blob:http://localhost/file_2",
+            filename: "Travel & site map.pdf",
+            mimeType: "application/pdf",
+            sizeBytes: 1_234_567,
+          },
+        },
+        para("after"),
+      ],
+    } as unknown as JSONContent;
+
+    expect(docToSectionContent(json)).toEqual([
+      para("before"),
+      {
+        type: "file_download",
+        attrs: { fileId, label: "Travel & site map.pdf" },
+      },
+      para("after"),
+    ]);
+  });
+
+  it("keeps file downloads in section bodies", () => {
+    const fileId = "11111111-1111-4111-8111-111111111111";
+    const json = {
+      type: "doc",
+      content: [
+        { type: "file_download", attrs: { fileId, label: "Info pack.pdf" } },
+      ],
+    } as unknown as JSONContent;
+
+    expect(docToSectionContent(json).map((node) => node.type)).toEqual([
+      "file_download",
     ]);
   });
 

@@ -16,6 +16,9 @@ type FakeFile = {
   eventId: string;
   deletedAt: Date | null;
   storageKey: string;
+  name?: string | null;
+  mimeType?: string | null;
+  sizeBytes?: number | null;
 };
 
 const makeDeps = (files: Record<string, FakeFile | null>): BuildModelDeps => {
@@ -183,9 +186,10 @@ describe("buildTemplateRenderModel", () => {
 
     expect(model.content[0]).toMatchObject({
       type: "event_header",
+      mode: "banner",
       title: "Launch Night",
-      date: "18:00 - 23:30",
-      venue: "Warehouse 8",
+      date: "12 June 2026",
+      location: "Warehouse 8",
       backgroundColor: "#101010",
       textColor: "#FFFFFF",
       bannerImage: {
@@ -227,7 +231,25 @@ describe("buildTemplateRenderModel", () => {
 
     expect(model.content[0]).toMatchObject({
       type: "event_header",
-      date: "16 May 2026 - 17 May 2026",
+      date: "16-17 May 2026",
+    });
+  });
+
+  it("hides event header location and date range when configured", async () => {
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "event_header",
+          attrs: { showLocation: false, showDateRange: false },
+        },
+      ]),
+      makeDeps({}),
+    );
+
+    expect(model.content[0]).toMatchObject({
+      type: "event_header",
+      location: null,
+      date: null,
     });
   });
 
@@ -237,7 +259,8 @@ describe("buildTemplateRenderModel", () => {
         {
           type: "event_header",
           attrs: {
-            bannerImage: { fileId: "missing-file" },
+            mode: "banner",
+            bannerImage: { fileId: FILE_ID },
             backgroundColor: "#f7f7f8",
             textColor: "#1c1c1d",
           },
@@ -248,6 +271,7 @@ describe("buildTemplateRenderModel", () => {
 
     expect(model.content[0]).toMatchObject({
       type: "event_header",
+      mode: "eventHeader",
       title: "Launch Night",
       bannerImage: null,
       backgroundColor: "#F7F7F8",
@@ -307,6 +331,39 @@ describe("buildTemplateRenderModel", () => {
     });
     // `filename` is an editor-only chip label — it never reaches the render model.
     expect(JSON.stringify(model)).not.toContain("south-gate-map.jpg");
+  });
+
+  it("resolves file downloads with stored file metadata", async () => {
+    const deps = makeDeps({
+      "file-1": {
+        kind: "template_media",
+        status: "uploaded",
+        eventId: "ev-1",
+        deletedAt: null,
+        storageKey: "file-1.pdf",
+        name: "Travel & site map.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 1_234_567,
+      },
+    });
+    const model = await buildTemplateRenderModel(
+      doc([
+        {
+          type: "file_download",
+          attrs: { fileId: "file-1", label: "Download map" },
+        },
+      ]),
+      deps,
+    );
+
+    expect(model.content[0]).toEqual({
+      type: "file_download",
+      url: "https://files.test/file-1.pdf",
+      label: "Download map",
+      name: "Travel & site map.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 1_234_567,
+    });
   });
 
   it("drops foreign-event / deleted / wrong-kind / not-uploaded media", async () => {

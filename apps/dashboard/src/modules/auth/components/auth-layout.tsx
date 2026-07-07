@@ -7,7 +7,7 @@ import { RunsheetMark } from "@/modules/auth/components/runsheet-mark";
 export const AuthLayout = ({ children }: { children: ReactNode }) => {
   const t = useTranslation();
   return (
-    <main className="relative flex min-h-svh flex-col bg-background bg-auth-page">
+    <main className="relative flex min-h-svh flex-col bg-sidebar">
       <div className="flex items-center gap-2.5 px-6 pt-6 sm:absolute sm:top-8 sm:left-8 sm:px-0 sm:pt-0">
         <RunsheetMark size="sm" />
         <span className="text-sm font-semibold tracking-tight text-foreground">

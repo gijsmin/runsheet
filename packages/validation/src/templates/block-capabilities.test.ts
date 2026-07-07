@@ -13,11 +13,9 @@ describe("block capabilities (base, type-independent)", () => {
     );
   });
 
-  it("the event header is movable but never removable or duplicable", () => {
-    // Required system cards (event header, general information) reorder like the
-    // rest of the page; they just can't be removed or duplicated.
+  it("pins the event header but keeps other system blocks movable", () => {
     const eventHeader = resolveBaseBlockCapabilities("event_header");
-    expect(eventHeader.movable).toBe(true);
+    expect(eventHeader.movable).toBe(false);
     expect(eventHeader.removable).toBe(false);
     expect(eventHeader.duplicateable).toBe(false);
     const generalInfo = resolveBaseBlockCapabilities("attendee_details");
@@ -41,9 +39,6 @@ describe("block capabilities (base, type-independent)", () => {
   it("hybrid action blocks have a locked action (actionEditable false)", () => {
     expect(CATEGORY_DEFAULT_CAPABILITIES.hybrid.actionEditable).toBe(false);
     expect(resolveBaseBlockCapabilities("email_button").actionEditable).toBe(
-      false,
-    );
-    expect(resolveBaseBlockCapabilities("order_button").actionEditable).toBe(
       false,
     );
   });

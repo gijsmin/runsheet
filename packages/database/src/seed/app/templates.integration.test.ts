@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { BlockNode, TemplateDocument } from "@runsheet/validation";
 import { expect, it } from "vitest";
 import { events, users, workspaces } from "../../schema";
 import { describeRepository } from "../../test/helpers/repository-db";
@@ -29,6 +30,61 @@ const seedBase = async (db: DbClient) => {
   if (!user || !workspace || !event) throw new Error("seed failed");
   return { userId: user.id, workspaceId: workspace.id, eventId: event.id };
 };
+
+const fileDownloads = (
+  content: unknown,
+): Extract<
+  BlockNode,
+  {
+    type: "file_download";
+  }
+>[] => {
+  const out: Extract<BlockNode, { type: "file_download" }>[] = [];
+  const visit = (nodes: readonly unknown[]) => {
+    for (const node of nodes) {
+      if (typeof node !== "object" || node === null) continue;
+      const block = node as BlockNode;
+      if (block.type === "file_download") out.push(block);
+      if ("content" in block && Array.isArray(block.content)) {
+        visit(block.content);
+      }
+    }
+  };
+  const doc = content as TemplateDocument;
+  visit(doc.content);
+  return out;
+};
+
+describeRepository("seedAppTemplates", (ctx) => {
+  it("seeds the briefing PDF as uploaded template media", async () => {
+    const { userId, workspaceId, eventId } = await seedBase(ctx.db);
+
+    await seedAppTemplates(ctx.repos, {
+      workspaceId,
+      eventId,
+      createdBy: userId,
+    });
+
+    const template = await ctx.repos.templates.findByEventTypeAndName({
+      eventId,
+      type: "briefing_page",
+      name: "Guest list confirmation",
+    });
+    const download = fileDownloads(template?.content).at(0);
+    expect(download?.attrs.label).toBe("Travel & site map.pdf");
+
+    const file = await ctx.repos.files.findById(download?.attrs.fileId ?? "");
+    expect(file).toMatchObject({
+      workspaceId,
+      eventId,
+      kind: "template_media",
+      status: "uploaded",
+      name: "Travel & site map.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 1_200_000,
+    });
+  });
+});
 
 describeRepository("seedBriefingAssignments", (ctx) => {
   it("assigns the briefing template to each guestlist via template_assignments", async () => {

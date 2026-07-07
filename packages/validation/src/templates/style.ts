@@ -5,22 +5,6 @@ const hexColorSchema = z
   .trim()
   .regex(/^#[0-9A-Fa-f]{6}$/, "color must be a #RRGGBB hex color");
 
-export const paddingDensityValues = [
-  "compact",
-  "comfortable",
-  "spacious",
-] as const;
-export type PaddingDensity = (typeof paddingDensityValues)[number];
-
-export const contentSpacingValues = [
-  "tight",
-  "snug",
-  "normal",
-  "relaxed",
-  "airy",
-] as const;
-export type ContentSpacing = (typeof contentSpacingValues)[number];
-
 /**
  * Simple, product-facing global style configuration. Stored in the loose
  * `style_configuration` JSON column. The dashboard editor previews these values
@@ -38,8 +22,6 @@ export const templateStyleConfigurationSchema = z
     borderColor: hexColorSchema,
     contentWidth: z.number().int().min(320).max(1200),
     cardRadius: z.number().int().min(0).max(48),
-    paddingDensity: z.enum(paddingDensityValues).optional(),
-    contentSpacing: z.enum(contentSpacingValues).optional(),
   })
   .strict();
 
@@ -58,29 +40,24 @@ export const DEFAULT_TEMPLATE_STYLE: TemplateStyleConfiguration = {
   borderColor: "#E5E7EB",
   contentWidth: 720,
   cardRadius: 12,
-  paddingDensity: "comfortable",
-  contentSpacing: "normal",
 };
 
 /**
- * Parses a stored style value, filling defaults for any missing/invalid input.
- * Unknown keys are rejected (strict); malformed input falls back to defaults.
+ * Parses a stored style value, filling defaults for missing/invalid fields and
+ * dropping unknown keys. This keeps older style JSON readable after editor
+ * controls are retired.
  */
 export const parseTemplateStyleConfiguration = (
   value: unknown,
-): TemplateStyleConfiguration => {
-  if (value === null || value === undefined) return DEFAULT_TEMPLATE_STYLE;
-  const result = templateStyleConfigurationSchema.safeParse(value);
-  return result.success ? result.data : DEFAULT_TEMPLATE_STYLE;
-};
+): TemplateStyleConfiguration => mergeTemplateStyleConfiguration(value);
 
 /**
  * Lenient, per-field sanitize used by the live editor preview. Unlike
- * `parseTemplateStyleConfiguration` (all-or-nothing), this overlays each
- * individually valid field onto the defaults and silently drops invalid or
- * unknown keys — so a single bad value never collapses the whole configuration
- * back to defaults. Never spreads arbitrary JSON: only known, validated fields
- * survive, then the result is re-validated against the strict schema.
+ * This overlays each individually valid field onto the defaults and silently
+ * drops invalid or unknown keys — so a single bad value never collapses the
+ * whole configuration back to defaults. Never spreads arbitrary JSON: only
+ * known, validated fields survive, then the result is re-validated against the
+ * strict schema.
  */
 export const mergeTemplateStyleConfiguration = (
   value: unknown,

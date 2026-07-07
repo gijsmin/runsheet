@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { toWorkspaceSlugBase } from "@runsheet/validation";
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   type AssignedItemStatus,
   assignedItems as assignedItemsTable,
@@ -39,6 +39,7 @@ import {
 import { backdate } from "./backdate";
 import type {
   CustomFieldBlueprint,
+  CustomFieldValue,
   EventBlueprint,
   ItemBlueprint,
 } from "./blueprint";
@@ -47,6 +48,19 @@ import { generateCustomFieldValue } from "./custom-values";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BUCKETS = 8;
+
+const briefingDemoCustomValue = (key: string): CustomFieldValue | undefined => {
+  switch (key) {
+    case "company":
+      return "Min Development";
+    case "role":
+      return "Guest";
+    case "dietary":
+      return "Vegetarian";
+    default:
+      return undefined;
+  }
+};
 
 const toOptions = (
   values: readonly string[] | undefined,
@@ -317,9 +331,13 @@ export const seedEvent = async (
               Math.floor((globalIndex / totalAttendees) * BUCKETS),
             );
       const at = bucketTime(windowStartMs, windowEndMs, bucket);
-      const name = attendeeName(faker);
-      const email = uniqueEmail(name, globalIndex, usedEmails);
-      const status = pickStatus(faker, weights);
+      const isBriefingDemo = bp.ref === "festival" && globalIndex === 0;
+      const name = isBriefingDemo ? "Gijs Min" : attendeeName(faker);
+      const email = isBriefingDemo
+        ? "gijs@example.com"
+        : uniqueEmail(name, globalIndex, usedEmails);
+      if (isBriefingDemo) usedEmails.add(email);
+      const status = isBriefingDemo ? "approved" : pickStatus(faker, weights);
       const forceAll = globalIndex < 2; // showcase attendees attend everything
       const dateRefs = pickDateRefs(faker, {
         allRefs: bp.dates.map((d) => d.ref),
@@ -358,7 +376,10 @@ export const seedEvent = async (
         });
       }
       for (const field of fields) {
-        const value = generateCustomFieldValue(faker, field.bp);
+        const value =
+          (isBriefingDemo
+            ? briefingDemoCustomValue(field.bp.key)
+            : undefined) ?? generateCustomFieldValue(faker, field.bp);
         if (value === undefined) continue;
         valueRows.push({
           workspaceId,
@@ -527,8 +548,14 @@ export const seedEvent = async (
   if (bp.ref === "festival") {
     await seedAssignedItemDemo(ctx, {
       eventId: event.id,
-      attendee: attendeeInfos[0],
+      attendee: attendeeInfos[1],
       backstage: itemsByName.get("Backstage Wristband"),
+    });
+    await seedBriefingDemoAssignedItems(ctx, {
+      eventId: event.id,
+      attendee: attendeeInfos[0],
+      itemsByName,
+      dateIdByRef,
     });
   }
 };
@@ -580,6 +607,94 @@ const createAssignmentsBackdated = async (
         bucketTime(window.startMs, window.endMs, b),
       );
     }
+  }
+};
+
+const seedBriefingDemoAssignedItems = async (
+  ctx: SeedContext,
+  args: {
+    eventId: string;
+    attendee: SeedAttendeeInfo | undefined;
+    itemsByName: ReadonlyMap<string, SeedItemInfo>;
+    dateIdByRef: ReadonlyMap<string, string>;
+  },
+): Promise<void> => {
+  const { attendee, eventId, itemsByName, dateIdByRef } = args;
+  const sat = dateIdByRef.get("sat");
+  const sun = dateIdByRef.get("sun");
+  const meal = itemsByName.get("Crew meal");
+  const vip = itemsByName.get("VIP Wristband");
+  const parking = itemsByName.get("Parking pass");
+  const drink = itemsByName.get("Drink tokens");
+  if (!attendee || !sat || !sun || !meal || !vip || !parking || !drink) return;
+
+  const deletedAt = new Date(Date.now() - 3 * DAY_MS);
+  await ctx.db
+    .update(assignedItemsTable)
+    .set({ deletedAt, updatedAt: deletedAt })
+    .where(
+      and(
+        eq(assignedItemsTable.eventId, eventId),
+        eq(assignedItemsTable.attendeeId, attendee.id),
+      ),
+    );
+
+  const rows = await ctx.repos.assignedItems.createMany([
+    {
+      workspaceId: ctx.workspaceId,
+      eventId,
+      attendeeId: attendee.id,
+      itemId: meal.id,
+      eventDateId: sat,
+      status: "approved",
+      createdBy: ctx.actor.userId,
+    },
+    {
+      workspaceId: ctx.workspaceId,
+      eventId,
+      attendeeId: attendee.id,
+      itemId: vip.id,
+      eventDateId: sun,
+      status: "approved",
+      createdBy: ctx.actor.userId,
+    },
+    {
+      workspaceId: ctx.workspaceId,
+      eventId,
+      attendeeId: attendee.id,
+      itemId: parking.id,
+      eventDateId: sun,
+      status: "approved",
+      createdBy: ctx.actor.userId,
+    },
+    {
+      workspaceId: ctx.workspaceId,
+      eventId,
+      attendeeId: attendee.id,
+      itemId: drink.id,
+      eventDateId: null,
+      status: "approved",
+      createdBy: ctx.actor.userId,
+    },
+    {
+      workspaceId: ctx.workspaceId,
+      eventId,
+      attendeeId: attendee.id,
+      itemId: drink.id,
+      eventDateId: null,
+      status: "approved",
+      createdBy: ctx.actor.userId,
+    },
+  ]);
+
+  const baseAt = new Date(Date.now() - 2 * DAY_MS);
+  for (const [index, row] of rows.entries()) {
+    await backdate(
+      ctx.db,
+      assignedItemsTable,
+      [row.id],
+      new Date(baseAt.getTime() + index * 1000),
+    );
   }
 };
 

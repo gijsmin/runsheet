@@ -36,6 +36,7 @@ export type AttendeeParent = {
   eventId: string;
   guestlistId: string;
   displayNumber: number;
+  accessKey: string;
   name: string;
   email: string | null;
   status: AttendeeStatus;
@@ -51,6 +52,7 @@ export const toAttendeeParent = (row: Attendee): AttendeeParent => ({
   eventId: row.eventId,
   guestlistId: row.guestlistId,
   displayNumber: row.displayNumber,
+  accessKey: row.accessKey,
   name: row.name,
   email: row.email,
   status: toGqlAttendeeStatus(row.status),

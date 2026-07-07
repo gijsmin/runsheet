@@ -1,9 +1,9 @@
 import {
+  type AttendeeDetailsField,
   isBlockAllowedForType,
   isVariableAllowedForType,
   type TemplateType,
   templateStyleConfigurationSchema,
-  templateTypeValues,
   validateAgainstTemplateDefinition,
 } from "@runsheet/validation";
 import { describe, expect, it } from "vitest";
@@ -50,9 +50,9 @@ const collect = (content: { type: "doc"; content: unknown[] }) => {
 };
 
 describe("demo seed templates", () => {
-  it("covers all four template types", () => {
+  it("seeds the live demo template types", () => {
     const types = new Set(DEMO_TEMPLATE_DEFINITIONS.map((d) => d.type));
-    expect([...types].sort()).toEqual([...templateTypeValues].sort());
+    expect([...types].sort()).toEqual(["attendee_email", "briefing_page"]);
   });
 
   it("has a unique (type, name) per definition", () => {
@@ -92,45 +92,130 @@ describe("demo seed templates", () => {
     });
   }
 
-  it("briefing_page leads with system blocks then editable sections", () => {
+  it("briefing_page includes required system blocks in the designed flow", () => {
     const briefing = DEMO_TEMPLATE_DEFINITIONS.find(
       (def) => def.type === "briefing_page",
     );
     expect(briefing).toBeDefined();
     const order = (briefing?.content.content ?? []).map((block) => block.type);
-    // System · required blocks lead (event header + the per-attendee general
-    // information), then editable sections (+ a standalone link block between
-    // sections).
-    expect(order.slice(0, 2)).toEqual(["event_header", "attendee_details"]);
+    expect(order).toEqual([
+      "event_header",
+      "section",
+      "attendee_details",
+      "section",
+      "section",
+      "section",
+      "section",
+    ]);
     expect(
-      order.filter((type) => type === "section").length,
-    ).toBeGreaterThanOrEqual(5);
-    // Section bodies are text-only: no non-text block sits inside a section.
+      order.every((kind) =>
+        ["event_header", "attendee_details", "section"].includes(kind),
+      ),
+    ).toBe(true);
     const sections = (briefing?.content.content ?? []).filter(
       (block) => block.type === "section",
     );
-    for (const block of sections) {
-      if (block.type !== "section") continue;
-      for (const child of block.content) {
-        expect(["paragraph", "heading", "bulletList", "orderedList"]).toContain(
-          child.type,
-        );
-      }
-    }
+    expect(sections.map((section) => section.attrs.title)).toEqual([
+      "Confirmation intro",
+      "Accreditation",
+      "General information",
+      "Getting there",
+      "Sustainability",
+    ]);
+    expect(sections.every((section) => section.attrs.showTitle === false)).toBe(
+      true,
+    );
+    expect(
+      sections
+        .filter((section) => section.content.at(-1)?.type === "divider")
+        .map((section) => section.attrs.title),
+    ).toEqual(["Confirmation intro", "Accreditation"]);
+    const { blocks } = collect(
+      briefing?.content ?? { type: "doc", content: [] },
+    );
+    expect(blocks).toContain("divider");
+    expect(blocks).toContain("file_download");
+    expect(blocks).not.toContain("button");
+    expect(order).not.toContain("link_block");
+    expect(order).not.toContain("divider");
+    expect(order).not.toContain("button");
+    expect(order).not.toContain("map_link");
+    expect(order).not.toContain("file_download");
   });
 
-  it("briefing_page seeds a section-level visibility example", () => {
+  it("briefing_page seeds the external design demo content", () => {
     const briefing = DEMO_TEMPLATE_DEFINITIONS.find(
       (def) => def.type === "briefing_page",
     );
-    const sections = (briefing?.content.content ?? []).filter(
-      (block) => block.type === "section",
+    expect(briefing).toBeDefined();
+    expect(briefing?.styleConfiguration).toMatchObject({
+      pageBackground: "#EFECE6",
+      contentBackground: "#FFFFFF",
+      accentColor: "#5B5BD6",
+      contentWidth: 780,
+      cardRadius: 16,
+    });
+
+    const detailBlock = briefing?.content.content.find(
+      (block) => block.type === "attendee_details",
     );
-    const withVisibility = sections.filter(
-      (block) =>
-        block.type === "section" && block.attrs.visibility !== undefined,
+    const eventHeaderBlock = briefing?.content.content.find(
+      (block) => block.type === "event_header",
     );
-    expect(withVisibility).toHaveLength(1);
+    expect(eventHeaderBlock?.type).toBe("event_header");
+    if (eventHeaderBlock?.type !== "event_header") {
+      throw new Error("Expected briefing template to seed an event header");
+    }
+    expect(eventHeaderBlock.attrs).toMatchObject({
+      mode: "eventHeader",
+      bannerImage: null,
+      backgroundColor: "#E7E4F5",
+      textColor: "#2F2947",
+      showLocation: true,
+      showDateRange: true,
+    });
+    const fields =
+      detailBlock?.type === "attendee_details"
+        ? (detailBlock.attrs.fields as AttendeeDetailsField[])
+        : [];
+    expect(fields.map((field) => field.label)).toEqual([
+      "Attendee",
+      "Email",
+      "Company",
+      "Role",
+      "Dietary preference",
+      "Assigned items",
+    ]);
+
+    const serialized = JSON.stringify(briefing?.content);
+    for (const expected of [
+      "Guest list confirmation",
+      "We would like to confirm your guest list request for ",
+      "Upclose 2026",
+      "check your details",
+      "Collect your accreditation at the Guest Desk",
+      "A few things worth knowing before you arrive",
+      "Read the full event guide",
+      "Getting there",
+      "Travel & site map.pdf",
+      "Sustainability",
+      "Cup deposit is €1 per cup",
+      "Everyone deserves a safe and respectful weekend",
+    ]) {
+      expect(serialized).toContain(expected);
+    }
+    expect(serialized).not.toContain("You are checked in");
+    expect(serialized).not.toContain("Entry is not possible after 22:00");
+    expect(serialized).not.toContain("Download ticket(s)");
+    expect(serialized).not.toContain("Add to calendar");
+    expect(serialized).toContain('"type":"file_download"');
+    expect(serialized).not.toContain('"type":"button"');
+    expect(serialized).not.toContain('"type":"map_link"');
+    expect(
+      [...serialized.matchAll(/"tone":"(info|success|warning|danger)"/g)].map(
+        (match) => match[1],
+      ),
+    ).toEqual(["info", "warning"]);
   });
 
   it("attendee_email keeps a required action button at top level", () => {

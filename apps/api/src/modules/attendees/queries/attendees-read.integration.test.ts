@@ -34,6 +34,9 @@ const DELETE = /* GraphQL */ `
 const ATTENDEE = /* GraphQL */ `
   query A($id: ID!) { attendee(id: $id) { id status } }
 `;
+const ATTENDEE_BRIEFING_URL = /* GraphQL */ `
+  query A($id: ID!) { attendee(id: $id) { id briefingUrl } }
+`;
 const EVENT_ATTENDEES = /* GraphQL */ `
   query EA($eventId: ID!, $filter: AttendeesFilter) {
     event(id: $eventId) {
@@ -128,6 +131,27 @@ describeWithTestApp("attendee reads + groupCounts (resolver)", (getTestApp) => {
     // includeDeleted brings it back.
     const withDeleted = await listAttendees({ includeDeleted: true });
     expect(withDeleted.edges.map((e) => e.node.id)).toContain(id);
+  });
+
+  it("returns the attendee briefing URL without exposing the raw access key field", async () => {
+    const id = await create();
+    const attendee = await testApp.repos.attendees.findById(id);
+    if (!attendee?.accessKey)
+      throw new Error("seeded attendee has no access key");
+
+    const body = await postGraphQL<{
+      attendee: { id: string; briefingUrl: string } | null;
+    }>({
+      app: testApp.app,
+      query: ATTENDEE_BRIEFING_URL,
+      variables: { id },
+      headers: fixture.owner.auth,
+    });
+    expectNoGraphQLErrors(body);
+    expect(body.data?.attendee).toEqual({
+      id,
+      briefingUrl: `http://localhost:3401/b/${attendee.accessKey}`,
+    });
   });
 
   it("groupCounts are facets that exclude the active status filter while edges respect it", async () => {

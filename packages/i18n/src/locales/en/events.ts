@@ -271,11 +271,8 @@ export const events = {
       guestlists: "Guestlists",
       items: "Items",
       templates: "Templates",
-      briefings: "Briefings",
       checkIn: "Check-in",
-      reports: "Reports",
       members: "Members",
-      activity: "Activity",
       settings: "Settings",
       settingsGeneral: "General",
       settingsMemberships: "Members",
@@ -288,53 +285,6 @@ export const events = {
     switcher: {
       label: "Switch event",
       viewAll: "View all events",
-    },
-    placeholder: {
-      eyebrow: "Coming soon",
-      guestlists: {
-        title: "Guestlists are coming soon",
-        description:
-          "Manage guestlists for this event here once the guestlist workspace ships.",
-      },
-      attendees: {
-        title: "Attendees are coming soon",
-        description:
-          "Review and manage attendees for this event here in a later task.",
-      },
-      items: {
-        title: "Items are coming soon",
-        description:
-          "Configure tickets and items for this event here in a later task.",
-      },
-      orders: {
-        title: "Orders are coming soon",
-        description: "Track orders for this event here in a later task.",
-      },
-      templates: {
-        title: "Templates are coming soon",
-        description:
-          "Manage messaging and document templates for this event here in a later task.",
-      },
-      briefings: {
-        title: "Briefings are coming soon",
-        description:
-          "Prepare staff briefings for this event here in a later task.",
-      },
-      checkIn: {
-        title: "Check-in is coming soon",
-        description:
-          "Run on-site check-in for this event here in a later task.",
-      },
-      reports: {
-        title: "Reports are coming soon",
-        description:
-          "Review reporting and analytics for this event here in a later task.",
-      },
-      activity: {
-        title: "Activity is coming soon",
-        description:
-          "Review the activity log for this event here in a later task.",
-      },
     },
   },
   settings: {

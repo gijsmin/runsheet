@@ -23,7 +23,7 @@ Define the four template types' **allowed variables** and **allowed blocks**, wi
 - **Shared allow-list data** (`@runsheet/validation`):
   - Variable catalog entries: `{ scope, key, allowedTemplateTypes, availability:"real"|"forward_seam" }` for each type per the master plan §3.5 (briefing/attendee_email: event/guestlist/attendee/attendee.customField/credential/assignedItems; order_page/order_email: event/partner/order[forward_seam]).
   - Block registry entries: `{ kind, allowedTemplateTypes, capability, configSchema, requiresContext }` per master plan §3.6, including `order_summary`, `order_items_table`, `order_deadline`, `partner_instructions`, `order_button`, `deadline_notice`, `email_button`, and the future/disabled set (`qr_code`, `payment_summary`, `calendar_invite`, `conditional_content`).
-  - Per-block config Zod schemas (e.g. `attendee_details` field/density toggles).
+  - Per-block config Zod schemas (e.g. `attendee_details` field toggles).
   - **Email-safe constraint**: `attendee_email`/`order_email` allow only the curated email-safe block set (no layout-heavy/app-only blocks).
   - Helpers: `listVariablesForType(type)`, `listBlocksForType(type)`, membership predicates consumed by `validateTemplateContent`.
 - **Dashboard presentation registries** (`apps/dashboard/src/modules/templates/editor/registries/`):

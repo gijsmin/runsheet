@@ -5,7 +5,6 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { ArrowRightIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { routes } from "@/lib/routes";
-import { readLastWorkspaceSlug, writeLastWorkspaceSlug } from "@/lib/storage";
 import { useLogout } from "@/modules/auth/api/use-logout";
 import { AuthCard } from "@/modules/auth/components/auth-card";
 import { AuthFooter } from "@/modules/auth/components/auth-footer";
@@ -43,17 +42,19 @@ export const WorkspacePicker = ({
   const [selectedSlug, setSelectedSlug] = useState<string | null>(() =>
     getDefaultWorkspaceSlug({
       memberships,
-      lastWorkspaceSlug: readLastWorkspaceSlug(),
     }),
   );
 
   useEffect(() => {
-    setSelectedSlug((current) =>
-      getDefaultWorkspaceSlug({
-        memberships: activeMemberships,
-        lastWorkspaceSlug: current ?? readLastWorkspaceSlug(),
-      }),
-    );
+    setSelectedSlug((current) => {
+      if (
+        current &&
+        activeMemberships.some((m) => m.workspace.slug === current)
+      ) {
+        return current;
+      }
+      return getDefaultWorkspaceSlug({ memberships: activeMemberships });
+    });
   }, [activeMemberships]);
 
   const selectedMembership =
@@ -61,9 +62,6 @@ export const WorkspacePicker = ({
 
   const continueToWorkspace = () => {
     if (!selectedMembership) return;
-    writeLastWorkspaceSlug(selectedMembership.workspace.slug, {
-      deactivatedAt: selectedMembership.workspace.deactivatedAt,
-    });
     router.history.push(
       routes.workspaceEvents(selectedMembership.workspace.slug),
     );

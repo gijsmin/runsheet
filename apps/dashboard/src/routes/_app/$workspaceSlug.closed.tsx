@@ -12,7 +12,6 @@ import { RouteNotFoundState } from "@/components/routing/route-not-found-state";
 import { coerceAppError } from "@/lib/app-error";
 import { formatUserName } from "@/lib/format-user-name";
 import { routes } from "@/lib/routes";
-import { writeLastWorkspaceSlug } from "@/lib/storage";
 import { AuthLayout } from "@/modules/auth/components/auth-layout";
 import { useRestorableWorkspace } from "@/modules/workspaces/settings/api/use-restorable-workspace";
 import { useRestoreWorkspace } from "@/modules/workspaces/settings/api/use-restore-workspace";
@@ -85,9 +84,6 @@ function ClosedWorkspaceCard({ workspaceId }: { workspaceId: string }) {
     try {
       const payload = await restoreWorkspace(workspace.id);
       const restored = payload?.workspace ?? workspace;
-      writeLastWorkspaceSlug(restored.slug, {
-        deactivatedAt: restored.deactivatedAt,
-      });
       toast.success(
         t("workspaces.closed.success", { workspaceName: restored.name }),
       );
@@ -96,7 +92,6 @@ function ClosedWorkspaceCard({ workspaceId }: { workspaceId: string }) {
       const appError = coerceAppError(caught);
       if (isRestoreWorkspaceSuccessError(appError)) {
         await refreshBootstrap();
-        writeLastWorkspaceSlug(workspace.slug, { deactivatedAt: null });
         toast.success(
           t("workspaces.closed.success", { workspaceName: workspace.name }),
         );

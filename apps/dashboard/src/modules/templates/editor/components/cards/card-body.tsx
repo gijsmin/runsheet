@@ -6,6 +6,7 @@ import {
 import { ImageIcon } from "lucide-react";
 import type {
   AttendeeDetailsCustomFieldOption,
+  TemplateMediaPreview,
   TemplateUploadHandler,
 } from "../../core/editor-state";
 import {
@@ -16,7 +17,10 @@ import type { VariableScopeGroup } from "../../registries/template-variable-cata
 import type { EditorBlock } from "../../state/editor-block";
 import { RichTextBody } from "../rich-text/rich-text-body";
 import { AttendeeDetailsInlineEditor } from "./attendee-details-inline-editor";
-import { SystemBlockPreview } from "./system-block-preview";
+import {
+  type EventHeaderPreviewData,
+  SystemBlockPreview,
+} from "./system-block-preview";
 
 const ImageBody = ({
   node,
@@ -103,11 +107,14 @@ export type CardBodyContext = {
   attendeeDetailsCustomFields: AttendeeDetailsCustomFieldOption[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  resolveMediaFile?:
+    | ((fileId: string) => TemplateMediaPreview | undefined)
+    | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button fallback when it has no own accent. */
   accentDefault: string;
-  /** Event monogram for the header logo tile (else a generic glyph). */
-  eventInitials?: string | undefined;
+  /** Event data used by the event-header card preview. */
+  eventHeaderPreview?: EventHeaderPreviewData | undefined;
   onContentChange: (id: string, node: BlockNode) => void;
 };
 
@@ -132,10 +139,28 @@ export const CardBody = ({
           placeholder={ctx.placeholder}
           variableCatalog={ctx.variableCatalog}
           resolveImageUrl={ctx.resolveImageUrl}
+          resolveMediaFile={ctx.resolveMediaFile}
           uploadHandler={ctx.uploadHandler}
           onChange={(content) =>
             ctx.onContentChange(block.id, { ...node, content })
           }
+        />
+      );
+    case "callout":
+      return (
+        <RichTextBody
+          content={[node]}
+          active={ctx.selected}
+          readOnly={ctx.readOnly || !ctx.contentEditable}
+          placeholder={ctx.placeholder}
+          variableCatalog={ctx.variableCatalog}
+          resolveImageUrl={ctx.resolveImageUrl}
+          resolveMediaFile={ctx.resolveMediaFile}
+          uploadHandler={ctx.uploadHandler}
+          onChange={(content) => {
+            const next = content.find((child) => child.type === "callout");
+            if (next) ctx.onContentChange(block.id, next);
+          }}
         />
       );
     case "divider":
@@ -144,7 +169,6 @@ export const CardBody = ({
       return <ImageBody node={node} resolveImageUrl={ctx.resolveImageUrl} />;
     case "button":
     case "email_button":
-    case "order_button":
       return <ButtonCardBody node={node} accentDefault={ctx.accentDefault} />;
     case "attendee_details":
       return (
@@ -165,7 +189,8 @@ export const CardBody = ({
           <SystemBlockPreview
             node={node}
             resolveImageUrl={ctx.resolveImageUrl}
-            eventInitials={ctx.eventInitials}
+            eventHeaderPreview={ctx.eventHeaderPreview}
+            frameless={node.type === "event_header"}
           />
         );
       }

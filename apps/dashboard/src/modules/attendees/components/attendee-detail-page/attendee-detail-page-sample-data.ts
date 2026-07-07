@@ -15,6 +15,7 @@ export const ATTENDEE_DETAIL_SAMPLE: AttendeeDetailData = {
     name: "Lina Brandt",
     displayId: "AT-1248",
     email: "lina@harderagency.de",
+    briefingUrl: "http://localhost:3401/b/sample-briefing-key",
     status: "pending",
     statusLabel: "Pending review",
     datesSummaryLabel: "3 dates · 2 show days",

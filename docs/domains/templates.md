@@ -86,7 +86,7 @@ Email templates (`attendee_email`, `order_email`) have a **subject** field. The 
 
 ### Template Style Configuration
 
-Style configuration controls presentation around the content. It is a typed, versioned config (`TemplateStyleConfiguration`): page/content surfaces, accent/text/muted/border colors, content width, card radius, padding density, content spacing. The editor previews the style live on the authoring canvas via `--tpl-*` CSS variables; the renderer applies the same config to real output. Style configuration carries presentation only — never business rules.
+Style configuration controls presentation around the content. It is a typed, versioned config (`TemplateStyleConfiguration`): page/content surfaces, accent/text/muted/border colors, content width, and card radius. The editor previews the style live on the authoring canvas via `--tpl-*` CSS variables; the renderer applies the same config to real output. Style configuration carries presentation only — never business rules.
 
 ### Template Variables
 

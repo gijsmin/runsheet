@@ -10,9 +10,7 @@ export const supportsAttendeePreview = (type: TemplateType): boolean =>
   getTemplateDefinition(type).context === "attendee";
 
 /**
- * Whether "send to attendee" applies to a template type. Only `attendee_email`
- * can be rendered and queued for delivery today; `order_email` sending waits on
- * the order domain.
+ * Whether "send to attendee" applies to a template type.
  */
 export const supportsAttendeeEmailSend = (type: TemplateType): boolean =>
   type === "attendee_email";

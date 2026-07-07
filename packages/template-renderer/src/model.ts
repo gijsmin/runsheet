@@ -1,5 +1,4 @@
 import type {
-  AttendeeDetailsDensity,
   ButtonAlignment,
   ButtonStyle,
   ButtonVariant,
@@ -7,6 +6,7 @@ import type {
   CalloutTone,
   DynamicBlockKind,
   EventHeaderImagePosition,
+  EventHeaderMode,
   EventHeaderObjectFit,
   HeadingLevel,
   ImageAlignment,
@@ -109,9 +109,10 @@ export type ResolvedEventHeaderBannerImage = {
 
 export type ResolvedEventHeader = {
   type: "event_header";
+  mode: EventHeaderMode;
   title: string;
   date: string | null;
-  venue: string | null;
+  location: string | null;
   bannerImage: ResolvedEventHeaderBannerImage | null;
   backgroundColor: string;
   textColor: string;
@@ -121,6 +122,9 @@ export type ResolvedFileDownload = {
   type: "file_download";
   url: string;
   label: string | null;
+  name: string | null;
+  mimeType: string | null;
+  sizeBytes: number | null;
 };
 
 export type ResolvedLinkBlock = {
@@ -129,16 +133,21 @@ export type ResolvedLinkBlock = {
   label: string | null;
 };
 
+export type AttendeeDetailRowValueKind = "assigned_items";
+
 /** One row of the attendee_details description list (`<dt>`/`<dd>`). */
-export type AttendeeDetailRow = { label: string; value: string };
+export type AttendeeDetailRow = {
+  label: string;
+  value: string;
+  /** Optional renderer hint for values that need richer display than plain text. */
+  valueKind?: AttendeeDetailRowValueKind;
+};
 
 /** Resolved single-attendee description list (spec 0037, task 05). */
 export type ResolvedAttendeeDetails = {
   type: "attendee_details";
   /** Optional author heading rendered above the list (null ⇒ none). */
   heading: string | null;
-  /** Row spacing of the rendered list. */
-  density: AttendeeDetailsDensity;
   rows: AttendeeDetailRow[];
 };
 

@@ -118,6 +118,12 @@ type Attendee {
   assignedItems: [AssignedItem!]!
 
   """
+  Personal external briefing page URL. Contains a bearer access key; expose only
+  to authenticated dashboard viewers who can read this attendee.
+  """
+  briefingUrl: String!
+
+  """
   All active (not-undone) check-ins — one per checked-in event date. Requires
   checkin.view; resolves empty for viewers without it. Drives the per-date
   check-in state on the live check-in surface.

@@ -2,12 +2,7 @@ import { z } from "zod";
 import {
   attendeeDetailsConfigSchema,
   type DynamicBlockKind,
-  deadlineNoticeConfigSchema,
   eventHeaderConfigSchema,
-  orderDeadlineConfigSchema,
-  orderItemsTableConfigSchema,
-  orderSummaryConfigSchema,
-  partnerInstructionsConfigSchema,
 } from "./block-configs";
 import { type ConditionalAttrs, conditionalAttrsSchema } from "./conditional";
 import { isSafeHref } from "./safe-url";
@@ -37,7 +32,7 @@ export type HeadingLevel = (typeof headingLevelValues)[number];
 export const buttonStyleValues = ["primary", "secondary", "link"] as const;
 export type ButtonStyle = (typeof buttonStyleValues)[number];
 // Author-facing presentation of an action button (attendee email confirmation
-// button, …). Optional — absent ⇒ the renderer's defaults (solid / left / auto /
+// button). Optional — absent ⇒ the renderer's defaults (solid / left / auto /
 // template accent), preserving older buttons unchanged.
 export const buttonVariantValues = ["solid", "soft", "outline"] as const;
 export type ButtonVariant = (typeof buttonVariantValues)[number];
@@ -46,12 +41,8 @@ export type ButtonAlignment = (typeof buttonAlignmentValues)[number];
 export const buttonWidthValues = ["auto", "full"] as const;
 export type ButtonWidth = (typeof buttonWidthValues)[number];
 
-/** Static button blocks share one attrs shape (generic / email / order). */
-export const staticButtonKinds = [
-  "button",
-  "email_button",
-  "order_button",
-] as const;
+/** Static button blocks share one attrs shape (generic / email). */
+export const staticButtonKinds = ["button", "email_button"] as const;
 export type StaticButtonKind = (typeof staticButtonKinds)[number];
 
 // ---------------------------------------------------------------------------
@@ -324,9 +315,6 @@ const buttonSchema = z
 const emailButtonSchema = z
   .object({ type: z.literal("email_button"), attrs: buttonAttrsSchema })
   .strict();
-const orderButtonSchema = z
-  .object({ type: z.literal("order_button"), attrs: buttonAttrsSchema })
-  .strict();
 
 const dividerSchema = z.object({ type: z.literal("divider") }).strict();
 
@@ -388,26 +376,6 @@ const attendeeDetailsSchema = dynamicBlock(
   "attendee_details",
   attendeeDetailsConfigSchema,
 );
-const orderSummarySchema = dynamicBlock(
-  "order_summary",
-  orderSummaryConfigSchema,
-);
-const orderItemsTableSchema = dynamicBlock(
-  "order_items_table",
-  orderItemsTableConfigSchema,
-);
-const orderDeadlineSchema = dynamicBlock(
-  "order_deadline",
-  orderDeadlineConfigSchema,
-);
-const partnerInstructionsSchema = dynamicBlock(
-  "partner_instructions",
-  partnerInstructionsConfigSchema,
-);
-const deadlineNoticeSchema = dynamicBlock(
-  "deadline_notice",
-  deadlineNoticeConfigSchema,
-);
 
 const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   paragraphSchema,
@@ -420,7 +388,6 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   sectionSchema,
   buttonSchema,
   emailButtonSchema,
-  orderButtonSchema,
   dividerSchema,
   imageSchema,
   fileDownloadSchema,
@@ -428,26 +395,24 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   linkBlockSchema,
   eventHeaderSchema,
   attendeeDetailsSchema,
-  orderSummarySchema,
-  orderItemsTableSchema,
-  orderDeadlineSchema,
-  partnerInstructionsSchema,
-  deadlineNoticeSchema,
 ]);
 
 /**
  * The block kinds allowed inside a `section` body — a single rich-text region:
- * text-structural blocks (paragraph / heading / lists) plus inline `image`
- * (embedded in the section's rich text, never a top-level block). Other editable
- * blocks (divider, callout, button, …) live at top level beside sections, never
- * inside them; `listItem` is validated within its list.
+ * text-structural blocks (paragraph / heading / lists), inline media
+ * (`image`, `file_download`), and callout alerts embedded in the section's rich
+ * text, and inline divider lines. Other editable blocks (button, …) live at top
+ * level beside sections; `listItem` is validated within its list.
  */
 const SECTION_BODY_KINDS: ReadonlySet<BlockNode["type"]> = new Set([
   "paragraph",
   "heading",
   "bulletList",
   "orderedList",
+  "divider",
   "image",
+  "file_download",
+  "callout",
 ]);
 
 /**
@@ -483,11 +448,26 @@ const REMOVED_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "attendee_table",
   "credential_summary",
   "confirmation_details",
+  "link_block",
+  "order_button",
+  "order_summary",
+  "order_items_table",
+  "order_deadline",
+  "partner_instructions",
+  "deadline_notice",
+  "qr_code",
+  "payment_summary",
+  "calendar_invite",
 ]);
 
 const SERVER_MANAGED_ACTION_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "email_button",
-  "order_button",
+]);
+
+const ATTENDEE_DETAILS_ATTR_KEYS: ReadonlySet<string> = new Set([
+  "heading",
+  "fields",
+  "showWhenEmpty",
 ]);
 
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
@@ -507,6 +487,26 @@ const stripLegacyActionTarget = (
   return { ...node, attrs };
 };
 
+const stripUnknownAttendeeDetailsAttrs = (
+  node: Record<string, unknown>,
+): Record<string, unknown> => {
+  if (node.type !== "attendee_details" || !isPlainRecord(node.attrs)) {
+    return node;
+  }
+
+  let changed = false;
+  const attrs: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node.attrs)) {
+    if (ATTENDEE_DETAILS_ATTR_KEYS.has(key)) {
+      attrs[key] = value;
+    } else {
+      changed = true;
+    }
+  }
+
+  return changed ? { ...node, attrs } : node;
+};
+
 const stripRemovedFromNodes = (nodes: readonly unknown[]): unknown[] =>
   nodes
     .filter(
@@ -519,7 +519,9 @@ const stripRemovedFromNodes = (nodes: readonly unknown[]): unknown[] =>
     )
     .map((node) => {
       if (!isPlainRecord(node)) return node;
-      const stripped = stripLegacyActionTarget(node);
+      const stripped = stripUnknownAttendeeDetailsAttrs(
+        stripLegacyActionTarget(node),
+      );
       return Array.isArray(stripped.content)
         ? { ...stripped, content: stripRemovedFromNodes(stripped.content) }
         : stripped;

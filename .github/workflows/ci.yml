@@ -173,7 +173,6 @@ jobs:
 
       - name: Smoke test worker health
         env:
-          DOMAIN_EVENTS_RELAY_ENABLED: "false"
           EMAIL_WORKER_ENABLED: "false"
           BILLING_OUTBOX_WORKER_ENABLED: "false"
           BILLING_OVER_LIMIT_RECONCILIATION_ENABLED: "false"

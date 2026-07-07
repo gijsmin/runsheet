@@ -5,10 +5,17 @@ import {
 } from "@runsheet/ui/components/data-display/status-badge";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@runsheet/ui/components/ui/dropdown-menu";
+import {
   ArrowLeftIcon,
   CheckIcon,
   ChevronRightIcon,
   CopyIcon,
+  ExternalLinkIcon,
   MailIcon,
   MenuIcon,
   MoreHorizontalIcon,
@@ -143,6 +150,36 @@ const CopyEmailButton = ({ email }: { email: string }) => {
     >
       <CopyIcon className="size-3" aria-hidden="true" />
     </Button>
+  );
+};
+
+const AttendeeActionsMenu = ({ briefingUrl }: { briefingUrl: string }) => {
+  const t = useTranslation();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label={t("attendees.detail.actionsMenu")}
+          />
+        }
+      >
+        <MoreHorizontalIcon className="size-4 text-text-2" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem
+          onClick={() =>
+            window.open(briefingUrl, "_blank", "noopener,noreferrer")
+          }
+        >
+          <ExternalLinkIcon aria-hidden="true" />
+          {t("attendees.detail.openBriefingPage")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
@@ -343,13 +380,7 @@ export const AttendeeDetailHeader = ({
             </Button>
           </>
         )}
-        <Button
-          variant="outline"
-          size="icon-sm"
-          aria-label={t("attendees.detail.actionsMenu")}
-        >
-          <MoreHorizontalIcon className="size-4 text-text-2" aria-hidden />
-        </Button>
+        <AttendeeActionsMenu briefingUrl={attendee.briefingUrl} />
       </div>
     </header>
   );
@@ -358,10 +389,12 @@ export const AttendeeDetailHeader = ({
 export const AttendeeDetailMobileActions = ({
   editing,
   status,
+  briefingUrl,
   onOptimisticDecision,
 }: {
   editing?: AttendeeDetailEditing | undefined;
   status: LifecycleTone;
+  briefingUrl: string;
   /** Flips the header badge optimistically; reverts if the mutation rejects. */
   onOptimisticDecision?: ((status: LifecycleTone) => void) | undefined;
 }) => {
@@ -393,13 +426,7 @@ export const AttendeeDetailMobileActions = ({
           </Button>
         </>
       )}
-      <Button
-        variant="outline"
-        size="icon-sm"
-        aria-label={t("attendees.detail.actionsMenu")}
-      >
-        <MoreHorizontalIcon className="size-4 text-text-2" aria-hidden />
-      </Button>
+      <AttendeeActionsMenu briefingUrl={briefingUrl} />
     </div>
   );
 };

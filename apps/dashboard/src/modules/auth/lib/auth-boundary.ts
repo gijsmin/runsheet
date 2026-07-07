@@ -13,4 +13,9 @@ export const getAuthBoundaryKey = (
 export const shouldResetAuthBoundary = (
   previous: AuthBoundaryKey | null,
   next: AuthBoundaryKey | null,
-): boolean => previous !== null && next !== null && previous !== next;
+): boolean =>
+  previous !== null &&
+  next !== null &&
+  previous !== "unauthenticated" &&
+  next !== "unauthenticated" &&
+  previous !== next;

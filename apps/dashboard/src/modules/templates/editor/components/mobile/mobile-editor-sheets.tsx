@@ -12,6 +12,7 @@ import {
 } from "../../registries/block-card-registry";
 import type { ConditionValueOption } from "../../registries/template-condition-catalog";
 import type { BlockDocumentApi } from "../../state/use-block-document";
+import type { EventHeaderPreviewData } from "../cards/system-block-preview";
 import { MobileBlockActionsSheet } from "./mobile-block-actions-sheet";
 import { MobileButtonSettingsSheet } from "./mobile-button-settings-sheet";
 import { MobileManagedDetailsSheet } from "./mobile-managed-details-sheet";
@@ -41,6 +42,7 @@ export const MobileEditorSheets = ({
   supportsVisibility,
   readOnly,
   resolveImageUrl,
+  eventHeaderPreview,
   uploadHandler,
   onOpenCustomVisibility,
 }: {
@@ -53,6 +55,7 @@ export const MobileEditorSheets = ({
   supportsVisibility: boolean;
   readOnly: boolean;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  eventHeaderPreview?: EventHeaderPreviewData | undefined;
   uploadHandler?: TemplateUploadHandler | undefined;
   onOpenCustomVisibility: (id: string) => void;
 }) => {
@@ -165,6 +168,7 @@ export const MobileEditorSheets = ({
         removable={capabilities.removable}
         readOnly={readOnly}
         resolveImageUrl={resolveImageUrl}
+        eventHeaderPreview={eventHeaderPreview}
         uploadHandler={uploadHandler}
         onChange={(next) => doc.replace(sheet.id, next)}
       />

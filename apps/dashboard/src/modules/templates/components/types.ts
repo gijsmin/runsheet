@@ -6,12 +6,10 @@ import type { UsedByDescriptor } from "../lib/template-used-by";
 export type TemplateType = TemplateRecord["type"];
 export type TemplateStatus = TemplateRecord["status"];
 
-/** The four template types, in create/display order. */
+/** Live template types, in create/display order. */
 export const TEMPLATE_TYPES: readonly TemplateType[] = [
   "ATTENDEE_EMAIL",
-  "ORDER_EMAIL",
   "BRIEFING_PAGE",
-  "ORDER_PAGE",
 ];
 
 /** Narrows an unknown (e.g. a URL search param) to a TemplateType. */

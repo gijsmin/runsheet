@@ -11,10 +11,6 @@ const emailButton = {
   type: "email_button",
   attrs: { label: "Confirm attendance", style: "primary" },
 };
-const orderButton = {
-  type: "order_button",
-  attrs: { label: "Open order worksheet", style: "primary" },
-};
 const attendeeDetails = {
   type: "attendee_details",
   attrs: {},
@@ -73,44 +69,21 @@ describe("validateAgainstTemplateDefinition — required blocks", () => {
     ).toBe(true);
   });
 
-  it("rejects an order email missing the open-worksheet action", () => {
-    const result = validateAgainstTemplateDefinition(
-      doc([paragraph]),
-      "order_email",
-    );
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.code).toBe("MISSING_REQUIRED_BLOCK");
-    }
-  });
-
-  it("accepts an order email that includes the open-worksheet action", () => {
-    expect(
-      validateAgainstTemplateDefinition(
-        doc([paragraph, orderButton]),
-        "order_email",
-      ).success,
-    ).toBe(true);
-  });
-
-  it("does not enforce forward-seam worksheet blocks for order pages (kinds not built yet)", () => {
-    // order_page's required blocks are all forward-seam (the worksheet block
-    // kinds do not exist yet), so a minimal document passes required-block
-    // validation rather than failing on a kind that cannot be authored.
+  it("does not enforce worksheet blocks for stored legacy order pages", () => {
     expect(
       validateAgainstTemplateDefinition(doc([paragraph]), "order_page").success,
     ).toBe(true);
   });
 
   it("finds a required block nested inside a container block", () => {
-    const callout = {
-      type: "callout",
-      attrs: { tone: "info" },
+    const container = {
+      type: "conditional_content",
+      attrs: { version: 1, logic: "all", conditions: [] },
       content: [attendeeDetails],
     };
     expect(
       validateAgainstTemplateDefinition(
-        doc([eventHeader, callout]),
+        doc([eventHeader, container]),
         "briefing_page",
       ).success,
     ).toBe(true);

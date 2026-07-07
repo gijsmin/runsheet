@@ -19,6 +19,7 @@ const SOURCES = import.meta.glob(
     "./powered-by-runsheet.tsx",
     "../pages/briefing-page.tsx",
     "../pages/briefing-states.ts",
+    "../hooks/use-external-page-background.ts",
     "../routes/index.tsx",
     "../app/router.tsx",
   ],
@@ -84,5 +85,19 @@ describe("external state surfaces stay chrome-free", () => {
       path.endsWith("router.tsx"),
     )?.[1];
     expect(router).toContain('variant="not_found"');
+  });
+
+  it("lets loaded templates own the external page background token", () => {
+    const page =
+      Object.entries(SOURCES).find(([path]) =>
+        path.endsWith("briefing-page.tsx"),
+      )?.[1] ?? "";
+    const hook =
+      Object.entries(SOURCES).find(([path]) =>
+        path.endsWith("use-external-page-background.ts"),
+      )?.[1] ?? "";
+    expect(page).toContain("useExternalPageBackground(pageBackground)");
+    expect(page).toContain("outcome.model.style.pageBackground");
+    expect(hook).toContain("--external-page-bg");
   });
 });

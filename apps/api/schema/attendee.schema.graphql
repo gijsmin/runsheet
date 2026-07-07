@@ -54,6 +54,11 @@ type Attendee {
   displayId: String!
   name: String!
   email: String
+  """
+  Personal external briefing page URL. Contains a bearer access key; expose only
+  to authenticated dashboard viewers who can read this attendee.
+  """
+  briefingUrl: String!
   status: AttendeeStatus!
   source: AttendeeSource!
   """

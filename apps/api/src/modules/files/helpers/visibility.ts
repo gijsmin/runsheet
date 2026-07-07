@@ -37,3 +37,16 @@ export const canViewLinkedFile = async (
 
   return false;
 };
+
+export const canViewTemplateMediaFile = async (
+  ctx: GraphQLContext,
+  file: File,
+): Promise<boolean> => {
+  requireAuth(ctx);
+  if (file.kind !== "template_media" || !file.eventId) return false;
+  const permissions = await ctx.loaders.eventPermissions.load({
+    userId: ctx.user.id,
+    eventId: file.eventId,
+  });
+  return permissions.has("event.view");
+};

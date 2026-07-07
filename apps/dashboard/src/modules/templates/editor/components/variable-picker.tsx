@@ -1,6 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Input } from "@runsheet/ui/components/ui/input";
-import { cn } from "@runsheet/ui/lib/utils";
 import { type HTMLAttributes, useMemo, useState } from "react";
 import { matchesTextSearch } from "@/lib/text-search";
 import type {
@@ -78,18 +77,9 @@ export const VariablePicker = ({
                   key={entry.id}
                   type="button"
                   onClick={() => choose(entry)}
-                  className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm text-text-1 hover:bg-overlay-item-hover"
+                  className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-text-1 hover:bg-overlay-item-hover"
                 >
                   <span className="truncate">{entry.label}</span>
-                  {entry.availability === "forward_seam" ? (
-                    <span
-                      className={cn(
-                        "shrink-0 rounded bg-surface-2 px-1.5 py-0.5 font-medium text-text-3 text-xxs",
-                      )}
-                    >
-                      {t("templates.editor.variablePicker.forwardSeam")}
-                    </span>
-                  ) : null}
                 </button>
               ))}
             </div>

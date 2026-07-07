@@ -63,23 +63,12 @@ export const sortWorkspaceMemberships = <
     return a.id.localeCompare(b.id);
   });
 
-/** Picks the initial workspace slug from stored preference or sorted memberships. */
+/** Picks the initial workspace slug from sorted active memberships. */
 export const getDefaultWorkspaceSlug = ({
   memberships,
-  lastWorkspaceSlug,
 }: {
   memberships: readonly WorkspaceSelectionMembership[];
-  lastWorkspaceSlug: string | null;
 }): string | null => {
   const { activeMemberships } = splitWorkspaceMemberships(memberships);
-  if (
-    lastWorkspaceSlug !== null &&
-    activeMemberships.some(
-      (membership) => membership.workspace.slug === lastWorkspaceSlug,
-    )
-  ) {
-    return lastWorkspaceSlug;
-  }
-
   return activeMemberships[0]?.workspace.slug ?? null;
 };

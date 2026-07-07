@@ -20,6 +20,8 @@ const EventItemsQueryDocument = graphql(
         id
         slug
         name
+        location
+        timezone
         status
         permissions
         dates {

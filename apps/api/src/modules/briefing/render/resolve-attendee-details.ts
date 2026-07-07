@@ -3,7 +3,11 @@ import type {
   AttendeeDetailsField,
 } from "@runsheet/validation";
 import type { BriefingData } from "./briefing-data";
-import type { AttendeeDetailRow, ResolvedAttendeeDetails } from "./model";
+import type {
+  AttendeeDetailRow,
+  AttendeeDetailRowValueKind,
+  ResolvedAttendeeDetails,
+} from "./model";
 import { resolveBriefingVariable, valueToText } from "./resolve-variables";
 
 /**
@@ -33,6 +37,15 @@ const resolveAttendeeDetailsFieldValue = (
   return "";
 };
 
+const valueKindForField = (
+  field: AttendeeDetailsField,
+): AttendeeDetailRowValueKind | undefined =>
+  field.source.type === "variable" &&
+  field.source.scope === "assignedItems" &&
+  field.source.key === "list"
+    ? "assigned_items"
+    : undefined;
+
 /**
  * Resolves the personalized single-attendee description list. Configured rows
  * render in order; hidden rows are skipped; `customFields`/"all" expands to the
@@ -43,9 +56,14 @@ export const resolveAttendeeDetailsBlock = (
   data: BriefingData,
 ): ResolvedAttendeeDetails | null => {
   const rows: AttendeeDetailRow[] = [];
-  const push = (label: string, value: string, showWhenEmpty: boolean): void => {
+  const push = (
+    label: string,
+    value: string,
+    showWhenEmpty: boolean,
+    valueKind?: AttendeeDetailRowValueKind,
+  ): void => {
     if (value.trim() === "" && !showWhenEmpty) return;
-    rows.push({ label, value });
+    rows.push({ label, value, ...(valueKind ? { valueKind } : {}) });
   };
 
   const showWhenEmpty = config.showWhenEmpty ?? false;
@@ -61,6 +79,7 @@ export const resolveAttendeeDetailsBlock = (
       field.label,
       resolveAttendeeDetailsFieldValue(field, data),
       showWhenEmpty,
+      valueKindForField(field),
     );
   }
 
@@ -68,7 +87,6 @@ export const resolveAttendeeDetailsBlock = (
   return {
     type: "attendee_details",
     heading: config.heading?.trim() || null,
-    density: config.density ?? "comfortable",
     rows,
   };
 };

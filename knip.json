@@ -17,7 +17,7 @@
       ]
     },
     "apps/api": {
-      "entry": ["healthcheck.ts"],
+      "entry": ["healthcheck.ts", "instrument.ts"],
       "ignoreDependencies": [
         "@opentelemetry/auto-instrumentations-node",
         "@opentelemetry/core",

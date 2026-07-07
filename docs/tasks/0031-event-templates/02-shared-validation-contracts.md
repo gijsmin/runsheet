@@ -25,7 +25,7 @@ Add the strict, Zod-validated contracts that **both backend and frontend** use t
   - static blocks: `paragraph`, `heading{level}`, `bulletList`/`orderedList`/`listItem`, `callout{tone}`, `button{label,style,href|variableHref}`, `divider`, `image{fileId,alt}`, `file_download{fileId,label}`, `map_link{href,label}`.
   - dynamic placeholder blocks: `event_header`, `attendee_details`, `order_summary`, `order_items_table`, `order_deadline`, `partner_instructions`, `order_button`, `deadline_notice` — each with a typed `attrs` config.
   - `variable` and media nodes store **references only** (`scope`/`key`, `fileId`) — never resolved values or URLs.
-- `TemplateStyleConfiguration` Zod schema: `{ version:1, pageBackground, contentBackground, accentColor, textColor, mutedTextColor, borderColor, contentWidth:number, cardRadius:number, paddingDensity?: "compact"|"comfortable"|"spacious" }` + `DEFAULT_TEMPLATE_STYLE`.
+- `TemplateStyleConfiguration` Zod schema: `{ version:1, pageBackground, contentBackground, accentColor, textColor, mutedTextColor, borderColor, contentWidth:number, cardRadius:number }` + `DEFAULT_TEMPLATE_STYLE`.
 - Template-type constants + `TemplateType` type; `TemplateStatus`.
 - Schemas/types for `VariableCatalogEntry` and `BlockDescriptor` **insofar as the backend validator needs them** (the per-type allow-list data + per-block `configSchema` live with task 03; this task defines the shapes/contracts they conform to).
 - `validateTemplateContent(content: unknown, templateType: TemplateType)` — parses against `TemplateDocument`, then applies type-scoped checks (delegates allow-list membership to task 03's data), per-block `configSchema`, depth/size caps. Returns a typed result or throws a structured error.

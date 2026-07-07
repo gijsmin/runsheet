@@ -6,9 +6,9 @@ Event guestlist SaaS in a pnpm monorepo.
   background polling loops.
 - Worker: `@runsheet/worker` — consumes `@runsheet/pubsub` Valkey-stream deliveries
   for email and billing outbox rows, and runs scheduled over-limit reconciliation.
-  The domain-event relay code is present but dormant; it is not started at
-  runtime. Running only the API is no longer sufficient for email or billing
-  background work.
+  The domain-event relay code has been removed; the physical `domain_events`
+  table remains until an owner-authored DROP migration. Running only the API is
+  no longer sufficient for email or billing background work.
 - Web: `@runsheet/web` — TanStack Start static marketing site for the public
   acquisition surface.
 - Dashboard: `@runsheet/dashboard` — Vite, React, TanStack Router, urql, gql.tada.
@@ -16,7 +16,7 @@ Event guestlist SaaS in a pnpm monorepo.
   Non-credentialed public runtime for attendee personal links (briefing
   `/b/:accessKey`; `/a` `/f` `/o` reserved). Renders its own template renderer.
 - Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`,
-  `@runsheet/events`, `@runsheet/billing`, `@runsheet/email`,
+  `@runsheet/billing`, `@runsheet/email`,
   `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`,
   `@runsheet/validation`, `@runsheet/observability`, `@runsheet/tsconfig`.
   `@runsheet/i18n` is the English-only dashboard/API-adjacent/email translator;
@@ -73,9 +73,9 @@ the repo-root `.env.example` for the full annotated surface.
 
 Worker variables are read in `apps/worker/src/config/`. The worker hosts the
 `@runsheet/pubsub` Valkey stream consumer for email/billing outbox trigger messages and
-the scheduled over-limit reconciliation loop. Domain-event relay code remains
-dormant and inactive because `publishDomainEvent` has no production callers; see
-`docs/pubsub-migration.md`. See the repo-root `.env.example` and
+the scheduled over-limit reconciliation loop. The old domain-event relay code is
+removed; see `docs/pubsub-migration.md` for the retained table cleanup note. See
+the repo-root `.env.example` and
 `docs/dev/async-jobs-and-events.md` for the full surface and feature flags.
 Legacy `*_INPROCESS=false` env vars remain as mixed-version disable overrides.
 
@@ -162,7 +162,6 @@ apps/
 packages/
   database/                 # Drizzle schema, migrations, repos, DB provider
   pubsub/                   # provider-agnostic messaging (topics, envelope, Valkey provider)
-  events/                   # publishDomainEvent + schemas
   billing/                  # Stripe client + billing outbox + over-limit
   email/                    # email templates + provider + outbox worker runtime
   builder/                  # Node/Docker bundle helpers

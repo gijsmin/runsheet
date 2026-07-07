@@ -25,6 +25,7 @@ import { GripVerticalIcon, SlidersHorizontalIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type {
   AttendeeDetailsCustomFieldOption,
+  TemplateMediaPreview,
   TemplateUploadHandler,
 } from "../core/editor-state";
 import { reorderBlockIdsForDrag } from "../lib/block-drag";
@@ -43,7 +44,7 @@ import type { VariableScopeGroup } from "../registries/template-variable-catalog
 import type { EditorBlock } from "../state/editor-block";
 import { BlockCardShell } from "./block-card-shell";
 import { CardBody, type CardBodyContext } from "./cards/card-body";
-import { managedCardSubtitleKey } from "./cards/managed-placeholder";
+import type { EventHeaderPreviewData } from "./cards/system-block-preview";
 
 type CardHandlers = {
   templateType: TemplateType;
@@ -55,12 +56,15 @@ type CardHandlers = {
   guestlistOptions: ConditionValueOption[];
   placeholder?: string | undefined;
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  resolveMediaFile?:
+    | ((fileId: string) => TemplateMediaPreview | undefined)
+    | undefined;
   /** Uploads a picked file for inline section images. */
   uploadHandler?: TemplateUploadHandler | undefined;
   /** Template accent — the action-button preview fallback (mirrors the renderer). */
   accentDefault: string;
-  /** Event monogram for the header logo tile (else a generic glyph). */
-  eventInitials?: string | undefined;
+  /** Event data used by the event-header card preview. */
+  eventHeaderPreview?: EventHeaderPreviewData | undefined;
   onSelect: (id: string) => void;
   onMove: (id: string, direction: "up" | "down") => void;
   onDuplicate: (id: string) => void;
@@ -78,15 +82,6 @@ const useBlockLabel = () => {
     return node.type === "section"
       ? t("templates.editor.untitledSection")
       : t(blockLabelKey(node.type));
-  };
-};
-
-/** The card subtitle for a required system block (else none). */
-const useBlockDescription = () => {
-  const t = useTranslation();
-  return (node: BlockNode): string | undefined => {
-    const key = managedCardSubtitleKey(node.type);
-    return key ? t(key) : undefined;
   };
 };
 
@@ -155,9 +150,10 @@ const cardCommon = (block: EditorBlock, handlers: CardHandlers) => {
     attendeeDetailsCustomFields: handlers.attendeeDetailsCustomFields,
     placeholder: handlers.placeholder,
     resolveImageUrl: handlers.resolveImageUrl,
+    resolveMediaFile: handlers.resolveMediaFile,
     uploadHandler: handlers.uploadHandler,
     accentDefault: handlers.accentDefault,
-    eventInitials: handlers.eventInitials,
+    eventHeaderPreview: handlers.eventHeaderPreview,
     onContentChange: handlers.onContentChange,
   };
   return {
@@ -180,14 +176,30 @@ const SortableBlockCard = ({
   block,
   handlers,
   label,
-  description,
 }: {
   block: EditorBlock;
   handlers: CardHandlers;
   label: string;
-  description?: string | undefined;
 }) => {
   const t = useTranslation();
+  const common = cardCommon(block, handlers);
+  const sectionNode = block.node.type === "section" ? block.node : null;
+  const editableLabel =
+    sectionNode && !handlers.readOnly
+      ? {
+          value: sectionNode.attrs.title ?? "",
+          placeholder: t("templates.editor.untitledSection"),
+          ariaLabel: t("templates.editor.section.sectionTitle"),
+          onChange: (value: string) =>
+            handlers.onContentChange(block.id, {
+              ...sectionNode,
+              attrs: {
+                ...sectionNode.attrs,
+                title: value || undefined,
+              },
+            }),
+        }
+      : undefined;
   const {
     attributes,
     listeners,
@@ -195,8 +207,10 @@ const SortableBlockCard = ({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: block.id, disabled: handlers.readOnly });
-  const common = cardCommon(block, handlers);
+  } = useSortable({
+    id: block.id,
+    disabled: handlers.readOnly || !common.capabilities.movable,
+  });
   return (
     <div
       ref={setNodeRef}
@@ -210,7 +224,8 @@ const SortableBlockCard = ({
     >
       <BlockCardShell
         label={label}
-        description={description}
+        editableLabel={editableLabel}
+        bare={block.node.type === "event_header"}
         dragHandle={
           common.capabilities.movable && !handlers.readOnly ? (
             <button
@@ -241,12 +256,10 @@ const DragPreviewCard = ({
   block,
   handlers,
   label,
-  description,
 }: {
   block: EditorBlock;
   handlers: CardHandlers;
   label: string;
-  description?: string | undefined;
 }) => {
   const common = cardCommon(block, {
     ...handlers,
@@ -260,7 +273,7 @@ const DragPreviewCard = ({
     >
       <BlockCardShell
         label={label}
-        description={description}
+        bare={block.node.type === "event_header"}
         dragHandle={
           <span className="p-0.5 text-text-2">
             <GripVerticalIcon className="size-4" aria-hidden="true" />
@@ -282,15 +295,13 @@ export type BlockCanvasProps = CardHandlers & {
 
 /**
  * The block-card canvas: every top-level card in one continuous, drag-to-reorder
- * list (dnd-kit) — no group labels (v3). Required system cards (event header,
- * general information) are movable like the rest (each shows a drag handle when
- * its capabilities allow it) but stay non-removable; the `+ Add section` control
- * sits below. Each card renders a kind-specific body; section bodies host the
- * per-section rich-text editor when selected.
+ * list (dnd-kit) — no group labels (v3). Cards show a drag handle when their
+ * capabilities allow it; pinned system cards stay non-removable and anchored.
+ * The `+ Add section` control sits below. Each card renders a kind-specific
+ * body; section bodies host the per-section rich-text editor when selected.
  */
 export const BlockCanvas = (props: BlockCanvasProps) => {
   const label = useBlockLabel();
-  const description = useBlockDescription();
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -317,7 +328,7 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-4">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -332,7 +343,6 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
               block={block}
               handlers={handlers}
               label={label(block.node)}
-              description={description(block.node)}
             />
           ))}
         </SortableContext>
@@ -342,7 +352,6 @@ export const BlockCanvas = (props: BlockCanvasProps) => {
               block={activeBlock}
               handlers={handlers}
               label={label(activeBlock.node)}
-              description={description(activeBlock.node)}
             />
           ) : null}
         </DragOverlay>

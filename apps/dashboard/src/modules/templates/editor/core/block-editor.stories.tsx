@@ -23,7 +23,7 @@ import { buildVariableScopeGroups } from "@/modules/templates/editor/registries/
 
 /**
  * The v3 mock's template style (indigo accent on lavender, 13px corners, 16px
- * spacing) — the briefing + email PNGs are all authored in this style, so the
+ * corners) — the briefing + email PNGs are all authored in this style, so the
  * stories adopt it as their default to compare like-for-like. The product
  * default (`DEFAULT_TEMPLATE_STYLE`, teal) is unchanged; the custom-theme story
  * overrides to the green/cream mock instead. Components never hardcode a colour —
@@ -37,7 +37,12 @@ const V3_STYLE: TemplateStyleConfiguration = {
   textColor: "#1C1C1D",
   borderColor: "#E7E5E2",
   cardRadius: 13,
-  contentSpacing: "relaxed",
+};
+
+const EVENT_HEADER_PREVIEW = {
+  title: "Upclose 2026",
+  location: "Spaarnwoude event terrain",
+  date: "16-17 May 2026",
 };
 
 const StatefulBlockEditor = ({
@@ -48,6 +53,7 @@ const StatefulBlockEditor = ({
   initialStyle,
   chrome,
   desktopChrome,
+  resolveImageUrl,
 }: {
   initialType: TemplateType;
   readOnly?: boolean;
@@ -60,6 +66,7 @@ const StatefulBlockEditor = ({
   /** When set, renders the full desktop chrome (header / action-row right /
    *  floating save pill) so the editor can be verified against the v3 designs. */
   desktopChrome?: { title: string; description: string };
+  resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
 }) => {
   const t = useTranslation();
   const [style, setStyle] = useState<TemplateStyleConfiguration>(
@@ -108,12 +115,14 @@ const StatefulBlockEditor = ({
         readOnly={readOnly}
         saveBarVisible={(chrome?.unsavedCount ?? 0) > 0}
         uploadHandler={async () => undefined}
+        resolveImageUrl={resolveImageUrl}
         placeholder={t("templates.editor.canvas.placeholder")}
         typeValue={initialType}
         typeLocked
         onTypeChange={() => undefined}
         onDocChange={() => undefined}
         onStyleChange={setStyle}
+        eventHeaderPreview={EVENT_HEADER_PREVIEW}
         subject={subject}
         onSubjectChange={setSubject}
         mobileActionBar={chrome ? true : undefined}
@@ -301,6 +310,7 @@ export const SelectingABlockOpensSettings: Story = {
     initialContent: sampleBriefingDocument,
   },
   play: async ({ canvas }) => {
+    if (window.innerWidth < 1024) return;
     // The styles panel ("Template styles") is the default; selecting the system
     // Event header block switches the right panel to its managed-block panel.
     await expect(canvas.getByText("Template styles")).toBeInTheDocument();
@@ -313,9 +323,14 @@ export const SelectingABlockOpensSettings: Story = {
       ),
     ).toBeInTheDocument();
     await expect(canvas.getByText("Header style")).toBeInTheDocument();
-    await expect(canvas.getByText("Banner image")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Event header" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await expect(canvas.getByText("Background")).toBeInTheDocument();
     await expect(canvas.getByText("Text")).toBeInTheDocument();
+    await expect(canvas.getByText("Show location")).toBeInTheDocument();
+    await expect(canvas.getByText("Show date range")).toBeInTheDocument();
+    await expect(canvas.queryByText("Banner image")).not.toBeInTheDocument();
   },
 };
 
@@ -339,6 +354,57 @@ const BRIEFING_WITH_SECTION: TemplateDocument = {
       ],
     },
   ],
+};
+
+const HEADER_BANNER_FILE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const HEADER_BANNER_URL = `data:image/svg+xml,${encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 680">
+  <rect width="1560" height="680" fill="#e7e4f5"/>
+  <rect x="96" y="96" width="1368" height="488" rx="42" fill="#d9d4ef"/>
+  <text x="160" y="356" text-anchor="start" font-family="Inter, sans-serif" font-size="76" font-weight="700" fill="#2f2947">Upclose 2026</text>
+</svg>`)}`;
+
+const BRIEFING_WITH_HEADER_BANNER: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    {
+      type: "event_header",
+      attrs: {
+        mode: "banner",
+        bannerImage: {
+          fileId: HEADER_BANNER_FILE_ID,
+          alt: "Upclose 2026 banner",
+        },
+      },
+    },
+    {
+      type: "attendee_details",
+      attrs: { heading: "General information" },
+    },
+  ],
+};
+
+export const EventHeaderBannerSelected: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_HEADER_BANNER,
+    resolveImageUrl: (fileId) =>
+      fileId === HEADER_BANNER_FILE_ID ? HEADER_BANNER_URL : undefined,
+  },
+  play: async ({ canvas }) => {
+    if (window.innerWidth < 1024) return;
+    await userEvent.click(canvas.getByText("Event header"));
+    await expect(
+      canvas.getByRole("button", { name: "Banner" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByText("Banner image")).toBeInTheDocument();
+    await expect(canvas.getByText("Banner selected")).toBeInTheDocument();
+    await expect(canvas.queryByText("Background")).not.toBeInTheDocument();
+    const banner = canvas.getAllByAltText("Upclose 2026 banner")[0];
+    if (!banner) throw new Error("Missing banner preview");
+    await expect(banner).toBeVisible();
+  },
 };
 
 const BRIEFING_WITH_SECTION_VARIABLE: TemplateDocument = {
@@ -495,12 +561,10 @@ export const GeneralInformationSelected: Story = {
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
     // The general-information card carries its author heading; selecting it
-    // opens the managed panel with the editable heading + density controls.
+    // opens the managed panel with editable heading controls.
     await userEvent.click(canvas.getByText("General information"));
     await expect(await canvas.findByText("You can change")).toBeInTheDocument();
     await expect(canvas.getByText("Heading")).toBeInTheDocument();
-    await expect(canvas.getByText("Density")).toBeInTheDocument();
-    await expect(canvas.getByText("Comfortable")).toBeInTheDocument();
     await expect(
       canvas.getByDisplayValue("General information"),
     ).toBeInTheDocument();
@@ -711,8 +775,7 @@ export const DesktopSectionVisibility: Story = {
 };
 
 /** A saved custom theme (green accent, cream surfaces) — verifies the colour
- *  tokens flow into the cards AND that the Layout sliders tint with the accent
- *  (green track), matching the v3 custom-theme design. */
+ *  tokens flow into the cards, matching the v3 custom-theme design. */
 const CUSTOM_STYLE: TemplateStyleConfiguration = {
   ...DEFAULT_TEMPLATE_STYLE,
   pageBackground: "#F1ECDF",
@@ -760,41 +823,6 @@ export const ReadOnly: Story = {
     initialType: "briefing_page",
     initialContent: sampleBriefingDocument,
     readOnly: true,
-  },
-};
-
-export const OrderPageDeferred: Story = {
-  args: { initialType: "order_page" },
-  play: async ({ canvas }) => {
-    // Partner-worksheet pages show a friendly deferred state, not a canvas.
-    await expect(canvas.getByText("Partner worksheet")).toBeInTheDocument();
-    await expect(canvas.getByText("Coming with Orders")).toBeInTheDocument();
-    await expect(
-      canvas.getByText("Editing will be available with Orders."),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("button", { name: "Add section" }),
-    ).not.toBeInTheDocument();
-    // No payment/checkout wording in the visible surface.
-    await expect(
-      canvas.queryByText(/payment|checkout|invoice|cart/i),
-    ).not.toBeInTheDocument();
-  },
-};
-
-export const OrderEmailDeferred: Story = {
-  args: { initialType: "order_email" },
-  play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Partner worksheet email"),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByText(/workflow email for the partner worksheet/i),
-    ).toBeInTheDocument();
-    await expect(canvas.getByText("Coming with Orders")).toBeInTheDocument();
-    await expect(
-      canvas.queryByText(/payment|checkout|invoice|cart/i),
-    ).not.toBeInTheDocument();
   },
 };
 
@@ -872,7 +900,7 @@ export const MobileManagedDetails: Story = {
     const more = canvas.getAllByRole("button", { name: "More actions" });
     if (more[1]) await userEvent.click(more[1]);
     await expect(await screen.findByText("You can change")).toBeVisible();
-    await expect(screen.getByText("Density")).toBeVisible();
+    await expect(screen.getByText("Heading")).toBeVisible();
   },
 };
 
@@ -903,15 +931,6 @@ export const MobileButtonSettings: Story = {
     // combined locked action row.
     await expect(screen.getByText("Accent color")).toBeVisible();
     await expect(screen.queryByText("Variant")).not.toBeInTheDocument();
-  },
-};
-
-export const MobileOrderDeferred: Story = {
-  parameters: MOBILE,
-  args: { initialType: "order_page" },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Partner worksheet")).toBeVisible();
-    await expect(canvas.getByText("Coming with Orders")).toBeVisible();
   },
 };
 
@@ -963,6 +982,70 @@ const BRIEFING_WITH_IMAGE: TemplateDocument = {
       ],
     },
   ],
+};
+
+const BRIEFING_WITH_CALLOUT: TemplateDocument = {
+  type: "doc",
+  version: 1,
+  content: [
+    { type: "event_header", attrs: { showVenue: true } },
+    {
+      type: "attendee_details",
+      attrs: { heading: "General information" },
+    },
+    {
+      type: "section",
+      attrs: { showTitle: true, title: "Travel & access" },
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Approach via the South Gate." }],
+        },
+        {
+          type: "callout",
+          attrs: { tone: "warning" },
+          content: [
+            {
+              type: "heading",
+              attrs: { level: 3 },
+              content: [{ type: "text", text: "Gate closes at 18:00" }],
+            },
+            {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "Arrive early to clear security." },
+              ],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Stewards may ask to see this page." },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+export const DesktopSectionCallout: Story = {
+  args: {
+    initialType: "briefing_page",
+    initialContent: BRIEFING_WITH_CALLOUT,
+    desktopChrome: DESKTOP_CHROME,
+  },
+  play: async ({ canvas }) => {
+    // Activating the section mounts the editor; the callout renders with its
+    // icon, editable title + body, and the drag handle wires up without error.
+    await userEvent.click(canvas.getByText("Travel & access"));
+    await expect(
+      await canvas.findByText("Gate closes at 18:00"),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByText("Arrive early to clear security."),
+    ).toBeInTheDocument();
+  },
 };
 
 export const DesktopSectionImage: Story = {

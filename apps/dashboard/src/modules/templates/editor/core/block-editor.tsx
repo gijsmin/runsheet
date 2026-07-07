@@ -17,8 +17,8 @@ import {
 import { PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { BlockCanvas } from "../components/block-canvas";
+import type { EventHeaderPreviewData } from "../components/cards/system-block-preview";
 import { ConfigureVisibilityDialog } from "../components/configure-visibility-dialog";
-import { DeferredWorksheetSurface } from "../components/deferred-worksheet-surface";
 import { EmailSubjectCard } from "../components/email-subject-card";
 import { MobileActionBar } from "../components/mobile/mobile-action-bar";
 import {
@@ -51,8 +51,8 @@ export type BlockEditorProps = TemplateEditorCoreProps & {
   referencedCount?: number;
   /** ISO timestamp of the last server save — shown as "Last saved". */
   lastSavedAt?: string | null;
-  /** Event monogram for the header logo tile (else a generic glyph). */
-  eventInitials?: string | undefined;
+  /** Event data used by the event-header card and panel previews. */
+  eventHeaderPreview?: EventHeaderPreviewData | undefined;
   header?: ReactNode;
   banner?: ReactNode;
   footer?: ReactNode;
@@ -151,6 +151,7 @@ const RightPanel = ({
             movable={capabilities.movable}
             readOnly={props.readOnly}
             resolveImageUrl={props.resolveImageUrl}
+            eventHeaderPreview={props.eventHeaderPreview}
             uploadHandler={props.uploadHandler}
             onChange={(next: BlockNode) => doc.replace(selected.id, next)}
             onMove={(direction) => doc.move(selected.id, direction)}
@@ -238,9 +239,6 @@ export const BlockEditor = (props: BlockEditorProps) => {
 
   const definition = getTemplateDefinition(props.templateType);
   const isEmail = definition.surface === "email";
-  // Partner-worksheet (order) templates have no authorable blocks yet — the
-  // editor shows a friendly deferred state instead of a canvas.
-  const isOrder = definition.context === "partner_order";
   // One continuous, drag-to-reorder list (v3): the required system cards (event
   // header, general information) and the editable sections / email body all live
   // in document order and reorder together — required cards are movable but not
@@ -279,156 +277,147 @@ export const BlockEditor = (props: BlockEditorProps) => {
     <div className="flex min-h-0 flex-1 flex-col">
       {props.header}
       {props.banner}
-      {isOrder ? (
-        <DeferredWorksheetSurface type={props.templateType} />
-      ) : (
-        <>
-          {/* Template style tokens wrap the subject band, canvas and inspector
+
+      {/* Template style tokens wrap the subject band, canvas and inspector
               together, so the subject's variable pills and the panel's variable
               chips tint with the same accent as the canvas. The subject band is
               full-width ABOVE the canvas/inspector split (matching v3), so the
               inspector starts below it. */}
-          <div
-            className="flex min-h-0 flex-1 flex-col"
-            style={getTemplateStyleVars(props.styleConfiguration)}
-          >
-            {actionBar}
-            {isEmail ? (
-              <EmailSubjectCard
-                value={props.subject ?? ""}
-                onChange={props.onSubjectChange ?? (() => undefined)}
-                variableCatalog={props.variableCatalog}
-                readOnly={props.readOnly || !props.onSubjectChange}
-              />
-            ) : null}
-            <div className="flex min-h-0 flex-1">
-              <div className="relative flex min-h-0 flex-1 flex-col">
-                {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
-                {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
-                <div
-                  className="min-h-0 flex-1 overflow-y-auto transition-colors"
-                  style={{
-                    backgroundColor: "var(--tpl-page-bg)",
-                    backgroundImage:
-                      "radial-gradient(var(--border) 1px, transparent 1px)",
-                    backgroundSize: "16px 16px",
-                  }}
-                  onClick={() => doc.select(null)}
-                >
-                  <div
-                    className={cn(
-                      "mx-auto w-full max-w-2xl space-y-6 px-4 pt-5",
-                      // Clear the floating save pill only while it's shown; stays
-                      // tight (pb-6) otherwise so a clean editor has no dead space.
-                      props.saveBarVisible ? "pb-20" : "pb-6",
-                    )}
-                  >
-                    <BlockCanvas
-                      templateType={props.templateType}
-                      readOnly={canvasReadOnly}
-                      selectedId={doc.selectedId}
-                      variableCatalog={props.variableCatalog}
-                      attendeeDetailsCustomFields={
-                        props.attendeeDetailsCustomFields
-                      }
-                      guestlistOptions={getGuestlistOptions(
-                        props.conditionCatalog,
-                      )}
-                      placeholder={props.placeholder}
-                      resolveImageUrl={props.resolveImageUrl}
-                      uploadHandler={props.uploadHandler}
-                      accentDefault={props.styleConfiguration.accentColor}
-                      eventInitials={props.eventInitials}
-                      onContentChange={doc.replace}
-                      blocks={doc.blocks}
-                      addControl={
-                        canAddSection ? (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="w-full border-dashed"
-                            onClick={(event) => {
-                              // The canvas background clears selection on click;
-                              // stop the bubble so the new section stays selected.
-                              event.stopPropagation();
-                              addSection();
-                            }}
-                          >
-                            <PlusIcon
-                              className="size-4"
-                              data-icon="inline-start"
-                            />
-                            {t("templates.editor.addSection")}
-                          </Button>
-                        ) : undefined
-                      }
-                      onSelect={doc.select}
-                      onMove={doc.move}
-                      onDuplicate={doc.duplicate}
-                      onRemove={doc.remove}
-                      onReorder={doc.reorder}
-                      onOpenActions={isMobile ? openActions : undefined}
-                    />
-                  </div>
-                </div>
-                {props.footer}
+      <div
+        className="flex min-h-0 flex-1 flex-col"
+        style={getTemplateStyleVars(props.styleConfiguration)}
+      >
+        {actionBar}
+        {isEmail ? (
+          <EmailSubjectCard
+            value={props.subject ?? ""}
+            onChange={props.onSubjectChange ?? (() => undefined)}
+            variableCatalog={props.variableCatalog}
+            readOnly={props.readOnly || !props.onSubjectChange}
+          />
+        ) : null}
+        <div className="flex min-h-0 flex-1">
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {/** biome-ignore lint/a11y/useKeyWithClickEvents: background click only clears selection; every block is selectable via its own card. */}
+            {/** biome-ignore lint/a11y/noStaticElementInteractions: background click only clears selection. */}
+            <div
+              className="min-h-0 flex-1 overflow-y-auto transition-colors"
+              style={{
+                backgroundColor: "var(--tpl-page-bg)",
+                backgroundImage:
+                  "radial-gradient(var(--border) 1px, transparent 1px)",
+                backgroundSize: "16px 16px",
+              }}
+              onClick={() => doc.select(null)}
+            >
+              <div
+                className={cn(
+                  "mx-auto w-full max-w-3xl space-y-6 px-4 pt-5",
+                  // Clear the floating save pill only while it's shown; stays
+                  // tight (pb-6) otherwise so a clean editor has no dead space.
+                  props.saveBarVisible ? "pb-20" : "pb-6",
+                )}
+              >
+                <BlockCanvas
+                  templateType={props.templateType}
+                  readOnly={canvasReadOnly}
+                  selectedId={doc.selectedId}
+                  variableCatalog={props.variableCatalog}
+                  attendeeDetailsCustomFields={
+                    props.attendeeDetailsCustomFields
+                  }
+                  guestlistOptions={getGuestlistOptions(props.conditionCatalog)}
+                  placeholder={props.placeholder}
+                  resolveImageUrl={props.resolveImageUrl}
+                  resolveMediaFile={props.resolveMediaFile}
+                  uploadHandler={props.uploadHandler}
+                  accentDefault={props.styleConfiguration.accentColor}
+                  eventHeaderPreview={props.eventHeaderPreview}
+                  onContentChange={doc.replace}
+                  blocks={doc.blocks}
+                  addControl={
+                    canAddSection ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full border-dashed"
+                        onClick={(event) => {
+                          // The canvas background clears selection on click;
+                          // stop the bubble so the new section stays selected.
+                          event.stopPropagation();
+                          addSection();
+                        }}
+                      >
+                        <PlusIcon className="size-4" data-icon="inline-start" />
+                        {t("templates.editor.addSection")}
+                      </Button>
+                    ) : undefined
+                  }
+                  onSelect={doc.select}
+                  onMove={doc.move}
+                  onDuplicate={doc.duplicate}
+                  onRemove={doc.remove}
+                  onReorder={doc.reorder}
+                  onOpenActions={isMobile ? openActions : undefined}
+                />
               </div>
-              {panelOpen && !isMobile ? (
-                <aside className="hidden w-96 shrink-0 border-border-1 border-l lg:flex">
-                  <RightPanel
-                    selected={doc.selected}
-                    props={props}
-                    doc={doc}
-                    guestlistOptions={props.conditionCatalog}
-                    onEditCustom={() => {
-                      if (doc.selectedId)
-                        setCustomVisibilityFor(doc.selectedId);
-                    }}
-                  />
-                </aside>
-              ) : null}
             </div>
+            {props.footer}
           </div>
-          {customNode ? (
-            <ConfigureVisibilityDialog
-              open
-              sectionTitle={
-                customNode.attrs.title?.trim() ||
-                t("templates.editor.untitledSection")
-              }
-              value={customNode.attrs.visibility}
-              conditionCatalog={props.conditionCatalog}
-              onOpenChange={(open) => {
-                if (!open) setCustomVisibilityFor(null);
-              }}
-              onSave={(visibility: ConditionalAttrs | undefined) => {
-                if (customSection) {
-                  doc.replace(customSection.id, {
-                    ...customNode,
-                    attrs: { ...customNode.attrs, visibility },
-                  });
-                }
-                setCustomVisibilityFor(null);
-              }}
-            />
+          {panelOpen && !isMobile ? (
+            <aside className="hidden w-96 shrink-0 border-border-1 border-l lg:flex">
+              <RightPanel
+                selected={doc.selected}
+                props={props}
+                doc={doc}
+                guestlistOptions={props.conditionCatalog}
+                onEditCustom={() => {
+                  if (doc.selectedId) setCustomVisibilityFor(doc.selectedId);
+                }}
+              />
+            </aside>
           ) : null}
-          {isMobile ? (
-            <MobileEditorSheets
-              sheet={mobileSheet}
-              onSheetChange={setMobileSheet}
-              doc={doc}
-              templateType={props.templateType}
-              accentDefault={props.styleConfiguration.accentColor}
-              guestlistOptions={getGuestlistOptions(props.conditionCatalog)}
-              supportsVisibility={definition.supportsVisibilityRules}
-              readOnly={props.readOnly}
-              resolveImageUrl={props.resolveImageUrl}
-              uploadHandler={props.uploadHandler}
-              onOpenCustomVisibility={(id) => setCustomVisibilityFor(id)}
-            />
-          ) : null}
-        </>
-      )}
+        </div>
+      </div>
+      {customNode ? (
+        <ConfigureVisibilityDialog
+          open
+          sectionTitle={
+            customNode.attrs.title?.trim() ||
+            t("templates.editor.untitledSection")
+          }
+          value={customNode.attrs.visibility}
+          conditionCatalog={props.conditionCatalog}
+          onOpenChange={(open) => {
+            if (!open) setCustomVisibilityFor(null);
+          }}
+          onSave={(visibility: ConditionalAttrs | undefined) => {
+            if (customSection) {
+              doc.replace(customSection.id, {
+                ...customNode,
+                attrs: { ...customNode.attrs, visibility },
+              });
+            }
+            setCustomVisibilityFor(null);
+          }}
+        />
+      ) : null}
+      {isMobile ? (
+        <MobileEditorSheets
+          sheet={mobileSheet}
+          onSheetChange={setMobileSheet}
+          doc={doc}
+          templateType={props.templateType}
+          accentDefault={props.styleConfiguration.accentColor}
+          guestlistOptions={getGuestlistOptions(props.conditionCatalog)}
+          supportsVisibility={definition.supportsVisibilityRules}
+          readOnly={props.readOnly}
+          resolveImageUrl={props.resolveImageUrl}
+          eventHeaderPreview={props.eventHeaderPreview}
+          uploadHandler={props.uploadHandler}
+          onOpenCustomVisibility={(id) => setCustomVisibilityFor(id)}
+        />
+      ) : null}
     </div>
   );
 };

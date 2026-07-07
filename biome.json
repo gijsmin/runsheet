@@ -101,9 +101,6 @@
         "noSvgWithoutTitle": "off",
         "noStaticElementInteractions": "warn",
         "useSemanticElements": "off"
-      },
-      "nursery": {
-        "noFloatingPromises": { "level": "warn", "fix": "none" }
       }
     }
   },

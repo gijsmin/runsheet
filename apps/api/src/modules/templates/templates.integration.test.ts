@@ -224,7 +224,7 @@ describeWithTestApp("template resolvers", (getTestApp) => {
         input: {
           name: "Bad briefing",
           type: "BRIEFING_PAGE",
-          // order_summary is an order-only block, not allowed in briefing pages.
+          // order_summary is removed and not allowed in briefing pages.
           content: {
             type: "doc",
             version: 1,
@@ -337,8 +337,6 @@ describeWithTestApp("template resolvers", (getTestApp) => {
     const cases: Array<{ type: string; subject?: string }> = [
       { type: "BRIEFING_PAGE" },
       { type: "ATTENDEE_EMAIL", subject: "Hello" },
-      { type: "ORDER_PAGE" },
-      { type: "ORDER_EMAIL", subject: "Order ready" },
     ];
     for (const [i, c] of cases.entries()) {
       const created = await createTemplate(me.auth, eventId, {
@@ -347,6 +345,29 @@ describeWithTestApp("template resolvers", (getTestApp) => {
         ...(c.subject ? { subject: c.subject } : {}),
       });
       expect(created?.id).toBeTruthy();
+    }
+  });
+
+  it("rejects order template creation until order rendering ships", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+    const eventId = await createEvent(testApp, me.auth, workspaceId);
+
+    for (const type of ["ORDER_PAGE", "ORDER_EMAIL"]) {
+      const body = await postGraphQL({
+        app: testApp.app,
+        query: CREATE_TEMPLATE,
+        variables: {
+          eventId,
+          input: {
+            name: `Unsupported ${type}`,
+            type,
+            ...(type === "ORDER_EMAIL" ? { subject: "Order ready" } : {}),
+          },
+        },
+        headers: me.auth,
+      });
+      expectGraphQLErrorCode(body, "INVALID_INPUT");
     }
   });
 
@@ -491,17 +512,6 @@ describeWithTestApp("template resolvers", (getTestApp) => {
       headers: me.auth,
     });
     expectGraphQLErrorCode(noSubject, "INVALID_INPUT");
-
-    const orderNoSubject = await postGraphQL({
-      app: testApp.app,
-      query: CREATE_TEMPLATE,
-      variables: {
-        eventId,
-        input: { name: "No subject order email", type: "ORDER_EMAIL" },
-      },
-      headers: me.auth,
-    });
-    expectGraphQLErrorCode(orderNoSubject, "INVALID_INPUT");
 
     // Whitespace-only subject is treated as empty → rejected.
     const whitespace = await postGraphQL({

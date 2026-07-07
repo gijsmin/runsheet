@@ -11,7 +11,11 @@ import {
   postGraphQL,
   registerGraphQLUser,
 } from "@test/helpers/graphql";
-import { createInMemoryStorageProvider, pngBytes } from "@test/helpers/storage";
+import {
+  createInMemoryStorageProvider,
+  pdfBytes,
+  pngBytes,
+} from "@test/helpers/storage";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -276,6 +280,68 @@ describeWithTestApp(
       expectGraphQLErrorCode(body, "INVALID_INPUT");
     });
 
+    it("supports PDF uploads for template media", async () => {
+      const me = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+      const eventId = await createEvent(testApp, me.auth, workspaceId);
+
+      const createBody = await createUpload(testApp, me.auth, {
+        kind: "TEMPLATE_MEDIA",
+        eventId,
+        name: "Travel & site map.pdf",
+        contentType: "application/pdf",
+        body: pdfBytes(),
+      });
+      expectNoGraphQLErrors(createBody);
+      expect(createBody.data?.createFileUpload.file.kind).toBe(
+        "TEMPLATE_MEDIA",
+      );
+      expect(
+        headerValue(
+          createBody.data?.createFileUpload.headers ?? [],
+          "Content-Type",
+        ),
+      ).toBe("application/pdf");
+
+      await putUploadedObject(testApp, createBody.data?.createFileUpload, {
+        body: pdfBytes(),
+      });
+      const completeBody = await completeUpload(
+        testApp,
+        me.auth,
+        createBody.data?.createFileUpload.file.id ?? "",
+      );
+
+      expectNoGraphQLErrors(completeBody);
+      expect(completeBody.data?.completeFileUpload.status).toBe("UPLOADED");
+      expect(completeBody.data?.completeFileUpload.mimeType).toBe(
+        "application/pdf",
+      );
+      expect(completeBody.data?.completeFileUpload.sizeBytes).toBe(
+        pdfBytes().byteLength,
+      );
+      const row = await testApp.repos.files.findById(
+        createBody.data?.createFileUpload.file.id ?? "",
+      );
+      expect(row?.storageKey).toBe(`${row?.id}.pdf`);
+    });
+
+    it("rejects non-template PDF upload creation", async () => {
+      const me = await registerGraphQLUser(testApp.app);
+      const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
+      const eventId = await createEvent(testApp, me.auth, workspaceId);
+
+      const body = await createUpload(testApp, me.auth, {
+        kind: "EVENT_IMAGE",
+        eventId,
+        name: "Travel & site map.pdf",
+        contentType: "application/pdf",
+        body: pdfBytes(),
+      });
+
+      expectGraphQLErrorCode(body, "INVALID_INPUT");
+    });
+
     it("marks the pending row failed when presign URL creation fails", async () => {
       const me = await registerGraphQLUser(testApp.app);
       const workspaceId = await createGraphQLWorkspace(testApp.app, me.auth);
@@ -416,24 +482,29 @@ const createUpload = (
   testApp: TestApp,
   auth: AuthHeaders,
   input: {
-    kind: "WORKSPACE_LOGO" | "EVENT_IMAGE" | "USER_AVATAR";
+    kind: "WORKSPACE_LOGO" | "EVENT_IMAGE" | "USER_AVATAR" | "TEMPLATE_MEDIA";
     workspaceId?: string;
     eventId?: string;
+    name?: string;
+    contentType?: string;
+    body?: Buffer;
   },
-) =>
-  postGraphQL<CreateUploadBody>({
+) => {
+  const { body, name, contentType, ...scope } = input;
+  return postGraphQL<CreateUploadBody>({
     app: testApp.app,
     query: CREATE_FILE_UPLOAD,
     variables: {
       input: {
-        ...input,
-        name: "uploads/nested/logo.png",
-        contentType: "image/png",
-        sizeBytes: pngBytes().byteLength,
+        ...scope,
+        name: name ?? "uploads/nested/logo.png",
+        contentType: contentType ?? "image/png",
+        sizeBytes: (body ?? pngBytes()).byteLength,
       },
     },
     headers: auth,
   });
+};
 
 const completeUpload = (testApp: TestApp, auth: AuthHeaders, fileId: string) =>
   postGraphQL<CompleteUploadBody>({

@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@11.9.0",
+  "packageManager": "pnpm@11.10.0",
   "scripts": {
     "dev": "turbo run dev",
     "dev:api": "pnpm --filter @runsheet/api dev",
@@ -41,12 +41,13 @@
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
     "lint:fix:unsafe": "turbo run lint:fix:unsafe",
+    "lint:promises": "biome lint --only=nursery/noFloatingPromises .",
     "format:fix": "biome check --write",
     "format:fix:tf": "tofu fmt -recursive .",
     "all:fix": "turbo run lint:fix:unsafe && turbo run format:fix && pnpm format:fix && pnpm format:fix:tf",
     "check": "biome check .",
     "check:write": "biome check --write .",
-    "verify": "pnpm codegen:check && pnpm db:check && pnpm typecheck && pnpm type-coverage && pnpm lint && pnpm test:all && pnpm build",
+    "verify": "pnpm codegen:check && pnpm db:check && pnpm typecheck && pnpm type-coverage && pnpm lint && pnpm lint:promises && pnpm test:all && pnpm build",
     "verify:fast": "pnpm check:source-boundaries && turbo run typecheck lint",
     "ai:check": "node scripts/check-agent-parity.mjs && pnpm check:source-boundaries && node --check .claude/hooks/*.mjs",
     "changeset": "changeset",
@@ -60,7 +61,7 @@
     "@biomejs/biome": "^2.5.2",
     "@changesets/cli": "^2.31.0",
     "knip": "^6.24.0",
-    "turbo": "^2.10.2",
+    "turbo": "^2.10.4",
     "type-coverage": "^2.29.7"
   }
 }

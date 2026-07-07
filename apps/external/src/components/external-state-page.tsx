@@ -1,7 +1,7 @@
+import { PoweredByRunsheet } from "@runsheet/template-renderer/react";
+import { cn } from "@runsheet/ui/lib/utils";
 import { Clock, Hourglass, Link2Off, SearchX } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
-import { PoweredByRunsheet } from "@/components/powered-by-runsheet";
-import { cn } from "@/lib/cn";
 
 export type ExternalStateVariant =
   | "unavailable"

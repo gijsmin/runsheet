@@ -27,20 +27,20 @@ describe("template definitions registry", () => {
     expect(types).not.toContain("invitation_response_page");
   });
 
-  it("describes order_page as the partner order worksheet (no payment semantics)", () => {
+  it("keeps stored legacy order_page definitions inert", () => {
     const def = getTemplateDefinition("order_page");
     expect(def.context).toBe("partner_order");
     expect(def.surface).toBe("portal");
-    expect(def.label.toLowerCase()).toContain("worksheet");
-    expect(def.label.toLowerCase()).not.toMatch(
-      /payment|invoice|checkout|cart/,
-    );
+    expect(def.allowedBlocks).not.toContain("order_summary");
+    expect(def.defaultBlocks).toEqual(["heading", "paragraph"]);
   });
 
-  it("treats order_email as a partner-order workflow email", () => {
+  it("keeps stored legacy order_email definitions inert", () => {
     const def = getTemplateDefinition("order_email");
     expect(def.context).toBe("partner_order");
     expect(def.surface).toBe("email");
+    expect(def.allowedBlocks).not.toContain("order_button");
+    expect(def.defaultBlocks).toEqual(["paragraph"]);
   });
 
   it("maps attendee surfaces to the attendee context", () => {
@@ -72,11 +72,12 @@ describe("template definitions registry", () => {
     );
   });
 
-  it("derives allowedBlocks from the block registry (no future/disallowed kinds)", () => {
-    const def = getTemplateDefinition("order_page");
-    expect(def.allowedBlocks).toContain("order_summary");
-    expect(def.allowedBlocks).not.toContain("conditional_content"); // briefing/attendee-email only
-    expect(def.allowedBlocks).not.toContain("qr_code"); // future
+  it("derives allowedBlocks from the block registry (no removed/disallowed kinds)", () => {
+    const def = getTemplateDefinition("briefing_page");
+    expect(def.allowedBlocks).toContain("attendee_details");
+    expect(def.allowedBlocks).not.toContain("link_block");
+    expect(def.allowedBlocks).not.toContain("order_summary");
+    expect(def.allowedBlocks).not.toContain("qr_code");
   });
 });
 

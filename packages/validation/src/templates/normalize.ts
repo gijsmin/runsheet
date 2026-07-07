@@ -24,7 +24,8 @@ import type { TemplateType } from "./enums";
  * - A top-level `conditional_content` becomes a `section` carrying that rule as
  *   its `visibility`.
  * - Standalone `divider` and all system/hybrid blocks stay at top level; loose
- *   `image`s are absorbed into a section body (images are inline rich text now).
+ *   `image`s, `file_download`s, and `callout`s are absorbed into a section body
+ *   (rich text now).
  * - A `briefing_page` gains an `event_header` at the top if it lacks one.
  */
 export const normalizeTemplateDocument = (
@@ -81,9 +82,9 @@ export const normalizeTemplateDocument = (
         continue;
       }
     }
-    // Text-structural blocks and inline images make up a section body; other
-    // editable blocks (divider, callout, button, …) live standalone at top level.
-    if (isSectionBodyKind(node.type)) {
+    // Text-structural blocks, inline media, and callouts make up a section
+    // body; other editable blocks (divider, button, …) live standalone.
+    if (isNormalizableSectionBodyKind(node.type)) {
       open = true;
       buffer.push(node);
       continue;
@@ -117,10 +118,15 @@ const headingPlainText = (heading: HeadingNode): string | null => {
 const conditionalToSection = (node: ConditionalContentNode): SectionNode => ({
   type: "section",
   attrs: { showTitle: false, visibility: node.attrs },
-  content: node.content.filter((child) => isSectionBodyKind(child.type)),
+  content: node.content.filter((child) =>
+    isNormalizableSectionBodyKind(child.type),
+  ),
 });
 
 const eventHeaderNode = (): BlockNode => ({
   type: "event_header",
   attrs: eventHeaderConfigSchema.parse({}),
 });
+
+const isNormalizableSectionBodyKind = (kind: BlockNode["type"]): boolean =>
+  kind !== "divider" && isSectionBodyKind(kind);

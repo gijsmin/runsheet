@@ -1,6 +1,9 @@
 import type { Attendee, Repositories } from "@runsheet/database";
 import { logger } from "@runsheet/observability";
-import { validateAgainstTemplateDefinition } from "@runsheet/validation";
+import {
+  stripRemovedBlockKinds,
+  validateAgainstTemplateDefinition,
+} from "@runsheet/validation";
 import type { StorageProvider } from "@/core/storage/storage.types";
 import { loadBriefingData } from "./briefing-data";
 import { buildTemplateRenderModel } from "./build-model";
@@ -75,7 +78,7 @@ export const renderResolvedBriefing = async (
     // Re-validate stored content at render; invalid/misconfigured content logs
     // and returns unavailable. This includes required system blocks.
     const validation = validateAgainstTemplateDefinition(
-      resolved.template.content,
+      stripRemovedBlockKinds(resolved.template.content),
       "briefing_page",
     );
     if (!validation.success) {

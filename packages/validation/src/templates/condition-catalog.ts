@@ -9,8 +9,7 @@ import { BRIEFING_AND_ATTENDEE_EMAIL } from "./template-type-sets";
  * labels/option lists on top; `content-validation` consumes it directly.
  *
  * v1 covers only the sources backed by real, queryable data on briefing pages
- * and attendee emails. Order/partner sources are intentionally absent (the
- * `conditional_content` block itself is not allowed on order templates).
+ * and attendee emails.
  */
 
 export type ConditionSource =

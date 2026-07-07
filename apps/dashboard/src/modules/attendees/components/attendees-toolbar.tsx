@@ -1,21 +1,11 @@
 import { useTranslation } from "@runsheet/i18n";
 import { Button } from "@runsheet/ui/components/ui/button";
-import {
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-} from "@runsheet/ui/components/ui/dropdown-menu";
-import {
-  ArrowUpDownIcon,
-  Columns3Icon,
-  GroupIcon,
-  PlusIcon,
-} from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { scheduleDebouncedSearchChange } from "@/lib/debounced-search";
 import { FilterChipsRow } from "@/modules/attendees/components/attendees-toolbar/filter-chips-row";
 import { FilterControl } from "@/modules/attendees/components/attendees-toolbar/filter-control";
 import { SearchField } from "@/modules/attendees/components/attendees-toolbar/search-field";
-import { ToolbarMenu } from "@/modules/attendees/components/attendees-toolbar/toolbar-menu";
 import type { AttendeesToolbarProps } from "@/modules/attendees/components/attendees-toolbar/types";
 import {
   type AttendeeFilterLabels,
@@ -25,9 +15,7 @@ import type { AttendeeStatusFilter } from "@/modules/attendees/lib/attendee-list
 
 /**
  * Attendee list toolbar. Text search stays left-aligned; route-backed filters
- * live behind one compact menu and render chips beneath the controls. Sort,
- * group, and display menus mirror the designed operational toolbar without
- * expanding backend scope beyond the current status/guestlist/search filters.
+ * live behind one compact menu and render chips beneath the controls.
  */
 export const AttendeesToolbar = ({
   search,
@@ -98,39 +86,6 @@ export const AttendeesToolbar = ({
           onSearchChange={onSearchChange}
           onSelectGuestlist={onSelectGuestlist}
         />
-        <ToolbarMenu
-          icon={<ArrowUpDownIcon aria-hidden="true" />}
-          label={t("attendees.filters.sortLabel")}
-          value={t("attendees.filters.sortRecentlyAdded")}
-        >
-          <DropdownMenuRadioGroup value="recent">
-            <DropdownMenuRadioItem value="recent" className="text-xs">
-              {t("attendees.filters.sortRecentlyAdded")}
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </ToolbarMenu>
-        <ToolbarMenu
-          icon={<GroupIcon aria-hidden="true" />}
-          label={t("attendees.filters.groupLabel")}
-          value={t("attendees.filters.groupStatus")}
-        >
-          <DropdownMenuRadioGroup value="status">
-            <DropdownMenuRadioItem value="status" className="text-xs">
-              {t("attendees.filters.groupStatus")}
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </ToolbarMenu>
-        <ToolbarMenu
-          icon={<Columns3Icon aria-hidden="true" />}
-          label={t("attendees.filters.displayLabel")}
-          value={t("attendees.filters.displayComfortable")}
-        >
-          <DropdownMenuRadioGroup value="comfortable">
-            <DropdownMenuRadioItem value="comfortable" className="text-xs">
-              {t("attendees.filters.displayComfortable")}
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </ToolbarMenu>
         {canCreate ? (
           <Button
             type="button"

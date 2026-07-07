@@ -17,7 +17,6 @@ import {
   type FormErrorMessages,
   useFormErrorHandlers,
 } from "@/lib/form-errors";
-import { writeLastWorkspaceSlug } from "@/lib/storage";
 import { zodResolver } from "@/lib/zod-resolver";
 import { useUpdateWorkspace } from "@/modules/workspaces/settings/api/use-update-workspace";
 import type { WorkspaceSettingsRecord } from "@/modules/workspaces/settings/api/use-workspace-settings";
@@ -181,7 +180,6 @@ export const useWorkspaceSettingsForm = ({
     onError: applyMutationError,
     onSaved: async ({ field, result }) => {
       if (field === "slug" && result.slug !== workspace.slug) {
-        writeLastWorkspaceSlug(result.slug);
         toast.success(t("workspaceSettings.identity.slug.changed"));
         await navigate({
           to: "/$workspaceSlug/settings",

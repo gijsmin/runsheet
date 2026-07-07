@@ -10,13 +10,16 @@ import type { JSONContent } from "@tiptap/core";
  */
 
 /** Kinds a section body may contain (mirrors content-validation): text-structural
- *  blocks plus inline `image`. */
+ *  blocks plus divider lines, inline media, and alert callouts. */
 const SECTION_BODY_KINDS: ReadonlySet<string> = new Set([
   "paragraph",
   "heading",
   "bulletList",
   "orderedList",
+  "divider",
   "image",
+  "file_download",
+  "callout",
 ]);
 
 /** Deep-removes `null`-valued keys (Tiptap emits `null` for unset attrs). */
@@ -35,10 +38,15 @@ const stripNulls = (value: unknown): unknown => {
   return value;
 };
 
-const stripEditorOnlyImageAttrs = (node: BlockNode): BlockNode => {
-  if (node.type !== "image") return node;
+const stripEditorOnlyMediaAttrs = (node: BlockNode): BlockNode => {
+  if (node.type !== "image" && node.type !== "file_download") return node;
   const attrs = { ...node.attrs } as Record<string, unknown>;
   delete attrs.previewUrl;
+  if (node.type === "file_download") {
+    delete attrs.filename;
+    delete attrs.mimeType;
+    delete attrs.sizeBytes;
+  }
   return { ...node, attrs } as BlockNode;
 };
 
@@ -60,5 +68,5 @@ export const docToSectionContent = (json: JSONContent): BlockNode[] => {
   const nodes = (json.content ?? []) as unknown[];
   return (stripNulls(nodes) as BlockNode[])
     .filter((node) => SECTION_BODY_KINDS.has(node.type))
-    .map(stripEditorOnlyImageAttrs);
+    .map(stripEditorOnlyMediaAttrs);
 };

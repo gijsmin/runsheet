@@ -2,7 +2,6 @@ import type { TranslationKey } from "@runsheet/i18n";
 import {
   listVariablesForType,
   type TemplateType,
-  type VariableAvailability,
   type VariableScope,
 } from "@runsheet/validation";
 
@@ -13,7 +12,6 @@ export type VariablePresentation = {
   id: string;
   scope: VariableScope;
   key: string;
-  availability: VariableAvailability;
   label: string;
 };
 
@@ -49,7 +47,6 @@ export const buildVariableScopeGroups = (
       id: `${entry.scope}.${entry.key}`,
       scope: entry.scope,
       key: entry.key,
-      availability: entry.availability,
       label: variableLabel(t, entry.scope, entry.key),
     };
     const existing = groups.get(entry.scope);

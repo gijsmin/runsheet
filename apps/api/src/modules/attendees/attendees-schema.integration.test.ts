@@ -78,9 +78,10 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
     }
   });
 
-  it("the attendee SDL exposes no briefing/token output field", () => {
+  it("the attendee SDL exposes a derived briefingUrl but no raw access key", () => {
     const sdl = readSchema("attendee.schema.graphql");
     expect(sdl).toMatch(/type Attendee /);
+    expect(sdl).toContain("briefingUrl");
     // No briefing token / code / open-tracking / download-file output field. The
     // BRIEFING_PAGE_DOWNLOAD issue-source enum value (0035, forward-compat,
     // written by no path here) is the only permitted "briefing" mention.

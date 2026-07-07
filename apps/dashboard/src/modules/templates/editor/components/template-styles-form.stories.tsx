@@ -74,22 +74,16 @@ export const Default: Story = {
     await expect(
       await page.findByLabelText("Accent hex value"),
     ).toBeInTheDocument();
-    // Layout controls with px readouts.
+    // Layout controls are segmented choices; the old padding knob stays gone.
     await expect(canvas.getByText("Card radius")).toBeInTheDocument();
-    await expect(canvas.getByText("Section padding")).toBeInTheDocument();
-    await expect(canvas.getByText("Card spacing")).toBeInTheDocument();
+    expect(canvas.queryByText("Section padding")).toBeNull();
     await expect(
-      canvas.getByRole("slider", { name: "Card radius" }),
+      canvas.getByRole("group", { name: "Card radius" }),
     ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("slider", { name: "Section padding" }),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("slider", { name: "Card spacing" }),
-    ).toBeInTheDocument();
-    // The default values read in pixels (radius + spacing both 12 px).
-    await expect(canvas.getAllByText("12 px").length).toBeGreaterThanOrEqual(1);
-    await expect(canvas.getByText("24 px")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Round" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     // Content background is now editable; muted text is not shown.
     await expect(canvas.getByText("Content background")).toBeInTheDocument();
     expect(canvas.queryByText("Muted text")).toBeNull();
@@ -100,25 +94,15 @@ export const Default: Story = {
   },
 };
 
-/** Moving each slider updates the px readout on the right. */
-export const LayoutSlidersInteractive: Story = {
+/** Selecting a segment updates the active radius option. */
+export const CardRadiusSegmentedControl: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // Card radius: 12 px -> ArrowRight (+1px) -> 13 px.
-    const radius = canvas.getByRole("slider", { name: "Card radius" });
-    radius.focus();
-    await userEvent.keyboard("[ArrowRight]");
-    await expect(canvas.getByText("13 px")).toBeInTheDocument();
-    // Section padding: 24 px -> ArrowRight -> 32 px.
-    const padding = canvas.getByRole("slider", { name: "Section padding" });
-    padding.focus();
-    await userEvent.keyboard("[ArrowRight]");
-    await expect(canvas.getByText("32 px")).toBeInTheDocument();
-    // Card spacing: 12 px -> ArrowRight -> 16 px.
-    const spacing = canvas.getByRole("slider", { name: "Card spacing" });
-    spacing.focus();
-    await userEvent.keyboard("[ArrowRight]");
-    await expect(canvas.getByText("16 px")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Pill" }));
+    await expect(canvas.getByRole("button", { name: "Pill" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   },
 };
 
@@ -130,30 +114,6 @@ export const CornersPill: Story = {
   args: { initialStyle: { ...DEFAULT_TEMPLATE_STYLE, cardRadius: 24 } },
 };
 
-export const PaddingCompact: Story = {
-  args: {
-    initialStyle: { ...DEFAULT_TEMPLATE_STYLE, paddingDensity: "compact" },
-  },
-};
-
-export const PaddingRoomy: Story = {
-  args: {
-    initialStyle: { ...DEFAULT_TEMPLATE_STYLE, paddingDensity: "spacious" },
-  },
-};
-
-export const SpacingRelaxed: Story = {
-  args: {
-    initialStyle: { ...DEFAULT_TEMPLATE_STYLE, contentSpacing: "relaxed" },
-  },
-};
-
-export const SpacingAiry: Story = {
-  args: {
-    initialStyle: { ...DEFAULT_TEMPLATE_STYLE, contentSpacing: "airy" },
-  },
-};
-
 export const TypeLocked: Story = {
   args: { typeLocked: true },
 };
@@ -162,11 +122,10 @@ export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // Read-only panel: the layout sliders are disabled.
-    expect(canvas.getByRole("slider", { name: "Card radius" })).toBeDisabled();
-    expect(
-      canvas.getByRole("slider", { name: "Section padding" }),
-    ).toBeDisabled();
-    expect(canvas.getByRole("slider", { name: "Card spacing" })).toBeDisabled();
+    // Read-only panel: all radius options are disabled.
+    expect(canvas.getByRole("button", { name: "None" })).toBeDisabled();
+    expect(canvas.getByRole("button", { name: "Soft" })).toBeDisabled();
+    expect(canvas.getByRole("button", { name: "Round" })).toBeDisabled();
+    expect(canvas.getByRole("button", { name: "Pill" })).toBeDisabled();
   },
 };

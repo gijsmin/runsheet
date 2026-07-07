@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, type Locale } from "@runsheet/i18n";
 import { createElement } from "react";
-import { render } from "react-email";
+import { render, toPlainText } from "react-email";
 import {
   type EmailFooterLinks,
   EmailFooterLinksProvider,
@@ -73,10 +73,8 @@ export const renderEmail = async (
     // biome-ignore lint/suspicious/noExplicitAny: same union narrowing
     entry.component(payload as any),
   );
-  const [html, text] = await Promise.all([
-    render(element, { pretty: false }),
-    render(element, { plainText: true }),
-  ]);
+  const html = await render(element, { pretty: false });
+  const text = toPlainText(html);
   return {
     subject,
     html,

@@ -1,4 +1,5 @@
 import {
+  type BlockNode,
   getTemplateDefinition,
   type TemplateDocument,
   type TemplateType,
@@ -28,6 +29,33 @@ export type TemplateSaveValidation =
   | { ok: false; reason: "subject" }
   | { ok: false; reason: "content"; message: string };
 
+const isEmptyParagraph = (node: BlockNode): boolean =>
+  node.type === "paragraph" && (node.content?.length ?? 0) === 0;
+
+const trimTrailingEmptyParagraphs = (content: BlockNode[]): BlockNode[] => {
+  let end = content.length;
+  while (end > 0) {
+    const last = content[end - 1];
+    if (!last || !isEmptyParagraph(last)) break;
+    end -= 1;
+  }
+  return end === content.length ? content : content.slice(0, end);
+};
+
+const stripEditorTrailingParagraphs = (
+  document: TemplateDocument,
+): TemplateDocument => {
+  let changed = false;
+  const content = document.content.map((node) => {
+    if (node.type !== "section") return node;
+    const nextContent = trimTrailingEmptyParagraphs(node.content);
+    if (nextContent === node.content) return node;
+    changed = true;
+    return { ...node, content: nextContent };
+  });
+  return changed ? { ...document, content } : document;
+};
+
 /**
  * Client-side pre-save validation mirroring the Phase 2B backend contract: email
  * types require a non-empty subject, and content must satisfy the template
@@ -44,7 +72,8 @@ export const validateTemplateForSave = (args: {
   if (templateSupportsSubject(args.type) && subject === null) {
     return { ok: false, reason: "subject" };
   }
-  const result = validateAgainstTemplateDefinition(args.content, args.type);
+  const content = stripEditorTrailingParagraphs(args.content);
+  const result = validateAgainstTemplateDefinition(content, args.type);
   if (!result.success) {
     return { ok: false, reason: "content", message: result.error.message };
   }

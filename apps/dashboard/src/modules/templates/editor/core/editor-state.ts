@@ -13,15 +13,18 @@ export type AttendeeDetailsCustomFieldOption = {
 };
 
 /** Uploaded template media returned to the editor. `url` is preview-only. */
-type TemplateUploadResult = {
+export type TemplateMediaPreview = {
   id: string;
+  name?: string | null | undefined;
+  mimeType?: string | null | undefined;
+  sizeBytes?: number | null | undefined;
   url?: string | null | undefined;
 };
 
 /** Uploads a file and resolves to its file id + preview URL when available. */
 export type TemplateUploadHandler = (
   file: File,
-) => Promise<TemplateUploadResult | undefined>;
+) => Promise<TemplateMediaPreview | undefined>;
 
 /**
  * Config-driven editor core props. The core imports no GraphQL hooks, route
@@ -48,6 +51,10 @@ export type TemplateEditorCoreProps = {
    * — the templates module supplies this (stories inject a mock).
    */
   resolveImageUrl?: ((fileId: string) => string | undefined) | undefined;
+  /** Resolves template media metadata for non-image nodes such as downloads. */
+  resolveMediaFile?:
+    | ((fileId: string) => TemplateMediaPreview | undefined)
+    | undefined;
   /** Empty-canvas prompt (copy-as-prop; the core imports no i18n). */
   placeholder?: string | undefined;
   /**

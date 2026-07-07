@@ -5,7 +5,6 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
@@ -71,26 +70,24 @@ export const UserMenu = ({ user }: UserMenuProps) => {
             sideOffset={4}
             className="min-w-56 rounded-lg"
           >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="min-w-0 p-0 font-normal">
-                <span className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <SeededAvatar
-                    name={displayName}
-                    seed={user.id}
-                    imageUrl={user.avatar?.url}
-                    className="rounded-full"
-                  />
-                  <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium text-foreground">
-                      {displayName}
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {user.email}
-                    </span>
+            <div className="min-w-0 p-0 font-normal">
+              <span className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                <SeededAvatar
+                  name={displayName}
+                  seed={user.id}
+                  imageUrl={user.avatar?.url}
+                  className="rounded-full"
+                />
+                <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-medium text-foreground">
+                    {displayName}
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {user.email}
                   </span>
                 </span>
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
+              </span>
+            </div>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem
