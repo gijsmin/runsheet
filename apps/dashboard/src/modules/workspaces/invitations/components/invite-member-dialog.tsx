@@ -55,6 +55,10 @@ export const InviteMemberDialog = ({
           </DialogDescription>
         </DialogHeader>
         <form
+          // Native email validation would silently block submit on a malformed
+          // address before the Zod guard can surface an inline error; let the
+          // guard be the single source of truth.
+          noValidate
           className="grid gap-4"
           aria-describedby={controller.errorDescriptionIds}
           onSubmit={(event) => {

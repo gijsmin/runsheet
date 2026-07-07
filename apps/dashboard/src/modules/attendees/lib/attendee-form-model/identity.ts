@@ -52,6 +52,12 @@ export const validateAttendeeIdentity = (
   return errors;
 };
 
+/** True when the optional email is empty or a well-formed address. */
+export const isAttendeeEmailValid = (email: string): boolean => {
+  const trimmed = email.trim();
+  return trimmed.length === 0 || EMAIL_PATTERN.test(trimmed);
+};
+
 /** Build the `CreateAttendeeInput` core fields from a validated draft + values. */
 export const buildCreateInput = (
   draft: AttendeeIdentityDraft,

@@ -392,6 +392,7 @@ export const attendees = {
     issuesTitle: "Issues",
     noIssues: "No issues",
     issueNameRequired: "Enter a name.",
+    issueEmailInvalid: "Enter a valid email address.",
     issueDatesRequired: "Select at least one attending date.",
     issueFieldsIncomplete: "Complete the required fields.",
   },

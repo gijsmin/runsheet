@@ -13,6 +13,7 @@ import type { CreateAttendeeIssue } from "@/modules/attendees/lib/create-attende
 
 const ISSUE_MESSAGE: Record<CreateAttendeeIssue, TranslationKey> = {
   "name-required": "attendees.create.issueNameRequired",
+  "email-invalid": "attendees.create.issueEmailInvalid",
   "dates-required": "attendees.create.issueDatesRequired",
   "fields-incomplete": "attendees.create.issueFieldsIncomplete",
 };

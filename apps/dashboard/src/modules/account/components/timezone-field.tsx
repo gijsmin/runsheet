@@ -51,7 +51,10 @@ export const TimezoneField = ({ form }: TimezoneFieldProps) => {
             items={options as readonly string[]}
             value={field.value || null}
             onValueChange={(next) => {
-              field.onChange(typeof next === "string" ? next : "");
+              // Skip the mount-time no-op write the Base UI Combobox emits, which
+              // would otherwise mark a pristine profile form dirty.
+              const value = typeof next === "string" ? next : "";
+              if (value !== field.value) field.onChange(value);
             }}
           >
             <ComboboxInput

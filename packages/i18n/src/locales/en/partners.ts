@@ -157,6 +157,7 @@ export const partners = {
   },
   validation: {
     partnerNameRequired: "Partner name is required.",
+    websiteInvalid: "Enter a valid website URL.",
     contactFirstNameRequired: "First name is required.",
   },
   toast: {

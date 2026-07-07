@@ -35,6 +35,7 @@ export {
   buildCreateInput,
   buildUpdateInput,
   getIdentityFieldDecision,
+  isAttendeeEmailValid,
   isEmptyUpdate,
   validateAttendeeIdentity,
 } from "@/modules/attendees/lib/attendee-form-model/identity";

@@ -55,7 +55,12 @@ export const useInviteMemberDialogController = ({
     () => getAssignableWorkspaceRoles(roles, workspace.role?.key),
     [roles, workspace.role?.key],
   );
-  const selectedRoleId = roleId || visibleRoles[0]?.id || "";
+  // Default to the least-privilege assignable role instead of the first (which
+  // is Owner for an Owner caller) so a hurried Send can't grant full ownership.
+  const defaultRoleId = (
+    visibleRoles.find((role) => role.key === "viewer") ?? visibleRoles[0]
+  )?.id;
+  const selectedRoleId = roleId || defaultRoleId || "";
   const selectedRole = visibleRoles.find((role) => role.id === selectedRoleId);
   const allEvents = selectedRole
     ? roleCollapsesToAllEvents(selectedRole)

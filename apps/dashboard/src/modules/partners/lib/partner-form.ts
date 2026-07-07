@@ -1,3 +1,4 @@
+import { normalizePartnerWebsite } from "@runsheet/validation";
 import type { CreatePartnerInput } from "@/modules/partners/api/use-create-partner";
 import type { CreatePartnerContactInput } from "@/modules/partners/api/use-create-partner-contact";
 import type { PartnerType } from "@/modules/partners/lib/partner-types";
@@ -46,6 +47,7 @@ type DraftValidationResult =
       ok: false;
       errorKey:
         | "partners.validation.partnerNameRequired"
+        | "partners.validation.websiteInvalid"
         | "partners.validation.contactFirstNameRequired";
     };
 
@@ -94,10 +96,34 @@ export const contactDraftFromRecord = (
 /** Validates the partner draft before create/update submission. */
 export const validatePartnerDraft = (
   draft: PartnerDraft,
-): DraftValidationResult =>
-  draft.name.trim().length > 0
-    ? { ok: true }
-    : { ok: false, errorKey: "partners.validation.partnerNameRequired" };
+): DraftValidationResult => {
+  if (draft.name.trim().length === 0) {
+    return { ok: false, errorKey: "partners.validation.partnerNameRequired" };
+  }
+  if (!isValidPartnerWebsite(draft.website)) {
+    return { ok: false, errorKey: "partners.validation.websiteInvalid" };
+  }
+  return { ok: true };
+};
+
+/**
+ * A partner website is optional, but when present it must parse to an http(s)
+ * URL with a dotted host. `new URL("https://notaurl")` succeeds with a bare
+ * single-label host, so the dot check is what rejects inputs like "notaurl".
+ */
+const isValidPartnerWebsite = (value: string): boolean => {
+  const normalized = normalizePartnerWebsite(value);
+  if (normalized === null) return true;
+  try {
+    const url = new URL(normalized);
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      url.hostname.includes(".")
+    );
+  } catch {
+    return false;
+  }
+};
 
 /** Validates the partner contact draft before create/update submission. */
 export const validatePartnerContactDraft = (
@@ -109,14 +135,19 @@ export const validatePartnerContactDraft = (
 
 export const partnerDraftToMutationInput = (
   draft: PartnerDraft,
-): CreatePartnerInput => ({
-  name: draft.name.trim(),
-  type: draft.type,
-  ...optionalString("website", draft.website),
-  ...optionalString("emailDomain", draft.emailDomain),
-  ...optionalString("phone", draft.phone),
-  ...optionalString("notes", draft.notes),
-});
+): CreatePartnerInput => {
+  // Persist a scheme-qualified URL so the saved value renders as a working
+  // outbound link, not a broken relative href.
+  const website = normalizePartnerWebsite(draft.website);
+  return {
+    name: draft.name.trim(),
+    type: draft.type,
+    ...(website === null ? {} : { website }),
+    ...optionalString("emailDomain", draft.emailDomain),
+    ...optionalString("phone", draft.phone),
+    ...optionalString("notes", draft.notes),
+  };
+};
 
 export const contactDraftToMutationInput = (
   draft: PartnerContactDraft,

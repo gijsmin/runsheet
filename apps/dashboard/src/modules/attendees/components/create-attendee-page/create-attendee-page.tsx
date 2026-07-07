@@ -37,6 +37,7 @@ import {
   type FieldValueErrors,
   type FieldValueState,
   fieldValueReducer,
+  isAttendeeEmailValid,
   normalizeFieldValues,
   validateAttendeeIdentity,
 } from "@/modules/attendees/lib/attendee-form-model";
@@ -203,6 +204,7 @@ export const CreateAttendeePage = ({
 
   const trimmedName = name.trim();
   const nameValid = trimmedName.length > 0 && trimmedName.length <= 120;
+  const emailValid = isAttendeeEmailValid(email);
   const requiredFieldsComplete = useMemo(
     () =>
       activeFields.every(
@@ -213,6 +215,7 @@ export const CreateAttendeePage = ({
   );
   const issues = getCreateAttendeeIssues({
     nameValid,
+    emailValid,
     datesRequiredButEmpty: datesMissing,
     requiredFieldsComplete,
   });
