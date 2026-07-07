@@ -11,11 +11,9 @@ export {
 } from "./templates/block-categories";
 export {
   type AttendeeDetailsConfig,
-  type AttendeeDetailsDensity,
   type AttendeeDetailsField,
   type AttendeeDetailsFieldSource,
   attendeeDetailsConfigSchema,
-  attendeeDetailsDensityValues,
   attendeeDetailsFieldSchema,
   attendeeDetailsFieldSourceSchema,
   DYNAMIC_BLOCK_CONFIG_SCHEMAS,

@@ -2,6 +2,7 @@ import type { TemplateType } from "@runsheet/validation";
 import {
   getTemplateDefinition,
   isSafeHref,
+  stripRemovedBlockKinds,
   validateAgainstTemplateDefinition,
 } from "@runsheet/validation";
 import { type BuildModelDeps, buildTemplateRenderModel } from "./build-model";
@@ -119,7 +120,7 @@ export const renderTemplate = async (args: {
   actionUrls?: HybridActionUrls | undefined;
 }): Promise<RenderTemplateResult> => {
   const validation = validateAgainstTemplateDefinition(
-    args.document,
+    stripRemovedBlockKinds(args.document),
     args.type,
   );
   if (!validation.success) {

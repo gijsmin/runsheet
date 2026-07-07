@@ -6,7 +6,6 @@ import { AttendeeDetails } from "./attendee-detail";
 const node: ResolvedAttendeeDetails = {
   type: "attendee_details",
   heading: "General information",
-  density: "comfortable",
   rows: [
     { label: "Attendee", value: "Kari DuBuque" },
     {

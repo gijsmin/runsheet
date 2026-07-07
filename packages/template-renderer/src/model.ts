@@ -1,5 +1,4 @@
 import type {
-  AttendeeDetailsDensity,
   ButtonAlignment,
   ButtonStyle,
   ButtonVariant,
@@ -149,8 +148,6 @@ export type ResolvedAttendeeDetails = {
   type: "attendee_details";
   /** Optional author heading rendered above the list (null ⇒ none). */
   heading: string | null;
-  /** Row spacing of the rendered list. */
-  density: AttendeeDetailsDensity;
   rows: AttendeeDetailRow[];
 };
 

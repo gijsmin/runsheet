@@ -6,9 +6,7 @@ import { Label } from "@runsheet/ui/components/ui/label";
 import { Switch } from "@runsheet/ui/components/ui/switch";
 import {
   type AttendeeDetailsConfig,
-  type AttendeeDetailsDensity,
   attendeeDetailsConfigSchema,
-  attendeeDetailsDensityValues,
   type BlockNode,
   EVENT_HEADER_DEFAULT_BACKGROUND,
   EVENT_HEADER_DEFAULT_TEXT,
@@ -415,15 +413,6 @@ const AttendeeDetailsControls = ({
   const update = (patch: Partial<AttendeeDetailsConfig>) =>
     onChange({ ...config, ...patch });
 
-  const densityOptions = attendeeDetailsDensityValues.map((value) => ({
-    value,
-    label:
-      value === "compact"
-        ? t("templates.editor.managed.densityCompact")
-        : t("templates.editor.managed.densityComfortable"),
-    disabled: readOnly,
-  }));
-
   return (
     <section className="space-y-3 px-4 py-3">
       <p className="font-medium text-[11px] text-text-4 uppercase tracking-wide">
@@ -440,17 +429,6 @@ const AttendeeDetailsControls = ({
           disabled={readOnly}
           onChange={(event) =>
             update({ heading: event.target.value || undefined })
-          }
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label>{t("templates.editor.managed.density")}</Label>
-        <SegmentedControl
-          ariaLabel={t("templates.editor.managed.density")}
-          options={densityOptions}
-          value={config.density}
-          onValueChange={(density: AttendeeDetailsDensity) =>
-            update({ density })
           }
         />
       </div>

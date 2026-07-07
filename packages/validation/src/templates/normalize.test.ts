@@ -251,6 +251,27 @@ describe("stripRemovedBlockKinds + parse migration", () => {
     ]);
   });
 
+  it("strips unknown attendee-details attrs without losing known config", () => {
+    const parsed = parseTemplateDocument({
+      type: "doc",
+      version: 1,
+      content: [
+        {
+          type: "attendee_details",
+          attrs: {
+            heading: "General information",
+            extra: true,
+          },
+        },
+      ],
+    });
+    expect(parsed.content[0]).toMatchObject({
+      type: "attendee_details",
+      attrs: { heading: "General information" },
+    });
+    expect(JSON.stringify(parsed)).not.toContain("extra");
+  });
+
   it("salvages a persisted doc with a removed block instead of emptying it", () => {
     const parsed = parseTemplateDocument({
       type: "doc",

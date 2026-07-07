@@ -1,5 +1,8 @@
 import type { Attendee, Template } from "@runsheet/database";
-import { renderEmailHtml, renderEmailText } from "./email-output";
+import {
+  renderAttendeeEmailHtml,
+  renderAttendeeEmailText,
+} from "@runsheet/email/attendee-renderer";
 import type { ResolvedBlockNode, TemplateRenderModel } from "./model";
 import {
   type RenderAttendeePreviewDeps,
@@ -87,8 +90,8 @@ export const renderAttendeeEmailTemplate = async (
   return {
     status: "ok",
     subject: result.subject ?? "",
-    html: renderEmailHtml(result.model),
-    text: renderEmailText(result.model),
+    html: await renderAttendeeEmailHtml(result.model),
+    text: renderAttendeeEmailText(result.model),
     model: result.model,
   };
 };

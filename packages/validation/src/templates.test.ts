@@ -285,15 +285,8 @@ describe("style configuration", () => {
     ).toEqual(DEFAULT_TEMPLATE_STYLE);
   });
 
-  it("does not expose obsolete padding or spacing style settings", () => {
-    expect("paddingDensity" in DEFAULT_TEMPLATE_STYLE).toBe(false);
+  it("does not expose obsolete layout style settings", () => {
     expect("contentSpacing" in DEFAULT_TEMPLATE_STYLE).toBe(false);
-    expect(
-      templateStyleConfigurationSchema.safeParse({
-        ...DEFAULT_TEMPLATE_STYLE,
-        paddingDensity: "comfortable",
-      }).success,
-    ).toBe(false);
     expect(
       templateStyleConfigurationSchema.safeParse({
         ...DEFAULT_TEMPLATE_STYLE,
@@ -308,7 +301,6 @@ describe("style configuration", () => {
         ...DEFAULT_TEMPLATE_STYLE,
         accentColor: "#123ABC",
         cardRadius: 16,
-        paddingDensity: "spacious",
         contentSpacing: "airy",
       }),
     ).toEqual({

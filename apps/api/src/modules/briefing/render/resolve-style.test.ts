@@ -26,7 +26,6 @@ describe("resolveTemplateRenderStyle", () => {
       borderColor: "#DDDDDD",
       contentWidth: 800,
       cardRadius: 16,
-      paddingDensity: "comfortable",
       contentSpacing: "normal",
     });
     expect(style).toEqual({

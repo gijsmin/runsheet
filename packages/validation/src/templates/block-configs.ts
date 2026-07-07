@@ -42,12 +42,6 @@ export const deadlineNoticeConfigSchema = z
   })
   .strict();
 
-// Row spacing of the rendered attendee-details description list (ordered
-// least→most spacing, which is also the editor's segmented-control order).
-export const attendeeDetailsDensityValues = ["compact", "comfortable"] as const;
-export type AttendeeDetailsDensity =
-  (typeof attendeeDetailsDensityValues)[number];
-
 // A configurable attendee-details row pulls its value from one of three sources:
 // a built-in briefing variable (`{scope,key}` — the same ref shape the variable
 // catalog uses), a single portable custom field (referenced by its stable
@@ -119,7 +113,6 @@ export const attendeeDetailsConfigSchema = z
     // Optional author heading rendered above the list; empty ⇒ no heading (the
     // editor shows the block label as a placeholder).
     heading: z.string().trim().max(120).optional(),
-    density: z.enum(attendeeDetailsDensityValues).default("comfortable"),
     // Block-level empty-value display.
     showWhenEmpty: z.boolean().optional(),
     fields: z

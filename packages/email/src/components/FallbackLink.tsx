@@ -20,24 +20,34 @@ export const FallbackLink = ({
   const finalLabel =
     label ?? translate("email.common.fallbackLinkLabel", undefined, locale);
   return (
-    <Text
-      className="eml-fallback"
-      style={{
-        margin: "0 0 20px 0",
-        fontFamily,
-        fontSize: typography.caption.fontSize,
-        lineHeight: typography.caption.lineHeight,
-        color: colors.textMuted,
-      }}
-    >
-      <span style={{ color: colors.textMuted }}>{finalLabel}</span>
-      <br />
-      <Link
-        href={href}
-        style={{ color: colors.accent, textDecoration: "underline" }}
+    <>
+      <Text
+        style={{
+          margin: "0 0 2px 0",
+          fontFamily,
+          fontSize: typography.caption.fontSize,
+          lineHeight: typography.caption.lineHeight,
+          color: colors.textMuted,
+        }}
       >
-        {href}
-      </Link>
-    </Text>
+        {finalLabel}
+      </Text>
+      <Text
+        className="eml-fallback"
+        style={{
+          margin: "0 0 20px 0",
+          fontFamily,
+          fontSize: typography.caption.fontSize,
+          lineHeight: typography.caption.lineHeight,
+        }}
+      >
+        <Link
+          href={href}
+          style={{ color: colors.accent, textDecoration: "underline" }}
+        >
+          {href}
+        </Link>
+      </Text>
+    </>
   );
 };

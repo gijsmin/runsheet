@@ -87,7 +87,6 @@ export const resolveAttendeeDetailsBlock = (
   return {
     type: "attendee_details",
     heading: config.heading?.trim() || null,
-    density: config.density ?? "comfortable",
     rows,
   };
 };

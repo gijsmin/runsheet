@@ -209,11 +209,9 @@ export {
 } from "./reserved-slugs";
 export {
   type AttendeeDetailsConfig,
-  type AttendeeDetailsDensity,
   type AttendeeDetailsField,
   type AttendeeDetailsFieldSource,
   attendeeDetailsConfigSchema,
-  attendeeDetailsDensityValues,
   attendeeDetailsFieldSchema,
   attendeeDetailsFieldSourceSchema,
   BLOCK_CAPABILITY_OVERRIDES,
@@ -332,6 +330,7 @@ export {
   sectionVisibilitySchema,
   setTemplateAssignmentInputSchema,
   staticButtonKinds,
+  stripRemovedBlockKinds,
   TEMPLATE_BLOCK_REGISTRY,
   TEMPLATE_CONDITION_CATALOG,
   TEMPLATE_DEFINITIONS,

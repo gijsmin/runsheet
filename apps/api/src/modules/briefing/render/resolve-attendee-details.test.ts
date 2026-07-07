@@ -45,7 +45,6 @@ const cf = (
 const config = (
   over: Partial<AttendeeDetailsConfig> = {},
 ): AttendeeDetailsConfig => ({
-  density: "comfortable",
   fields: getDefaultAttendeeDetailsFields(),
   ...over,
 });
@@ -113,22 +112,19 @@ describe("resolveAttendeeDetailsBlock", () => {
     expect(block).toBeNull();
   });
 
-  it("defaults heading to null and density to comfortable", () => {
+  it("defaults heading to null", () => {
     const block = resolveAttendeeDetailsBlock(config(), data());
     expect(block?.heading).toBeNull();
-    expect(block?.density).toBe("comfortable");
   });
 
-  it("passes through a trimmed heading and the chosen density", () => {
+  it("passes through a trimmed heading", () => {
     const block = resolveAttendeeDetailsBlock(
       config({
         heading: "  General information  ",
-        density: "compact",
       }),
       data(),
     );
     expect(block?.heading).toBe("General information");
-    expect(block?.density).toBe("compact");
   });
 
   it("preserves long values (no truncation)", () => {

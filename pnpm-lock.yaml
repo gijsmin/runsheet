@@ -765,6 +765,9 @@ importers:
       '@runsheet/observability':
         specifier: workspace:*
         version: link:../observability
+      '@runsheet/template-renderer':
+        specifier: workspace:*
+        version: link:../template-renderer
       '@runsheet/validation':
         specifier: workspace:*
         version: link:../validation

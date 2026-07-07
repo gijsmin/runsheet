@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { renderEmailHtml, renderEmailText } from "./email-output";
 import type {
   ResolvedBlockNode,
   ResolvedMark,
   ResolvedTextNode,
   TemplateRenderModel,
-} from "./model";
+} from "@runsheet/template-renderer";
+import { describe, expect, it } from "vitest";
+import { renderAttendeeEmailHtml, renderAttendeeEmailText } from ".";
 
 const STYLE: TemplateRenderModel["style"] = {
   pageBackground: "#F4F3EF",
@@ -78,7 +78,6 @@ const attendeeDetails = (
 ): ResolvedBlockNode => ({
   type: "attendee_details",
   heading: null,
-  density: "comfortable",
   rows: [{ label: "Attendee", value: "Ada Lovelace" }],
   ...over,
 });
@@ -97,9 +96,9 @@ const eventHeader = (
   ...over,
 });
 
-describe("renderEmailHtml", () => {
-  it("renders a full document with heading, paragraph and an <a> action button", () => {
-    const html = renderEmailHtml(
+describe("renderAttendeeEmailHtml", () => {
+  it("renders a full document with heading, paragraph and an <a> action button", async () => {
+    const html = await renderAttendeeEmailHtml(
       model([
         heading("Welcome"),
         para(txt("Hi Ada")),
@@ -113,29 +112,31 @@ describe("renderEmailHtml", () => {
     expect(html).toContain("Confirm attendance");
   });
 
-  it("HTML-escapes user-resolved text (no injection)", () => {
-    const html = renderEmailHtml(model([para(txt("<b>x</b> & y"))]));
+  it("HTML-escapes user-resolved text (no injection)", async () => {
+    const html = await renderAttendeeEmailHtml(
+      model([para(txt("<b>x</b> & y"))]),
+    );
     expect(html).not.toContain("<b>x</b>");
     expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
     expect(html).toContain("&amp; y");
   });
 
-  it("applies inline marks", () => {
-    const html = renderEmailHtml(
+  it("applies inline marks", async () => {
+    const html = await renderAttendeeEmailHtml(
       model([para(txt("strong", [{ type: "bold" }]))]),
     );
     expect(html).toContain("<strong>strong</strong>");
   });
 
-  it("uses the template accent color for the action button", () => {
-    const html = renderEmailHtml(
+  it("uses the template accent color for the action button", async () => {
+    const html = await renderAttendeeEmailHtml(
       model([emailButton("https://ext.example.com/b/KEY")]),
     );
     expect(html).toContain("#1E5C7E");
   });
 
-  it("applies the button accent color, alignment and full width", () => {
-    const html = renderEmailHtml(
+  it("applies the button accent color, alignment and full width", async () => {
+    const html = await renderAttendeeEmailHtml(
       model([
         {
           type: "email_button",
@@ -154,8 +155,8 @@ describe("renderEmailHtml", () => {
     expect(html).toContain("width:100%;");
   });
 
-  it("renders an outline button with an accent border, not a fill", () => {
-    const html = renderEmailHtml(
+  it("renders an outline button with an accent border, not a fill", async () => {
+    const html = await renderAttendeeEmailHtml(
       model([
         {
           type: "email_button",
@@ -173,21 +174,16 @@ describe("renderEmailHtml", () => {
     expect(html).toContain("color:#16A34A");
   });
 
-  it("renders the attendee-details heading and tightens rows when compact", () => {
-    const comfortable = renderEmailHtml(
+  it("renders the attendee-details heading and row spacing", async () => {
+    const html = await renderAttendeeEmailHtml(
       model([attendeeDetails({ heading: "General information" })]),
     );
-    expect(comfortable).toContain("General information");
-    expect(comfortable).toContain("padding:4px 12px 4px 0;");
-
-    const compact = renderEmailHtml(
-      model([attendeeDetails({ density: "compact" })]),
-    );
-    expect(compact).toContain("padding:1px 12px 1px 0;");
+    expect(html).toContain("General information");
+    expect(html).toContain("padding:4px 12px 4px 0;");
   });
 
-  it("preserves image alignment and pixel width in email HTML", () => {
-    const html = renderEmailHtml(
+  it("preserves image alignment and pixel width in email HTML", async () => {
+    const html = await renderAttendeeEmailHtml(
       model([
         imageBlock({ widthMode: "normal", width: 320, alignment: "right" }),
       ]),
@@ -197,15 +193,15 @@ describe("renderEmailHtml", () => {
     expect(html).toContain("max-width:100%;");
   });
 
-  it("renders file-download links with file metadata in email HTML", () => {
-    const html = renderEmailHtml(model([fileDownloadBlock()]));
+  it("renders file-download links with file metadata in email HTML", async () => {
+    const html = await renderAttendeeEmailHtml(model([fileDownloadBlock()]));
     expect(html).toContain('href="https://files.example.test/travel.pdf"');
     expect(html).toContain("Travel &amp; site map.pdf");
     expect(html).toContain("PDF · 1.2 MB");
   });
 
-  it("renders a styled event header and banner image", () => {
-    const styled = renderEmailHtml(model([eventHeader()]));
+  it("renders a styled event header and banner image", async () => {
+    const styled = await renderAttendeeEmailHtml(model([eventHeader()]));
     expect(styled).toContain("Launch Night");
     expect(styled).toContain("Friday 12 June");
     expect(styled).toContain("Warehouse 8");
@@ -214,7 +210,7 @@ describe("renderEmailHtml", () => {
     expect(styled).toContain("margin:-28px -28px 18px");
     expect(styled).not.toContain("border-radius:8px");
 
-    const banner = renderEmailHtml(
+    const banner = await renderAttendeeEmailHtml(
       model([
         eventHeader({
           mode: "banner",
@@ -232,9 +228,9 @@ describe("renderEmailHtml", () => {
   });
 });
 
-describe("renderEmailText", () => {
+describe("renderAttendeeEmailText", () => {
   it("includes text content and the button label + URL, without HTML tags", () => {
-    const text = renderEmailText(
+    const text = renderAttendeeEmailText(
       model([
         heading("Welcome"),
         para(txt("Hi Ada")),
@@ -248,7 +244,7 @@ describe("renderEmailText", () => {
   });
 
   it("prepends the attendee-details heading in the text fallback", () => {
-    const text = renderEmailText(
+    const text = renderAttendeeEmailText(
       model([attendeeDetails({ heading: "General information" })]),
     );
     expect(text).toContain("General information");
@@ -256,13 +252,13 @@ describe("renderEmailText", () => {
   });
 
   it("includes event header text in the text fallback", () => {
-    expect(renderEmailText(model([eventHeader()]))).toBe(
+    expect(renderAttendeeEmailText(model([eventHeader()]))).toBe(
       "Launch Night\nFriday 12 June\nWarehouse 8",
     );
   });
 
   it("uses the file name in file-download text fallback", () => {
-    expect(renderEmailText(model([fileDownloadBlock()]))).toBe(
+    expect(renderAttendeeEmailText(model([fileDownloadBlock()]))).toBe(
       "Travel & site map.pdf: https://files.example.test/travel.pdf",
     );
   });

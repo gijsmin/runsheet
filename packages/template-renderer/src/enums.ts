@@ -55,10 +55,6 @@ export const eventHeaderImagePositionValues = [
 export type EventHeaderImagePosition =
   (typeof eventHeaderImagePositionValues)[number];
 
-export const attendeeDetailsDensityValues = ["compact", "comfortable"] as const;
-export type AttendeeDetailsDensity =
-  (typeof attendeeDetailsDensityValues)[number];
-
 /** Kinds of blocks whose data resolves only at render time. */
 export const dynamicBlockKinds = [
   "event_header",

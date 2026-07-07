@@ -44,7 +44,6 @@ describe("attendee_details block (spec 0037, task 05)", () => {
 
   it("has a strict, typed config schema (defaults applied, unknown keys rejected)", () => {
     expect(attendeeDetailsConfigSchema.parse({})).toEqual({
-      density: "comfortable",
       fields: getDefaultAttendeeDetailsFields(),
     });
     expect(attendeeDetailsConfigSchema.safeParse({ unknown: 1 }).success).toBe(
@@ -61,15 +60,6 @@ describe("attendee_details block (spec 0037, task 05)", () => {
     expect(
       attendeeDetailsConfigSchema.safeParse({ heading: "x".repeat(121) })
         .success,
-    ).toBe(false);
-  });
-
-  it("accepts the density presets and rejects unknown ones", () => {
-    expect(
-      attendeeDetailsConfigSchema.parse({ density: "compact" }).density,
-    ).toBe("compact");
-    expect(
-      attendeeDetailsConfigSchema.safeParse({ density: "cozy" }).success,
     ).toBe(false);
   });
 

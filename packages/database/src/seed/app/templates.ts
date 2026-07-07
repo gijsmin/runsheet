@@ -182,7 +182,6 @@ const briefingPage: DemoTemplateDefinition = {
     ),
     dynamic("attendee_details", {
       heading: "Attendee details",
-      density: "comfortable",
       fields: [
         {
           id: "attendee",

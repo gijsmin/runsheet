@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import * as React from "react";
-import { Button } from "react-email";
+import { Button, Section } from "react-email";
 import { colors, fontFamily, radii, typography } from "../theme";
 
 export type CtaButtonVariant = "primary" | "destructive" | "secondary";
@@ -53,9 +53,9 @@ export const CtaButton = ({
   children: ReactNode;
   variant?: CtaButtonVariant;
 }): React.ReactElement => (
-  <div className="eml-btn-wrap" style={{ margin: "8px 0 20px 0" }}>
+  <Section className="eml-btn-wrap" style={{ margin: "8px 0 20px 0" }}>
     <Button href={href} style={buttonStyle(variant)}>
       {children}
     </Button>
-  </div>
+  </Section>
 );

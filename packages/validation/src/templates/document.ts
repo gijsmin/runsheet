@@ -494,6 +494,12 @@ const SERVER_MANAGED_ACTION_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "order_button",
 ]);
 
+const ATTENDEE_DETAILS_ATTR_KEYS: ReadonlySet<string> = new Set([
+  "heading",
+  "fields",
+  "showWhenEmpty",
+]);
+
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -511,6 +517,26 @@ const stripLegacyActionTarget = (
   return { ...node, attrs };
 };
 
+const stripUnknownAttendeeDetailsAttrs = (
+  node: Record<string, unknown>,
+): Record<string, unknown> => {
+  if (node.type !== "attendee_details" || !isPlainRecord(node.attrs)) {
+    return node;
+  }
+
+  let changed = false;
+  const attrs: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node.attrs)) {
+    if (ATTENDEE_DETAILS_ATTR_KEYS.has(key)) {
+      attrs[key] = value;
+    } else {
+      changed = true;
+    }
+  }
+
+  return changed ? { ...node, attrs } : node;
+};
+
 const stripRemovedFromNodes = (nodes: readonly unknown[]): unknown[] =>
   nodes
     .filter(
@@ -523,7 +549,9 @@ const stripRemovedFromNodes = (nodes: readonly unknown[]): unknown[] =>
     )
     .map((node) => {
       if (!isPlainRecord(node)) return node;
-      const stripped = stripLegacyActionTarget(node);
+      const stripped = stripUnknownAttendeeDetailsAttrs(
+        stripLegacyActionTarget(node),
+      );
       return Array.isArray(stripped.content)
         ? { ...stripped, content: stripRemovedFromNodes(stripped.content) }
         : stripped;

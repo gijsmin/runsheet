@@ -561,12 +561,10 @@ export const GeneralInformationSelected: Story = {
   args: { initialType: "briefing_page", initialContent: BRIEFING_WITH_SECTION },
   play: async ({ canvas }) => {
     // The general-information card carries its author heading; selecting it
-    // opens the managed panel with the editable heading + density controls.
+    // opens the managed panel with editable heading controls.
     await userEvent.click(canvas.getByText("General information"));
     await expect(await canvas.findByText("You can change")).toBeInTheDocument();
     await expect(canvas.getByText("Heading")).toBeInTheDocument();
-    await expect(canvas.getByText("Density")).toBeInTheDocument();
-    await expect(canvas.getByText("Comfortable")).toBeInTheDocument();
     await expect(
       canvas.getByDisplayValue("General information"),
     ).toBeInTheDocument();
@@ -937,7 +935,7 @@ export const MobileManagedDetails: Story = {
     const more = canvas.getAllByRole("button", { name: "More actions" });
     if (more[1]) await userEvent.click(more[1]);
     await expect(await screen.findByText("You can change")).toBeVisible();
-    await expect(screen.getByText("Density")).toBeVisible();
+    await expect(screen.getByText("Heading")).toBeVisible();
   },
 };
 

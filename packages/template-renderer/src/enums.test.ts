@@ -1,5 +1,4 @@
 import {
-  attendeeDetailsDensityValues as vAttendeeDetailsDensityValues,
   buttonAlignmentValues as vButtonAlignmentValues,
   buttonStyleValues as vButtonStyleValues,
   buttonVariantValues as vButtonVariantValues,
@@ -15,7 +14,6 @@ import {
 } from "@runsheet/validation";
 import { describe, expect, it } from "vitest";
 import {
-  attendeeDetailsDensityValues,
   buttonAlignmentValues,
   buttonStyleValues,
   buttonVariantValues,
@@ -81,11 +79,6 @@ describe("render-model enums stay in parity with @runsheet/validation", () => {
   it("event header image positions", () => {
     expect(members(eventHeaderImagePositionValues)).toEqual(
       members(vEventHeaderImagePositionValues),
-    );
-  });
-  it("attendee-details densities", () => {
-    expect(members(attendeeDetailsDensityValues)).toEqual(
-      members(vAttendeeDetailsDensityValues),
     );
   });
   it("dynamic block kinds", () => {
