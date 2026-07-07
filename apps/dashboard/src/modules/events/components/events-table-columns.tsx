@@ -105,8 +105,8 @@ export const useEventsTableColumns = (): DataTableColumnDef<
         width: "minmax(7rem,.55fr)",
         skeleton: "number",
         align: "center",
-        cellClassName: "text-text-4",
-        cell: () => "\u2014",
+        cellClassName: "text-text-2 tabular-nums",
+        cell: ({ row: event }) => event.attendeeCount ?? "\u2014",
       },
       {
         id: "updated",

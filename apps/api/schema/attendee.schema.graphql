@@ -246,6 +246,11 @@ input CheckInAttendeeInput {
 
 extend type Event {
   attendees(filter: AttendeesFilter, first: Int, after: String): AttendeeConnection!
+  """
+  Total non-deleted attendees on the event across all statuses, for list
+  summaries. Null when the viewer lacks attendee.view on the event.
+  """
+  attendeeCount: Int
 }
 
 # Check-in roster, distinct from Event.attendees: it adds check-in-state and active-date-attendance

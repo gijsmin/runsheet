@@ -197,6 +197,32 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
   },
 
   /**
+   * Non-deleted attendee counts grouped by event id, for the events list
+   * "Attendees" column. Counts every status (soft-deleted rows excluded) so it
+   * matches the sum of the per-guestlist sidebar counts. Batches the requested
+   * ids in one query to back the `attendeeCountByEventId` DataLoader.
+   */
+  countActiveByEventIds: async (args: {
+    eventIds: readonly string[];
+  }): Promise<{ eventId: string; count: number }[]> => {
+    if (args.eventIds.length === 0) return [];
+    const rows = await db
+      .select({ eventId: attendees.eventId, value: count() })
+      .from(attendees)
+      .where(
+        and(
+          inArray(attendees.eventId, [...args.eventIds]),
+          isNull(attendees.deletedAt),
+        ),
+      )
+      .groupBy(attendees.eventId);
+    return rows.map((row) => ({
+      eventId: row.eventId,
+      count: Number(row.value),
+    }));
+  },
+
+  /**
    * Active-attendee count for the workspace's largest non-archived event, for
    * the `attendees_per_event` plan-limit usage read model. Mirrors the guestlist
    * usage count: excludes soft-deleted attendees and archived/soft-deleted

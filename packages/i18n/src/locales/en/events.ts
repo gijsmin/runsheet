@@ -259,7 +259,19 @@ export const events = {
     },
     overview: {
       title: "Overview",
-      description: "The overview for {name} will appear here in a later task.",
+      stats: {
+        totalAttendees: "Total attendees",
+      },
+      guestlists: {
+        title: "Guestlists",
+      },
+      actions: {
+        title: "Quick actions",
+        attendees: "Manage attendees",
+        templates: "Templates",
+        checkIn: "Open check-in",
+        settings: "Event settings",
+      },
     },
     nav: {
       label: "Event sections",

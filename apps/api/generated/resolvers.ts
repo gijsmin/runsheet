@@ -640,6 +640,11 @@ export type EmailPreferenceInput = {
 export type Event = {
   __typename?: 'Event';
   archivedAt?: Maybe<Scalars['DateTime']['output']>;
+  /**
+   * Total non-deleted attendees on the event across all statuses, for list
+   * summaries. Null when the viewer lacks attendee.view on the event.
+   */
+  attendeeCount?: Maybe<Scalars['Int']['output']>;
   attendees: AttendeeConnection;
   /**
    * Server-filtered, cursor-paginated attendee roster for the live check-in
@@ -3352,6 +3357,7 @@ export type EmailPreferenceResolvers<ContextType = GraphQLContext, ParentType ex
 
 export type EventResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Event'] = ResolversParentTypes['Event']> = {
   archivedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  attendeeCount?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
   attendees?: Resolver<ResolversTypes['AttendeeConnection'], ParentType, ContextType, Partial<EventAttendeesArgs>>;
   checkInRoster?: Resolver<ResolversTypes['CheckInRosterConnection'], ParentType, ContextType, Partial<EventCheckInRosterArgs>>;
   createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;

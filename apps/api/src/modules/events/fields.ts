@@ -11,7 +11,10 @@ import { toTemplateParent } from "@/modules/templates/mapper";
 import { toGraphQLWorkspace } from "@/modules/workspaces/workspace/mapper";
 import { toGraphQLEventDate } from "./dates/mapper";
 import { eventViewerPermissionsResolver } from "./event/viewer-permissions";
-import { requireEventPermission } from "./helpers/permissions";
+import {
+  requireEventPermission,
+  resolveEventPermissions,
+} from "./helpers/permissions";
 
 /**
  * Field resolvers for `Event`. The parent is `EventParent` (declared via
@@ -71,6 +74,16 @@ export const eventFieldResolvers: EventResolvers = {
     return rows.map(toTemplateParent);
   },
   attendees: eventAttendeesResolver,
+  // Nullable + not-found-safe: the events list must not 403 a whole page when
+  // the viewer lacks attendee.view on one event, so degrade to null there.
+  attendeeCount: async (parent, _args, ctx) => {
+    const permissions = await resolveEventPermissions(ctx, {
+      workspaceId: parent.workspaceId,
+      eventId: parent.id,
+    });
+    if (!permissions.has("attendee.view")) return null;
+    return ctx.loaders.attendeeCountByEventId.load(parent.id);
+  },
   checkInRoster: eventCheckInRosterResolver,
   permissions: eventViewerPermissionsResolver,
 };

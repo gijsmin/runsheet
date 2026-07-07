@@ -2,6 +2,7 @@ import { createEventDatesByAttendeeIdLoader } from "./attendee-dates";
 import {
   createAssignedItemsByAttendeeIdLoader,
   createAttendeeByIdLoader,
+  createAttendeeCountByEventIdLoader,
   createAttendeeCountByGuestlistIdLoader,
   createAttendeeCustomFieldValuesByAttendeeIdLoader,
   createAttendeeRemarksByAttendeeIdLoader,
@@ -67,6 +68,7 @@ export const createDataLoaders = (
   activeCheckInsByAttendeeId: createActiveCheckInsByAttendeeIdLoader(deps),
   eventDatesByAttendeeId: createEventDatesByAttendeeIdLoader(deps),
   attendeeCountByGuestlistId: createAttendeeCountByGuestlistIdLoader(deps),
+  attendeeCountByEventId: createAttendeeCountByEventIdLoader(deps),
   itemsByEventId: createItemsByEventIdLoader(deps),
   itemById: createItemByIdLoader(deps),
   itemDateLimitsByItemId: createItemDateLimitsByItemIdLoader(deps),

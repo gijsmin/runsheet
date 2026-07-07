@@ -624,6 +624,12 @@ input EmailPreferenceInput {
 
 type Event {
   archivedAt: DateTime
+
+  """
+  Total non-deleted attendees on the event across all statuses, for list
+  summaries. Null when the viewer lacks attendee.view on the event.
+  """
+  attendeeCount: Int
   attendees(after: String, filter: AttendeesFilter, first: Int): AttendeeConnection!
 
   """

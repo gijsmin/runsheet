@@ -59,6 +59,15 @@ export const createAttendeeCountByGuestlistIdLoader = (
     (row) => row.guestlistId,
   );
 
+/** Batches non-deleted attendee counts by event id; missing keys resolve to 0. */
+export const createAttendeeCountByEventIdLoader = (
+  deps: CreateDataLoadersDeps,
+): DataLoader<string, number> =>
+  createCountByIdLoader(
+    (eventIds) => deps.repos.attendees.countActiveByEventIds({ eventIds }),
+    (row) => row.eventId,
+  );
+
 /**
  * Batches an attendee's non-deleted assigned-item rows across ALL lifecycle
  * statuses (pending/approved/declined/revoked). The authorized dashboard owns

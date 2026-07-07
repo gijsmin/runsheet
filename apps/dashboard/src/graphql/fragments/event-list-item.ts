@@ -14,6 +14,7 @@ export const EventListItemFragment = graphql(
       status
       scheduleState
       permissions
+      attendeeCount
       dates {
         ...EventDateFields
       }
