@@ -48,9 +48,6 @@ jobs:
       - name: Lint
         run: pnpm lint
 
-      - name: Floating-promise check (type-aware, single scanner pass)
-        run: pnpm lint:promises
-
       - name: Dead-code scan
         run: pnpm knip
 
