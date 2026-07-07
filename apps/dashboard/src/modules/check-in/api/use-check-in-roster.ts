@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useClient } from "urql";
 import { CheckInRosterQuery } from "@/graphql/queries/check-in-roster";
 import type { ResultOf, VariablesOf } from "@/lib/graphql";
+import { dedupeRosterEdges } from "@/modules/check-in/lib/roster-edges";
 
 type RosterConnection = NonNullable<
   ResultOf<typeof CheckInRosterQuery>["event"]
@@ -107,7 +108,9 @@ export const useCheckInRoster = ({
         const connection = result.data?.event?.checkInRoster;
         const page = connection?.edges ?? [];
         setEdges((current) =>
-          mode === "more" ? appendEdges(current, page) : page,
+          mode === "more"
+            ? appendEdges(current, page)
+            : dedupeRosterEdges(page),
         );
         applyConnection(connection);
       } catch (caught) {
@@ -187,7 +190,4 @@ export const useCheckInRoster = ({
 const appendEdges = (
   current: CheckInRosterEdge[],
   incoming: CheckInRosterEdge[],
-): CheckInRosterEdge[] => {
-  const seen = new Set(current.map((edge) => edge.node.id));
-  return [...current, ...incoming.filter((edge) => !seen.has(edge.node.id))];
-};
+): CheckInRosterEdge[] => dedupeRosterEdges([...current, ...incoming]);
