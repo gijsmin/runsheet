@@ -1,4 +1,4 @@
-# Async Messaging and Domain Events
+# Async Messaging and Outbox Workers
 
 This document describes the async foundation shared by the API and worker.
 
@@ -7,14 +7,14 @@ This document describes the async foundation shared by the API and worker.
 > billing outbox rows in sub-second time, with the **DB outbox as the source of
 > truth** and a low-frequency outbox **backstop poller** as the durability net. See
 > [`docs/pubsub-migration.md`](../pubsub-migration.md) for the model, the
-> publish-failure tradeoff, and recovery. The `domain_events` relay remains in the
-> packages but is **not started**.
+> publish-failure tradeoff, and recovery. The domain-event relay code is removed;
+> the physical `domain_events` table remains until an owner-authored DROP
+> migration.
 
 ## Ownership
 
 - `apps/api` is a producer. It owns HTTP and GraphQL request handling, writes
-  business data through `@runsheet/database`, publishes transactional domain
-  events through `@runsheet/events`, publishes messages through
+  business data through `@runsheet/database`, publishes messages through
   `@runsheet/pubsub`, and inserts existing outbox rows. It does not start
   polling/background worker loops.
 - `apps/worker` is a consumer. Its primary trigger is a `@runsheet/pubsub`
@@ -22,8 +22,8 @@ This document describes the async foundation shared by the API and worker.
   `billing_action_outbox` row by id when `email.send.requested.v1` /
   `billing.action.requested.v1` arrives. A low-frequency outbox **backstop poller**
   recovers any row a stream trigger missed. It also runs over-limit reconciliation
-  (a scheduled recompute with no event source). It does not run the `domain_events`
-  relay; that code remains in the packages but is not started.
+  (a scheduled recompute with no event source). It does not run a `domain_events`
+  relay; that code has been removed.
 - `@runsheet/database` owns Drizzle schema, persisted enums, repositories, the
   database provider, DB types, migrations, and Drizzle config.
 - `@runsheet/pubsub` is the provider-agnostic messaging package: typed topic
@@ -34,20 +34,10 @@ This document describes the async foundation shared by the API and worker.
 - `@runsheet/billing` owns Stripe client code, billing action constants, sync
   billing summary helpers, billing action outbox runtime, and over-limit
   recompute/reconciliation runtime.
-- `@runsheet/events` owns domain event kinds, Zod discriminated-union schemas
-  for payloads and persisted rows, public event types, and
-  `publishDomainEvent(tx, event)`.
-
 `apps/worker` must not import `apps/api`. Packages must not import apps and must
 not use app-local `@/` aliases.
 
 ## When To Use What
-
-Use `publishDomainEvent(tx, event)` when follow-up work must be recorded
-atomically with the business transaction. The helper requires the transaction
-context type and validates the event with the `kind` discriminated Zod schema
-before inserting into `domain_events`. The relay fans it out to local
-subscribers after commit.
 
 Use a `@runsheet/pubsub` message when work can happen after commit and needs
 broker-backed delivery, retries, or fan-out to a separate consumer. Producers
@@ -72,66 +62,6 @@ Over-limit reconciliation remains a setInterval-style worker loop in
 Use `@runsheet/pubsub` for all messaging — do not reach for another async
 infrastructure. The deployed transport is Valkey (already on the VM); provider
 SDKs live only inside that package.
-
-## Domain Event Relay
-
-Each relay tick runs three phases. First, a short transaction claims a batch of
-unpublished rows with `FOR UPDATE SKIP LOCKED` and stamps a lease
-(`locked_at`, `locked_by`) on each. Second, dispatch and parse happen outside
-any transaction, so subscriber latency never holds row locks. Third, each row
-is settled in its own statement — `markPublished` on success, `markFailed` on
-error — and both settles only apply when the relay still owns the lease
-(`locked_by` matches).
-
-A claim only considers rows where `published_at IS NULL`,
-`dead_lettered_at IS NULL`, `attempts < maxAttempts`, and the lease is free
-(`locked_at IS NULL` or older than `DOMAIN_EVENTS_RELAY_LEASE_MS`). A crashed
-relay's in-flight rows therefore become claimable again once the lease expires,
-and multiple relay instances can run safely.
-
-### Subscriber contract
-
-Subscribers run outside the claim transaction but MUST still be idempotent: a
-failed row is re-dispatched on a later tick, and a row can be redelivered if a
-relay crashes after dispatch but before settle. Slow or external work should
-publish a `@runsheet/pubsub` message and return immediately. Treat the relay as
-a fan-out signal, not a place to host business logic.
-
-### Persisted-row schema policy
-
-Persisted-row schemas in `@runsheet/events` are `.passthrough()`, while
-producer/input schemas are `.strict()`. A producer that adds a new optional
-payload field can roll out before the worker without poisoning the relay; the
-worker logs unknown keys at debug level. Removing or renaming a required field
-is still a breaking schema change.
-
-### Recovery and dead-letter
-
-`markPublished` clears `lastError` and the lease. `markFailed` increments
-`attempts`, stores `lastError`, clears the lease, and sets `dead_lettered_at`
-once `attempts` reaches `maxAttempts`. Dead-lettered rows are excluded from
-claims and logged at error level on the failing tick.
-
-Inspect dead-lettered rows with `repos.domainEvents.listDeadLettered()` or:
-
-```sql
-SELECT id, kind, attempts, last_error, dead_lettered_at
-FROM domain_events
-WHERE dead_lettered_at IS NOT NULL
-ORDER BY dead_lettered_at DESC
-LIMIT 50;
-```
-
-After shipping a fix, requeue a row with
-`repos.domainEvents.requeueDeadLettered(id)` (resets `attempts` and clears
-`dead_lettered_at`) or:
-
-```sql
-UPDATE domain_events
-SET dead_lettered_at = NULL, attempts = 0, last_error = NULL,
-    locked_at = NULL, locked_by = NULL
-WHERE id = $1 AND dead_lettered_at IS NOT NULL;
-```
 
 ## Messaging (`@runsheet/pubsub`)
 
@@ -286,11 +216,11 @@ with `MAIL_WORKER_INPROCESS=false`,
 `BILLING_OVER_LIMIT_RECONCILIATION_WORKER_INPROCESS=false`, then start the new
 worker process. After all API processes are on this migration, the owner map is:
 
-- API: HTTP, GraphQL, domain event/outbox producers, and the `@runsheet/pubsub`
+- API: HTTP, GraphQL, outbox producers, and the `@runsheet/pubsub`
   publisher.
 - Worker: email/billing outbox handlers, the outbox backstop pollers, over-limit
   reconciliation, and the `@runsheet/pubsub` Valkey stream consumer. The
-  domain-event relay is not started.
+  domain-event relay code is removed.
 
 `POST /internal/email/tick` has been removed. `GET /internal/email/health`
 remains in the API behind `HMAC_INTERNAL_SECRET`.
@@ -333,14 +263,10 @@ It loads the repo-root `.env` (via `@runsheet/config`), runs
 
 ## Future TODOs
 
-- Reliability without manual recovery: add a transactional integration-event
-  outbox + dispatcher, DB CDC → Pub/Sub, or a small reconciler that re-triggers
-  stale unprocessed rows (see `docs/pubsub-migration.md` → Future reliability
-  options).
+- Further reliability hardening: add a transactional integration-event outbox +
+  dispatcher or DB CDC → Pub/Sub (see `docs/pubsub-migration.md` → Future
+  reliability options).
 - Publish triggers from the `backfill-billing-summary` operator script (it
   creates billing action rows but does not trigger them — manual review).
-- Add a domain-event → Pub/Sub bridge once a domain-event producer ships
-  (`report.ready` is a candidate); the relay currently has no producers and is
-  not started.
 - Decide whether over-limit reconciliation should also become event-driven (it
   remains a scheduled loop with no event source).

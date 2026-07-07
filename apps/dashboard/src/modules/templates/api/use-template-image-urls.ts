@@ -65,13 +65,3 @@ export const useTemplateMediaFiles = (
 
   return useCallback((fileId: string) => files.get(fileId), [files]);
 };
-
-export const useTemplateImageUrls = (
-  content: TemplateDocument,
-): ((fileId: string) => string | undefined) => {
-  const resolveMediaFile = useTemplateMediaFiles(content);
-  return useCallback(
-    (fileId: string) => resolveMediaFile(fileId)?.url ?? undefined,
-    [resolveMediaFile],
-  );
-};

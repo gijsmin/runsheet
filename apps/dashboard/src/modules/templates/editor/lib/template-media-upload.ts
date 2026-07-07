@@ -65,7 +65,7 @@ const extensionFromName = (name: string): string | null => {
   return name.slice(index + 1).toLowerCase();
 };
 
-export const mimeTypeFromExtension = (name: string): string | null => {
+const mimeTypeFromExtension = (name: string): string | null => {
   const extension = extensionFromName(name);
   return extension ? (MIME_BY_EXTENSION[extension] ?? null) : null;
 };

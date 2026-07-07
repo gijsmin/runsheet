@@ -9,7 +9,8 @@ import type { PubSubHandlerDeps } from "./deps";
  * is already sent is a no-op; a fresh lock leaves the entry unacked so it is
  * retried until reclaimable). Trusts only the `outboxId` from the payload. Does
  * NOT catch errors: an unexpected failure propagates so the stream consumer skips
- * the ack and the entry is reclaimed and retried. There is no poller fallback.
+ * the ack and the entry is reclaimed and retried. Missed publishes are drained
+ * by the low-frequency outbox backstop.
  */
 export const createEmailSendRequestedHandler =
   (deps: PubSubHandlerDeps): MessageHandler<"emailSendRequested"> =>

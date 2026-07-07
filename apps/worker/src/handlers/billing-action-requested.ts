@@ -11,8 +11,8 @@ import type { PubSubHandlerDeps } from "./deps";
  * entry unacked so it is retried until reclaimable. Trusts only the
  * `outboxId` from the payload. Does NOT catch errors: an unexpected failure
  * propagates so the stream consumer skips the ack and the entry is reclaimed and
- * retried. There is no poller fallback; payment guarantees remain behind the
- * durable outbox row.
+ * retried. Missed publishes are drained by the low-frequency outbox backstop;
+ * payment guarantees remain behind the durable outbox row.
  */
 export const createBillingActionRequestedHandler =
   (deps: PubSubHandlerDeps): MessageHandler<"billingActionRequested"> =>

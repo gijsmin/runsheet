@@ -101,7 +101,7 @@ export const toDbFileKind = (kind: GraphQLFileKind): FileKind => {
   }
 };
 
-export const isAllowedFileMimeType = (
+const isAllowedFileMimeType = (
   value: string | undefined,
 ): value is AllowedFileMimeType =>
   value !== undefined && allowedFileMimeTypeSet.has(value);

@@ -43,7 +43,7 @@ This is the engineering reference for code structure, runtime conventions, comma
 ## 3. Monorepo overview
 
 - Apps: `@runsheet/api` (Fastify + GraphQL Yoga producer), `@runsheet/dashboard` (Vite + React + urql + gql.tada), `@runsheet/web` (TanStack Start static marketing site), `@runsheet/external` (Vite + React + TanStack Router + TanStack Query; non-credentialed public runtime for attendee personal links — briefing first), `@runsheet/worker` (Valkey stream consumer for email/billing outbox rows plus scheduled over-limit reconciliation; low-frequency email/billing outbox reconciliation backstops run alongside the stream consumer. The domain-event relay code was removed in WP-21; the dormant `domain_events` table remains until an owner-authored DROP migration).
-- Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`, `@runsheet/events`, `@runsheet/email`, `@runsheet/billing`, `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`, `@runsheet/validation`, `@runsheet/observability`, `@runsheet/tsconfig`.
+- Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`, `@runsheet/email`, `@runsheet/billing`, `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`, `@runsheet/validation`, `@runsheet/observability`, `@runsheet/tsconfig`.
 - Translation packages are split by surface: `@runsheet/i18n` is the English-only product-app/API-adjacent/email translator, while `@runsheet/i18n2` is the Paraglide localization package for `apps/web`. Do not migrate, rename, or add dashboard/email locales without a dedicated spec; see `docs/adr/0001-i18n-package-direction.md`.
 - Cross-package code goes through `@runsheet/<pkg>` workspace imports. Internal packages export from `src/index.ts`; never deep-import package internals.
 
@@ -200,14 +200,12 @@ Billing module:
 - Generate migrations with `pnpm db:generate`; apply with `pnpm db:migrate`. Drizzle Studio: `pnpm --filter @runsheet/database db:studio`.
 
 Async foundations:
-- `@runsheet/events` owns domain event kinds, Zod discriminated-union payload schemas, persisted event validation, and `publishDomainEvent(tx, event)`. Use it when follow-up work must be recorded atomically with a transaction.
 - `@runsheet/pubsub` owns the provider-agnostic messaging layer: typed topic contracts, the message envelope, the publisher interface, the **Valkey** provider (Streams for durable work + Pub/Sub for realtime — the deployed transport), and an in-memory test provider.
-- `apps/api` is a producer only — domain events, `@runsheet/pubsub` messages, and existing outbox rows. It does not start email, billing action outbox, or over-limit polling loops.
-- `apps/worker` consumes `@runsheet/pubsub` **Valkey stream** deliveries for email/billing outbox rows and runs scheduled over-limit reconciliation. Domain-event relay code is retained as dormant migration scaffolding; it is not started while `publishDomainEvent` has no production callers. The worker must not import `apps/api`.
+- `apps/api` is a producer only — `@runsheet/pubsub` messages and existing outbox rows. It does not start email, billing action outbox, or over-limit polling loops.
+- `apps/worker` consumes `@runsheet/pubsub` **Valkey stream** deliveries for email/billing outbox rows and runs scheduled over-limit reconciliation. Domain-event relay code is removed; the physical `domain_events` table remains until an owner-authored DROP migration. The worker must not import `apps/api`.
 - `@runsheet/email` owns email rendering/provider code plus email worker runtime and outbox body helpers.
 - `@runsheet/billing` owns Stripe client code, billing action constants, billing summary sync, billing outbox runtime, and over-limit read/recompute/reconciliation helpers.
-- Domain event relay subscribers run inside the claim transaction and must be fast and local. Slow or external work should publish a `@runsheet/pubsub` message instead.
-- `@runsheet/pubsub` publishing is non-transactional. Use `publishDomainEvent` for transactional fanout, or the outbox pattern for transactionally-consistent delivery; see [async-jobs-and-events.md](async-jobs-and-events.md).
+- `@runsheet/pubsub` publishing is non-transactional. Use the outbox pattern for transactionally consistent delivery; see [async-jobs-and-events.md](async-jobs-and-events.md).
 - Over-limit reconciliation remains a setInterval-style worker loop.
 
 ## 8. Auth, sessions, and security
