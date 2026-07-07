@@ -48,6 +48,8 @@ export const ConfirmDialog = ({
   <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent
       showCloseButton={false}
+      // Destructive confirms announce assertively as an alert dialog.
+      role={tone === "destructive" ? "alertdialog" : undefined}
       className={cn("gap-5 p-5 sm:max-w-md", className)}
     >
       <DialogHeader className="gap-1.5">

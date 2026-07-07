@@ -556,6 +556,7 @@ export const templates = {
     saving: "Saving…",
     saved: "Saved",
     allSaved: "All changes saved",
+    notSavedYet: "Not saved yet",
     error: "Couldn't save. Try again.",
   },
   scopes: {

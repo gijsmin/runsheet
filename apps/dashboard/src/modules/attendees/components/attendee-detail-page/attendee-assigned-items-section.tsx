@@ -213,7 +213,7 @@ export const AttendeeAssignedItemsSection = ({
       <div className="w-full min-w-0">
         <BlockHeader
           title={t("attendees.items.sectionTitle")}
-          count={matrix.table.rows.length || undefined}
+          count={itemCount || undefined}
           action={
             hasRows && unitCount > 0 ? (
               <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-text-3 text-xxs tabular-nums">

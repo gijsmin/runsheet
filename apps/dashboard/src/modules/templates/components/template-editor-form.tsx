@@ -333,6 +333,7 @@ export const TemplateEditorForm = ({
           }
           canManage={canManage}
           saveState={saveState}
+          neverSaved={!template}
         />
       )}
       <div className="flex min-h-0 flex-1 flex-col">

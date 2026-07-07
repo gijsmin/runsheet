@@ -10,9 +10,12 @@ export const MemberMobileRow = ({ row }: { row: MembersListRow }) => {
     row.eventAccess === "all-events"
       ? t("members.table.allEvents")
       : row.eventAccess === "specific-events"
-        ? t("members.table.specificEvents", {
-            count: row.eventAccessCount,
-          })
+        ? t(
+            row.eventAccessCount === 1
+              ? "members.table.specificEventsOne"
+              : "members.table.specificEvents",
+            { count: row.eventAccessCount },
+          )
         : row.eventAccess === "unavailable"
           ? "-"
           : t("members.table.noEventAccess");

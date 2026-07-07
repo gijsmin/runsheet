@@ -122,6 +122,7 @@ export const createMockEventsIndexEvent = (
   overrides: Partial<EventsIndexEvent> = {},
 ): EventsIndexEvent => ({
   ...createMockEvent(),
+  attendeeCount: 24,
   updatedAt: now,
   ...overrides,
 });

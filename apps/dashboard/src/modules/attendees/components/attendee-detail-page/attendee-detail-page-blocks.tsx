@@ -17,9 +17,10 @@ export const BlockHeader = ({
     <h2 className="font-semibold text-text-2 text-xxs">
       {title}
       {count !== undefined ? (
-        <span className="ml-1.5 font-medium text-text-4 tabular-nums">
-          {count}
-        </span>
+        <>
+          {/* Real space so the accessible name reads "Assigned items 3", not "…items3". */}{" "}
+          <span className="font-medium text-text-4 tabular-nums">{count}</span>
+        </>
       ) : null}
     </h2>
     {action ? (

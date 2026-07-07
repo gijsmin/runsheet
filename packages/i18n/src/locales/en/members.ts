@@ -41,6 +41,7 @@ export const members = {
     active: "Active",
     allEvents: "All events",
     specificEvents: "{count} specific events",
+    specificEventsOne: "{count} specific event",
     noEventAccess: "No event access",
     eventAccessInherited: "Inherited from workspace role",
     eventAccessViaRole: "via {roleName} role",

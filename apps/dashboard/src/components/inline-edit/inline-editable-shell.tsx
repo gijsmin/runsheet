@@ -156,7 +156,8 @@ export const StaticValue = ({
         readDisplay.isPlaceholder ? "text-text-3" : "text-text-1",
       )}
     >
-      {readDisplay.text}
+      {/* Read-only: an empty optional field shows "—", not its input placeholder. */}
+      {readDisplay.isPlaceholder ? "—" : readDisplay.text}
     </p>
   );
 };

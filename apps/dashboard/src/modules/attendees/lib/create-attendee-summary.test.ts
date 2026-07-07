@@ -30,6 +30,7 @@ describe("getCreateAttendeeIssues", () => {
     expect(
       getCreateAttendeeIssues({
         nameValid: true,
+        emailValid: true,
         datesRequiredButEmpty: false,
         requiredFieldsComplete: true,
       }),
@@ -40,9 +41,21 @@ describe("getCreateAttendeeIssues", () => {
     expect(
       getCreateAttendeeIssues({
         nameValid: false,
+        emailValid: true,
         datesRequiredButEmpty: true,
         requiredFieldsComplete: false,
       }),
     ).toEqual(["name-required", "dates-required", "fields-incomplete"]);
+  });
+
+  it("flags an invalid email", () => {
+    expect(
+      getCreateAttendeeIssues({
+        nameValid: true,
+        emailValid: false,
+        datesRequiredButEmpty: false,
+        requiredFieldsComplete: true,
+      }),
+    ).toEqual(["email-invalid"]);
   });
 });

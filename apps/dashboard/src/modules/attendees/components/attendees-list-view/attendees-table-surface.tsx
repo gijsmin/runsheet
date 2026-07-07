@@ -97,6 +97,20 @@ export const AttendeesTableSurface = ({
     };
   }, [groupCounts]);
 
+  // Under an active status filter, only that status group is meaningful — the
+  // server facet counts exclude the status dimension, so sibling groups would
+  // otherwise show contradictory unfiltered counts. When the result set is
+  // empty, the empty-state card should stand alone, not beside empty accordions.
+  const visibleGroupOrder = useMemo(
+    () =>
+      search.status === "all"
+        ? ATTENDEE_STATUS_GROUP_ORDER
+        : ATTENDEE_STATUS_GROUP_ORDER.filter(
+            (status) => status === search.status,
+          ),
+    [search.status],
+  );
+
   const table = useDataTable<AttendeeListRow>({
     name: t("attendees.list.tableLabel"),
     rows,
@@ -146,7 +160,7 @@ export const AttendeesTableSurface = ({
       enabled: true,
       collapsible: true,
       getGroupKey: (row) => row.status,
-      groupOrder: ATTENDEE_STATUS_GROUP_ORDER,
+      groupOrder: visibleGroupOrder,
       getGroupLabel: (groupKey) =>
         statusLabel(isRenderedStatus(groupKey) ? groupKey : "PENDING"),
       getGroupMeta,
@@ -157,7 +171,7 @@ export const AttendeesTableSurface = ({
           onCreate={onCreate}
         />
       ),
-      showEmptyGroups: true,
+      showEmptyGroups: rows.length > 0,
     },
   });
 

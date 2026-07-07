@@ -46,6 +46,8 @@ export const activityTypeLabel = (type: string): string => {
       return "Archived an event";
     case "event.restored":
       return "Restored an event";
+    case "event.activated":
+      return "Activated an event";
     case "event.deleted":
       return "Deleted an event";
     case "event.date_created":
@@ -58,6 +60,12 @@ export const activityTypeLabel = (type: string): string => {
       return "Granted event access";
     case "event.membership_revoked":
       return "Revoked event access";
+    case "guestlist.created":
+      return "Created a guestlist";
+    case "guestlist.archived":
+      return "Archived a guestlist";
+    case "guestlist.reordered":
+      return "Reordered guestlists";
     case "file.uploaded":
       return "Uploaded a file";
     case "file.linked":
@@ -98,6 +106,8 @@ export const activityTypeLabel = (type: string): string => {
       return "Unlinked a related attendee";
     case "attendee.custom_field_value_updated":
       return "Updated a custom field";
+    case "attendee.dates_updated":
+      return "Updated attending dates";
     case "assigned_item.created":
       return "Assigned an item";
     case "assigned_item.removed":

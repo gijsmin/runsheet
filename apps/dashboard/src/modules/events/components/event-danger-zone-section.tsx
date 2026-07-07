@@ -14,9 +14,9 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import {
   ArchiveIcon,
+  EyeOffIcon,
   type LucideIcon,
   RotateCcwIcon,
-  Trash2Icon,
 } from "lucide-react";
 import { useId, useState } from "react";
 import { DangerActionButton } from "@/components/form/danger-action-button";
@@ -65,7 +65,7 @@ const eventLifecycleActionConfig = {
       "events.settings.general.dangerZone.restore.dialog.submitting",
   },
   delete: {
-    Icon: Trash2Icon,
+    Icon: EyeOffIcon,
     labelKey: "events.settings.general.dangerZone.delete.label",
     descriptionKey: "events.settings.general.dangerZone.delete.helper",
     buttonKey: "events.settings.general.dangerZone.delete.button",

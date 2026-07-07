@@ -60,8 +60,7 @@ export const EditorFooter = ({
 }) => {
   const t = useTranslation();
   return (
-    <div className="flex shrink-0 items-center justify-between border-border-1 border-t bg-surface-2 px-5 py-3">
-      <span className="text-sm text-text-3">{t("partners.actions.save")}</span>
+    <div className="flex shrink-0 items-center justify-end border-border-1 border-t bg-surface-2 px-5 py-3">
       <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>
           {t("partners.actions.cancel")}

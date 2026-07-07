@@ -11,6 +11,8 @@ type TemplateEditorTopbarProps = {
   current: string;
   canManage: boolean;
   saveState: SaveState;
+  /** A new template that has never been saved shows "Not saved yet", not "All changes saved". */
+  neverSaved: boolean;
 };
 
 /** Desktop editor topbar with route breadcrumb and compact save status. */
@@ -20,6 +22,7 @@ export const TemplateEditorTopbar = ({
   current,
   canManage,
   saveState,
+  neverSaved,
 }: TemplateEditorTopbarProps) => {
   const t = useTranslation();
   return (
@@ -33,7 +36,11 @@ export const TemplateEditorTopbar = ({
           current={current}
         />
       }
-      action={canManage ? <SaveStatusIndicator state={saveState} /> : undefined}
+      action={
+        canManage ? (
+          <SaveStatusIndicator state={saveState} neverSaved={neverSaved} />
+        ) : undefined
+      }
     />
   );
 };
@@ -68,7 +75,13 @@ const EditorBreadcrumb = ({
   );
 };
 
-const SaveStatusIndicator = ({ state }: { state: SaveState }) => {
+const SaveStatusIndicator = ({
+  state,
+  neverSaved,
+}: {
+  state: SaveState;
+  neverSaved: boolean;
+}) => {
   const t = useTranslation();
   if (state === "saving") {
     return (
@@ -91,6 +104,14 @@ const SaveStatusIndicator = ({ state }: { state: SaveState }) => {
       <span className="flex items-center gap-1.5 text-status-red text-xs">
         <span className="size-2 rounded-full bg-status-red" />
         {t("templates.save.error")}
+      </span>
+    );
+  }
+  if (neverSaved) {
+    return (
+      <span className="flex items-center gap-1.5 text-text-3 text-xs">
+        <span className="size-2 rounded-full bg-text-4" />
+        {t("templates.save.notSavedYet")}
       </span>
     );
   }

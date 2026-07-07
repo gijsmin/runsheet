@@ -155,6 +155,7 @@ export const EventOverview = () => {
             <Link
               to="/$workspaceSlug/events/$eventSlug/check-in/{-$attendeeId}"
               params={params}
+              search={{ date: null, q: "" }}
               className={actionClassName}
             >
               <QrCodeIcon className="size-4 text-text-3" aria-hidden="true" />

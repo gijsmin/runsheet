@@ -110,7 +110,9 @@ export const PartnerFormPane = ({
       <div className="min-h-0 flex-1 overflow-auto px-5 py-4">
         <PartnerFormFields draft={draft} onChange={setDraft} />
         {error ? (
-          <p className="mt-3 text-destructive text-sm">{error}</p>
+          <p className="mt-3 text-destructive text-sm" role="alert">
+            {error}
+          </p>
         ) : null}
       </div>
       <EditorFooter
@@ -197,7 +199,9 @@ export const PartnerContactFormPane = ({
       <div className="min-h-0 flex-1 overflow-auto px-5 py-4">
         <ContactFormFields draft={draft} onChange={setDraft} />
         {error ? (
-          <p className="mt-3 text-destructive text-sm">{error}</p>
+          <p className="mt-3 text-destructive text-sm" role="alert">
+            {error}
+          </p>
         ) : null}
       </div>
       <EditorFooter

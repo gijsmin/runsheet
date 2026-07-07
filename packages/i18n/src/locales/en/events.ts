@@ -382,15 +382,15 @@ export const events = {
           },
         },
         delete: {
-          label: "Delete event",
+          label: "Hide event",
           helper:
-            "Hide this event from normal lists while preserving its records.",
-          button: "Delete",
+            "Hide this event from your event lists while keeping its records. Archive instead to keep it visible but read-only.",
+          button: "Hide",
           dialog: {
-            title: "Delete this event?",
+            title: "Hide this event?",
             body: "{name} will be hidden from normal event lists. Its records stay preserved.",
-            confirm: "Delete event",
-            submitting: "Deleting...",
+            confirm: "Hide event",
+            submitting: "Hiding...",
           },
         },
       },

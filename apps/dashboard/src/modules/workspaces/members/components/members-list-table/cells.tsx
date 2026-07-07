@@ -46,7 +46,9 @@ export const MemberIdentityCell = ({
 };
 
 export const MemberAvatar = ({ row }: { row: MembersListRow }) => (
-  <Avatar role="img" aria-label={row.name}>
+  // Decorative: the row already announces the name and email, so the avatar
+  // shouldn't repeat them (pending invites use the email as their name).
+  <Avatar aria-hidden="true">
     <AvatarImage
       src={
         row.kind === "member"
@@ -133,9 +135,12 @@ export const MemberEventAccessCell = ({
         <EventAccessSwatches count={Math.min(eventAccessCount, 2)} />
         <div className="min-w-0">
           <div className="truncate text-xs font-medium">
-            {t("members.table.specificEvents", {
-              count: eventAccessCount,
-            })}
+            {t(
+              eventAccessCount === 1
+                ? "members.table.specificEventsOne"
+                : "members.table.specificEvents",
+              { count: eventAccessCount },
+            )}
           </div>
         </div>
       </div>
