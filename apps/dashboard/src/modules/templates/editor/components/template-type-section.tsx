@@ -7,7 +7,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@runsheet/ui/components/ui/select";
-import { type TemplateType, templateTypeValues } from "@runsheet/validation";
+import type { TemplateType } from "@runsheet/validation";
+
+const AUTHORABLE_TEMPLATE_TYPES: readonly TemplateType[] = [
+  "attendee_email",
+  "briefing_page",
+];
 
 export type TemplateTypeSectionProps = {
   value: TemplateType;
@@ -17,9 +22,8 @@ export type TemplateTypeSectionProps = {
 };
 
 /**
- * "Template type" section of the styles panel. Presents the four template types
- * with human-readable labels; disabled (with a hint) while the template is
- * referenced by a guestlist.
+ * "Template type" section of the styles panel. Disabled (with a hint) while the
+ * template is referenced by a guestlist.
  */
 export const TemplateTypeSection = ({
   value,
@@ -52,7 +56,7 @@ export const TemplateTypeSection = ({
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {templateTypeValues.map((type) => (
+          {AUTHORABLE_TEMPLATE_TYPES.map((type) => (
             <SelectItem key={type} value={type}>
               {t(`templates.types.${type}` as TranslationKey)}
             </SelectItem>

@@ -249,10 +249,9 @@ const validateBlock = (
       return;
     }
     case "button":
-    case "email_button":
-    case "order_button": {
+    case "email_button": {
       if (
-        (node.type === "email_button" || node.type === "order_button") &&
+        node.type === "email_button" &&
         (node.attrs.href !== undefined || node.attrs.variableHref !== undefined)
       ) {
         throw new ContentValidationFailure(

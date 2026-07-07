@@ -42,22 +42,10 @@ export const BLOCK_CATEGORY_BY_KIND: Record<BlockKind, BlockCategory> = {
 
   // Hybrid — locked action, editable label / style / position.
   email_button: "hybrid",
-  order_button: "hybrid",
 
-  // System — data-driven blocks resolved from event / attendee / order context.
+  // System — data-driven blocks resolved from event / attendee context.
   event_header: "system",
   attendee_details: "system",
-  order_summary: "system",
-  order_items_table: "system",
-  order_deadline: "system",
-  partner_instructions: "system",
-  deadline_notice: "system",
-
-  // Reserved/future kinds (never insertable in v1) — categorized for
-  // completeness only; they appear in no template definition.
-  qr_code: "system",
-  payment_summary: "system",
-  calendar_invite: "system",
 };
 
 /** The product category for a block kind. */

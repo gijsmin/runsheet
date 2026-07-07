@@ -101,9 +101,9 @@ describe("renderTemplate (briefing_page, attendee context)", () => {
   });
 
   it("rejects content with a block not allowed for the type", async () => {
-    // order_summary is an order-only block.
+    // email_button is valid document content, but not allowed in briefing pages.
     const result = await render(
-      doc([attendeeDetails, { type: "order_summary", attrs: {} }]),
+      doc([eventHeader, attendeeDetails, emailButton()]),
     );
     expect(result.status).toBe("invalid_content");
   });

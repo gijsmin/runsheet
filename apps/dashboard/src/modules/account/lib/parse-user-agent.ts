@@ -1,5 +1,3 @@
-import { UAParser } from "ua-parser-js";
-
 export type DeviceKind = "mobile" | "tablet" | "desktop";
 
 export type ParsedUserAgent = {
@@ -11,17 +9,16 @@ export type ParsedUserAgent = {
 
 const UNKNOWN_DEVICE = "Unknown device";
 
-/** Dashboard-only user-agent labeling backed by ua-parser-js. */
+/** Dashboard-only coarse user-agent labeling for the sessions list. */
 export const parseUserAgent = (
   userAgent: string | null | undefined,
 ): ParsedUserAgent => {
   const source = userAgent?.trim();
   if (!source) return unknownDevice();
 
-  const parser = new UAParser(source);
-  const browser = normalizeBrowser(parser.getBrowser().name);
-  const platform = normalizePlatform(parser);
-  const deviceType = resolveDeviceType(parser);
+  const browser = detectBrowser(source);
+  const platform = detectPlatform(source);
+  const deviceType = detectDeviceType(source);
 
   if (!browser && !platform) {
     return { ...unknownDevice(), deviceType };
@@ -47,37 +44,32 @@ const unknownDevice = (): ParsedUserAgent => ({
   label: UNKNOWN_DEVICE,
 });
 
-const normalizeBrowser = (name: string | undefined): string | null => {
-  if (!name) return null;
-  if (name === "Mobile Safari") return "Safari";
-  if (name === "Mobile Chrome") return "Chrome";
-  if (name === "Chrome WebView") return "Chrome";
-  if (name === "Edge") return "Edge";
-  return name;
+const detectBrowser = (source: string): string | null => {
+  if (/\bEdg\//.test(source)) return "Edge";
+  if (/\bFirefox\//.test(source)) return "Firefox";
+  if (/\bChrome\//.test(source) || /\bCriOS\//.test(source)) return "Chrome";
+  if (/\bSafari\//.test(source)) return "Safari";
+  return null;
 };
 
-const normalizePlatform = (parser: UAParser): string | null => {
-  const device = parser.getDevice();
-  if (device.model === "iPhone") return "iPhone";
-  if (device.model === "iPad") return "iPad";
-
-  const os = parser.getOS().name;
-  if (!os) return null;
-  if (os === "Mac OS" || os === "macOS") return "macOS";
-  if (os === "iOS") return "iPhone";
-  if (os === "iPadOS") return "iPad";
-  if (os === "Android") return "Android";
-  if (os === "Windows" || os.startsWith("Windows")) return "Windows";
-  if (os === "Linux" || os.startsWith("Ubuntu") || os === "Fedora") {
-    return "Linux";
+const detectPlatform = (source: string): string | null => {
+  if (source.includes("iPad")) return "iPad";
+  if (source.includes("iPhone")) return "iPhone";
+  if (source.includes("Android")) return "Android";
+  if (source.includes("Windows")) return "Windows";
+  if (source.includes("Mac OS X") || source.includes("Macintosh")) {
+    return "macOS";
   }
-  if (os === "Chromium OS" || os === "Chrome OS") return "Chrome OS";
-  return os;
+  if (source.includes("CrOS")) return "Chrome OS";
+  if (source.includes("Linux")) return "Linux";
+  return null;
 };
 
-const resolveDeviceType = (parser: UAParser): DeviceKind => {
-  const t = parser.getDevice().type;
-  if (t === "mobile" || t === "wearable") return "mobile";
-  if (t === "tablet") return "tablet";
+const detectDeviceType = (source: string): DeviceKind => {
+  if (source.includes("iPad")) return "tablet";
+  if (source.includes("iPhone")) return "mobile";
+  if (source.includes("Android")) {
+    return source.includes("Mobile") ? "mobile" : "tablet";
+  }
   return "desktop";
 };

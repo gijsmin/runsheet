@@ -169,7 +169,6 @@ export const CardBody = ({
       return <ImageBody node={node} resolveImageUrl={ctx.resolveImageUrl} />;
     case "button":
     case "email_button":
-    case "order_button":
       return <ButtonCardBody node={node} accentDefault={ctx.accentDefault} />;
     case "attendee_details":
       return (

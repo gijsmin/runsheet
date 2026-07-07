@@ -1,46 +1,6 @@
 import { z } from "zod";
 
-/**
- * Config (`attrs`) schemas for the dynamic placeholder blocks. These blocks
- * resolve data only at render time (future spec); the editor stores the
- * author's configuration here and renders an editor-only placeholder.
- *
- * Every schema is `.strict()` and fully typed — no `z.any()`.
- */
-
-export const orderSummaryConfigSchema = z
-  .object({
-    showLineItems: z.boolean().default(true),
-    showTotals: z.boolean().default(true),
-  })
-  .strict();
-
-export const orderItemsTableConfigSchema = z
-  .object({
-    columns: z
-      .array(z.enum(["item", "quantity", "unit_price", "subtotal"]))
-      .min(1)
-      .default(["item", "quantity", "subtotal"]),
-  })
-  .strict();
-
-export const orderDeadlineConfigSchema = z
-  .object({
-    emphasis: z.enum(["default", "urgent"]).default("default"),
-  })
-  .strict();
-
-export const partnerInstructionsConfigSchema = z
-  .object({
-    showContact: z.boolean().default(true),
-  })
-  .strict();
-
-export const deadlineNoticeConfigSchema = z
-  .object({
-    tone: z.enum(["info", "warning"]).default("info"),
-  })
-  .strict();
+/** Config (`attrs`) schemas for dynamic placeholder blocks. */
 
 // A configurable attendee-details row pulls its value from one of three sources:
 // a built-in briefing variable (`{scope,key}` — the same ref shape the variable
@@ -210,24 +170,5 @@ export const eventHeaderConfigSchema = z.preprocess(
 export type EventHeaderConfig = z.infer<typeof eventHeaderConfigSchema>;
 
 /** Kinds of blocks whose data resolves only at render time. */
-export const dynamicBlockKinds = [
-  "event_header",
-  "attendee_details",
-  "order_summary",
-  "order_items_table",
-  "order_deadline",
-  "partner_instructions",
-  "deadline_notice",
-] as const;
+export const dynamicBlockKinds = ["event_header", "attendee_details"] as const;
 export type DynamicBlockKind = (typeof dynamicBlockKinds)[number];
-
-/** Per-kind config schema for the dynamic placeholder blocks. */
-export const DYNAMIC_BLOCK_CONFIG_SCHEMAS = {
-  event_header: eventHeaderConfigSchema,
-  attendee_details: attendeeDetailsConfigSchema,
-  order_summary: orderSummaryConfigSchema,
-  order_items_table: orderItemsTableConfigSchema,
-  order_deadline: orderDeadlineConfigSchema,
-  partner_instructions: partnerInstructionsConfigSchema,
-  deadline_notice: deadlineNoticeConfigSchema,
-} as const satisfies Record<DynamicBlockKind, z.ZodTypeAny>;

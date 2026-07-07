@@ -157,25 +157,6 @@ describe("button destination", () => {
       "attendee_email",
     );
     expect(email.success).toBe(false);
-
-    const order = validateTemplateContent(
-      {
-        type: "doc",
-        version: 1,
-        content: [
-          {
-            type: "order_button",
-            attrs: {
-              label: "Open worksheet",
-              style: "primary",
-              variableHref: { scope: "order", key: "portalUrl" },
-            },
-          },
-        ],
-      },
-      "order_email",
-    );
-    expect(order.success).toBe(false);
   });
 });
 
@@ -188,7 +169,7 @@ describe("type-scoped variables and blocks", () => {
       false,
     );
     expect(isVariableAllowedForType("partner", "name", "order_page")).toBe(
-      true,
+      false,
     );
     // attendee.customField uses dynamic keys.
     expect(
@@ -212,7 +193,7 @@ describe("type-scoped variables and blocks", () => {
       true,
     );
     expect(isBlockAllowedForType("attendee_details", "order_page")).toBe(false);
-    expect(isBlockAllowedForType("order_summary", "order_email")).toBe(true);
+    expect(isBlockAllowedForType("order_summary", "order_email")).toBe(false);
     // map_link is not email-safe.
     expect(isBlockAllowedForType("map_link", "briefing_page")).toBe(true);
     expect(isBlockAllowedForType("map_link", "attendee_email")).toBe(false);
@@ -220,13 +201,14 @@ describe("type-scoped variables and blocks", () => {
     expect(isBlockAllowedForType("qr_code", "briefing_page")).toBe(false);
   });
 
-  it("lists differ across types and exclude future blocks", () => {
+  it("lists live blocks and excludes removed/future blocks", () => {
     const briefingBlocks = listBlocksForType("briefing_page").map(
       (b) => b.kind,
     );
     const orderBlocks = listBlocksForType("order_page").map((b) => b.kind);
     expect(briefingBlocks).toContain("attendee_details");
     expect(orderBlocks).not.toContain("attendee_details");
+    expect(orderBlocks).not.toContain("order_summary");
     expect(briefingBlocks).not.toContain("qr_code");
     expect(
       listVariablesForType("order_page").every((v) => v.scope !== "guestlist"),
@@ -234,7 +216,7 @@ describe("type-scoped variables and blocks", () => {
   });
 
   it("rejects out-of-type blocks and variables", () => {
-    const orderBlockInBriefing = validateTemplateContent(
+    const removedOrderBlock = validateTemplateContent(
       {
         type: "doc",
         version: 1,
@@ -242,7 +224,7 @@ describe("type-scoped variables and blocks", () => {
       },
       "briefing_page",
     );
-    expect(orderBlockInBriefing.success).toBe(false);
+    expect(removedOrderBlock.success).toBe(false);
 
     const orderVarInBriefing = validateTemplateContent(
       {

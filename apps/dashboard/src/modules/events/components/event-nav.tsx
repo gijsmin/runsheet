@@ -1,9 +1,6 @@
 import { useTranslation } from "@runsheet/i18n";
 import { useMatchRoute } from "@tanstack/react-router";
 import {
-  ActivityIcon,
-  BarChart3Icon,
-  ClipboardListIcon,
   FileTextIcon,
   LayoutDashboardIcon,
   type LucideIcon,
@@ -28,11 +25,8 @@ import {
 /** Leading icons for top-level event nav rows, keyed by nav entry key. */
 const NAV_ICONS: Record<string, LucideIcon> = {
   overview: LayoutDashboardIcon,
-  briefings: ClipboardListIcon,
   templates: FileTextIcon,
   "check-in": QrCodeIcon,
-  activity: ActivityIcon,
-  reports: BarChart3Icon,
   settings: SettingsIcon,
 };
 

@@ -6,10 +6,7 @@ export type EventNavTo =
   | "/$workspaceSlug/events/$eventSlug"
   | "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug"
   | "/$workspaceSlug/events/$eventSlug/templates"
-  | "/$workspaceSlug/events/$eventSlug/briefings"
   | "/$workspaceSlug/events/$eventSlug/check-in/{-$attendeeId}"
-  | "/$workspaceSlug/events/$eventSlug/reports"
-  | "/$workspaceSlug/events/$eventSlug/activity"
   | "/$workspaceSlug/events/$eventSlug/settings"
   | "/$workspaceSlug/events/$eventSlug/settings/guestlists/{-$guestlistId}/{-$tab}"
   | "/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}"
@@ -46,13 +43,7 @@ const item = (
   to: EventNavTo,
 ): EventNavEntry => ({ kind: "item", key, labelKey, to });
 
-/**
- * Builds the grouped event sidebar nav. Placeholder sections stay visible to any
- * viewer with `event.view`; only Activity and the expandable Settings entry
- * (General + Memberships sub-pages) are gated by their existing event-scoped
- * permission keys (nav visibility is convenience — the backend stays
- * authoritative). Groups with no visible entries are dropped.
- */
+/** Builds the grouped event sidebar nav. Groups with no visible entries drop. */
 export const buildEventNavGroups = (
   permissionKeys: readonly string[],
 ): EventNavGroup[] => {
@@ -66,23 +57,7 @@ export const buildEventNavGroups = (
       ),
     );
   }
-  if (permissionKeys.includes("event.activity.view")) {
-    operations.push(
-      item(
-        "activity",
-        "events.shell.nav.activity",
-        "/$workspaceSlug/events/$eventSlug/activity",
-      ),
-    );
-  }
-
-  const manage: EventNavEntry[] = [
-    item(
-      "reports",
-      "events.shell.nav.reports",
-      "/$workspaceSlug/events/$eventSlug/reports",
-    ),
-  ];
+  const manage: EventNavEntry[] = [];
   // Settings hosts event configuration sub-pages. Viewers may reach General and
   // Members in read-only mode; Guestlists and Items use their own view keys.
   const settingsChildren: EventNavLeaf[] = [];
@@ -145,11 +120,6 @@ export const buildEventNavGroups = (
       key: "resources",
       labelKey: "events.shell.nav.group.resources",
       entries: [
-        item(
-          "briefings",
-          "events.shell.nav.briefings",
-          "/$workspaceSlug/events/$eventSlug/briefings",
-        ),
         item(
           "templates",
           "events.shell.nav.templates",

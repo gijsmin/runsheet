@@ -1,6 +1,5 @@
 "use client";
 
-import { format } from "date-fns";
 import { CalendarIcon, ChevronDownIcon } from "lucide-react";
 import * as React from "react";
 import type { DateRange } from "react-day-picker";
@@ -353,7 +352,7 @@ function renderSingleValue(
 
   return formatDate
     ? formatDate(value)
-    : format(value, includeTime ? "PPP p" : "PPP");
+    : formatDisplayDate(value, includeTime, "long");
 }
 
 function renderRangeValue(
@@ -371,16 +370,26 @@ function renderRangeValue(
   }
 
   if (!value.to) {
-    return format(value.from, includeTime ? "LLL dd, y p" : "LLL dd, y");
+    return formatDisplayDate(value.from, includeTime, "medium");
   }
 
   return (
     <>
-      {format(value.from, includeTime ? "LLL dd, y p" : "LLL dd, y")} -{" "}
-      {format(value.to, includeTime ? "LLL dd, y p" : "LLL dd, y")}
+      {formatDisplayDate(value.from, includeTime, "medium")} -{" "}
+      {formatDisplayDate(value.to, includeTime, "medium")}
     </>
   );
 }
+
+const formatDisplayDate = (
+  value: Date,
+  includeTime: boolean,
+  dateStyle: Intl.DateTimeFormatOptions["dateStyle"],
+): string =>
+  new Intl.DateTimeFormat(undefined, {
+    dateStyle,
+    ...(includeTime ? { timeStyle: "short" as const } : {}),
+  }).format(value);
 
 type RequiredTimeConfig = Omit<DatePickerTimeProps, "label"> & {
   label: React.ReactNode;

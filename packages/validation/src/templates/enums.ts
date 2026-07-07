@@ -1,10 +1,6 @@
 import { z } from "zod";
 
-/**
- * The four template types. All are creatable in v1; only `briefing_page` has a
- * live consumer (guestlist briefing selection). `order_page`, `attendee_email`,
- * and `order_email` are authoring/storage-only until their consuming specs ship.
- */
+/** Persisted template types. Order values are storage-compatible only. */
 export const templateTypeValues = [
   "briefing_page",
   "order_page",

@@ -22,10 +22,10 @@ export const DEFAULT_BLOCK_KINDS_BY_TYPE: Record<
 > = {
   briefing_page: ["event_header", "attendee_details", "section"],
   attendee_email: ["section", "email_button", "section"],
-  // Order types are deferred (no section/worksheet blocks yet); keep a minimal
-  // flat starter.
+  // Stored legacy order types are not creatable, but keep a minimal parseable
+  // starter for direct callers.
   order_page: ["heading", "paragraph"],
-  order_email: ["paragraph", "order_button"],
+  order_email: ["paragraph"],
 };
 
 /** Builds a minimal, schema-valid node for a default block kind. */
@@ -61,11 +61,6 @@ const buildDefaultNode = (kind: BlockKind): BlockNode => {
           style: "primary",
           alignment: "center",
         },
-      };
-    case "order_button":
-      return {
-        type: "order_button",
-        attrs: { label: "Open order worksheet", style: "primary" },
       };
     default:
       // The default lists above only use the handled kinds; fall back to an

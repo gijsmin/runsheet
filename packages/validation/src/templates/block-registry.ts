@@ -4,7 +4,6 @@ import {
   ALL_TYPES,
   BRIEFING_AND_ATTENDEE_EMAIL,
   NONE,
-  ORDER_TYPES,
   PAGE_TYPES,
 } from "./template-type-sets";
 
@@ -12,16 +11,12 @@ import {
  * `static` blocks render directly from stored structure; `container` blocks wrap
  * other blocks and govern whether they appear (e.g. `conditional_content`);
  * `dynamic_placeholder` blocks resolve data only at render time (the editor shows
- * a placeholder); `future` blocks are reserved and never insertable/valid in v1.
+ * a placeholder).
  */
-export type BlockCapability =
-  | "static"
-  | "container"
-  | "dynamic_placeholder"
-  | "future";
+export type BlockCapability = "static" | "container" | "dynamic_placeholder";
 
-/** Render context a dynamic block needs when the future renderer resolves it. */
-export type BlockRenderContext = "attendee" | "guestlist" | "order" | "partner";
+/** Render context a dynamic block needs when the renderer resolves it. */
+export type BlockRenderContext = "attendee" | "guestlist";
 
 export type StaticBlockKind =
   | "paragraph"
@@ -36,10 +31,7 @@ export type StaticBlockKind =
   | "file_download"
   | "map_link"
   | "link_block"
-  | "email_button"
-  | "order_button";
-
-export type FutureBlockKind = "qr_code" | "payment_summary" | "calendar_invite";
+  | "email_button";
 
 /** Container blocks wrap other blocks (children render from stored structure).
  *  `section` is the editable unit (title + body + section-level visibility);
@@ -47,11 +39,7 @@ export type FutureBlockKind = "qr_code" | "payment_summary" | "calendar_invite";
  *  inserted). */
 export type ContainerBlockKind = "conditional_content" | "section";
 
-export type BlockKind =
-  | StaticBlockKind
-  | DynamicBlockKind
-  | ContainerBlockKind
-  | FutureBlockKind;
+export type BlockKind = StaticBlockKind | DynamicBlockKind | ContainerBlockKind;
 
 export type BlockDescriptor = {
   kind: BlockKind;
@@ -96,11 +84,6 @@ export const TEMPLATE_BLOCK_REGISTRY: readonly BlockDescriptor[] = [
     allowedTemplateTypes: ["attendee_email"],
     capability: "static",
   },
-  {
-    kind: "order_button",
-    allowedTemplateTypes: ["order_email"],
-    capability: "static",
-  },
 
   // Editable section unit (title + body + section-level visibility).
   {
@@ -124,42 +107,6 @@ export const TEMPLATE_BLOCK_REGISTRY: readonly BlockDescriptor[] = [
     requiresContext: ["attendee"],
   },
 
-  // Order surfaces (forward seam — orders not shipped).
-  {
-    kind: "order_summary",
-    allowedTemplateTypes: ORDER_TYPES,
-    capability: "dynamic_placeholder",
-    requiresContext: ["order"],
-  },
-  {
-    kind: "order_items_table",
-    allowedTemplateTypes: ORDER_TYPES,
-    capability: "dynamic_placeholder",
-    requiresContext: ["order"],
-  },
-  {
-    kind: "order_deadline",
-    allowedTemplateTypes: ["order_page"],
-    capability: "dynamic_placeholder",
-    requiresContext: ["order"],
-  },
-  {
-    kind: "partner_instructions",
-    allowedTemplateTypes: ["order_page"],
-    capability: "dynamic_placeholder",
-    requiresContext: ["partner"],
-  },
-  {
-    kind: "deadline_notice",
-    allowedTemplateTypes: ["order_email"],
-    capability: "dynamic_placeholder",
-    requiresContext: ["order"],
-  },
-
-  // Future / disabled — present only as explicitly unavailable entries.
-  { kind: "qr_code", allowedTemplateTypes: NONE, capability: "future" },
-  { kind: "payment_summary", allowedTemplateTypes: NONE, capability: "future" },
-  { kind: "calendar_invite", allowedTemplateTypes: NONE, capability: "future" },
   {
     kind: "conditional_content",
     allowedTemplateTypes: BRIEFING_AND_ATTENDEE_EMAIL,

@@ -16,7 +16,6 @@ const catalog: VariableScopeGroup[] = [
         id: "event.name",
         scope: "event",
         key: "name",
-        availability: "real",
         label: "Event name",
       },
     ],

@@ -2,12 +2,7 @@ import { z } from "zod";
 import {
   attendeeDetailsConfigSchema,
   type DynamicBlockKind,
-  deadlineNoticeConfigSchema,
   eventHeaderConfigSchema,
-  orderDeadlineConfigSchema,
-  orderItemsTableConfigSchema,
-  orderSummaryConfigSchema,
-  partnerInstructionsConfigSchema,
 } from "./block-configs";
 import { type ConditionalAttrs, conditionalAttrsSchema } from "./conditional";
 import { isSafeHref } from "./safe-url";
@@ -37,7 +32,7 @@ export type HeadingLevel = (typeof headingLevelValues)[number];
 export const buttonStyleValues = ["primary", "secondary", "link"] as const;
 export type ButtonStyle = (typeof buttonStyleValues)[number];
 // Author-facing presentation of an action button (attendee email confirmation
-// button, …). Optional — absent ⇒ the renderer's defaults (solid / left / auto /
+// button). Optional — absent ⇒ the renderer's defaults (solid / left / auto /
 // template accent), preserving older buttons unchanged.
 export const buttonVariantValues = ["solid", "soft", "outline"] as const;
 export type ButtonVariant = (typeof buttonVariantValues)[number];
@@ -46,12 +41,8 @@ export type ButtonAlignment = (typeof buttonAlignmentValues)[number];
 export const buttonWidthValues = ["auto", "full"] as const;
 export type ButtonWidth = (typeof buttonWidthValues)[number];
 
-/** Static button blocks share one attrs shape (generic / email / order). */
-export const staticButtonKinds = [
-  "button",
-  "email_button",
-  "order_button",
-] as const;
+/** Static button blocks share one attrs shape (generic / email). */
+export const staticButtonKinds = ["button", "email_button"] as const;
 export type StaticButtonKind = (typeof staticButtonKinds)[number];
 
 // ---------------------------------------------------------------------------
@@ -324,9 +315,6 @@ const buttonSchema = z
 const emailButtonSchema = z
   .object({ type: z.literal("email_button"), attrs: buttonAttrsSchema })
   .strict();
-const orderButtonSchema = z
-  .object({ type: z.literal("order_button"), attrs: buttonAttrsSchema })
-  .strict();
 
 const dividerSchema = z.object({ type: z.literal("divider") }).strict();
 
@@ -388,26 +376,6 @@ const attendeeDetailsSchema = dynamicBlock(
   "attendee_details",
   attendeeDetailsConfigSchema,
 );
-const orderSummarySchema = dynamicBlock(
-  "order_summary",
-  orderSummaryConfigSchema,
-);
-const orderItemsTableSchema = dynamicBlock(
-  "order_items_table",
-  orderItemsTableConfigSchema,
-);
-const orderDeadlineSchema = dynamicBlock(
-  "order_deadline",
-  orderDeadlineConfigSchema,
-);
-const partnerInstructionsSchema = dynamicBlock(
-  "partner_instructions",
-  partnerInstructionsConfigSchema,
-);
-const deadlineNoticeSchema = dynamicBlock(
-  "deadline_notice",
-  deadlineNoticeConfigSchema,
-);
 
 const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   paragraphSchema,
@@ -420,7 +388,6 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   sectionSchema,
   buttonSchema,
   emailButtonSchema,
-  orderButtonSchema,
   dividerSchema,
   imageSchema,
   fileDownloadSchema,
@@ -428,11 +395,6 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   linkBlockSchema,
   eventHeaderSchema,
   attendeeDetailsSchema,
-  orderSummarySchema,
-  orderItemsTableSchema,
-  orderDeadlineSchema,
-  partnerInstructionsSchema,
-  deadlineNoticeSchema,
 ]);
 
 /**
@@ -487,11 +449,19 @@ const REMOVED_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "credential_summary",
   "confirmation_details",
   "link_block",
+  "order_button",
+  "order_summary",
+  "order_items_table",
+  "order_deadline",
+  "partner_instructions",
+  "deadline_notice",
+  "qr_code",
+  "payment_summary",
+  "calendar_invite",
 ]);
 
 const SERVER_MANAGED_ACTION_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "email_button",
-  "order_button",
 ]);
 
 const ATTENDEE_DETAILS_ATTR_KEYS: ReadonlySet<string> = new Set([

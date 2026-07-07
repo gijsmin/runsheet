@@ -11,14 +11,7 @@ export const ALL_TYPES: readonly TemplateType[] = [
   "attendee_email",
   "order_email",
 ];
-export const PAGE_TYPES: readonly TemplateType[] = [
-  "briefing_page",
-  "order_page",
-];
-export const ORDER_TYPES: readonly TemplateType[] = [
-  "order_page",
-  "order_email",
-];
+export const PAGE_TYPES: readonly TemplateType[] = ["briefing_page"];
 export const NONE: readonly TemplateType[] = [];
 export const BRIEFING_AND_ATTENDEE_EMAIL: readonly TemplateType[] = [
   "briefing_page",

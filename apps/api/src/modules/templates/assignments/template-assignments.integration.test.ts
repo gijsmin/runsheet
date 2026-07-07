@@ -225,9 +225,10 @@ describeWithTestApp("template assignment resolvers", (getTestApp) => {
   it("rejects a non-briefing template", async () => {
     const { me, eventId } = await setup();
     const guestlistId = await createGuestlist(me.auth, eventId);
-    const orderTemplate = await createTemplate(me.auth, eventId, {
-      name: "Order page",
-      type: "ORDER_PAGE",
+    const emailTemplate = await createTemplate(me.auth, eventId, {
+      name: "Attendee email",
+      type: "ATTENDEE_EMAIL",
+      subject: "Hello",
     });
 
     const body = await postGraphQL({
@@ -238,7 +239,7 @@ describeWithTestApp("template assignment resolvers", (getTestApp) => {
         input: {
           templateType: "BRIEFING_PAGE",
           guestlistId,
-          templateId: orderTemplate,
+          templateId: emailTemplate,
         },
       },
       headers: me.auth,

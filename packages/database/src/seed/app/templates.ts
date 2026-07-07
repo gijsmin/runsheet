@@ -69,10 +69,6 @@ const listItem = (...content: BlockNode[]): ListItemNode => ({
   type: "listItem",
   content,
 });
-const orderedList = (...items: ListItemNode[]): BlockNode => ({
-  type: "orderedList",
-  content: items,
-});
 const bulletList = (...items: ListItemNode[]): BulletListNode => ({
   type: "bulletList",
   content: items,
@@ -328,67 +324,6 @@ const briefingPage: DemoTemplateDefinition = {
   }),
 };
 
-const orderPage: DemoTemplateDefinition = {
-  type: "order_page",
-  name: "Partner merchandise order page",
-  description:
-    "Page for partners to submit event merchandise or credential requests.",
-  content: doc(
-    heading(
-      2,
-      text("Merchandise & credential orders for "),
-      variable("event", "name"),
-    ),
-    paragraph(
-      text("Hello "),
-      variable("partner", "contactName"),
-      text(" — use this page to submit "),
-      variable("partner", "name"),
-      text("'s requests for "),
-      variable("event", "name"),
-      text(" on "),
-      variable("event", "date"),
-      text("."),
-    ),
-    dynamic("order_deadline", { emphasis: "urgent" }),
-    heading(3, text("How to order")),
-    orderedList(
-      listItem(paragraph(text("Review the available items below."))),
-      listItem(paragraph(text("Enter the quantities your team needs."))),
-      listItem(paragraph(text("Submit before the deadline."))),
-    ),
-    dynamic("partner_instructions", { showContact: true }),
-    heading(3, text("Your order")),
-    dynamic("order_summary", { showLineItems: true, showTotals: true }),
-    dynamic("order_items_table", { columns: ["item", "quantity", "subtotal"] }),
-    paragraph(
-      text("Reference: "),
-      variable("order", "reference"),
-      text(" · Estimated total: "),
-      variable("order", "total"),
-    ),
-    divider(),
-    button("button", {
-      label: "Submit order",
-      style: "primary",
-      href: "https://partners.example.com/orders",
-    }),
-    paragraph(
-      text("Need help? Contact "),
-      variable("event", "contactEmail"),
-      text("."),
-    ),
-  ),
-  styleConfiguration: style({
-    pageBackground: "#F5F3FF",
-    contentBackground: "#FFFFFF",
-    accentColor: "#7C3AED",
-    borderColor: "#E4DDF7",
-    contentWidth: 820,
-    cardRadius: 12,
-  }),
-};
-
 const attendeeEmail: DemoTemplateDefinition = {
   type: "attendee_email",
   name: "Attendee confirmation email",
@@ -436,69 +371,10 @@ const attendeeEmail: DemoTemplateDefinition = {
   }),
 };
 
-const orderEmail: DemoTemplateDefinition = {
-  type: "order_email",
-  name: "Partner order reminder email",
-  description: "Reminder email for partners to complete or review an order.",
-  subject: "Reminder: complete your partner order",
-  content: doc(
-    heading(
-      2,
-      text("Reminder: complete your "),
-      variable("event", "name"),
-      text(" order"),
-    ),
-    paragraph(text("Hi "), variable("partner", "contactName"), text(",")),
-    paragraph(
-      text("A quick reminder that "),
-      variable("partner", "name"),
-      text("'s order for "),
-      variable("event", "name"),
-      text(" is not yet complete."),
-    ),
-    dynamic("deadline_notice", { tone: "warning" }),
-    callout(
-      "warning",
-      paragraph(
-        text("Please review and confirm before "),
-        variable("order", "deadline"),
-        text(". After that we can't guarantee fulfilment."),
-      ),
-    ),
-    heading(3, text("Order summary")),
-    dynamic("order_summary", { showLineItems: true, showTotals: true }),
-    paragraph(
-      text("Reference "),
-      variable("order", "reference"),
-      text(" · Total "),
-      variable("order", "total"),
-    ),
-    button("order_button", {
-      label: "Review your order",
-      style: "primary",
-    }),
-    divider(),
-    paragraph(
-      text("Questions? Contact "),
-      variable("event", "contactEmail"),
-      text("."),
-    ),
-  ),
-  styleConfiguration: style({
-    pageBackground: "#FFF7ED",
-    accentColor: "#C2410C",
-    borderColor: "#FCD9B6",
-    contentWidth: 600,
-    cardRadius: 8,
-  }),
-};
-
 /** Realistic demo templates seeded on the main showcase event. */
 export const DEMO_TEMPLATE_DEFINITIONS: readonly DemoTemplateDefinition[] = [
   briefingPage,
-  orderPage,
   attendeeEmail,
-  orderEmail,
 ];
 
 /**

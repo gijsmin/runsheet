@@ -16,9 +16,7 @@ export {
   attendeeDetailsConfigSchema,
   attendeeDetailsFieldSchema,
   attendeeDetailsFieldSourceSchema,
-  DYNAMIC_BLOCK_CONFIG_SCHEMAS,
   type DynamicBlockKind,
-  deadlineNoticeConfigSchema,
   dynamicBlockKinds,
   EVENT_HEADER_DEFAULT_BACKGROUND,
   EVENT_HEADER_DEFAULT_TEXT,
@@ -33,10 +31,6 @@ export {
   eventHeaderModeValues,
   eventHeaderObjectFitValues,
   getDefaultAttendeeDetailsFields,
-  orderDeadlineConfigSchema,
-  orderItemsTableConfigSchema,
-  orderSummaryConfigSchema,
-  partnerInstructionsConfigSchema,
 } from "./templates/block-configs";
 export {
   type BlockCapability,
@@ -44,7 +38,6 @@ export {
   type BlockKind,
   type BlockRenderContext,
   type ContainerBlockKind,
-  type FutureBlockKind,
   getBlockDescriptor,
   isBlockAllowedForType,
   listBlocksForType,
@@ -192,7 +185,6 @@ export {
   isVariableAllowedForType,
   listVariablesForType,
   TEMPLATE_VARIABLE_CATALOG,
-  type VariableAvailability,
   type VariableCatalogEntry,
   type VariableScope,
 } from "./templates/variable-catalog";

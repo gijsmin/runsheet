@@ -216,7 +216,7 @@ describe("stripRemovedBlockKinds + parse migration", () => {
     ]);
   });
 
-  it("strips legacy hybrid action targets at the parse boundary", () => {
+  it("strips legacy hybrid action targets and removed order buttons at the parse boundary", () => {
     const parsed = parseTemplateDocument({
       type: "doc",
       version: 1,
@@ -243,10 +243,6 @@ describe("stripRemovedBlockKinds + parse migration", () => {
       {
         type: "email_button",
         attrs: { label: "Confirm attendance", style: "primary" },
-      },
-      {
-        type: "order_button",
-        attrs: { label: "Open worksheet", style: "primary" },
       },
     ]);
   });

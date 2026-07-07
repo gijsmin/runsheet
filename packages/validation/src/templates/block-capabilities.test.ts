@@ -41,9 +41,6 @@ describe("block capabilities (base, type-independent)", () => {
     expect(resolveBaseBlockCapabilities("email_button").actionEditable).toBe(
       false,
     );
-    expect(resolveBaseBlockCapabilities("order_button").actionEditable).toBe(
-      false,
-    );
   });
 
   it("hybrid action blocks are not removable by default but keep editable presentation", () => {

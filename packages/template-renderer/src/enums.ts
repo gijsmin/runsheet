@@ -56,13 +56,5 @@ export type EventHeaderImagePosition =
   (typeof eventHeaderImagePositionValues)[number];
 
 /** Kinds of blocks whose data resolves only at render time. */
-export const dynamicBlockKinds = [
-  "event_header",
-  "attendee_details",
-  "order_summary",
-  "order_items_table",
-  "order_deadline",
-  "partner_instructions",
-  "deadline_notice",
-] as const;
+export const dynamicBlockKinds = ["event_header", "attendee_details"] as const;
 export type DynamicBlockKind = (typeof dynamicBlockKinds)[number];

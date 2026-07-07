@@ -3,7 +3,6 @@ import { formatEventHeaderDateLabel } from "@runsheet/template-renderer";
 import {
   attendeeDetailsConfigSchema,
   type BlockNode,
-  DYNAMIC_BLOCK_CONFIG_SCHEMAS,
   type DynamicBlockKind,
   dynamicBlockKinds,
   eventHeaderConfigSchema,
@@ -270,17 +269,7 @@ const resolveBlock = async (
         return resolved ? [resolved] : [];
       }
 
-      // Other dynamic kinds: typed, config-validated placeholder.
-      const parsed = DYNAMIC_BLOCK_CONFIG_SCHEMAS[node.type].safeParse(attrs);
-      return [
-        {
-          type: "dynamic_block",
-          kind: node.type,
-          config: parsed.success
-            ? (parsed.data as Record<string, unknown>)
-            : {},
-        },
-      ];
+      return [];
     }
   }
 };

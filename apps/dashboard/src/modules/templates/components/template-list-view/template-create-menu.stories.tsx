@@ -21,9 +21,9 @@ export const CreatesType: Story = {
     await userEvent.click(canvas.getByRole("button", { name: /New template/ }));
     await userEvent.click(
       await screen.findByRole("menuitem", {
-        name: /Partner worksheet(?! email)/,
+        name: /Briefing page/,
       }),
     );
-    await expect(args.onCreate).toHaveBeenCalledWith("ORDER_PAGE");
+    await expect(args.onCreate).toHaveBeenCalledWith("BRIEFING_PAGE");
   },
 };

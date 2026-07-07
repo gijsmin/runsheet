@@ -265,18 +265,6 @@ export const templates = {
       variable: "Variable",
       requiredHint: "A subject is required for attendee emails.",
     },
-    deferred: {
-      badge: "Coming with Orders",
-      previewNote: "Preview will be available with Orders.",
-      orderPageTitle: "Partner worksheet",
-      orderPageBody:
-        "This is the external worksheet your partners use — they manage attendees, items, dates, and requests here.",
-      orderPageNote: "Editing will be available with Orders.",
-      orderEmailTitle: "Partner worksheet email",
-      orderEmailBody:
-        "A workflow email for the partner worksheet. It includes a link to the worksheet once the order flow exists.",
-      orderEmailNote: "Editing will be available with Orders.",
-    },
     mobile: {
       editSection: "Edit section",
       editableSection: "Editable section",
@@ -441,7 +429,6 @@ export const templates = {
       searchPlaceholder: "Search variables…",
       allTab: "All",
       note: "Variables insert as tokens and resolve when the page or email is rendered.",
-      forwardSeam: "Not available yet",
     },
     block: {
       configure: "Configure",
@@ -501,7 +488,6 @@ export const templates = {
       destinationHelp:
         "Set by the template type. Use a link block for other URLs.",
       buttonDestinationBriefing: "The attendee briefing page",
-      buttonDestinationOrder: "The partner worksheet",
       buttonDestinationEmailAction: "The attendee's personal link",
       buttonDestinationEmailHelp:
         "Runsheet creates the personal link when the email is sent.",
@@ -639,16 +625,7 @@ export const templates = {
     map_link: "Map link",
     link_block: "Link",
     email_button: "Confirmation button",
-    order_button: "Order button",
     attendee_details: "Attendee details",
-    order_summary: "Order summary",
-    order_items_table: "Order items table",
-    order_deadline: "Order deadline",
-    partner_instructions: "Partner instructions",
-    deadline_notice: "Deadline notice",
-    qr_code: "QR code",
-    payment_summary: "Payment summary",
-    calendar_invite: "Calendar invite",
     conditional_content: "Visibility rule",
   },
   conditions: {

@@ -4,7 +4,6 @@ import {
   isVariableAllowedForType,
   type TemplateType,
   templateStyleConfigurationSchema,
-  templateTypeValues,
   validateAgainstTemplateDefinition,
 } from "@runsheet/validation";
 import { describe, expect, it } from "vitest";
@@ -51,9 +50,9 @@ const collect = (content: { type: "doc"; content: unknown[] }) => {
 };
 
 describe("demo seed templates", () => {
-  it("covers all four template types", () => {
+  it("seeds the live demo template types", () => {
     const types = new Set(DEMO_TEMPLATE_DEFINITIONS.map((d) => d.type));
-    expect([...types].sort()).toEqual([...templateTypeValues].sort());
+    expect([...types].sort()).toEqual(["attendee_email", "briefing_page"]);
   });
 
   it("has a unique (type, name) per definition", () => {
