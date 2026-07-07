@@ -38,7 +38,12 @@ export const PartnerDrawerFrame = ({
         mode="create"
         partner={null}
         onCancel={callbacks.onClose}
-        onSaved={callbacks.onCreated}
+        onSaved={(partnerId) => {
+          // Refresh the list before navigating so the new row appears without a
+          // reload, like archive/restore.
+          callbacks.onChanged();
+          callbacks.onCreated(partnerId);
+        }}
       />
     );
   }

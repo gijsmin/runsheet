@@ -8,6 +8,7 @@ import { DeleteAttendeeMutation } from "@/graphql/mutations/delete-attendee";
 import { RestoreAttendeeMutation } from "@/graphql/mutations/restore-attendee";
 import { SetAttendeeCustomFieldValuesMutation } from "@/graphql/mutations/set-attendee-custom-field-values";
 import { UpdateAttendeeMutation } from "@/graphql/mutations/update-attendee";
+import { notifyEventNavCountsStale } from "@/lib/event-nav-counts";
 import type { VariablesOf } from "@/lib/graphql";
 import { unwrapMutationPayload } from "@/lib/graphql-result";
 
@@ -22,11 +23,22 @@ export type SetAttendeeCustomFieldValuesInput = VariablesOf<
 >["input"];
 
 /**
+ * Broadcasts a sidebar-counts refresh after a mutation that changes how many
+ * attendees a guestlist holds (create/delete/restore/move). See
+ * `@/lib/event-nav-counts` for why this needs an explicit signal.
+ */
+const refreshNavCounts = <T>(result: T): T => {
+  notifyEventNavCountsStale();
+  return result;
+};
+
+/**
  * Attendee-level lifecycle/CRUD mutations. Each resolves to the updated
- * `Attendee` (so the normalized cache patches the detail + list rows) and
- * throws an `AppError` on failure via `unwrapMutationPayload`; the consuming
- * surface (Tasks 10–14) maps it to `toast.error` and triggers the list/activity
- * refetch. List/detail cache invalidation is declared in `urql-client.ts`.
+ * `Attendee` and throws an `AppError` on failure via `unwrapMutationPayload`;
+ * the consuming surface maps it to `toast.error` and refetches. Persisted
+ * operations omit `__typename`, so urql's document cache can't auto-invalidate —
+ * callers refetch explicitly, and count-changing mutations broadcast via
+ * `refreshNavCounts` so the event sidebar counts stay live.
  */
 export const useAttendeeMutations = (eventId: string) => {
   const [, createAttendee] = useMutation(CreateAttendeeMutation);
@@ -45,9 +57,9 @@ export const useAttendeeMutations = (eventId: string) => {
   return {
     createAttendee: useCallback(
       (input: CreateAttendeeInput) =>
-        createAttendee({ eventId, input }).then(
-          unwrapMutationPayload((data) => data?.createAttendee),
-        ),
+        createAttendee({ eventId, input })
+          .then(unwrapMutationPayload((data) => data?.createAttendee))
+          .then(refreshNavCounts),
       [createAttendee, eventId],
     ),
     updateAttendee: useCallback(
@@ -73,23 +85,23 @@ export const useAttendeeMutations = (eventId: string) => {
     ),
     changeAttendeeGuestlist: useCallback(
       (attendeeId: string, guestlistId: string) =>
-        changeAttendeeGuestlist({ attendeeId, guestlistId }).then(
-          unwrapMutationPayload((data) => data?.changeAttendeeGuestlist),
-        ),
+        changeAttendeeGuestlist({ attendeeId, guestlistId })
+          .then(unwrapMutationPayload((data) => data?.changeAttendeeGuestlist))
+          .then(refreshNavCounts),
       [changeAttendeeGuestlist],
     ),
     deleteAttendee: useCallback(
       (attendeeId: string) =>
-        deleteAttendee({ attendeeId }).then(
-          unwrapMutationPayload((data) => data?.deleteAttendee),
-        ),
+        deleteAttendee({ attendeeId })
+          .then(unwrapMutationPayload((data) => data?.deleteAttendee))
+          .then(refreshNavCounts),
       [deleteAttendee],
     ),
     restoreAttendee: useCallback(
       (attendeeId: string) =>
-        restoreAttendee({ attendeeId }).then(
-          unwrapMutationPayload((data) => data?.restoreAttendee),
-        ),
+        restoreAttendee({ attendeeId })
+          .then(unwrapMutationPayload((data) => data?.restoreAttendee))
+          .then(refreshNavCounts),
       [restoreAttendee],
     ),
     setAttendeeCustomFieldValues: useCallback(

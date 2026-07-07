@@ -213,8 +213,19 @@ export const AttendeeDetailRoutePage = ({
           }),
         canApprove: edit.canApprove,
         canDecline: edit.canDecline,
-        onApprove: () => mutations.approveAttendee(edit.attendeeId),
-        onDecline: () => mutations.declineAttendee(edit.attendeeId),
+        // Refetch after the decision resolves so the detail reflects the new
+        // status — the header's optimistic flip otherwise reverts to stale base
+        // data once the transition ends. Mirrors the other detail actions.
+        onApprove: () =>
+          mutations.approveAttendee(edit.attendeeId).then((result) => {
+            model.refetch();
+            return result;
+          }),
+        onDecline: () =>
+          mutations.declineAttendee(edit.attendeeId).then((result) => {
+            model.refetch();
+            return result;
+          }),
       }
     : undefined;
   // Grouped-row quick edits run through the item-actions hook, gated per row by
