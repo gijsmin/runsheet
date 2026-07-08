@@ -1435,6 +1435,105 @@ export const ReviewBarMobile: Story = {
   },
 };
 
+/** A row with pending (Show Day 2), unissued + issued approved (Show Day 1)
+ *  allocations — exercises every branch of the contextual row menu. */
+const ROW_MENU_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: { ...ATTENDEE_DETAIL_SAMPLE.attendee, status: "approved" as const },
+  assignedItems: [
+    buildGroup({
+      itemId: "crew-wristband",
+      name: "Crew wristband",
+      category: "ACCESS",
+      icon: "ticket",
+      color: "#6366F1",
+      allocations: [
+        buildAllocation({
+          itemId: "crew-wristband",
+          eventDateId: "d1",
+          label: "Show Day 1",
+          approved: 3,
+          issued: 1,
+        }),
+        buildAllocation({
+          itemId: "crew-wristband",
+          eventDateId: "d2",
+          label: "Show Day 2",
+          approved: 0,
+          pending: 2,
+        }),
+      ],
+    }),
+  ],
+};
+
+/**
+ * The row menu holds only short batch actions (Approve/Decline pending, Revoke
+ * approved) — never cell-scoped "edit"/"review", which would open an arbitrary
+ * first cell. Editing a quantity is per-cell: the cell tooltip/aria invites the
+ * click instead.
+ */
+export const RowMenuContextualActions: Story = {
+  args: {
+    data: ROW_MENU_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    ...matrixArgs(ROW_MENU_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    // Cell affordance carries the per-cell edit/review invitation.
+    await expect(
+      canvas.getByRole("button", { name: /click to review/i }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /click to edit quantity/i }),
+    ).toBeVisible();
+    // Row menu: short batch labels only — no cell-scoped edit/review, no remove.
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: /More actions for Crew wristband/,
+      }),
+    );
+    await screen.findByRole("menuitem", { name: "Approve pending" });
+    await screen.findByRole("menuitem", { name: "Decline pending…" });
+    await screen.findByRole("menuitem", { name: "Revoke approved…" });
+    expect(screen.queryByRole("menuitem", { name: /Edit/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Review/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Remove/ })).toBeNull();
+  },
+};
+
+/** Revoking approved allocations confirms and states issued copies are spared. */
+export const RowMenuRevokeConfirmsIssued: Story = {
+  args: {
+    data: ROW_MENU_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    ...matrixArgs(ROW_MENU_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: /More actions for Crew wristband/,
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Revoke approved…" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByText(/Issued allocations will not be changed/),
+      ).toBeVisible(),
+    );
+    // Scope names the item + the affected date.
+    await expect(
+      screen.getByText(
+        /revoke 2 approved allocations for Crew wristband across Show Day 1/i,
+      ),
+    ).toBeVisible();
+  },
+};
+
 /**
  * The pending-attendee header decision: short "Approve all" + scope caption
  * ("Attendee + N allocations"); Decline opens a confirmation spelling out that

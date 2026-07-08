@@ -153,9 +153,21 @@ export const AttendeeAssignedItemsSection = ({
       )
         .filter(([, count]) => count > 0)
         .map(([key, count]) => t(key, { count }));
-      return parts.length > 0 ? parts.join(" · ") : undefined;
+      const breakdown = parts.length > 0 ? parts.join(" · ") : undefined;
+      // Editing is per-cell: tell viewers who can act to click the cell. Pending
+      // → review; approved-only → edit quantity; empty/read-only → no hint.
+      const hint =
+        canApprove && cell.available
+          ? cell.breakdown.pending > 0
+            ? t("attendees.items.clickToReview")
+            : cell.breakdown.approved > 0
+              ? t("attendees.items.clickToEditQuantity")
+              : undefined
+          : undefined;
+      if (!hint) return breakdown;
+      return breakdown ? `${breakdown} · ${hint}` : hint;
     },
-    [t],
+    [t, canApprove],
   );
 
   // Stable callbacks (deps exclude openCellKey/busyKey) so opening a cell or a

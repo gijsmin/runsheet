@@ -8,28 +8,30 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
-import {
-  BanIcon,
-  CheckIcon,
-  MoreHorizontalIcon,
-  Trash2Icon,
-  XIcon,
-} from "lucide-react";
+import { BanIcon, CheckIcon, MoreHorizontalIcon, XIcon } from "lucide-react";
 import { useState } from "react";
-import { getGroupActionAvailability } from "@/modules/attendees/lib/attendee-detail-item-edit";
+import type { AssignedItemAllocation } from "@/modules/attendees/lib/attendee-detail-items";
 import type {
   AssignedItemGroup,
   AttendeeDetailItemEditing,
 } from "./attendee-detail-view-model";
 
+/** "Show 1", "Show 1 and Show 2", "Show 1, Show 2 and Show 3". */
+const formatDateList = (labels: readonly string[]): string =>
+  labels.length <= 1
+    ? (labels[0] ?? "")
+    : `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+
 /**
- * The per-row More menu inside the matrix's sticky item cell. Acts on the WHOLE
- * item group via the existing live handlers: approve / decline / revoke the
- * group's eligible copies, and remove the item entirely (per-date removal is
- * "type 0 into that date's cell"). Gated by the existing permission/eligibility
- * helper — the menu renders nothing when no action applies (e.g. a zero-allocation
- * row, or a read-only viewer). The dropdown + confirm portal out of the
- * horizontally-scrolling table.
+ * The per-row More menu inside the matrix's sticky item cell. It holds only
+ * true row-level BATCH status actions with short labels — approve/decline the
+ * row's pending allocations, revoke its unissued approved allocations — never
+ * cell-scoped editing. Editing an approved quantity is per-cell (each date has
+ * its own count), so that happens by clicking the specific date cell, not from
+ * here. Destructive/negative batch actions confirm (`…`), and their dialogs
+ * carry the full scope: item name, affected count, dates, and the issued
+ * caveat. Issued copies are locked (0035) and are never revoked. The menu hides
+ * an action that does not apply and renders nothing when none does.
  */
 export const AttendeeItemsMatrixRowMenu = ({
   group,
@@ -39,16 +41,42 @@ export const AttendeeItemsMatrixRowMenu = ({
   editing: AttendeeDetailItemEditing;
 }) => {
   const t = useTranslation();
-  const [removeOpen, setRemoveOpen] = useState(false);
-  // Issuing lives on the check-in surface only — this menu offers no issue
-  // actions regardless of the viewer's `item.issue` permission.
-  const availability = getGroupActionAvailability(group, {
-    canManage: editing.canManage,
-    canApprove: editing.canApprove,
-    canIssue: false,
-  });
-  if (!availability.hasAny) return null;
+  const [declineOpen, setDeclineOpen] = useState(false);
+  const [revokeOpen, setRevokeOpen] = useState(false);
+
+  const pending = group.pendingCount;
+  const issued = group.issuedCount ?? 0;
+  // Unissued approved copies — the only approved copies revoke may touch.
+  const revokable =
+    group.issuableCount ?? Math.max(0, group.approvedCount - issued);
+
+  const showPending = editing.canApprove && pending > 0;
+  const showRevoke = editing.canApprove && revokable > 0;
+  if (!showPending && !showRevoke) return null;
+
   const busy = editing.busyGroupKey === group.groupKey;
+
+  // Labelled dates an action spans, for the confirmation scope clause.
+  const datesFor = (
+    predicate: (allocation: AssignedItemAllocation) => boolean,
+  ): string[] =>
+    group.allocations
+      .filter(predicate)
+      .map((allocation) => allocation.eventDateLabel)
+      .filter((label): label is string => Boolean(label));
+  const scopeClause = (dates: string[]): string =>
+    dates.length > 0
+      ? ` ${t("attendees.items.menu.acrossDates", { dates: formatDateList(dates) })}`
+      : "";
+
+  const declineScope = scopeClause(datesFor((a) => a.pendingCount > 0));
+  const revokeScope = scopeClause(
+    datesFor(
+      (a) => (a.issuableCount ?? a.approvedCount - (a.issuedCount ?? 0)) > 0,
+    ),
+  );
+  const issuedNote =
+    issued > 0 ? ` ${t("attendees.items.menu.issuedUnchanged")}` : "";
 
   return (
     <>
@@ -67,68 +95,68 @@ export const AttendeeItemsMatrixRowMenu = ({
         >
           <MoreHorizontalIcon className="size-4" aria-hidden="true" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {availability.canApprove ? (
-            <DropdownMenuItem
-              onClick={() => {
-                void editing.onApprove(group);
-              }}
-            >
-              <CheckIcon aria-hidden="true" />
-              {t("attendees.items.approve")}
-            </DropdownMenuItem>
-          ) : null}
-          {availability.canDecline ? (
-            <DropdownMenuItem
-              onClick={() => {
-                void editing.onDecline(group);
-              }}
-            >
-              <XIcon aria-hidden="true" />
-              {t("attendees.items.decline")}
-            </DropdownMenuItem>
-          ) : null}
-          {availability.canRevoke ? (
-            <DropdownMenuItem
-              onClick={() => {
-                void editing.onRevoke(group);
-              }}
-            >
-              <BanIcon aria-hidden="true" />
-              {t("attendees.items.revoke")}
-            </DropdownMenuItem>
-          ) : null}
-          {availability.canRemove ? (
+        <DropdownMenuContent align="end" className="max-w-[18rem] w-full">
+          {showPending ? (
             <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => setRemoveOpen(true)}
-              >
-                <Trash2Icon aria-hidden="true" />
-                {t("attendees.items.remove")}
+              <DropdownMenuItem onClick={() => void editing.onApprove(group)}>
+                <CheckIcon aria-hidden="true" />
+                {t("attendees.items.menu.approvePending")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDeclineOpen(true)}>
+                <XIcon aria-hidden="true" />
+                {t("attendees.items.menu.declinePending")}
               </DropdownMenuItem>
             </>
+          ) : null}
+
+          {showPending && showRevoke ? <DropdownMenuSeparator /> : null}
+
+          {showRevoke ? (
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setRevokeOpen(true)}
+            >
+              <BanIcon aria-hidden="true" />
+              {t("attendees.items.menu.revokeApproved")}
+            </DropdownMenuItem>
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
 
       <ConfirmDialog
-        open={removeOpen}
-        onOpenChange={setRemoveOpen}
-        tone="destructive"
-        title={t("attendees.detail.page.removeItemTitle", { name: group.name })}
+        open={declineOpen}
+        onOpenChange={setDeclineOpen}
+        title={t("attendees.items.menu.declineConfirmTitle")}
         description={t(
-          group.totalCount === 1
-            ? "attendees.detail.page.removeItemDescriptionOne"
-            : "attendees.detail.page.removeItemDescriptionOther",
-          { count: group.totalCount, name: group.name },
+          pending === 1
+            ? "attendees.items.menu.declineConfirmBody"
+            : "attendees.items.menu.declineConfirmBodyPlural",
+          { count: pending, name: group.name, scope: declineScope },
         )}
-        confirmLabel={t("attendees.items.remove")}
+        confirmLabel={t("attendees.items.menu.declineConfirmAction")}
         confirming={busy}
         onConfirm={() => {
-          void editing.onRemoveGroup(group);
-          setRemoveOpen(false);
+          void editing.onDecline(group);
+          setDeclineOpen(false);
+        }}
+      />
+
+      <ConfirmDialog
+        open={revokeOpen}
+        onOpenChange={setRevokeOpen}
+        tone="destructive"
+        title={t("attendees.items.menu.revokeConfirmTitle")}
+        description={`${t(
+          revokable === 1
+            ? "attendees.items.menu.revokeConfirmBody"
+            : "attendees.items.menu.revokeConfirmBodyPlural",
+          { count: revokable, name: group.name, scope: revokeScope },
+        )}${issuedNote}`}
+        confirmLabel={t("attendees.items.menu.revokeConfirmAction")}
+        confirming={busy}
+        onConfirm={() => {
+          void editing.onRevoke(group);
+          setRevokeOpen(false);
         }}
       />
     </>

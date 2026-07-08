@@ -210,6 +210,29 @@ export const attendees = {
     saving: "Saving…",
     close: "Close",
     moreAria: "More actions for {name}",
+    /** Batch row-action menu in the allocation matrix (cell edits happen in-cell). */
+    menu: {
+      approvePending: "Approve pending",
+      declinePending: "Decline pending",
+      revokeApproved: "Revoke approved",
+      declineConfirmTitle: "Decline pending allocations?",
+      declineConfirmBody:
+        "This will decline {count} pending allocation for {name}{scope}.",
+      declineConfirmBodyPlural:
+        "This will decline {count} pending allocations for {name}{scope}.",
+      declineConfirmAction: "Decline pending",
+      revokeConfirmTitle: "Revoke approved allocations?",
+      revokeConfirmBody:
+        "This will revoke {count} approved allocation for {name}{scope}.",
+      revokeConfirmBodyPlural:
+        "This will revoke {count} approved allocations for {name}{scope}.",
+      revokeConfirmAction: "Revoke approved",
+      acrossDates: "across {dates}",
+      issuedUnchanged: "Issued allocations will not be changed.",
+    },
+    /** Cell click-affordance hints appended to the cell tooltip/aria label. */
+    clickToReview: "click to review",
+    clickToEditQuantity: "click to edit quantity",
     noEligibleItems: "No items are available to assign.",
     dateClear: "Clear all",
     noDate: "No date",

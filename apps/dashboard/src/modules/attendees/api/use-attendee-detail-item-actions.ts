@@ -98,6 +98,8 @@ export const useAttendeeDetailItemActions = ({
         async () => {
           for (const allocation of group.allocations) {
             for (const record of allocation.records) {
+              // Issued copies are locked (0035) — remove never touches them.
+              if (record.issuedAt) continue;
               await mutations.removeAssignedItem(record.id);
             }
           }

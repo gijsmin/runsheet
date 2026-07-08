@@ -323,7 +323,7 @@ export const AssignedItemsAllocationTable = (
             const allocationCell = cells?.get(key);
             if (!allocationCell) return null;
             const triggerClassName = cn(
-              "mx-auto flex h-10 w-14 items-center justify-center rounded-md outline-none transition",
+              "mx-auto flex h-10 w-14 cursor-pointer items-center justify-center rounded-md outline-none transition",
               "hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand",
               open && "ring-2 ring-brand",
             );
