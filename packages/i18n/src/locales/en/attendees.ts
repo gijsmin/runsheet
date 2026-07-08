@@ -245,10 +245,16 @@ export const attendees = {
     approvePending: "Approve {count} pending",
     approveSplit: "Approve {approve} · decline {decline}",
     reviewRemainderHint: "Remaining {count} will be declined.",
-    /** Pending-review banner above the matrix. */
-    pendingReviewCount: "{count} allocation pending review",
-    pendingReviewCountPlural: "{count} allocations pending review",
-    approveAllPending: "Approve all pending",
+    /** Slim amber review toolbar attached above the matrix. */
+    needsReviewCount: "{count} allocation needs review",
+    needsReviewCountPlural: "{count} allocations need review",
+    reviewHelper:
+      "Review the highlighted cell below, or approve all pending allocations.",
+    reviewHelperPlural:
+      "Review highlighted cells below, or approve all pending allocations.",
+    reviewHelperAttendeePending:
+      "Approving the attendee will also approve these allocations.",
+    approvePendingBulk: "Approve pending",
     /** Non-zero cell breakdown parts, joined with " · " (tooltip + cell aria). */
     breakdownApproved: "{count} approved",
     breakdownPending: "{count} pending review",

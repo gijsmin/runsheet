@@ -45,9 +45,11 @@ import { AttendeeItemsMatrixRowMenu } from "./attendee-items-matrix-row-menu";
  * blue requested) plus a text tooltip/aria breakdown; clicking an available cell
  * opens a popover with the breakdown and ONE quantity control per state — the
  * pending-review control while a request is unresolved, the "Approved quantity"
- * input otherwise. A pending-review banner above the matrix keeps pending
- * allocations visible ("Approve all pending" only when the attendee is already
- * decided — a pending attendee's combined decision lives in the header). A quiet
+ * input otherwise. A slim amber review bar attaches above the matrix whenever
+ * allocations need review — a count plus a compact "Approve pending" bulk action
+ * (only when the attendee is already decided; a pending attendee's combined
+ * decision lives in the header, so the bar just explains the header will cover
+ * them). A quiet
  * per-row menu handles whole-item actions; the footer shows the allocated total.
  * There is no separate "assign" button — every assignable item is already a row,
  * so assigning is just raising a cell's approved quantity from 0. Issuing is not
@@ -281,40 +283,53 @@ export const AttendeeAssignedItemsSection = ({
             ) : undefined
           }
         />
-        {canApprove && pending > 0 ? (
-          <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-status-yellow/10 px-3 py-2">
-            <span
-              className="size-2 shrink-0 rounded-full bg-status-yellow"
-              aria-hidden="true"
-            />
-            <span className="min-w-0 flex-1 text-foreground text-xs">
-              {t(
-                pending === 1
-                  ? "attendees.items.pendingReviewCount"
-                  : "attendees.items.pendingReviewCountPlural",
-                { count: pending },
-              )}
-            </span>
-            {!attendeePending ? (
+        {pending > 0 ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-t-lg border border-status-yellow/30 border-b-0 bg-status-yellow-soft px-3.5 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2 font-medium text-sm text-foreground">
+                <span
+                  className="size-2 shrink-0 rounded-full bg-status-yellow"
+                  aria-hidden="true"
+                />
+                {t(
+                  pending === 1
+                    ? "attendees.items.needsReviewCount"
+                    : "attendees.items.needsReviewCountPlural",
+                  { count: pending },
+                )}
+              </p>
+              {canApprove ? (
+                <p className="mt-0.5 pl-4 text-[13px] text-text-2">
+                  {attendeePending
+                    ? t("attendees.items.reviewHelperAttendeePending")
+                    : t(
+                        pending === 1
+                          ? "attendees.items.reviewHelper"
+                          : "attendees.items.reviewHelperPlural",
+                      )}
+                </p>
+              ) : null}
+            </div>
+            {canApprove && !attendeePending ? (
               <Button
                 type="button"
-                size="xs"
-                className="bg-status-green text-white hover:bg-status-green/90"
-                disabled={busyKey === "pending-review-banner"}
+                size="sm"
+                className="ml-auto shrink-0"
+                disabled={busyKey === "approve-pending"}
                 onClick={() => {
                   void itemEditing?.onApproveRecords(
-                    "pending-review-banner",
+                    "approve-pending",
                     allPendingIds,
                   );
                 }}
               >
-                {t("attendees.items.approveAllPending")}
+                {t("attendees.items.approvePendingBulk")}
               </Button>
             ) : null}
           </div>
         ) : null}
         {hasRows ? (
-          <Surface>
+          <Surface className={pending > 0 ? "rounded-t-none" : undefined}>
             <div className="overflow-x-auto">
               <AssignedItemsAllocationTable
                 mode="detail"

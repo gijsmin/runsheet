@@ -14,7 +14,7 @@ export const BlockHeader = ({
   action?: ReactNode | undefined;
 }) => (
   <div className="flex items-center gap-2 px-0.5 pb-2">
-    <h2 className="font-semibold text-text-2 text-xxs">
+    <h2 className="font-medium text-text-2 text-xs">
       {title}
       {count !== undefined ? (
         <>

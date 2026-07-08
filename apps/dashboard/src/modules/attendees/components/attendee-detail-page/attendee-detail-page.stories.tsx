@@ -1276,8 +1276,8 @@ export const IssuedItemsReadOnly: Story = {
  * Review mode: a cell with pending copies swaps the approved-quantity control
  * for the amber review block — approve-count input (default = all pending) and
  * a partial grant declines the remainder ("Approve X · decline Y"). The
- * attendee is PENDING, so the banner above the matrix is informational only
- * (the header decision buttons own the combined approve).
+ * attendee is PENDING, so the review bar above the matrix is informational only
+ * (no bulk button — the header decision buttons own the combined approve).
  */
 export const PendingReviewMode: Story = {
   args: {
@@ -1287,13 +1287,16 @@ export const PendingReviewMode: Story = {
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
-    // Banner: pending units are surfaced above the matrix; no bulk CTA while
-    // the attendee itself is pending.
+    // Review bar: pending allocations surfaced above the matrix. Attendee is
+    // pending, so the header owns approve — the bar has context, not a button.
+    await expect(canvas.getByText("2 allocations need review")).toBeVisible();
     await expect(
-      canvas.getByText("2 allocations pending review"),
+      canvas.getByText(
+        "Approving the attendee will also approve these allocations.",
+      ),
     ).toBeVisible();
     await expect(
-      canvas.queryByRole("button", { name: "Approve all pending" }),
+      canvas.queryByRole("button", { name: "Approve pending" }),
     ).toBeNull();
     // Meal voucher Show Day 2 = 1 approved + 1 pending → review mode.
     await userEvent.click(
@@ -1304,6 +1307,131 @@ export const PendingReviewMode: Story = {
     ).toBeVisible();
     // One quantity control per state: the stepper hides while pending exists.
     await expect(screen.queryByLabelText("Approved quantity")).toBeNull();
+  },
+};
+
+/** Approved attendee whose later requests still need review — the review bar
+ *  owns the primary "Approve pending" action (no attendee-level decision left). */
+const LATER_PENDING_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: { ...ATTENDEE_DETAIL_SAMPLE.attendee, status: "approved" as const },
+};
+
+/** Approved attendee with exactly one allocation needing review (singular copy). */
+const ONE_PENDING_SAMPLE = {
+  ...ATTENDEE_DETAIL_SAMPLE,
+  attendee: { ...ATTENDEE_DETAIL_SAMPLE.attendee, status: "approved" as const },
+  assignedItems: [
+    buildGroup({
+      itemId: "crew-meal",
+      name: "Crew meal",
+      category: "VOUCHER",
+      icon: "ticket",
+      color: "#10B981",
+      allocations: [
+        buildAllocation({
+          itemId: "crew-meal",
+          eventDateId: "d1",
+          label: "Show Day 1",
+          approved: 2,
+          pending: 1,
+        }),
+      ],
+    }),
+    buildGroup({
+      itemId: "crew-wristband",
+      name: "Crew wristband",
+      category: "ACCESS",
+      icon: "ticket",
+      color: "#6366F1",
+      allocations: [
+        buildAllocation({
+          itemId: "crew-wristband",
+          eventDateId: "d1",
+          label: "Show Day 1",
+          approved: 1,
+        }),
+      ],
+    }),
+  ],
+};
+
+/**
+ * Approved attendee, later requests pending: the review bar carries the primary
+ * "Approve pending" bulk action (there is no attendee-level decision left).
+ */
+export const ReviewBarApprovedAttendee: Story = {
+  args: {
+    data: LATER_PENDING_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    ...matrixArgs(LATER_PENDING_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("2 allocations need review")).toBeVisible();
+    await expect(
+      canvas.getByText(/Review highlighted cells below/),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Approve pending" }),
+    ).toBeVisible();
+  },
+};
+
+/** One allocation needing review → singular copy ("1 allocation needs review"). */
+export const ReviewBarOnePending: Story = {
+  args: {
+    data: ONE_PENDING_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    ...matrixArgs(ONE_PENDING_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("1 allocation needs review")).toBeVisible();
+    await expect(
+      canvas.getByText(/Review the highlighted cell below/),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Approve pending" }),
+    ).toBeVisible();
+  },
+};
+
+/**
+ * Viewer without item.approve: the bar states the review count but offers no
+ * approve action (permission enforced) and no actionable helper.
+ */
+export const ReviewBarCannotApprove: Story = {
+  args: {
+    data: LATER_PENDING_SAMPLE,
+    itemEditing: { ...MOCK_ITEM_EDITING, canApprove: false },
+    ...matrixArgs(LATER_PENDING_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("2 allocations need review")).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Approve pending" }),
+    ).toBeNull();
+  },
+};
+
+/**
+ * Narrow layout: the bar wraps the action under the text and stays short — a
+ * toolbar, not a tall alert.
+ */
+export const ReviewBarMobile: Story = {
+  args: {
+    data: LATER_PENDING_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    ...matrixArgs(LATER_PENDING_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "mobileLg" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("2 allocations need review")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Approve pending" }),
+    ).toBeVisible();
   },
 };
 
