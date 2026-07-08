@@ -135,10 +135,12 @@ Issued state is separate from assigned item status.
 A pending item has been requested or assigned but requires approval.
 
 Pending items should be visible in approval queues, and on the attendee detail
-they surface in a pending-review banner above the allocation matrix (bulk
-"Approve all pending" when the attendee is already decided; a pending
-attendee's combined decision lives in the attendee header — see
-[Attendees domain](attendees.md) §"Combined decision").
+they surface in a pending-review banner above the allocation matrix. The banner
+states how many allocations need review and offers a bulk "Approve pending"
+action when the attendee is already decided, plus a "Review individually"
+affordance that jumps to the first pending cell. A pending attendee's combined
+decision lives in the attendee header instead — see
+[Attendees domain](attendees.md) §"Combined decision".
 
 Reviewing a pending allocation supports a partial grant: the reviewer sets an
 approve quantity (default = the full pending count); confirming approves that
@@ -531,6 +533,11 @@ downloads, or reporting must preserve historical rows and activity.
 - A downloadable assigned item can have one downloadable file.
 - For downloadable items, downloading counts as issuing.
 - Issued items must not be silently removed.
+- An item×date cell's approved quantity can never drop below its issued count.
+- Reducing approved quantity revokes unissued records (oldest first); it never
+  declines, revokes, or deletes issued records.
+- Increasing approved quantity reuses declined then revoked records (oldest
+  first) before creating new records, preserving record identity.
 - Declined items should not be issued or downloaded.
 - Revoked items should not be issued or downloaded.
 - Portal users can only request or download items allowed by their order.
@@ -907,6 +914,37 @@ When revoking assigned items:
 - Activity should be recorded.
 
 Revoked items should not be issued or downloaded.
+
+## Adjusting Approved Quantity
+
+Reviewing a pending request and changing an already-approved quantity are the
+two per-cell operations on an attendee's allocation matrix, where a cell is one
+item for one event date (or the not-date-specific "event" column). Each is
+applied server-side as a single atomic operation over that cell's unit records,
+so a partial result is never left behind and the server — not the client —
+decides which records change.
+
+Reviewing a pending request (partial grant): approve the first N pending unit
+records (creation order) and decline the remainder, fully resolving the request
+(see §"Pending Item").
+
+Setting a cell's approved quantity reconciles the approved unit records to the
+target:
+
+- Increase: reuse existing non-approved records before creating new ones —
+  oldest declined records first, then oldest revoked records, then create new
+  approved records for any remaining shortfall. Reuse (reactivation) keeps the
+  same record identity and any future per-unit credential (see §"Declined Item",
+  §"Revoked Item").
+- Decrease: revoke the oldest unissued approved records. Issued records are
+  never revoked, declined, or removed.
+- The approved quantity can never drop below the cell's issued count; a lower
+  target is clamped to the issued count.
+
+The reuse ordering (declined before revoked, oldest first) is defined in one
+place server-side, so it can become credential-aware later — preferring records
+that already carry a credential — without any change to the UI or the operation
+contract.
 
 ## Issuing Non-Downloadable Items
 

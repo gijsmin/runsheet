@@ -840,10 +840,12 @@ in one transaction. Rules:
 
 - The item part additionally requires `item.approve`; a caller with only
   `attendee.approve` may approve the attendee alone. The dashboard reflects
-  this honestly: with both permissions the button reads "Approve all" with an
-  "Attendee + N allocations" scope caption; with `attendee.approve` only, the
-  button reads "Approve" and the caption says the allocations stay pending.
-  The UI never promises items it will not approve.
+  this honestly: the button always reads "Approve" (an attendee-level
+  decision), with a scope line underneath — "Also approves N pending
+  allocations" when the caller can approve items and any are pending, or "Only
+  approves attendee · N allocations remain pending" when they cannot. With no
+  pending allocations there is no scope line. The UI never promises items it
+  will not approve.
 - Idempotency: re-approving an already-Approved attendee records no duplicate
   attendee activity, but `includeItems` still resolves any pending allocations
   (recovery from partial/older states).
@@ -891,6 +893,11 @@ When managing attendee items:
 - Order allocation must be respected where the attendee belongs to an order.
 - Approval behavior must be applied.
 - Issued items must not be silently removed or reduced.
+- Reviewing a pending allocation and adjusting an approved quantity are per-cell
+  (item × event date) operations applied atomically server-side — see
+  [Items domain](items.md) §"Adjusting Approved Quantity".
+- Issuing is not available on attendee detail; issued counts are shown there
+  read-only. Issuing an item happens during check-in.
 - Activity should be recorded.
 
 ## Checking in an Attendee
