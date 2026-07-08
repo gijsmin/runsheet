@@ -243,14 +243,10 @@ const DetailHarness = ({
           row={row}
           column={column}
           canApprove={canApprove}
-          canIssue={canApprove}
           busy={savingCellKey === cell.key}
-          onApprove={() => {}}
           onDecline={() => {}}
           onRevoke={() => {}}
-          onIssue={() => {}}
-          onApproveAndIssue={() => {}}
-          onUndoIssue={() => {}}
+          onReviewPending={() => {}}
           onSetApprovedQuantity={async (target) => {
             setSavingCellKey(cell.key);
             try {
@@ -372,7 +368,12 @@ export const ManyDates: Story = {
   },
 };
 
-/** Clicking a cell opens the allocation popover with breakdown + stepper. */
+/**
+ * Clicking a cell with pending copies opens the popover in REVIEW mode: the
+ * amber review block (approve-count input, default = all pending) replaces the
+ * approved-quantity control, and the non-zero story-injected Requested row
+ * still shows.
+ */
 export const PopoverOpen: Story = {
   render: () => (
     <DetailHarness
@@ -386,12 +387,14 @@ export const PopoverOpen: Story = {
         name: /Backstage wristband, SAT 20 Jun/,
       }),
     );
-    // Popover portals to the body.
-    await expect(await screen.findByText("Approved quantity")).toBeVisible();
-    await expect(screen.getByText("Requested")).toBeVisible();
+    // Popover portals to the body. Pending > 0 → review mode owns the single
+    // quantity control; the approved-quantity control is hidden.
     await expect(
-      screen.getByRole("button", { name: /Approve 1 pending/ }),
+      await screen.findByRole("button", { name: /Approve 1 pending/ }),
     ).toBeVisible();
+    await expect(screen.queryByLabelText("Approved quantity")).toBeNull();
+    // The story-injected requested portion (> 0) still renders its row.
+    await expect(screen.getByText("Requested")).toBeVisible();
   },
 };
 
@@ -427,7 +430,7 @@ export const QuantityChanger: Story = {
     await userEvent.click(increase);
     await userEvent.click(increase);
     // Local value reflects every click immediately (1 approved + 3).
-    await expect(screen.getByLabelText("Quantity")).toHaveTextContent("4");
+    await expect(screen.getByLabelText("Approved quantity")).toHaveValue("4");
     // Rapid clicks coalesce into one debounced save with the final target.
     await waitFor(() => expect(quantityChangerSpy).toHaveBeenCalledTimes(1), {
       timeout: 1500,
@@ -436,9 +439,20 @@ export const QuantityChanger: Story = {
     // Decrementing clamps at 0 — extra clicks never go negative.
     const decrease = screen.getByRole("button", { name: "Decrease quantity" });
     for (let i = 0; i < 6; i += 1) await userEvent.click(decrease);
-    await expect(screen.getByLabelText("Quantity")).toHaveTextContent("0");
+    await expect(screen.getByLabelText("Approved quantity")).toHaveValue("0");
     await waitFor(
       () => expect(quantityChangerSpy).toHaveBeenLastCalledWith(0),
+      {
+        timeout: 1500,
+      },
+    );
+    // Typed input: entering a number commits on Enter through the same save.
+    const input = screen.getByLabelText("Approved quantity");
+    await userEvent.clear(input);
+    await userEvent.type(input, "12{enter}");
+    await expect(screen.getByLabelText("Approved quantity")).toHaveValue("12");
+    await waitFor(
+      () => expect(quantityChangerSpy).toHaveBeenLastCalledWith(12),
       {
         timeout: 1500,
       },
@@ -554,15 +568,11 @@ const MobileSheetHarness = () => {
         row={row}
         column={column}
         canApprove
-        canIssue
         busy={false}
         requestedBySource="Partner order #1024"
-        onApprove={() => {}}
         onDecline={() => {}}
         onRevoke={() => {}}
-        onIssue={() => {}}
-        onApproveAndIssue={() => {}}
-        onUndoIssue={() => {}}
+        onReviewPending={() => {}}
         onSetApprovedQuantity={async () => true}
         onClose={() => setOpen(false)}
       />
@@ -574,20 +584,26 @@ export const MobileCellSheet: Story = {
   parameters: { viewport: { defaultViewport: "mobileLg" } },
   render: () => <MobileSheetHarness />,
   play: async () => {
-    // The sheet (portaled to the body) shows the shared content.
+    // The sheet (portaled to the body) shows the shared content — this cell has
+    // pending copies, so it opens in review mode.
     await expect(await screen.findByText("Show Day 2")).toBeVisible();
     await expect(screen.getByText("Requested")).toBeVisible();
     await expect(screen.getByText(/Partner order #1024/)).toBeVisible();
-    await expect(screen.getByLabelText("Quantity")).toHaveTextContent("4");
     await expect(
       screen.getByRole("button", { name: /Approve 4 pending/ }),
     ).toBeVisible();
     await expect(screen.getByRole("button", { name: "Revoke" })).toBeVisible();
-    // The stepper works inside the sheet.
+    // Partial grant: lowering the approve count makes the remainder's fate
+    // explicit — label + hint.
     await userEvent.click(
-      screen.getByRole("button", { name: "Increase quantity" }),
+      screen.getByRole("button", { name: "Decrease quantity" }),
     );
-    await expect(screen.getByLabelText("Quantity")).toHaveTextContent("5");
+    await expect(
+      screen.getByRole("button", { name: /Approve 3 · decline 1/ }),
+    ).toBeVisible();
+    await expect(
+      screen.getByText("Remaining 1 will be declined."),
+    ).toBeVisible();
     // The close button dismisses the sheet.
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByText("Show Day 2")).toBeNull());
@@ -622,8 +638,14 @@ export const SingleDateDetailPopover: Story = {
         name: /Backstage wristband, Quantity/,
       }),
     );
-    // Popover portals to the body; header carries the Quantity scope, not a date.
-    await expect(await screen.findByText("Approved quantity")).toBeVisible();
+    // Popover portals to the body; header carries the Quantity scope, not a
+    // date. The cell has a pending copy, so it opens in review mode (wait out
+    // the open transition).
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Approve 1 pending/ }),
+      ).toBeVisible(),
+    );
     expect(screen.queryByText("No date")).toBeNull();
   },
 };

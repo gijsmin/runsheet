@@ -276,26 +276,23 @@ describeWithTestApp(
       expect(await statusOf(pending.id)).toBe("pending");
     });
 
-    // --- WP-10: strict state machine (pending->approved/declined,
-    // approved->revoked, revoked->pending) + idempotent no-op activity. ---
+    // --- WP-10 state machine + reactivation (declined/revoked -> approved
+    // restores the SAME unit row, preserving its identity for future per-unit
+    // credentials) + idempotent no-op activity. ---
 
-    it("rejects an illegal declined -> approved transition and writes nothing", async () => {
+    it("reactivates a declined row back to approved (same row id) and records activity", async () => {
       const declined = await seedRow("declined");
-      expectGraphQLErrorCode(
-        await mutate("approve", [declined.id]),
-        "ASSIGNED_ITEM_INVALID_TRANSITION",
-      );
-      expect(await statusOf(declined.id)).toBe("declined");
-      expect(await activityByType("assigned_item.approved")).toHaveLength(0);
+      const body = await mutate("approve", [declined.id]);
+      expectNoGraphQLErrors(body);
+      expect(await statusOf(declined.id)).toBe("approved");
+      expect(await activityByType("assigned_item.approved")).toHaveLength(1);
     });
 
-    it("rejects an illegal revoked -> approved transition", async () => {
+    it("reactivates a revoked row back to approved (same row id)", async () => {
       const revoked = await seedRow("revoked");
-      expectGraphQLErrorCode(
-        await mutate("approve", [revoked.id]),
-        "ASSIGNED_ITEM_INVALID_TRANSITION",
-      );
-      expect(await statusOf(revoked.id)).toBe("revoked");
+      const body = await mutate("approve", [revoked.id]);
+      expectNoGraphQLErrors(body);
+      expect(await statusOf(revoked.id)).toBe("approved");
     });
 
     it("rejects an illegal approved -> declined transition (approved may only be revoked)", async () => {
@@ -340,16 +337,16 @@ describeWithTestApp(
 
     it("rejects the whole batch atomically when any row has an illegal source status", async () => {
       const pending = await seedRow("pending");
-      const declined = await seedRow("declined");
-      // pending->approved is legal, declined->approved is not: the batch is
+      const approved = await seedRow("approved");
+      // pending->declined is legal, approved->declined is not: the batch is
       // rejected and nothing is written.
       expectGraphQLErrorCode(
-        await mutate("approve", [pending.id, declined.id]),
+        await mutate("decline", [pending.id, approved.id]),
         "ASSIGNED_ITEM_INVALID_TRANSITION",
       );
       expect(await statusOf(pending.id)).toBe("pending");
-      expect(await statusOf(declined.id)).toBe("declined");
-      expect(await activityByType("assigned_item.approved")).toHaveLength(0);
+      expect(await statusOf(approved.id)).toBe("approved");
+      expect(await activityByType("assigned_item.declined")).toHaveLength(0);
     });
   },
 );

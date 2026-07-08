@@ -1,15 +1,12 @@
 import { useTranslation } from "@runsheet/i18n";
-import { ConfirmDialog } from "@runsheet/ui/components/feedback/confirm-dialog";
 import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
 import {
-  BadgeCheckIcon,
   BanIcon,
   CheckIcon,
   MinusIcon,
   PackageIcon,
   PlusIcon,
-  RotateCcwIcon,
   UserIcon,
   XIcon,
 } from "lucide-react";
@@ -21,6 +18,7 @@ import {
   isAssignedItemCopyIssued,
 } from "@/modules/attendees/lib/attendee-detail-items";
 import type { AllocationCell } from "@/modules/attendees/lib/item-assignment/allocation-matrix";
+import { planPendingReviewSplit } from "@/modules/attendees/lib/item-assignment/approved-quantity";
 import type {
   ItemAssignmentColumn,
   ItemAssignmentRow,
@@ -40,12 +38,6 @@ const formatUpdatedAt = (iso: string): string =>
     minute: "2-digit",
     hour12: false,
   }).format(new Date(iso));
-
-const idsByStatus = (
-  cell: AllocationCell,
-  status: "PENDING" | "APPROVED",
-): string[] =>
-  cell.records.filter((record) => record.status === status).map((r) => r.id);
 
 /** One compact breakdown line — active rows read in foreground, zero rows mute. */
 const BreakdownRow = ({
@@ -110,17 +102,103 @@ const MetaRow = ({
 );
 
 /**
+ * Compact −/input/+ count control. The input takes typed numbers (draft-string
+ * state, committed on blur/Enter and clamped to `[min, max]`); the buttons step
+ * by one through the same commit path. Escape reverts an uncommitted draft.
+ */
+const CountInput = ({
+  value,
+  min,
+  max,
+  onCommit,
+  inputAriaLabel,
+  decreaseAriaLabel,
+  increaseAriaLabel,
+}: {
+  value: number;
+  min: number;
+  max?: number | undefined;
+  onCommit: (next: number) => void;
+  inputAriaLabel: string;
+  decreaseAriaLabel: string;
+  increaseAriaLabel: string;
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const clamp = (next: number): number => {
+    const floored = Math.max(min, Math.trunc(next));
+    return max === undefined ? floored : Math.min(max, floored);
+  };
+  const commitDraft = () => {
+    if (draft === null) return;
+    setDraft(null);
+    const parsed = Number.parseInt(draft, 10);
+    if (Number.isNaN(parsed)) return;
+    const next = clamp(parsed);
+    if (next !== value) onCommit(next);
+  };
+
+  return (
+    <div className="flex shrink-0 items-center overflow-hidden rounded-md border border-border bg-background">
+      <button
+        type="button"
+        className="flex size-6 items-center justify-center text-muted-foreground transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+        disabled={value <= min}
+        aria-label={decreaseAriaLabel}
+        onClick={() => onCommit(clamp(value - 1))}
+      >
+        <MinusIcon className="size-3" aria-hidden="true" />
+      </button>
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        aria-label={inputAriaLabel}
+        value={draft ?? String(value)}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commitDraft}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            commitDraft();
+            event.currentTarget.blur();
+          } else if (event.key === "Escape") {
+            setDraft(null);
+          }
+        }}
+        className="h-6 w-9 border-border border-x bg-transparent text-center font-medium text-foreground text-sm tabular-nums focus:outline-none focus-visible:bg-accent"
+      />
+      <button
+        type="button"
+        className="flex size-6 items-center justify-center text-muted-foreground transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+        disabled={max !== undefined && value >= max}
+        aria-label={increaseAriaLabel}
+        onClick={() => onCommit(clamp(value + 1))}
+      >
+        <PlusIcon className="size-3" aria-hidden="true" />
+      </button>
+    </div>
+  );
+};
+
+/**
  * Cell popover for the Attendee Detail allocation matrix — scoped to one item +
  * one column. Compact (the normal `text-sm`/`text-xs` dashboard scale): a slim
- * status bar, the approved/pending/requested breakdown, an **Approved quantity**
- * stepper, source/last-updated context, and status-scoped bulk actions.
+ * status bar, the breakdown, then ONE quantity control per state:
  *
- * The stepper edits the APPROVED count only: each `+`/`−` updates a local
- * optimistic value immediately (clamped at 0) and schedules a debounced,
- * cell-scoped save — increasing assigns new approved copies, decreasing revokes
- * the oldest approved ones (pending/requested untouched). Rapid clicks coalesce
- * into one final save; a failed save reverts to the server value. The mutating
- * UI renders only for users with `item.approve`; read-only viewers see the
+ * - **Review mode** (`canApprove` and the cell has pending copies): an
+ *   amber-tinted review block with an approve-count input (default = all
+ *   pending) and a primary action whose label is the contract — "Approve N
+ *   pending" for a full grant, "Approve X · decline Y" for a partial grant
+ *   (the remainder is declined, resolving the request). The approved-quantity
+ *   stepper is hidden until the request is resolved.
+ * - **Post-review** (nothing pending): the green-tinted **Approved quantity**
+ *   control — typed input + steppers, debounced cell-scoped save. Increasing
+ *   assigns new approved copies, decreasing revokes the oldest unissued ones;
+ *   the count is clamped so it never drops below the already-issued copies.
+ *
+ * Issuing is NOT offered here — that lives on the check-in surface (0035);
+ * issued copies show as a read-only breakdown row only. The mutating UI
+ * renders only for users with `item.approve`; read-only viewers see the
  * breakdown and context.
  */
 export const AllocationCellPopover = ({
@@ -128,15 +206,11 @@ export const AllocationCellPopover = ({
   row,
   column,
   canApprove,
-  canIssue,
   busy,
   requestedBySource,
-  onApprove,
   onDecline,
   onRevoke,
-  onIssue,
-  onApproveAndIssue,
-  onUndoIssue,
+  onReviewPending,
   onSetApprovedQuantity,
   onClose,
 }: {
@@ -144,33 +218,27 @@ export const AllocationCellPopover = ({
   row: Pick<ItemAssignmentRow, "name" | "icon" | "color">;
   column: ItemAssignmentColumn;
   canApprove: boolean;
-  /** `item.issue` — shows the Issue / Mark-not-issued actions (0035). */
-  canIssue: boolean;
   busy: boolean;
   /** "Partner order #1024" etc. (stories); live manual items pass nothing. */
   requestedBySource?: string | null | undefined;
-  onApprove: (ids: string[]) => void;
   onDecline: (ids: string[]) => void;
   onRevoke: (ids: string[]) => void;
-  /** Issue this cell's approved, not-yet-issued copies (0035). */
-  onIssue: (ids: string[]) => void;
-  /** Approve this cell's pending copies, then issue them + approved-unissued (0035). */
-  onApproveAndIssue: (ids: {
-    approveIds: string[];
-    issueIds: string[];
+  /** Resolve the cell's pending request: approve N, decline the remainder. */
+  onReviewPending: (ids: {
+    approveIds: readonly string[];
+    declineIds: readonly string[];
   }) => void;
-  /** Mark this cell's issued copies as not issued (0035; reversible, logged). */
-  onUndoIssue: (ids: string[]) => void;
   /** Debounced, cell-scoped approved-quantity save. Resolves false on failure. */
   onSetApprovedQuantity: (target: number) => Promise<boolean>;
   onClose: () => void;
 }) => {
   const t = useTranslation();
   const { approved, pending, requested } = cell.breakdown;
-  const pendingIds = idsByStatus(cell, "PENDING");
-  // Issue eligibility (0035): approved + not-yet-issued can be issued; issued
-  // copies can be marked not-issued. The backend re-checks; this only gates UI.
-  // `issuableIds` doubles as the revoke target — issued copies are locked.
+  const pendingIds = cell.records
+    .filter((record) => record.status === "PENDING")
+    .map((record) => record.id);
+  // Issued copies are read-only context here (issuing lives in check-in, 0035);
+  // `issuableIds` is the revoke target — issued copies are locked.
   const issuableIds = cell.records
     .filter(isAssignedItemCopyIssuable)
     .map((record) => record.id);
@@ -179,7 +247,17 @@ export const AllocationCellPopover = ({
     .map((record) => record.id);
   // The approved count can't drop below the already-issued copies (locked).
   const minApproved = issuedIds.length;
-  const [undoIssueOpen, setUndoIssueOpen] = useState(false);
+
+  // Review mode: an unresolved pending request owns the popover's single
+  // quantity control — the add-stepper next to a pending request would invite
+  // approving *new* copies alongside the unresolved ones (the 10 → 16 trap).
+  const reviewMode = canApprove && pending > 0;
+  const [approveCount, setApproveCount] = useState(pending);
+
+  useEffect(() => {
+    setApproveCount(pending);
+  }, [pending]);
+  const declineCount = Math.max(0, pending - approveCount);
 
   // Local optimistic approved quantity; the server count is the source of truth.
   const serverApproved = approved;
@@ -206,32 +284,16 @@ export const AllocationCellPopover = ({
     if (!debouncedSave.isPending()) setLocal(serverApproved);
   }, [serverApproved, debouncedSave]);
 
-  const step = (delta: number) => {
-    const next = Math.max(minApproved, localRef.current + delta);
+  const commitApproved = (next: number) => {
     if (next === localRef.current) return;
     setLocal(next);
     debouncedSave.call(next);
   };
 
-  const showApprove = canApprove && pending > 0;
   // Revoke only unissued approved copies — issued copies are locked (0035).
   const showRevoke = canApprove && issuableIds.length > 0;
   const showDecline = canApprove && (pending > 0 || requested > 0);
-  // "Approve & issue": approve the cell's pending copies, then issue them plus any
-  // already-approved unissued copies — the one-tap fulfilment path (0035).
-  const showApproveAndIssue = canApprove && canIssue && pending > 0;
-  const approveAndIssueIds = [...pendingIds, ...issuableIds];
-  // Standalone "Issue" hides when the combined action is shown — it already issues
-  // these approved copies.
-  const showIssue = canIssue && issuableIds.length > 0 && !showApproveAndIssue;
-  const showUndoIssue = canIssue && issuedIds.length > 0;
-  const hasActions =
-    showApprove ||
-    showRevoke ||
-    showDecline ||
-    showIssue ||
-    showUndoIssue ||
-    showApproveAndIssue;
+  const hasActions = showRevoke || showDecline;
   const hasContext =
     cell.records.length > 0 ||
     Boolean(requestedBySource) ||
@@ -291,24 +353,29 @@ export const AllocationCellPopover = ({
         <AllocationStatusBar breakdown={cell.breakdown} variant="bar" />
       ) : null}
 
-      {/* Breakdown — compact rows. */}
+      {/* Breakdown — compact rows. In review mode the pending row lives inside
+          the review block below; `requested` is portal-only and hides at 0. */}
       <div className="flex flex-col gap-1.5">
         <BreakdownRow
           tone="approved"
           label={t("attendees.items.status.approved")}
           count={approved}
         />
-        <BreakdownRow
-          tone="pending"
-          label={t("attendees.items.status.pending")}
-          count={pending}
-        />
-        <BreakdownRow
-          tone="requested"
-          label={t("attendees.items.status.requested")}
-          count={requested}
-          hollow
-        />
+        {!reviewMode ? (
+          <BreakdownRow
+            tone="pending"
+            label={t("attendees.items.status.pending")}
+            count={pending}
+          />
+        ) : null}
+        {requested > 0 ? (
+          <BreakdownRow
+            tone="requested"
+            label={t("attendees.items.status.requested")}
+            count={requested}
+            hollow
+          />
+        ) : null}
         {issuedIds.length > 0 ? (
           <BreakdownRow
             tone="issued"
@@ -318,37 +385,73 @@ export const AllocationCellPopover = ({
         ) : null}
       </div>
 
-      {/* Approved-quantity stepper — one-line control; optimistic + debounced. */}
-      {canApprove ? (
-        <div className="flex items-center justify-between gap-2 rounded-md bg-sidebar px-2.5 py-1.5">
+      {/* Review mode: resolve the pending request — approve N, decline the rest. */}
+      {reviewMode ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 rounded-md bg-status-yellow/10 px-2.5 py-2">
+            <BreakdownRow
+              tone="pending"
+              label={t("attendees.items.status.pending")}
+              count={pending}
+            />
+            <div className="flex items-center justify-between gap-2">
+              <span className="whitespace-nowrap text-muted-foreground text-sm">
+                {t("attendees.items.approve")}
+              </span>
+              <CountInput
+                value={approveCount}
+                min={0}
+                max={pending}
+                onCommit={setApproveCount}
+                inputAriaLabel={t("attendees.items.approve")}
+                decreaseAriaLabel={t("attendees.items.quantityDecrease")}
+                increaseAriaLabel={t("attendees.items.quantityIncrease")}
+              />
+            </div>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            className="w-full bg-status-green text-white hover:bg-status-green/90"
+            disabled={busy}
+            onClick={() =>
+              onReviewPending(planPendingReviewSplit(pendingIds, approveCount))
+            }
+          >
+            <CheckIcon className="size-4" aria-hidden="true" />
+            {declineCount === 0
+              ? t("attendees.items.approvePending", { count: pending })
+              : t("attendees.items.approveSplit", {
+                  approve: approveCount,
+                  decline: declineCount,
+                })}
+          </Button>
+          {declineCount > 0 ? (
+            <p className="text-center text-muted-foreground text-xs">
+              {t("attendees.items.reviewRemainderHint", {
+                count: declineCount,
+              })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Approved-quantity control — typed input + steppers, optimistic +
+          debounced. Hidden while a pending request is unresolved (review mode
+          owns the quantity decision) — one quantity control per state. */}
+      {canApprove && !reviewMode ? (
+        <div className="flex items-center justify-between gap-2 rounded-md bg-status-green/10 px-2.5 py-1.5">
           <span className="whitespace-nowrap text-muted-foreground text-sm">
             {t("attendees.items.approvedQuantity")}
           </span>
-          <div className="flex shrink-0 items-center overflow-hidden rounded-md border border-border bg-background">
-            <button
-              type="button"
-              className="flex size-6 items-center justify-center text-muted-foreground transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={localApproved <= minApproved}
-              aria-label={t("attendees.items.quantityDecrease")}
-              onClick={() => step(-1)}
-            >
-              <MinusIcon className="size-3" aria-hidden="true" />
-            </button>
-            <output
-              aria-label={t("attendees.items.quantityLabel")}
-              className="grid h-6 min-w-8 place-items-center border-border border-x px-1 font-medium text-foreground text-sm tabular-nums"
-            >
-              {localApproved}
-            </output>
-            <button
-              type="button"
-              className="flex size-6 items-center justify-center text-muted-foreground transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
-              aria-label={t("attendees.items.quantityIncrease")}
-              onClick={() => step(1)}
-            >
-              <PlusIcon className="size-3" aria-hidden="true" />
-            </button>
-          </div>
+          <CountInput
+            value={localApproved}
+            min={minApproved}
+            onCommit={commitApproved}
+            inputAriaLabel={t("attendees.items.approvedQuantity")}
+            decreaseAriaLabel={t("attendees.items.quantityDecrease")}
+            increaseAriaLabel={t("attendees.items.quantityIncrease")}
+          />
         </div>
       ) : null}
 
@@ -383,114 +486,37 @@ export const AllocationCellPopover = ({
         </div>
       ) : null}
 
-      {/* Status-scoped bulk actions. */}
+      {/* Status-scoped actions: decline all pending / revoke unissued approved. */}
       {hasActions ? (
-        <div className="flex flex-col gap-2">
-          {showApproveAndIssue ? (
-            <Button
-              type="button"
-              size="sm"
-              className="w-full bg-brand text-white hover:bg-brand/90"
-              disabled={busy}
-              onClick={() =>
-                onApproveAndIssue({
-                  approveIds: pendingIds,
-                  issueIds: approveAndIssueIds,
-                })
-              }
-            >
-              <BadgeCheckIcon className="size-4" aria-hidden="true" />
-              {t("attendees.items.approveAndIssueCount", {
-                count: approveAndIssueIds.length,
-              })}
-            </Button>
-          ) : null}
-          {showApprove ? (
-            <Button
-              type="button"
-              size="sm"
-              className="w-full bg-status-green text-white hover:bg-status-green/90"
-              disabled={busy}
-              onClick={() => onApprove(pendingIds)}
-            >
-              <CheckIcon className="size-4" aria-hidden="true" />
-              {t("attendees.items.approvePending", { count: pending })}
-            </Button>
-          ) : null}
-          {showIssue ? (
-            <Button
-              type="button"
-              size="sm"
-              className="w-full bg-brand text-white hover:bg-brand/90"
-              disabled={busy}
-              onClick={() => onIssue(issuableIds)}
-            >
-              <BadgeCheckIcon className="size-4" aria-hidden="true" />
-              {t("attendees.items.issueCount", { count: issuableIds.length })}
-            </Button>
-          ) : null}
-          {showUndoIssue ? (
+        <div className="flex gap-2">
+          {showDecline ? (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="w-full"
+              className="flex-1"
               disabled={busy}
-              onClick={() => setUndoIssueOpen(true)}
+              onClick={() => onDecline(pendingIds)}
             >
-              <RotateCcwIcon className="size-4" aria-hidden="true" />
-              {t("attendees.items.undoIssueCount", { count: issuedIds.length })}
+              <XIcon className="size-4" aria-hidden="true" />
+              {t("attendees.items.decline")}
             </Button>
           ) : null}
-          {showDecline || showRevoke ? (
-            <div className="flex gap-2">
-              {showDecline ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  disabled={busy}
-                  onClick={() => onDecline(pendingIds)}
-                >
-                  <XIcon className="size-4" aria-hidden="true" />
-                  {t("attendees.items.decline")}
-                </Button>
-              ) : null}
-              {showRevoke ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  disabled={busy}
-                  onClick={() => onRevoke(issuableIds)}
-                >
-                  <BanIcon className="size-4" aria-hidden="true" />
-                  {t("attendees.items.revoke")}
-                </Button>
-              ) : null}
-            </div>
+          {showRevoke ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="flex-1"
+              disabled={busy}
+              onClick={() => onRevoke(issuableIds)}
+            >
+              <BanIcon className="size-4" aria-hidden="true" />
+              {t("attendees.items.revoke")}
+            </Button>
           ) : null}
         </div>
       ) : null}
-
-      <ConfirmDialog
-        open={undoIssueOpen}
-        onOpenChange={setUndoIssueOpen}
-        tone="destructive"
-        title={t("attendees.items.undoIssueTitle", { name: row.name })}
-        description={t("attendees.items.undoIssueDescription", {
-          count: issuedIds.length,
-          name: row.name,
-        })}
-        confirmLabel={t("attendees.items.undoIssueConfirm")}
-        confirming={busy}
-        onConfirm={() => {
-          onUndoIssue(issuedIds);
-          setUndoIssueOpen(false);
-        }}
-      />
     </div>
   );
 };

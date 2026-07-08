@@ -3,6 +3,7 @@ import {
   StatusBadge,
   type StatusBadgeTone,
 } from "@runsheet/ui/components/data-display/status-badge";
+import { ConfirmDialog } from "@runsheet/ui/components/feedback/confirm-dialog";
 import { Button } from "@runsheet/ui/components/ui/button";
 import {
   DropdownMenu,
@@ -10,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
+import { cn } from "@runsheet/ui/lib/utils";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -230,6 +232,7 @@ const DecisionButtons = ({
 }) => {
   const t = useTranslation();
   const [pending, setPending] = useState<"approve" | "decline" | null>(null);
+  const [declineOpen, setDeclineOpen] = useState(false);
   const submittingRef = useRef(false);
 
   if (status !== "pending") return null;
@@ -260,47 +263,117 @@ const DecisionButtons = ({
     });
   };
 
-  const fill = variant === "mobile" ? "flex-1" : undefined;
   const busy = pending !== null;
+  const count = editing.pendingItemCount;
+  // The decision resolves the pending allocations too only when the viewer holds
+  // `item.approve` (the same flag the container uses to send `includeItems`).
+  const includesItems = editing.canApproveItems && count > 0;
+  const pl = (one: TranslationKey, many: TranslationKey) =>
+    t(count === 1 ? one : many, { count });
+
+  // Buttons keep short fixed verbs; the scope lives in this caption so the
+  // layout never shifts with the count. Degradation stays visible: a viewer
+  // without `item.approve` is told the allocations stay pending.
+  const caption = !editing.canApprove
+    ? null
+    : includesItems
+      ? pl(
+          "attendees.actionBar.approveScopeWithAllocations",
+          "attendees.actionBar.approveScopeWithAllocationsPlural",
+        )
+      : count > 0
+        ? pl(
+            "attendees.actionBar.approveScopeAttendeeOnly",
+            "attendees.actionBar.approveScopeAttendeeOnlyPlural",
+          )
+        : null;
+  const approveSuccess = includesItems
+    ? pl(
+        "attendees.actionBar.approveSuccessWithAllocations",
+        "attendees.actionBar.approveSuccessWithAllocationsPlural",
+      )
+    : t("attendees.actionBar.approveSuccess");
+  const declineSuccess = includesItems
+    ? pl(
+        "attendees.actionBar.declineSuccessWithAllocations",
+        "attendees.actionBar.declineSuccessWithAllocationsPlural",
+      )
+    : t("attendees.actionBar.declineSuccess");
+
+  const fill = variant === "mobile" ? "flex-1" : undefined;
+  const captionEl = caption ? (
+    <span
+      className={cn(
+        "text-text-3 text-xxs",
+        variant === "mobile" ? "text-center" : "text-right",
+      )}
+    >
+      {caption}
+    </span>
+  ) : null;
 
   return (
     <>
-      {editing.canApprove ? (
-        <Button
-          variant="default"
-          size="sm"
-          className={fill}
-          disabled={busy}
-          onClick={() =>
-            run(
-              "approve",
-              editing.onApprove,
-              t("attendees.actionBar.approveSuccess"),
-            )
-          }
+      <div
+        className={cn(
+          "flex flex-col gap-1",
+          variant === "mobile" ? "min-w-0 flex-1" : "items-end",
+        )}
+      >
+        {variant === "mobile" ? captionEl : null}
+        <div
+          className={cn(
+            "flex items-center",
+            variant === "mobile" ? "w-full gap-2" : "gap-1.5",
+          )}
         >
-          <CheckIcon className="size-3.5" aria-hidden="true" />
-          {t("attendees.actionBar.approve")}
-        </Button>
-      ) : null}
-      {editing.canDecline ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className={fill}
-          disabled={busy}
-          onClick={() =>
-            run(
-              "decline",
-              editing.onDecline,
-              t("attendees.actionBar.declineSuccess"),
-            )
-          }
-        >
-          <XIcon className="size-3.5 text-text-3" aria-hidden="true" />
-          {t("attendees.actionBar.decline")}
-        </Button>
-      ) : null}
+          {editing.canApprove ? (
+            <Button
+              variant="default"
+              size="sm"
+              className={fill}
+              disabled={busy}
+              onClick={() => run("approve", editing.onApprove, approveSuccess)}
+            >
+              <CheckIcon className="size-3.5" aria-hidden="true" />
+              {includesItems
+                ? t("attendees.actionBar.approveAll")
+                : t("attendees.actionBar.approve")}
+            </Button>
+          ) : null}
+          {editing.canDecline ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className={fill}
+              disabled={busy}
+              onClick={() => setDeclineOpen(true)}
+            >
+              <XIcon className="size-3.5 text-text-3" aria-hidden="true" />
+              {t("attendees.actionBar.decline")}
+            </Button>
+          ) : null}
+        </div>
+        {variant === "header" ? captionEl : null}
+      </div>
+      <ConfirmDialog
+        open={declineOpen}
+        onOpenChange={setDeclineOpen}
+        tone="destructive"
+        title={t("attendees.actionBar.declineConfirmTitle")}
+        description={
+          includesItems
+            ? t("attendees.actionBar.declineConfirmBody")
+            : t("attendees.actionBar.declineConfirmBodyAttendeeOnly")
+        }
+        confirmLabel={t("attendees.actionBar.declineConfirmAction")}
+        cancelLabel={t("common.cancel")}
+        confirming={pending === "decline"}
+        onConfirm={() => {
+          setDeclineOpen(false);
+          run("decline", editing.onDecline, declineSuccess);
+        }}
+      />
     </>
   );
 };
@@ -364,7 +437,7 @@ export const AttendeeDetailHeader = ({
           </span>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5 max-lg:hidden">
+      <div className="flex shrink-0 items-start gap-1.5 max-lg:hidden">
         {editing ? (
           <DecisionButtons
             editing={editing}

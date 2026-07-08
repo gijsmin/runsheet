@@ -347,8 +347,17 @@ extend type Query {
 extend type Mutation {
   createAttendee(eventId: ID!, input: CreateAttendeeInput!): Attendee!
   updateAttendee(attendeeId: ID!, input: UpdateAttendeeInput!): Attendee!
-  approveAttendee(attendeeId: ID!): Attendee!
-  declineAttendee(attendeeId: ID!): Attendee!
+  """
+  Approves the attendee. With includeItems, also approves all their pending
+  assigned items in the same transaction (requires item.approve).
+  """
+  approveAttendee(attendeeId: ID!, includeItems: Boolean): Attendee!
+  """
+  Declines the attendee. With includeItems, also declines all their pending
+  assigned items in the same transaction (requires item.approve). Approved,
+  issued, and revoked items are never touched.
+  """
+  declineAttendee(attendeeId: ID!, includeItems: Boolean): Attendee!
   changeAttendeeGuestlist(attendeeId: ID!, guestlistId: ID!): Attendee!
   deleteAttendee(attendeeId: ID!): Attendee!
   restoreAttendee(attendeeId: ID!): Attendee!

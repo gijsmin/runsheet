@@ -831,6 +831,26 @@ When approving an attendee:
 - Status should become Approved.
 - Activity should record the approval actor and timestamp.
 
+### Combined decision (attendee + pending item allocations)
+
+Approving a pending attendee may include the attendee's pending item
+allocations (`approveAttendee(includeItems: true)`): the attendee status change
+and the `pending -> approved` transition of every pending assigned item commit
+in one transaction. Rules:
+
+- The item part additionally requires `item.approve`; a caller with only
+  `attendee.approve` may approve the attendee alone. The dashboard reflects
+  this honestly: with both permissions the button reads "Approve all" with an
+  "Attendee + N allocations" scope caption; with `attendee.approve` only, the
+  button reads "Approve" and the caption says the allocations stay pending.
+  The UI never promises items it will not approve.
+- Idempotency: re-approving an already-Approved attendee records no duplicate
+  attendee activity, but `includeItems` still resolves any pending allocations
+  (recovery from partial/older states).
+- Item activity rows share one group id with the decision so the feed reads as
+  one review event.
+- Approved, issued, revoked, and declined items are never touched.
+
 ## Declining an Attendee
 
 When declining an attendee:
@@ -840,6 +860,12 @@ When declining an attendee:
 - Status should become Declined.
 - Activity should record the decline actor and timestamp.
 - Declined attendees should not normally be available for check-in.
+- Decline is confirmed in the dashboard via a dialog that states the scope
+  (the attendee and, with `includeItems`, their pending item allocations;
+  approved or issued items are never changed).
+- The combined-decision rules above apply symmetrically: `declineAttendee`
+  with `includeItems: true` declines the attendee's pending item allocations
+  in the same transaction, gated by `item.approve`.
 
 ## Moving an Attendee Between Guestlists
 

@@ -166,9 +166,29 @@ export const attendees = {
   },
   actionBar: {
     approve: "Approve",
+    approveAll: "Approve all",
     decline: "Decline",
     approveSuccess: "Attendee approved.",
     declineSuccess: "Attendee declined.",
+    /** Combined-decision toasts — the attendee plus their pending allocations. */
+    approveSuccessWithAllocations: "Attendee and {count} allocation approved.",
+    approveSuccessWithAllocationsPlural:
+      "Attendee and {count} allocations approved.",
+    declineSuccessWithAllocations: "Attendee and {count} allocation declined.",
+    declineSuccessWithAllocationsPlural:
+      "Attendee and {count} allocations declined.",
+    /** Scope caption under the decision buttons — says what Approve includes. */
+    approveScopeWithAllocations: "Attendee + {count} allocation",
+    approveScopeWithAllocationsPlural: "Attendee + {count} allocations",
+    approveScopeAttendeeOnly:
+      "Attendee only — {count} allocation stays pending",
+    approveScopeAttendeeOnlyPlural:
+      "Attendee only — {count} allocations stay pending",
+    declineConfirmTitle: "Decline attendee?",
+    declineConfirmBody:
+      "This will decline the attendee and all pending item allocations. Approved or issued items will not be changed.",
+    declineConfirmBodyAttendeeOnly: "This will decline the attendee.",
+    declineConfirmAction: "Decline attendee",
   },
   changeGuestlist: {
     itemUnavailable: "This item is not available for the selected guestlist.",
@@ -215,22 +235,25 @@ export const attendees = {
     approveSuccess: "Items approved.",
     declineSuccess: "Items declined.",
     revokeSuccess: "Items revoked.",
+    reviewSuccess: "Items reviewed.",
+    /** Issue toasts stay: check-in shares the item-actions hook (0035). */
     issueSuccess: "Item issued.",
     undoIssueSuccess: "Marked as not issued.",
-    // --- Item issuing (0035) ---
-    issueCount: "Issue {count}",
-    issueRemaining: "Issue remaining ({count})",
-    approveAndIssueCount: "Approve & issue {count}",
-    approveAndIssueRemaining: "Approve & issue remaining ({count})",
-    undoIssueCount: "Mark {count} not issued",
-    undoIssueTitle: "Mark {name} as not issued?",
-    undoIssueDescription:
-      "This marks the issued {name} units in this cell as not issued. It's logged and reversible — you can re-issue them.",
-    undoIssueConfirm: "Mark not issued",
     // --- Allocation matrix ---
-    /** Cell popover + bulk "approve all pending" action. */
+    /** Cell popover review mode + approved-quantity control. */
     approvedQuantity: "Approved quantity",
     approvePending: "Approve {count} pending",
+    approveSplit: "Approve {approve} · decline {decline}",
+    reviewRemainderHint: "Remaining {count} will be declined.",
+    /** Pending-review banner above the matrix. */
+    pendingReviewCount: "{count} allocation pending review",
+    pendingReviewCountPlural: "{count} allocations pending review",
+    approveAllPending: "Approve all pending",
+    /** Non-zero cell breakdown parts, joined with " · " (tooltip + cell aria). */
+    breakdownApproved: "{count} approved",
+    breakdownPending: "{count} pending review",
+    breakdownRequested: "{count} requested",
+    breakdownIssued: "{count} issued",
     sourceLabel: "Source",
     sourceManual: "Manual",
     requestedBy: "Requested by {source}",

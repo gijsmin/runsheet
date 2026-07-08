@@ -1,51 +1,25 @@
 import type { MutationResolvers } from "@generated/resolvers";
-import { requireAuth } from "@/core/graphql/guards";
-import { assertEventEditable } from "@/modules/events/helpers/assertions";
-import { requireEventPermission } from "@/modules/events/helpers/permissions";
-import { recordAttendeeDeclined } from "../activity";
-import { requireAttendeeForMutation } from "../helpers/access";
-import { toAttendeeParent } from "../mapper";
+import {
+  recordAssignedItemDeclined,
+  recordAttendeeDeclined,
+} from "../activity";
+import { applyAttendeeDecision } from "../helpers/attendee-decision-items";
 
 /**
- * Declines an attendee. Idempotent: re-declining an already-`declined` attendee
- * returns the row and records no duplicate activity. Otherwise transitions to
- * `declined` and records `attendee.declined` with the status delta.
+ * Declines an attendee. With `includeItems` (requires `item.approve`), all the
+ * attendee's pending assigned items are declined in the same transaction;
+ * approved, issued, and revoked items are never touched. Full semantics
+ * (permission split, idempotency, activity grouping) in
+ * `applyAttendeeDecision`.
  */
 export const declineAttendeeResolver: NonNullable<
   MutationResolvers["declineAttendee"]
-> = async (_parent, { attendeeId }, ctx) => {
-  requireAuth(ctx);
-  const { attendee, event, workspaceId } = await requireAttendeeForMutation(
-    ctx,
+> = (_parent, { attendeeId, includeItems }, ctx) =>
+  applyAttendeeDecision(ctx, {
     attendeeId,
-  );
-
-  await requireEventPermission(ctx, {
-    workspaceId,
-    eventId: event.id,
-    requiredKey: "attendee.decline",
+    includeItems,
+    target: "declined",
+    attendeePermissionKey: "attendee.decline",
+    recordAttendee: recordAttendeeDeclined,
+    recordItem: recordAssignedItemDeclined,
   });
-  assertEventEditable(event);
-
-  if (attendee.status === "declined") {
-    return toAttendeeParent(attendee);
-  }
-
-  const updated = await ctx.db.transaction(async ({ repos }) => {
-    const row = await repos.attendees.update(attendee.id, {
-      status: "declined",
-      updatedBy: ctx.user.id,
-    });
-    await recordAttendeeDeclined(repos, {
-      workspaceId,
-      eventId: event.id,
-      actorUserId: ctx.user.id,
-      attendeeId: attendee.id,
-      fromStatus: attendee.status,
-      toStatus: row.status,
-    });
-    return row;
-  });
-
-  return toAttendeeParent(updated);
-};

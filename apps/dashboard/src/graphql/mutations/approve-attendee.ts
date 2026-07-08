@@ -3,8 +3,8 @@ import { graphql } from "@/lib/graphql";
 
 const ApproveAttendeeMutationDocument = graphql(
   `
-    mutation ApproveAttendee($attendeeId: ID!) {
-      approveAttendee(attendeeId: $attendeeId) {
+    mutation ApproveAttendee($attendeeId: ID!, $includeItems: Boolean) {
+      approveAttendee(attendeeId: $attendeeId, includeItems: $includeItems) {
         ...AttendeeDetail
       }
     }

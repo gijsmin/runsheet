@@ -161,6 +161,14 @@ export type AttendeeDetailEditing = {
   onSaveCustomFields: (entries: CustomFieldValueEntry[]) => Promise<unknown>;
   canApprove: boolean;
   canDecline: boolean;
+  /**
+   * `item.approve`: whether an attendee decision may also resolve the pending
+   * allocations (`includeItems`). Drives the "Approve all" label + scope
+   * caption; without it the buttons stay attendee-only with an honest caption.
+   */
+  canApproveItems: boolean;
+  /** Active pending allocation units — the decision scope caption count. */
+  pendingItemCount: number;
   onApprove: () => Promise<unknown>;
   onDecline: () => Promise<unknown>;
 };
@@ -177,10 +185,15 @@ export type AttendeeDetailItemEditing = {
   canManage: boolean;
   /** `item.approve`: approve / decline / revoke. */
   canApprove: boolean;
-  /** `item.issue`: issue / undo-issue (0035) — gates both directions. */
-  canIssue: boolean;
   /** Group key of the in-flight mutation, or null when idle. */
   busyGroupKey: string | null;
+  /**
+   * Declined/revoked unit-record ids per allocation key (creation order) —
+   * reactivation candidates for approved-quantity increases: the same rows are
+   * restored (preserving identity for future per-unit credentials) before new
+   * copies are assigned. Built by `getReactivatableAssignedItemIds`.
+   */
+  reactivatableByAllocation: ReadonlyMap<string, readonly string[]>;
   /**
    * Per-item valid event dates (the item's `item.assign` targeting), keyed by
    * item id — the source for the expanded editor's Add date(s) options. An item
@@ -208,21 +221,14 @@ export type AttendeeDetailItemEditing = {
   onDeclineRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
   onRevokeRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
   /**
-   * Issue / undo-issue explicit copy ids (0035). The cell popover passes its own
-   * issuable/issued copies; the row menu passes the group's issuable ids ("issue
-   * remaining"). `busyKey` is the triggering control's key. Gated by `canIssue`.
+   * Resolve a cell's pending request as one review decision: approve
+   * `approveIds` and decline `declineIds` (the partial-grant remainder), under
+   * one in-flight guard. Gated by `canApprove`. `busyKey` is the triggering
+   * control's key.
    */
-  onIssueRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
-  onUndoIssueRecords: (busyKey: string, ids: string[]) => Promise<boolean>;
-  /**
-   * "Approve & issue" (0035): approve the pending copies in `approveIds`, then
-   * issue every copy in `issueIds` (pending + already-approved unissued), under
-   * one in-flight guard. Gated by `canApprove` + `canIssue`. `busyKey` is the
-   * triggering control's key.
-   */
-  onApproveAndIssueRecords: (
+  onReviewPendingRecords: (
     busyKey: string,
-    ids: { approveIds: readonly string[]; issueIds: readonly string[] },
+    ids: { approveIds: readonly string[]; declineIds: readonly string[] },
   ) => Promise<boolean>;
   /**
    * Set one cell's approved quantity to `target` (the popover stepper, called
@@ -237,6 +243,7 @@ export type AttendeeDetailItemEditing = {
       eventDateId: string | null;
       approvedIds: readonly string[];
       revocableIds?: readonly string[];
+      reactivateIds?: readonly string[];
       target: number;
     },
   ) => Promise<boolean>;

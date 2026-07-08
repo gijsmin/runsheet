@@ -94,23 +94,29 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
   /**
    * Sets the lifecycle status on a batch of non-deleted assigned items
    * (approve/decline/revoke/restore). Bumps `updatedAt`; never touches
-   * `deletedAt`. Returns the updated rows.
+   * `deletedAt`. When `fromStatus` is set, only rows still at that status are
+   * written — a race backstop so a row transitioned between the caller's read
+   * and this write is skipped instead of force-flipped. Returns the updated
+   * rows.
    */
   updateStatusByIds: (args: {
     ids: readonly string[];
     status: AssignedItemStatus;
+    fromStatus?: AssignedItemStatus;
     updatedAt?: Date;
   }): Promise<AssignedItem[]> => {
     if (args.ids.length === 0) return Promise.resolve([]);
+    const filters = [
+      inArray(assignedItems.id, [...args.ids]),
+      isNull(assignedItems.deletedAt),
+    ];
+    if (args.fromStatus) {
+      filters.push(eq(assignedItems.status, args.fromStatus));
+    }
     return db
       .update(assignedItems)
       .set({ status: args.status, updatedAt: args.updatedAt ?? new Date() })
-      .where(
-        and(
-          inArray(assignedItems.id, [...args.ids]),
-          isNull(assignedItems.deletedAt),
-        ),
-      )
+      .where(and(...filters))
       .returning();
   },
 

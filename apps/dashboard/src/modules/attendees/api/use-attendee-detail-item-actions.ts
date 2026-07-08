@@ -17,6 +17,7 @@ type SuccessKey =
   | "approveSuccess"
   | "declineSuccess"
   | "revokeSuccess"
+  | "reviewSuccess"
   | "issueSuccess"
   | "undoIssueSuccess";
 
@@ -268,11 +269,52 @@ export const useAttendeeDetailItemActions = ({
   );
 
   /**
-   * Set one cell's APPROVED quantity to `target`. Increasing assigns new
-   * `APPROVED` copies for that item/date; decreasing revokes the oldest approved
-   * copies. Approved-only — pending/requested are untouched. Backs the popover
-   * stepper's debounced save (the debounce coalesces rapid clicks; `run`'s
-   * in-flight guard prevents concurrent mutations for the same attendee).
+   * Resolve a cell's pending request as one review decision: approve
+   * `approveIds`, then decline `declineIds` (the partial-grant remainder),
+   * under one in-flight guard with a single refetch. Requires `item.approve`
+   * (both batch mutations are gated by it). Approve runs first — a
+   * mid-sequence failure leaves the remainder pending, visible, and
+   * retryable. No-op when both id sets are empty.
+   */
+  const reviewPendingRecords = useCallback(
+    (
+      busyKey: string,
+      ids: { approveIds: readonly string[]; declineIds: readonly string[] },
+    ): Promise<boolean> => {
+      if (ids.approveIds.length === 0 && ids.declineIds.length === 0) {
+        return Promise.resolve(false);
+      }
+      const successKey: SuccessKey =
+        ids.declineIds.length === 0
+          ? "approveSuccess"
+          : ids.approveIds.length === 0
+            ? "declineSuccess"
+            : "reviewSuccess";
+      return run(
+        busyKey,
+        async () => {
+          if (ids.approveIds.length > 0) {
+            await mutations.approveAssignedItems([...ids.approveIds]);
+          }
+          if (ids.declineIds.length > 0) {
+            await mutations.declineAssignedItems([...ids.declineIds]);
+          }
+        },
+        successKey,
+      );
+    },
+    [mutations, run],
+  );
+
+  /**
+   * Set one cell's APPROVED quantity to `target`. Increasing REACTIVATES the
+   * oldest declined/revoked copies first (`approveAssignedItems` on the same
+   * rows — preserving row identity for future per-unit credentials), then
+   * assigns any remaining delta as new `APPROVED` copies; decreasing revokes
+   * the oldest approved copies. Approved-only — pending/requested are
+   * untouched. Backs the popover stepper's debounced save (the debounce
+   * coalesces rapid clicks; `run`'s in-flight guard prevents concurrent
+   * mutations for the same attendee).
    */
   const setApprovedQuantity = useCallback(
     (
@@ -284,6 +326,8 @@ export const useAttendeeDetailItemActions = ({
         approvedIds: readonly string[];
         /** Approved copies that may be revoked (unissued); issued copies are locked. */
         revocableIds?: readonly string[];
+        /** Declined/revoked copies (creation order) — reactivation candidates. */
+        reactivateIds?: readonly string[];
         target: number;
       },
     ): Promise<boolean> => {
@@ -291,20 +335,26 @@ export const useAttendeeDetailItemActions = ({
         params.approvedIds,
         params.target,
         params.revocableIds,
+        params.reactivateIds,
       );
       if (plan.kind === "noop") return Promise.resolve(true);
       return run(
         busyKey,
         async () => {
-          if (plan.kind === "assign") {
-            await mutations.assignItem(attendeeId, {
-              itemId: params.itemId,
-              quantity: plan.quantity,
-              approvalIntent: "APPROVED",
-              ...(params.eventDateId
-                ? { eventDateId: params.eventDateId }
-                : {}),
-            });
+          if (plan.kind === "increase") {
+            if (plan.reactivateIds.length > 0) {
+              await mutations.approveAssignedItems(plan.reactivateIds);
+            }
+            if (plan.assignQuantity > 0) {
+              await mutations.assignItem(attendeeId, {
+                itemId: params.itemId,
+                quantity: plan.assignQuantity,
+                approvalIntent: "APPROVED",
+                ...(params.eventDateId
+                  ? { eventDateId: params.eventDateId }
+                  : {}),
+              });
+            }
           } else {
             await mutations.revokeAssignedItems(plan.ids);
           }
@@ -325,6 +375,7 @@ export const useAttendeeDetailItemActions = ({
     approveRecords,
     declineRecords,
     revokeRecords,
+    reviewPendingRecords,
     issueRecords,
     undoIssueRecords,
     approveAndIssueRecords,

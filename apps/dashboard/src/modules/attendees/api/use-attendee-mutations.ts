@@ -70,17 +70,19 @@ export const useAttendeeMutations = (eventId: string) => {
       [updateAttendee],
     ),
     approveAttendee: useCallback(
-      (attendeeId: string) =>
-        approveAttendee({ attendeeId }).then(
-          unwrapMutationPayload((data) => data?.approveAttendee),
-        ),
+      (attendeeId: string, includeItems?: boolean) =>
+        approveAttendee({
+          attendeeId,
+          includeItems: includeItems ?? null,
+        }).then(unwrapMutationPayload((data) => data?.approveAttendee)),
       [approveAttendee],
     ),
     declineAttendee: useCallback(
-      (attendeeId: string) =>
-        declineAttendee({ attendeeId }).then(
-          unwrapMutationPayload((data) => data?.declineAttendee),
-        ),
+      (attendeeId: string, includeItems?: boolean) =>
+        declineAttendee({
+          attendeeId,
+          includeItems: includeItems ?? null,
+        }).then(unwrapMutationPayload((data) => data?.declineAttendee)),
       [declineAttendee],
     ),
     changeAttendeeGuestlist: useCallback(

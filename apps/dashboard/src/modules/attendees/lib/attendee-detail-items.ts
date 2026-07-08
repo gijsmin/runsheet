@@ -197,6 +197,35 @@ const formatAuthor = (
   return name || null;
 };
 
+/** Stable per-allocation key: `itemId::eventDateId` (or `itemId::no-date`). */
+export const allocationKeyFor = (
+  itemId: string,
+  eventDateId: string | null,
+): string => `${itemId}::${eventDateId ?? NO_DATE_KEY}`;
+
+/**
+ * Declined/revoked unit-record ids per allocation, in input (creation) order.
+ * These are the REACTIVATION candidates: raising an allocation's approved
+ * quantity restores these rows (oldest first, via `approveAssignedItems`)
+ * before assigning new copies, so the row identity — and any future per-unit
+ * credential attached to it (e.g. a ticket barcode) — survives a decline/
+ * revoke + re-grant cycle. Excluded from all display/counts (see
+ * `groupAttendeeDetailItems`).
+ */
+export const getReactivatableAssignedItemIds = (
+  records: readonly DetailItemSource[],
+): ReadonlyMap<string, readonly string[]> => {
+  const byAllocation = new Map<string, string[]>();
+  for (const record of records) {
+    if (record.status !== "DECLINED" && record.status !== "REVOKED") continue;
+    const key = allocationKeyFor(record.item.id, record.eventDate?.id ?? null);
+    const ids = byAllocation.get(key);
+    if (ids) ids.push(record.id);
+    else byAllocation.set(key, [record.id]);
+  }
+  return byAllocation;
+};
+
 /**
  * Collapses raw assigned-item records into one parent group per item, each with
  * its date allocations.
@@ -218,7 +247,7 @@ export const groupAttendeeDetailItems = (
     if (!isActive(record.status)) continue;
     const itemId = record.item.id;
     const eventDateId = record.eventDate?.id ?? null;
-    const allocationKey = `${itemId}::${eventDateId ?? NO_DATE_KEY}`;
+    const allocationKey = allocationKeyFor(itemId, eventDateId);
 
     let group = groups.get(itemId);
     if (!group) {

@@ -9,16 +9,22 @@ const STATUSES: readonly AssignedItemStatus[] = [
   "revoked",
 ];
 
-/** The complete legal set (spec 0032 CQ-1 / WP-10); every other pair is illegal. */
+/**
+ * The complete legal set (spec 0032 CQ-1 / WP-10 + reactivation:
+ * declined/revoked -> approved restores prior unit rows on quantity increase);
+ * every other pair is illegal.
+ */
 const LEGAL: ReadonlySet<string> = new Set([
   "pending->approved",
   "pending->declined",
   "approved->revoked",
   "revoked->pending",
+  "revoked->approved",
+  "declined->approved",
 ]);
 
 describe("isAllowedAssignedItemTransition", () => {
-  it("allows exactly the four legal transitions across the full matrix (same-status is not a transition)", () => {
+  it("allows exactly the legal transitions across the full matrix (same-status is not a transition)", () => {
     for (const from of STATUSES) {
       for (const to of STATUSES) {
         expect(

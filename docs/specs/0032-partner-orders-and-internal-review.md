@@ -476,6 +476,10 @@ Child review transitions (no cascade from order approval):
   `approved → revoked` (revoke before issuing). Approval enforces allocation.
   The partner request itself is represented by `assigned_item.requested` activity
   from `0033`, not by a stored `requested` status.
+- Reactivation: `declined → approved` and `revoked → approved` are legal —
+  raising an approved quantity restores previously declined/revoked unit rows
+  (oldest first) before creating new ones, preserving row identity for future
+  per-unit credentials (see `docs/domains/items.md` §"Declined Item").
 
 Mutations under an archived event are rejected by `assertEventEditable`.
 

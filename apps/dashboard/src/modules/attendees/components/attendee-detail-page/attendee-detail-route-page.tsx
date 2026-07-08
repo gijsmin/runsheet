@@ -198,6 +198,11 @@ export const AttendeeDetailRoutePage = ({
   }
 
   const edit = model.edit;
+  // A decision includes the pending allocations only when the viewer holds
+  // `item.approve` and there is something pending — the same condition the
+  // DecisionButtons use for the "Approve all" label and scope caption.
+  const pendingItemCount = data.assignedItemsSummary.pending;
+  const includeItems = (edit?.canApproveItems ?? false) && pendingItemCount > 0;
   const editing: AttendeeDetailEditing | undefined = edit
     ? {
         canEditFields: edit.canEditFields,
@@ -213,19 +218,25 @@ export const AttendeeDetailRoutePage = ({
           }),
         canApprove: edit.canApprove,
         canDecline: edit.canDecline,
+        canApproveItems: edit.canApproveItems,
+        pendingItemCount,
         // Await the authoritative refetch so the header holds its optimistic
         // status until fresh data lands — no flash back to pending, and the
         // decision buttons don't reappear mid-refetch.
         onApprove: () =>
-          mutations.approveAttendee(edit.attendeeId).then(async (result) => {
-            await model.refetchAsync();
-            return result;
-          }),
+          mutations
+            .approveAttendee(edit.attendeeId, includeItems)
+            .then(async (result) => {
+              await model.refetchAsync();
+              return result;
+            }),
         onDecline: () =>
-          mutations.declineAttendee(edit.attendeeId).then(async (result) => {
-            await model.refetchAsync();
-            return result;
-          }),
+          mutations
+            .declineAttendee(edit.attendeeId, includeItems)
+            .then(async (result) => {
+              await model.refetchAsync();
+              return result;
+            }),
       }
     : undefined;
   // Grouped-row quick edits run through the item-actions hook, gated per row by
@@ -234,8 +245,8 @@ export const AttendeeDetailRoutePage = ({
     ? {
         canManage: edit.canAssignItems,
         canApprove: edit.canApproveItems,
-        canIssue: edit.canIssueItems,
         busyGroupKey: itemActions.busyGroupKey,
+        reactivatableByAllocation: edit.reactivatableItemIdsByAllocation,
         itemDateOptionsByItemId,
         onSaveAllocations: itemActions.saveAllocations,
         onRemoveGroup: itemActions.removeGroup,
@@ -245,9 +256,7 @@ export const AttendeeDetailRoutePage = ({
         onApproveRecords: itemActions.approveRecords,
         onDeclineRecords: itemActions.declineRecords,
         onRevokeRecords: itemActions.revokeRecords,
-        onIssueRecords: itemActions.issueRecords,
-        onUndoIssueRecords: itemActions.undoIssueRecords,
-        onApproveAndIssueRecords: itemActions.approveAndIssueRecords,
+        onReviewPendingRecords: itemActions.reviewPendingRecords,
         onSetApprovedQuantity: itemActions.setApprovedQuantity,
       }
     : undefined;

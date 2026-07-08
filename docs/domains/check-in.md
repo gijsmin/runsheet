@@ -129,7 +129,9 @@ Item issuing does not require the attendee to be checked in first. The two flows
 
 Check-in should clearly show already issued items and remaining unissued items.
 
-Only approved assigned items are directly issuable; pending, declined, and revoked items are not. As a convenience, an operator who holds both item approval and item issuing permission can use a combined **Approve & issue** action, which approves the pending assigned items and then issues them in one step. This is a composition of the existing approve and issue actions and does not change the rule that only approved items are issued. Operators without item approval permission see pending items labelled "Pending approval" and cannot issue them until they are approved. This affordance is available both on the check-in page and on the attendee detail item surface.
+Only approved assigned items are directly issuable; pending, declined, and revoked items are not. As a convenience, an operator who holds both item approval and item issuing permission can use a combined **Approve & issue** action, which approves the pending assigned items and then issues them in one step. This is a composition of the existing approve and issue actions and does not change the rule that only approved items are issued. Operators without item approval permission see pending items labelled "Pending approval" and cannot issue them until they are approved.
+
+**Check-in is the only issuing surface.** The attendee detail item surface offers no issue, undo-issue, or approve-&-issue actions — it shows issued counts read-only and owns the review workflow (approve/decline/partial grant) instead. Approve & issue on the check-in page is an operational door-side override ("can I issue this now?"), not the default review path — full review of a pending attendee belongs on the attendee detail (see [Attendees domain](attendees.md) §"Combined decision").
 
 ## Issue Remaining
 

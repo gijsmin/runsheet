@@ -92,11 +92,18 @@ type DetailModeProps = SharedProps & {
   onOpenCellChange: (key: string | null) => void;
   /** The cell whose approved-quantity save is in flight (shows a spinner), or null. */
   savingCellKey: string | null;
-  /** Aria label for a cell trigger button. */
+  /** Aria label for a cell trigger button (includes the status breakdown). */
   cellAriaLabel: (args: {
     row: ItemAssignmentRow;
     columnLabel: string;
+    cell: AllocationCell;
   }) => string;
+  /**
+   * Native-title tooltip for a cell trigger — the status breakdown in words,
+   * so the colored underline is never the only indicator. Empty/undefined
+   * renders no tooltip (empty cells).
+   */
+  cellTitle?: ((cell: AllocationCell) => string | undefined) | undefined;
   /** The cell-details body for an open cell — the desktop popover + mobile sheet. */
   renderCellPopover: (args: {
     cell: AllocationCell;
@@ -297,6 +304,7 @@ export const AssignedItemsAllocationTable = (
   const onOpenCellChange =
     mode === "detail" ? props.onOpenCellChange : undefined;
   const cellAriaLabel = mode === "detail" ? props.cellAriaLabel : undefined;
+  const cellTitle = mode === "detail" ? props.cellTitle : undefined;
   const renderCellPopover =
     mode === "detail" ? props.renderCellPopover : undefined;
 
@@ -330,7 +338,9 @@ export const AssignedItemsAllocationTable = (
                 saving={saving}
               />
             );
-            const ariaLabel = cellAriaLabel?.({ row, columnLabel }) ?? "";
+            const ariaLabel =
+              cellAriaLabel?.({ row, columnLabel, cell: allocationCell }) ?? "";
+            const title = cellTitle?.(allocationCell);
 
             // Mobile: a plain trigger; the single bottom sheet (rendered once
             // below) shows the open cell. Desktop: the floating popover anchored
@@ -341,6 +351,7 @@ export const AssignedItemsAllocationTable = (
                   type="button"
                   className={triggerClassName}
                   aria-label={ariaLabel}
+                  title={title}
                   onClick={() => onOpenCellChange?.(key)}
                 >
                   {triggerContent}
@@ -355,6 +366,7 @@ export const AssignedItemsAllocationTable = (
                 <PopoverTrigger
                   className={triggerClassName}
                   aria-label={ariaLabel}
+                  title={title}
                 >
                   {triggerContent}
                 </PopoverTrigger>
@@ -376,6 +388,7 @@ export const AssignedItemsAllocationTable = (
       cells,
       onOpenCellChange,
       cellAriaLabel,
+      cellTitle,
       renderCellPopover,
       isMobile,
     ],

@@ -9,7 +9,6 @@ import {
   DropdownMenuTrigger,
 } from "@runsheet/ui/components/ui/dropdown-menu";
 import {
-  BadgeCheckIcon,
   BanIcon,
   CheckIcon,
   MoreHorizontalIcon,
@@ -17,11 +16,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
-import {
-  getGroupActionAvailability,
-  issuableIdsForGroup,
-  pendingIdsForGroup,
-} from "@/modules/attendees/lib/attendee-detail-item-edit";
+import { getGroupActionAvailability } from "@/modules/attendees/lib/attendee-detail-item-edit";
 import type {
   AssignedItemGroup,
   AttendeeDetailItemEditing,
@@ -45,20 +40,15 @@ export const AttendeeItemsMatrixRowMenu = ({
 }) => {
   const t = useTranslation();
   const [removeOpen, setRemoveOpen] = useState(false);
+  // Issuing lives on the check-in surface only — this menu offers no issue
+  // actions regardless of the viewer's `item.issue` permission.
   const availability = getGroupActionAvailability(group, {
     canManage: editing.canManage,
     canApprove: editing.canApprove,
-    canIssue: editing.canIssue,
+    canIssue: false,
   });
   if (!availability.hasAny) return null;
   const busy = editing.busyGroupKey === group.groupKey;
-  // Compute the id arrays once (each is a flatMap+filter over allocations).
-  const issuableIds = issuableIdsForGroup(group);
-  const pendingIds = pendingIdsForGroup(group);
-  // When Approve & issue is offered it already issues these approved copies, so
-  // hide the standalone Issue remaining — matching the cell popover.
-  const showIssueRemaining =
-    availability.canIssueRemaining && !availability.canApproveAndIssue;
 
   return (
     <>
@@ -106,33 +96,6 @@ export const AttendeeItemsMatrixRowMenu = ({
             >
               <BanIcon aria-hidden="true" />
               {t("attendees.items.revoke")}
-            </DropdownMenuItem>
-          ) : null}
-          {showIssueRemaining ? (
-            <DropdownMenuItem
-              onClick={() => {
-                void editing.onIssueRecords(group.groupKey, issuableIds);
-              }}
-            >
-              <BadgeCheckIcon aria-hidden="true" />
-              {t("attendees.items.issueRemaining", {
-                count: issuableIds.length,
-              })}
-            </DropdownMenuItem>
-          ) : null}
-          {availability.canApproveAndIssue ? (
-            <DropdownMenuItem
-              onClick={() => {
-                void editing.onApproveAndIssueRecords(group.groupKey, {
-                  approveIds: pendingIds,
-                  issueIds: [...pendingIds, ...issuableIds],
-                });
-              }}
-            >
-              <BadgeCheckIcon aria-hidden="true" />
-              {t("attendees.items.approveAndIssueRemaining", {
-                count: pendingIds.length + issuableIds.length,
-              })}
             </DropdownMenuItem>
           ) : null}
           {availability.canRemove ? (

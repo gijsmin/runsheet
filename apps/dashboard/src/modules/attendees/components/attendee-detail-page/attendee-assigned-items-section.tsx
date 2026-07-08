@@ -1,4 +1,5 @@
 import { useTranslation } from "@runsheet/i18n";
+import { Button } from "@runsheet/ui/components/ui/button";
 import { cn } from "@runsheet/ui/lib/utils";
 import { useCallback, useMemo, useState } from "react";
 import { AllocationCellPopover } from "@/modules/attendees/components/item-assignment/allocation-cell-popover";
@@ -14,6 +15,11 @@ import {
   itemsCountLabel,
   unitsCountLabel,
 } from "@/modules/attendees/lib/attendee-detail-item-counts";
+import { pendingIdsForGroup } from "@/modules/attendees/lib/attendee-detail-item-edit";
+import {
+  allocationKeyFor,
+  isAssignedItemCopyIssued,
+} from "@/modules/attendees/lib/attendee-detail-items";
 import {
   type AllocationCell,
   buildAssignedItemsAllocationMatrix,
@@ -36,11 +42,16 @@ import { AttendeeItemsMatrixRowMenu } from "./attendee-items-matrix-row-menu";
  * any already-assigned item missing from the eligible catalog); columns are the
  * EVENT (no-date) column + the attendee's event dates. Each cell shows its total
  * quantity with a compact status underline (green approved / amber pending /
- * blue requested); clicking an available cell opens a popover with the breakdown,
- * a live per-unit "Approved quantity" stepper, and status-scoped actions. A quiet
+ * blue requested) plus a text tooltip/aria breakdown; clicking an available cell
+ * opens a popover with the breakdown and ONE quantity control per state — the
+ * pending-review control while a request is unresolved, the "Approved quantity"
+ * input otherwise. A pending-review banner above the matrix keeps pending
+ * allocations visible ("Approve all pending" only when the attendee is already
+ * decided — a pending attendee's combined decision lives in the header). A quiet
  * per-row menu handles whole-item actions; the footer shows the allocated total.
  * There is no separate "assign" button — every assignable item is already a row,
- * so assigning is just raising a cell's quantity from 0 via its popover stepper.
+ * so assigning is just raising a cell's approved quantity from 0. Issuing is not
+ * offered here (check-in owns it, 0035); issued counts render read-only.
  * `requested` is modelled but always 0 for live data (no backend source yet) —
  * non-zero only in stories. Read-only viewers (no `item.approve`) get the same
  * matrix + popover breakdown without actions.
@@ -93,7 +104,6 @@ export const AttendeeAssignedItemsSection = ({
 
   const canManage = itemEditing?.canManage ?? false;
   const canApprove = itemEditing?.canApprove ?? false;
-  const canIssue = itemEditing?.canIssue ?? false;
   // One mutation runs at a time; `busyGroupKey` holds whichever control (group
   // or cell) is in flight.
   const busyKey = itemEditing?.busyGroupKey ?? null;
@@ -125,12 +135,48 @@ export const AttendeeAssignedItemsSection = ({
       ? t("attendees.items.noEligibleItems")
       : t("attendees.detail.page.itemsEmpty");
 
+  // Status breakdown in words — the colored underline is never the only
+  // indicator. Feeds both the trigger tooltip and the cell aria label.
+  const cellBreakdownText = useCallback(
+    (cell: AllocationCell): string | undefined => {
+      const parts = (
+        [
+          ["attendees.items.breakdownApproved", cell.breakdown.approved],
+          ["attendees.items.breakdownPending", cell.breakdown.pending],
+          ["attendees.items.breakdownRequested", cell.breakdown.requested],
+          [
+            "attendees.items.breakdownIssued",
+            cell.records.filter(isAssignedItemCopyIssued).length,
+          ],
+        ] as const
+      )
+        .filter(([, count]) => count > 0)
+        .map(([key, count]) => t(key, { count }));
+      return parts.length > 0 ? parts.join(" · ") : undefined;
+    },
+    [t],
+  );
+
   // Stable callbacks (deps exclude openCellKey/busyKey) so opening a cell or a
   // save spinner re-renders only the affected row, not the whole matrix.
   const cellAriaLabel = useCallback(
-    ({ row, columnLabel }: { row: ItemAssignmentRow; columnLabel: string }) =>
-      t("attendees.items.cellAria", { item: row.name, column: columnLabel }),
-    [t],
+    ({
+      row,
+      columnLabel,
+      cell,
+    }: {
+      row: ItemAssignmentRow;
+      columnLabel: string;
+      cell: AllocationCell;
+    }) => {
+      const base = t("attendees.items.cellAria", {
+        item: row.name,
+        column: columnLabel,
+      });
+      const breakdown = cellBreakdownText(cell);
+      return breakdown ? `${base} — ${breakdown}` : base;
+    },
+    [t, cellBreakdownText],
   );
 
   const renderRowAccessory = useMemo(
@@ -163,25 +209,15 @@ export const AttendeeAssignedItemsSection = ({
         row={row}
         column={column}
         canApprove={canApprove}
-        canIssue={canIssue}
         busy={saving}
-        onApprove={(ids) => {
-          void itemEditing?.onApproveRecords(cell.key, ids);
-        }}
         onDecline={(ids) => {
           void itemEditing?.onDeclineRecords(cell.key, ids);
         }}
         onRevoke={(ids) => {
           void itemEditing?.onRevokeRecords(cell.key, ids);
         }}
-        onIssue={(ids) => {
-          void itemEditing?.onIssueRecords(cell.key, ids);
-        }}
-        onApproveAndIssue={(ids) => {
-          void itemEditing?.onApproveAndIssueRecords(cell.key, ids);
-        }}
-        onUndoIssue={(ids) => {
-          void itemEditing?.onUndoIssueRecords(cell.key, ids);
+        onReviewPending={(ids) => {
+          void itemEditing?.onReviewPendingRecords(cell.key, ids);
         }}
         onSetApprovedQuantity={(target) =>
           itemEditing
@@ -198,6 +234,13 @@ export const AttendeeAssignedItemsSection = ({
                       record.status === "APPROVED" && record.issuedAt == null,
                   )
                   .map((record) => record.id),
+                // Declined/revoked copies come back first on an increase — the
+                // same rows (and any future credential on them) are restored
+                // before new copies are minted.
+                reactivateIds:
+                  itemEditing.reactivatableByAllocation.get(
+                    allocationKeyFor(cell.itemId, cell.eventDateId),
+                  ) ?? [],
                 target,
               })
             : Promise.resolve(true)
@@ -205,7 +248,17 @@ export const AttendeeAssignedItemsSection = ({
         onClose={() => setOpenCellKey(null)}
       />
     ),
-    [canApprove, canIssue, itemEditing],
+    [canApprove, itemEditing],
+  );
+
+  // Pending-review banner: pending allocations must be visible, not buried in
+  // cell popovers. The bulk CTA appears only when the attendee is already
+  // decided — for a PENDING attendee the header decision buttons own the
+  // combined approve, and a second CTA here would compete with them.
+  const attendeePending = data.attendee.status === "pending";
+  const allPendingIds = useMemo(
+    () => groups.flatMap((group) => pendingIdsForGroup(group)),
+    [groups],
   );
 
   return (
@@ -229,6 +282,38 @@ export const AttendeeAssignedItemsSection = ({
             ) : undefined
           }
         />
+        {canApprove && pending > 0 ? (
+          <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-status-yellow/10 px-3 py-2">
+            <span
+              className="size-2 shrink-0 rounded-full bg-status-yellow"
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1 text-foreground text-xs">
+              {t(
+                pending === 1
+                  ? "attendees.items.pendingReviewCount"
+                  : "attendees.items.pendingReviewCountPlural",
+                { count: pending },
+              )}
+            </span>
+            {!attendeePending ? (
+              <Button
+                type="button"
+                size="xs"
+                className="bg-status-green text-white hover:bg-status-green/90"
+                disabled={busyKey === "pending-review-banner"}
+                onClick={() => {
+                  void itemEditing?.onApproveRecords(
+                    "pending-review-banner",
+                    allPendingIds,
+                  );
+                }}
+              >
+                {t("attendees.items.approveAllPending")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         {hasRows ? (
           <Surface>
             <div className="overflow-x-auto">
@@ -241,6 +326,7 @@ export const AttendeeAssignedItemsSection = ({
                 onOpenCellChange={setOpenCellKey}
                 savingCellKey={busyKey}
                 cellAriaLabel={cellAriaLabel}
+                cellTitle={cellBreakdownText}
                 renderRowAccessory={renderRowAccessory}
                 renderCellPopover={renderCellPopover}
               />

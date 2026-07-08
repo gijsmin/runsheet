@@ -40,7 +40,9 @@ type RecordStatusActivity = (
  * - a row already at the target status is an idempotent no-op (skipped — no
  *   status write and no duplicate activity row, mirroring `approve-attendee`);
  * - a legal transition (`pending->approved/declined`, `approved->revoked`,
- *   `revoked->pending`) is applied;
+ *   `revoked->pending/approved`, `declined->approved` — the latter two are
+ *   reactivation, restoring a prior unit row on a quantity increase) is
+ *   applied;
  * - revoking an already-issued copy is rejected (issued copies are locked, 0035 —
  *   undo the issue first);
  * - any illegal source status (or a revoke of an issued copy) rejects the WHOLE

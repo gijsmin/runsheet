@@ -954,7 +954,12 @@ type Mutation {
   activateEvent(eventId: ID!): Event!
   addRelatedAttendee(attendeeId: ID!, input: AddRelatedAttendeeInput!): Attendee!
   approveAssignedItems(assignedItemIds: [ID!]!): Attendee!
-  approveAttendee(attendeeId: ID!): Attendee!
+
+  """
+  Approves the attendee. With includeItems, also approves all their pending
+  assigned items in the same transaction (requires item.approve).
+  """
+  approveAttendee(attendeeId: ID!, includeItems: Boolean): Attendee!
   archiveCustomField(customFieldId: ID!): CustomField!
   archiveEvent(eventId: ID!): Event!
   archiveGuestlist(guestlistId: ID!): Guestlist!
@@ -1006,7 +1011,13 @@ type Mutation {
   createWorkspace(input: CreateWorkspaceInput!): Workspace!
   deactivateWorkspace(input: DeactivateWorkspaceInput, workspaceId: ID!): DeactivateWorkspacePayload!
   declineAssignedItems(assignedItemIds: [ID!]!): Attendee!
-  declineAttendee(attendeeId: ID!): Attendee!
+
+  """
+  Declines the attendee. With includeItems, also declines all their pending
+  assigned items in the same transaction (requires item.approve). Approved,
+  issued, and revoked items are never touched.
+  """
+  declineAttendee(attendeeId: ID!, includeItems: Boolean): Attendee!
   deleteAttendee(attendeeId: ID!): Attendee!
   deleteAttendeeRemark(remarkId: ID!): Attendee!
   deleteEvent(eventId: ID!): Event!

@@ -134,7 +134,16 @@ Issued state is separate from assigned item status.
 
 A pending item has been requested or assigned but requires approval.
 
-Pending items should be visible in approval queues.
+Pending items should be visible in approval queues, and on the attendee detail
+they surface in a pending-review banner above the allocation matrix (bulk
+"Approve all pending" when the attendee is already decided; a pending
+attendee's combined decision lives in the attendee header — see
+[Attendees domain](attendees.md) §"Combined decision").
+
+Reviewing a pending allocation supports a partial grant: the reviewer sets an
+approve quantity (default = the full pending count); confirming approves that
+many pending unit records and declines the remainder, fully resolving the
+request. The UI states the split explicitly ("Approve X · decline Y").
 
 ## Approved Item
 
@@ -150,6 +159,14 @@ A declined item request has been rejected.
 
 Declined items should remain traceable for activity history and reporting.
 
+Declined items can be reactivated (declined → approved): when an allocation's
+approved quantity is later raised, previously declined unit records are
+restored — oldest first — before any new records are created. Reactivation
+reuses the same unit record, so its identity (and any future per-unit
+credential attached to it, e.g. a ticket barcode from a ticket provider)
+survives the decline + re-grant cycle. Declined records are never issued, so
+reactivation cannot resurrect issued state.
+
 ## Revoked Item
 
 A revoked item was previously assigned or approved but has been withdrawn before being issued.
@@ -157,6 +174,10 @@ A revoked item was previously assigned or approved but has been withdrawn before
 Revoked items should remain traceable.
 
 Issued items should not be revoked silently.
+
+Revoked items can be reactivated (revoked → approved) under the same
+quantity-increase rule as declined items, and can also be restored to pending
+(revoked → pending) via the explicit restore action.
 
 ## Issued Item
 

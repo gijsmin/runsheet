@@ -603,6 +603,8 @@ const EDITING_STUB = {
   onSaveCustomFields: async () => undefined,
   canApprove: false,
   canDecline: false,
+  canApproveItems: false,
+  pendingItemCount: 0,
   onApprove: async () => undefined,
   onDecline: async () => undefined,
 } satisfies NonNullable<AttendeeDetailPageProps["editing"]>;
@@ -632,8 +634,8 @@ const ITEM_DATE_OPTIONS: ReadonlyMap<string, readonly EventDateOption[]> =
 const MOCK_ITEM_EDITING = {
   canManage: true,
   canApprove: true,
-  canIssue: true,
   busyGroupKey: null,
+  reactivatableByAllocation: new Map<string, readonly string[]>(),
   itemDateOptionsByItemId: ITEM_DATE_OPTIONS,
   onSaveAllocations: async () => true,
   onRemoveGroup: async () => true,
@@ -643,9 +645,7 @@ const MOCK_ITEM_EDITING = {
   onApproveRecords: async () => true,
   onDeclineRecords: async () => true,
   onRevokeRecords: async () => true,
-  onIssueRecords: async () => true,
-  onUndoIssueRecords: async () => true,
-  onApproveAndIssueRecords: async () => true,
+  onReviewPendingRecords: async () => true,
   onSetApprovedQuantity: async () => true,
 } satisfies NonNullable<AttendeeDetailPageProps["itemEditing"]>;
 
@@ -1217,9 +1217,10 @@ export const OverviewDenseMatrixMobile: Story = {
 
 /**
  * Allocation matrix (mock no-op handlers — no live API): the Overview matrix
- * shows totals with status underlines and no separate status columns; clicking a
- * cell opens its popover with the approved/pending/requested breakdown + the
- * approved-quantity stepper.
+ * shows totals with status underlines and no separate status columns; clicking
+ * an approved-only cell opens its popover with the breakdown + the green
+ * approved-quantity control. The zero "Requested" row (portal-only, 0033) is
+ * hidden for live-shaped data.
  */
 export const EditableItems: Story = {
   args: {
@@ -1238,18 +1239,21 @@ export const EditableItems: Story = {
       name: /Drink Tokens, Show Day 1/,
     });
     await userEvent.click(cell);
-    await expect(await screen.findByText("Approved quantity")).toBeVisible();
-    // The breakdown surfaces all three statuses, including the new Requested row.
-    await expect(screen.getByText("Requested")).toBeVisible();
+    await expect(
+      await screen.findByLabelText("Approved quantity"),
+    ).toBeVisible();
+    // Requested is portal-only and always 0 for live data → the row hides.
+    await expect(screen.queryByText("Requested")).toBeNull();
   },
 };
 
 /**
- * Item issuing (0035): the VIP cell mixes approved-but-unissued copies (→ Issue)
- * with an already-issued one (→ Issued breakdown + Mark-not-issued), all reached
- * through the cell popover. Gated by `item.issue`. No check-in action UI here.
+ * Issued copies are read-only context on the attendee detail (issuing lives in
+ * check-in, 0035): the popover shows the Issued breakdown row and the
+ * approved-quantity control clamps at the issued count — but offers no Issue /
+ * Approve & issue / Mark-not-issued actions.
  */
-export const ItemIssuing: Story = {
+export const IssuedItemsReadOnly: Story = {
   args: {
     data: ISSUING_SAMPLE,
     itemEditing: MOCK_ITEM_EDITING,
@@ -1260,27 +1264,84 @@ export const ItemIssuing: Story = {
     await userEvent.click(
       await canvas.findByRole("button", { name: /VIP Wristband, Quantity/ }),
     );
-    // One popover surfaces issue, undo-issue, and the issued breakdown.
-    await expect(await screen.findByText("Issue 2")).toBeVisible();
-    await expect(screen.getByText("Mark 1 not issued")).toBeVisible();
-    await expect(screen.getByText("Issued")).toBeVisible();
+    // Issued shows as a read-only breakdown row; no issue actions exist here.
+    await expect(await screen.findByText("Issued")).toBeVisible();
+    await expect(screen.getByLabelText("Approved quantity")).toBeVisible();
+    await expect(screen.queryByText(/^Issue \d/)).toBeNull();
+    await expect(screen.queryByText(/not issued/)).toBeNull();
   },
 };
 
-/** Same matrix without `item.issue` — the popover opens but offers no issuing actions. */
-export const ItemIssuingNoPermission: Story = {
+/**
+ * Review mode: a cell with pending copies swaps the approved-quantity control
+ * for the amber review block — approve-count input (default = all pending) and
+ * a partial grant declines the remainder ("Approve X · decline Y"). The
+ * attendee is PENDING, so the banner above the matrix is informational only
+ * (the header decision buttons own the combined approve).
+ */
+export const PendingReviewMode: Story = {
   args: {
-    data: ISSUING_SAMPLE,
-    itemEditing: { ...MOCK_ITEM_EDITING, canIssue: false },
-    ...matrixArgs(ISSUING_SAMPLE.assignedItems),
+    data: ATTENDEE_DETAIL_SAMPLE,
+    itemEditing: MOCK_ITEM_EDITING,
+    ...matrixArgs(ATTENDEE_DETAIL_SAMPLE.assignedItems),
   },
   parameters: { viewport: { defaultViewport: "desktopLg" } },
   play: async ({ canvas }) => {
+    // Banner: pending units are surfaced above the matrix; no bulk CTA while
+    // the attendee itself is pending.
+    await expect(
+      canvas.getByText("2 allocations pending review"),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Approve all pending" }),
+    ).toBeNull();
+    // Meal voucher Show Day 2 = 1 approved + 1 pending → review mode.
     await userEvent.click(
-      await canvas.findByRole("button", { name: /VIP Wristband, Quantity/ }),
+      await canvas.findByRole("button", { name: /Meal voucher, Show Day 2/ }),
     );
-    await expect(await screen.findByText("Approved quantity")).toBeVisible();
-    await expect(screen.queryByText("Issue 2")).toBeNull();
+    await expect(
+      await screen.findByRole("button", { name: /Approve 1 pending/ }),
+    ).toBeVisible();
+    // One quantity control per state: the stepper hides while pending exists.
+    await expect(screen.queryByLabelText("Approved quantity")).toBeNull();
+  },
+};
+
+/**
+ * The pending-attendee header decision: short "Approve all" + scope caption
+ * ("Attendee + N allocations"); Decline opens a confirmation spelling out that
+ * pending allocations are declined too while approved/issued stay untouched.
+ */
+export const PendingDecisionHeader: Story = {
+  args: {
+    data: ATTENDEE_DETAIL_SAMPLE,
+    editing: {
+      ...EDITING_STUB,
+      canApprove: true,
+      canDecline: true,
+      canApproveItems: true,
+      pendingItemCount: 2,
+    },
+    ...matrixArgs(ATTENDEE_DETAIL_SAMPLE.assignedItems),
+  },
+  parameters: { viewport: { defaultViewport: "desktopLg" } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /Approve all/ }),
+    ).toBeVisible();
+    // The caption renders in both the desktop header and the (CSS-hidden)
+    // mobile action bar — assert the desktop one is visible.
+    const captions = canvas.getAllByText("Attendee + 2 allocations");
+    await expect(captions[0]).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Decline" }));
+    // The dialog mounts with a transition — wait for it to become visible.
+    await waitFor(() =>
+      expect(screen.getByText("Decline attendee?")).toBeVisible(),
+    );
+    await expect(
+      screen.getByText(/Approved or issued items will not be changed/),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   },
 };
 

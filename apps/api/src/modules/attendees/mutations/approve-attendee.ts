@@ -1,51 +1,24 @@
 import type { MutationResolvers } from "@generated/resolvers";
-import { requireAuth } from "@/core/graphql/guards";
-import { assertEventEditable } from "@/modules/events/helpers/assertions";
-import { requireEventPermission } from "@/modules/events/helpers/permissions";
-import { recordAttendeeApproved } from "../activity";
-import { requireAttendeeForMutation } from "../helpers/access";
-import { toAttendeeParent } from "../mapper";
+import {
+  recordAssignedItemApproved,
+  recordAttendeeApproved,
+} from "../activity";
+import { applyAttendeeDecision } from "../helpers/attendee-decision-items";
 
 /**
- * Approves an attendee. Idempotent: re-approving an already-`approved` attendee
- * returns the row and records no duplicate activity. Otherwise transitions to
- * `approved` and records `attendee.approved` with the status delta.
+ * Approves an attendee. With `includeItems` (requires `item.approve`), all the
+ * attendee's pending assigned items are approved in the same transaction — one
+ * organiser decision resolves the whole request. Full semantics (permission
+ * split, idempotency, activity grouping) in `applyAttendeeDecision`.
  */
 export const approveAttendeeResolver: NonNullable<
   MutationResolvers["approveAttendee"]
-> = async (_parent, { attendeeId }, ctx) => {
-  requireAuth(ctx);
-  const { attendee, event, workspaceId } = await requireAttendeeForMutation(
-    ctx,
+> = (_parent, { attendeeId, includeItems }, ctx) =>
+  applyAttendeeDecision(ctx, {
     attendeeId,
-  );
-
-  await requireEventPermission(ctx, {
-    workspaceId,
-    eventId: event.id,
-    requiredKey: "attendee.approve",
+    includeItems,
+    target: "approved",
+    attendeePermissionKey: "attendee.approve",
+    recordAttendee: recordAttendeeApproved,
+    recordItem: recordAssignedItemApproved,
   });
-  assertEventEditable(event);
-
-  if (attendee.status === "approved") {
-    return toAttendeeParent(attendee);
-  }
-
-  const updated = await ctx.db.transaction(async ({ repos }) => {
-    const row = await repos.attendees.update(attendee.id, {
-      status: "approved",
-      updatedBy: ctx.user.id,
-    });
-    await recordAttendeeApproved(repos, {
-      workspaceId,
-      eventId: event.id,
-      actorUserId: ctx.user.id,
-      attendeeId: attendee.id,
-      fromStatus: attendee.status,
-      toStatus: row.status,
-    });
-    return row;
-  });
-
-  return toAttendeeParent(updated);
-};

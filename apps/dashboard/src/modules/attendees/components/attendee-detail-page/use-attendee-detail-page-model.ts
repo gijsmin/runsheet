@@ -3,6 +3,7 @@ import { useViewer } from "@/modules/account/api/use-viewer";
 import { useAttendeeActivity } from "@/modules/attendees/api/use-attendee-activity";
 import { useAttendeeByDisplayId } from "@/modules/attendees/api/use-attendee-by-display-id";
 import { useAttendeeDetail } from "@/modules/attendees/api/use-attendee-detail";
+import { getReactivatableAssignedItemIds } from "@/modules/attendees/lib/attendee-detail-items";
 import {
   emptyValueForType,
   type FieldValue,
@@ -29,6 +30,8 @@ type AttendeeDetailEditContext = {
   eventDateIds: readonly string[];
   activeFields: readonly CustomFieldRecord[];
   storedById: ReadonlyMap<string, FieldValue>;
+  /** Declined/revoked copy ids per allocation key — reactivation candidates. */
+  reactivatableItemIdsByAllocation: ReadonlyMap<string, readonly string[]>;
   canEditFields: boolean;
   canApprove: boolean;
   canDecline: boolean;
@@ -36,8 +39,6 @@ type AttendeeDetailEditContext = {
   canAssignItems: boolean;
   /** `item.approve`: approve / decline / revoke grouped assigned items. */
   canApproveItems: boolean;
-  /** `item.issue`: issue / undo-issue assigned items (0035). */
-  canIssueItems: boolean;
   /** Add / edit / remove related attendees. */
   canManageRelated: boolean;
   /** Create attendee remarks. */
@@ -187,12 +188,14 @@ export const useAttendeeDetailPageModel = ({
             eventDateIds: record.eventDates.map((date) => date.id),
             activeFields,
             storedById,
+            reactivatableItemIdsByAllocation: getReactivatableAssignedItemIds(
+              record.assignedItems,
+            ),
             canEditFields: permissions.canUpdate && !isArchived,
             canApprove: permissions.canApprove && !isArchived,
             canDecline: permissions.canDecline && !isArchived,
             canAssignItems: permissions.canAssignItems && !isArchived,
             canApproveItems: permissions.canApproveItems && !isArchived,
-            canIssueItems: permissions.canIssueItems && !isArchived,
             canManageRelated: permissions.canManageRelated && !isArchived,
             canManageRemarks:
               permissions.canManageAttendeeRemarks && !isArchived,

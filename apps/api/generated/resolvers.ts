@@ -1001,6 +1001,10 @@ export type Mutation = {
   activateEvent: Event;
   addRelatedAttendee: Attendee;
   approveAssignedItems: Attendee;
+  /**
+   * Approves the attendee. With includeItems, also approves all their pending
+   * assigned items in the same transaction (requires item.approve).
+   */
   approveAttendee: Attendee;
   archiveCustomField: CustomField;
   archiveEvent: Event;
@@ -1049,6 +1053,11 @@ export type Mutation = {
   createWorkspace: Workspace;
   deactivateWorkspace: DeactivateWorkspacePayload;
   declineAssignedItems: Attendee;
+  /**
+   * Declines the attendee. With includeItems, also declines all their pending
+   * assigned items in the same transaction (requires item.approve). Approved,
+   * issued, and revoked items are never touched.
+   */
   declineAttendee: Attendee;
   deleteAttendee: Attendee;
   deleteAttendeeRemark: Attendee;
@@ -1159,6 +1168,7 @@ export type MutationApproveAssignedItemsArgs = {
 
 export type MutationApproveAttendeeArgs = {
   attendeeId: Scalars['ID']['input'];
+  includeItems?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -1344,6 +1354,7 @@ export type MutationDeclineAssignedItemsArgs = {
 
 export type MutationDeclineAttendeeArgs = {
   attendeeId: Scalars['ID']['input'];
+  includeItems?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
