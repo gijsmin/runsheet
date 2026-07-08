@@ -121,7 +121,7 @@ const AttendeeOperationalRow = ({
         className="size-4 shrink-0 rounded border border-border-2 bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]"
       />
       {dense ? null : (
-        <span className="w-[4.4rem] shrink-0 font-mono text-[11px] text-text-3 tabular-nums">
+        <span className="shrink-0 font-mono text-xs text-text-3 tabular-nums">
           {row.displayId}
         </span>
       )}
