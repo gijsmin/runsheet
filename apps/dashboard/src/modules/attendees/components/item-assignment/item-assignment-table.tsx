@@ -24,7 +24,6 @@ import {
 import {
   getColumnForCell,
   getColumnLabel,
-  getItemAssignmentRowMeta,
 } from "@/modules/attendees/lib/item-assignment/table-view";
 import { AllocationCellSheet } from "./allocation-cell-sheet";
 import { AssignedItemGlyph } from "./assigned-item-glyph";
@@ -48,14 +47,12 @@ const QUANTITY_DIVIDER = "border-border-1 border-l";
 export type ItemAssignmentTableLabels = {
   /** Item column header, e.g. "Item". */
   itemColumn: string;
-  /** EVENT column header + non-date row scope, e.g. "Event". */
+  /** EVENT column header, e.g. "Event". */
   eventColumn: string;
   /** EVENT column subtitle, e.g. "No date". */
   eventColumnSub: string;
   /** Single-date (and zero-date) quantity column header, e.g. "Quantity". */
   quantityColumn: string;
-  /** Date-specific row scope, e.g. "Date-specific". */
-  itemDateSpecific: string;
   /** Tooltip for a show-day column header. */
   showDayTooltip: string;
   /** Tooltip for a non-show date column header. */
@@ -222,7 +219,6 @@ const ItemRow = memo(
     renderCell: CellRenderer;
     renderRowAccessory?: ((row: ItemAssignmentRow) => ReactNode) | undefined;
   }) => {
-    const meta = getItemAssignmentRowMeta(row, columns, labels);
     const accessory = renderRowAccessory?.(row);
     return (
       <TableRow className="border-border-1 hover:bg-transparent">
@@ -233,7 +229,7 @@ const ItemRow = memo(
               <div className="truncate font-medium text-foreground text-sm">
                 {row.name}
               </div>
-              <div className="truncate text-text-3">{meta}</div>
+              <div className="truncate text-text-3">{row.category}</div>
             </div>
             {accessory ? <div className="shrink-0">{accessory}</div> : null}
           </div>

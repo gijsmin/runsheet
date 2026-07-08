@@ -27,7 +27,6 @@ export const DangerActionButton = ({
   <Button
     type="button"
     variant="outline"
-    size="sm"
     disabled={disabled}
     aria-describedby={describedBy}
     className={cn(

@@ -9,11 +9,6 @@ type ColumnLabelLabels = {
   quantityColumn: string;
 };
 
-type RowMetaLabels = {
-  eventColumn: string;
-  itemDateSpecific: string;
-};
-
 /**
  * Resolves a visible table column by cell position. In single/zero-date quantity
  * mode the visible column key differs from the cell's semantic key, so index
@@ -36,20 +31,4 @@ export const getColumnLabel = (
   if (column?.kind === "date") return column.date?.label ?? "";
   if (column?.kind === "quantity") return labels.quantityColumn;
   return labels.eventColumn;
-};
-
-/** Secondary item-row metadata: category plus date/event scope when relevant. */
-export const getItemAssignmentRowMeta = (
-  row: ItemAssignmentRow,
-  columns: readonly ItemAssignmentColumn[],
-  labels: RowMetaLabels,
-): string => {
-  const singleQuantity =
-    columns.length === 1 && columns[0]?.kind === "quantity";
-  const scope = singleQuantity
-    ? null
-    : row.supportsDates
-      ? labels.itemDateSpecific
-      : labels.eventColumn;
-  return [row.category, scope].filter(Boolean).join(" · ");
 };

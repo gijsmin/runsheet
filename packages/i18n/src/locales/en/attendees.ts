@@ -397,7 +397,6 @@ export const attendees = {
     teamOnly: "Team only",
     eventColumnLabel: "Event",
     defaultColumnSub: "No date",
-    itemDateSpecific: "Date-specific",
     selectDatesHint: "Select attending dates to assign date-specific items.",
     showDayTooltip: "Show day",
     eventDateTooltip: "Event date",

@@ -1,5 +1,4 @@
 import { useTranslation } from "@runsheet/i18n";
-import { SeededAvatar } from "@runsheet/ui/components/data-display/seeded-avatar";
 import { StatusCircle } from "@runsheet/ui/components/data-display/status-circle";
 import type { DataTableColumnDef } from "@runsheet/ui/data-table";
 import { useMediaQuery } from "@runsheet/ui/hooks/use-media-query";
@@ -43,7 +42,7 @@ const ATTENDEE_TABLE_WIDE_QUERY = "(min-width: 640px)";
 /**
  * Column config for the attendee list. The DataTable stays domain-agnostic; this
  * supplies one attendee-specific operational row composition: display ID,
- * lifecycle circle, initials, identity metadata, assigned-item chips, and
+ * lifecycle circle, identity metadata, assigned-item chips, and
  * timestamp. Lifecycle status renders via `StatusCircle` (pending/approved/
  * declined only — never issued/checked-in).
  *
@@ -122,7 +121,7 @@ const AttendeeOperationalRow = ({
         className="size-4 shrink-0 rounded border border-border-2 bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]"
       />
       {dense ? null : (
-        <span className="w-[4.4rem] shrink-0 font-mono text-[11px] text-text-3 tabular-nums">
+        <span className="shrink-0 font-mono text-xs text-text-3 tabular-nums">
           {row.displayId}
         </span>
       )}
@@ -130,11 +129,6 @@ const AttendeeOperationalRow = ({
         status={getAttendeeStatusCircleStatus(status)}
         title={statusLabel(status)}
         className="shrink-0"
-      />
-      <SeededAvatar
-        name={row.name}
-        seed={row.id}
-        className="size-[22px] shrink-0 text-[9px]"
       />
       <div className="flex min-w-0 grow shrink-0 items-baseline gap-2">
         <span className="max-w-[16rem] truncate font-medium text-[13px] text-foreground leading-5">

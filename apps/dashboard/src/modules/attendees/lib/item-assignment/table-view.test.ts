@@ -4,11 +4,7 @@ import type {
   ItemAssignmentRow,
   ItemAssignmentTable,
 } from "./item-assignment-table";
-import {
-  getColumnForCell,
-  getColumnLabel,
-  getItemAssignmentRowMeta,
-} from "./table-view";
+import { getColumnForCell, getColumnLabel } from "./table-view";
 
 const eventColumn: ItemAssignmentColumn = { key: "event", kind: "event" };
 const quantityColumn: ItemAssignmentColumn = {
@@ -71,18 +67,5 @@ describe("getColumnLabel", () => {
     expect(getColumnLabel(dateColumn, labels)).toBe("Sat Mar 7");
     expect(getColumnLabel(quantityColumn, labels)).toBe("Quantity");
     expect(getColumnLabel(eventColumn, labels)).toBe("Event");
-  });
-});
-
-describe("getItemAssignmentRowMeta", () => {
-  it("adds scope except in single quantity mode", () => {
-    const labels = { eventColumn: "Event", itemDateSpecific: "Date-specific" };
-
-    expect(
-      getItemAssignmentRowMeta(row, [eventColumn, dateColumn], labels),
-    ).toBe("Access · Date-specific");
-    expect(getItemAssignmentRowMeta(row, [quantityColumn], labels)).toBe(
-      "Access",
-    );
   });
 });

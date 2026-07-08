@@ -24,7 +24,6 @@ const LABELS: ItemAssignmentTableLabels = {
   eventColumn: "Event",
   eventColumnSub: "No date",
   quantityColumn: "Quantity",
-  itemDateSpecific: "Date-specific",
   showDayTooltip: "Show day",
   eventDateTooltip: "Event date",
   cellUnavailable: "Not available",
@@ -286,7 +285,7 @@ export const InputMode: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Event")).toBeVisible();
     await expect(canvas.getByText("No date")).toBeVisible();
-    await expect(canvas.getByText("Access · Date-specific")).toBeVisible();
+    expect(canvas.getAllByText("Access").length).toBeGreaterThan(0);
   },
 };
 

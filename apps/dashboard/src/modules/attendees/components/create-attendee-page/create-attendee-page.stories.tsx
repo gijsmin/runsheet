@@ -289,12 +289,10 @@ export const Default: Story = {
     expect(canvas.getAllByText("SUN").length).toBeGreaterThan(0);
     // Show days (Sat + Sun) carry the distinguishing show-day header treatment.
     expect(canvas.getAllByTitle("Show day").length).toBeGreaterThan(0);
-    // No category group rows: category/scope render as a per-row metadata line
-    // (e.g. "Access · Date-specific", "Credential · Event") instead.
-    expect(
-      canvas.getAllByText("Access · Date-specific").length,
-    ).toBeGreaterThan(0);
-    expect(canvas.getAllByText("Credential · Event").length).toBeGreaterThan(0);
+    // No category group rows: the category renders as a per-row metadata line
+    // (e.g. "Access", "Credential") instead.
+    expect(canvas.getAllByText("Access").length).toBeGreaterThan(0);
+    expect(canvas.getAllByText("Credential").length).toBeGreaterThan(0);
     // None of the banned copy is present.
     for (const pattern of FORBIDDEN_COPY) {
       expect(canvas.queryByText(pattern)).toBeNull();
