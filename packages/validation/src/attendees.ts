@@ -12,6 +12,12 @@ export {
   assignItemInputSchema,
 } from "./attendees/assigned-items";
 export {
+  type ReviewAssignedItemCellInput,
+  reviewAssignedItemCellInputSchema,
+  type SetAssignedItemCellApprovedQuantityInput,
+  setAssignedItemCellApprovedQuantityInputSchema,
+} from "./attendees/assigned-item-cell";
+export {
   type CheckInAttendeeInput,
   checkInAttendeeInputSchema,
 } from "./attendees/check-in";
