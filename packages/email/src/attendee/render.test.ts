@@ -112,6 +112,17 @@ describe("renderAttendeeEmailHtml", () => {
     expect(html).toContain("Confirm attendance");
   });
 
+  it("renders adjacent inline nodes contiguously (no React stream artifacts)", async () => {
+    // "Hello " + resolved variable "Ada" — React's streaming renderer separates
+    // adjacent text nodes with `<!-- -->`, which must be stripped from emails.
+    const html = await renderAttendeeEmailHtml(
+      model([para(txt("Hello "), txt("Ada"))]),
+    );
+    expect(html).toContain("Hello Ada");
+    expect(html).not.toContain("<!-- -->");
+    expect(html).not.toContain("<!--$-->");
+  });
+
   it("HTML-escapes user-resolved text (no injection)", async () => {
     const html = await renderAttendeeEmailHtml(
       model([para(txt("<b>x</b> & y"))]),

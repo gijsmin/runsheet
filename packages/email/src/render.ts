@@ -5,6 +5,7 @@ import {
   type EmailFooterLinks,
   EmailFooterLinksProvider,
 } from "./layout/footer-context";
+import { stripReactRenderArtifacts } from "./react-artifacts";
 import { registry } from "./registry";
 import {
   type EmailInput,
@@ -73,7 +74,9 @@ export const renderEmail = async (
     // biome-ignore lint/suspicious/noExplicitAny: same union narrowing
     entry.component(payload as any),
   );
-  const html = await render(element, { pretty: false });
+  const html = stripReactRenderArtifacts(
+    await render(element, { pretty: false }),
+  );
   const text = toPlainText(html);
   return {
     subject,
