@@ -141,6 +141,16 @@ export const previewData: {
     instructions: "Submit every guard with shift and entrance. Radios are per person.",
     portalUrl: "https://external.runsheet.events/o/previewpreviewpreview12",
   },
+  "event.order_changes_requested.v1": {
+    recipientName: "Nadia Kovac",
+    eventName: "Harbor Lights Festival",
+    partnerName: "Shield Security",
+    orderCode: "ORD-7",
+    message:
+      "Fix the 3 flagged guards — two duplicates and one missing shift.",
+    fixCount: 3,
+    portalUrl: "https://external.runsheet.events/o/previewpreviewpreview12",
+  },
 };
 
 // Marker — exhaustive `Record<TemplateKey, ...>` typing makes unused-export checks happy.

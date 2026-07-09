@@ -1064,6 +1064,138 @@ describeWithTestApp("order resolvers", (getTestApp) => {
     expectGraphQLErrorCode(body, "INVALID_INPUT");
   });
 
+  it("request-changes enqueues the changes-requested email to every recipient with the fix count", async () => {
+    const s = await scaffold();
+    const orderId = await createOrder(s);
+    await makeSendable(s, orderId);
+    await send(s, orderId);
+    await setStatus(orderId, "submitted");
+    const attendee = await repos.attendees.create({
+      workspaceId: s.workspaceId,
+      eventId: s.eventId,
+      guestlistId: s.guestlistId,
+      displayNumber: 1,
+      name: "Guard One",
+      orderId,
+      source: "order_portal",
+      status: "pending",
+    });
+
+    const body = await postGraphQL({
+      app: testApp.app,
+      query: LIFECYCLE.requestChanges,
+      variables: {
+        orderId,
+        input: {
+          message: "Fix the flagged guard",
+          declineAttendeeRows: [{ id: attendee.id, reviewNote: "name incomplete" }],
+        },
+      },
+      headers: s.auth,
+    });
+    expectNoGraphQLErrors(body);
+
+    const rows = await testApp
+      .getDb()
+      .select()
+      .from(emailOutbox)
+      .where(
+        eq(emailOutbox.templateKey, "event.order_changes_requested.v1"),
+      );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.recipientEmail).toBe("nadia@shield.example");
+    // Token-url body handling: the key never appears in the stored body.
+    const key = await repos.orders.getAccessKeyById(orderId);
+    expect(rows[0]?.html ?? "").not.toContain(key);
+  });
+
+  it("resends the invite to a later-added contact, stamping the snapshot and recording activity", async () => {
+    const s = await scaffold();
+    const orderId = await createOrder(s);
+    await makeSendable(s, orderId);
+    await send(s, orderId);
+
+    // A contact added after send has no invite stamp yet.
+    const lateContact = await repos.partnerContacts.create({
+      partnerId: s.partnerId,
+      firstName: "Omar",
+      lastName: "Reyes",
+      email: "omar@shield.example",
+    });
+    const update = await postGraphQL<{
+      updateOrder: {
+        contacts: Array<{
+          id: string;
+          partnerContactId: string;
+          inviteSentAt: string | null;
+        }>;
+      };
+    }>({
+      app: testApp.app,
+      query: UPDATE_ORDER,
+      variables: {
+        orderId,
+        input: { partnerContactIds: [s.contactId, lateContact.id] },
+      },
+      headers: s.auth,
+    });
+    expectNoGraphQLErrors(update);
+    const contactsAfterUpdate = await repos.orderContacts.listForOrder(orderId);
+    const added = contactsAfterUpdate.find(
+      (row) => row.partnerContactId === lateContact.id,
+    );
+    expect(added?.inviteSentAt).toBeNull();
+
+    const RESEND = /* GraphQL */ `
+      mutation ResendOrderInvite($orderId: ID!, $orderContactId: ID!) {
+        resendOrderInvite(orderId: $orderId, orderContactId: $orderContactId) {
+          id
+          contacts { partnerContactId inviteSentAt recipientEmail }
+        }
+      }
+    `;
+    const resend = await postGraphQL<{
+      resendOrderInvite: {
+        contacts: Array<{
+          partnerContactId: string;
+          inviteSentAt: string | null;
+          recipientEmail: string | null;
+        }>;
+      };
+    }>({
+      app: testApp.app,
+      query: RESEND,
+      variables: { orderId, orderContactId: added?.id ?? "" },
+      headers: s.auth,
+    });
+    expectNoGraphQLErrors(resend);
+    const resent = resend.data?.resendOrderInvite.contacts.find(
+      (row) => row.partnerContactId === lateContact.id,
+    );
+    expect(resent?.inviteSentAt).toBeTruthy();
+    expect(resent?.recipientEmail).toBe("omar@shield.example");
+
+    const outboxRows = await testApp
+      .getDb()
+      .select()
+      .from(emailOutbox)
+      .where(eq(emailOutbox.recipientEmail, "omar@shield.example"));
+    expect(outboxRows).toHaveLength(1);
+
+    const activityRows = await testApp
+      .getDb()
+      .select()
+      .from(activityLog)
+      .where(eq(activityLog.targetId, orderId));
+    const resendRows = activityRows.filter(
+      (row) => row.type === "order.invite_sent",
+    );
+    // One from send, one from the resend.
+    expect(resendRows.length).toBe(2);
+    const key = await repos.orders.getAccessKeyById(orderId);
+    expect(JSON.stringify(activityRows)).not.toContain(key);
+  });
+
   it("exposes pending counts, allocation counters, and derived badges", async () => {
     const s = await scaffold();
     const orderId = await createOrder(s);

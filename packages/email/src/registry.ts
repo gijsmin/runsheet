@@ -6,6 +6,7 @@ import BillingSubscriptionReactivatedEmail from "./templates/billing/subscriptio
 import BillingSubscriptionStartedEmail from "./templates/billing/subscription-started";
 import BillingTrialEndingEmail from "./templates/billing/trial-ending";
 import EmailChangeConfirmedEmail from "./templates/email-change-confirmed";
+import OrderChangesRequestedEmail from "./templates/event/order-changes-requested";
 import OrderInviteEmail from "./templates/event/order-invite";
 import EmailChangeRequestedEmail from "./templates/email-change-requested";
 import EmailVerificationEmail from "./templates/email-verification";
@@ -90,6 +91,10 @@ export const registry: TemplateRegistry = {
   "event.order_invite.v1": {
     ...definitions["event.order_invite.v1"],
     component: OrderInviteEmail,
+  },
+  "event.order_changes_requested.v1": {
+    ...definitions["event.order_changes_requested.v1"],
+    component: OrderChangesRequestedEmail,
   },
 };
 

@@ -22,6 +22,7 @@ import {
 import { regenerateOrderAccessKeyResolver } from "./mutations/regenerate-order-access-key";
 import { reopenOrderResolver } from "./mutations/reopen-order";
 import { requestOrderChangesResolver } from "./mutations/request-order-changes";
+import { resendOrderInviteResolver } from "./mutations/resend-order-invite";
 import { revealOrderPortalLinkResolver } from "./mutations/reveal-order-portal-link";
 import { revokeOrderPortalResolver } from "./mutations/revoke-order-portal";
 import { sendOrderResolver } from "./mutations/send-order";
@@ -45,6 +46,7 @@ type OrderMutationKey =
   | "regenerateOrderAccessKey"
   | "revokeOrderPortal"
   | "revealOrderPortalLink"
+  | "resendOrderInvite"
   | "approveOrderItemRequests"
   | "declineOrderItemRequests"
   | "revokeOrderItemRequests"
@@ -71,6 +73,7 @@ export const orderMutationResolvers = {
   regenerateOrderAccessKey: regenerateOrderAccessKeyResolver,
   revokeOrderPortal: revokeOrderPortalResolver,
   revealOrderPortalLink: revealOrderPortalLinkResolver,
+  resendOrderInvite: resendOrderInviteResolver,
   approveOrderItemRequests: approveOrderItemRequestsResolver,
   declineOrderItemRequests: declineOrderItemRequestsResolver,
   revokeOrderItemRequests: revokeOrderItemRequestsResolver,

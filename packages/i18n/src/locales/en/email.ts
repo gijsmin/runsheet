@@ -285,6 +285,20 @@ export const email = {
     fallback: "Or copy this link into your browser:",
     hint: "This link gives access to your order — only share it with people who should submit on your behalf.",
   },
+  orderChangesRequested: {
+    subject: "Changes requested — {orderCode} for {eventName}",
+    preview: "The organizer requested changes to your order",
+    eyebrow: "Changes requested",
+    title: "{eventName} — order {orderCode}",
+    subtitle:
+      "Hi {recipientName}, the organizer reviewed {partnerName}'s order and requested changes.",
+    messageLabel: "Message from the organizer",
+    fixCount: "{count} rows are flagged for fixes.",
+    fixCountOne: "1 row is flagged for fixes.",
+    cta: "Open order portal",
+    fallback: "Or copy this link into your browser:",
+    hint: "This link gives access to your order — only share it with people who should submit on your behalf.",
+  },
   duration: {
     minute: "{count} minute",
     minutes: "{count} minutes",

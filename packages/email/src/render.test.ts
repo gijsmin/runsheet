@@ -73,6 +73,7 @@ describe("registry exhaustiveness", () => {
     const sorted = ([...TEMPLATE_KEYS] as TemplateKey[]).sort();
     expect(sorted).toEqual(
       [
+        "event.order_changes_requested.v1",
         "event.order_invite.v1",
         "system.billing.payment_failed.v1",
         "system.billing.payment_succeeded.v1",

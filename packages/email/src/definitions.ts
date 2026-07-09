@@ -179,4 +179,18 @@ export const definitions: {
     // outbox body encryption + purge are load-bearing.
     containsTokenUrl: true,
   },
+  "event.order_changes_requested.v1": {
+    templateKey: "event.order_changes_requested.v1",
+    version: 1,
+    buildSubject: ({ eventName, orderCode, locale }) =>
+      translate(
+        "email.orderChangesRequested.subject",
+        { eventName, orderCode },
+        locale,
+      ),
+    criticality: "critical",
+    bodyRetentionMs: 24 * HOUR_MS,
+    // Same portal bearer-key handling as the invite (spec 0032 D7).
+    containsTokenUrl: true,
+  },
 };

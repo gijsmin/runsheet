@@ -8,6 +8,12 @@ const DISALLOWED_ACTIVITY_METADATA_KEY_PATTERNS = [
   /secret/i,
   /cookie/i,
   /authorization/i,
+  // Bearer access keys (0037 attendee key, 0032 order portal key) and any
+  // URL that could embed one.
+  /access[_-]?key/i,
+  /^key$/i,
+  /portal[_-]?url/i,
+  /portal[_-]?link/i,
   /storage[_-]?key/i,
   /raw[_-]?url/i,
   /^url$/i,

@@ -1105,6 +1105,11 @@ type Mutation {
   requestEmailVerification: SuccessResponse!
   requestOrderChanges(input: RequestOrderChangesInput!, orderId: ID!): Order!
   requestPasswordReset(input: RequestPasswordResetInput!): SuccessResponse!
+
+  """
+  Re-sends the portal invite to one order contact (later-added contacts). Requires order.portal.manage.
+  """
+  resendOrderInvite(orderContactId: ID!, orderId: ID!): Order!
   resetPassword(input: ResetPasswordInput!): SuccessResponse!
   restoreAssignedItems(assignedItemIds: [ID!]!): Attendee!
   restoreAttendee(attendeeId: ID!): Attendee!

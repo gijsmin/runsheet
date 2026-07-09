@@ -1125,6 +1125,8 @@ export type Mutation = {
   requestEmailVerification: SuccessResponse;
   requestOrderChanges: Order;
   requestPasswordReset: SuccessResponse;
+  /** Re-sends the portal invite to one order contact (later-added contacts). Requires order.portal.manage. */
+  resendOrderInvite: Order;
   resetPassword: SuccessResponse;
   restoreAssignedItems: Attendee;
   restoreAttendee: Attendee;
@@ -1578,6 +1580,12 @@ export type MutationRequestOrderChangesArgs = {
 
 export type MutationRequestPasswordResetArgs = {
   input: RequestPasswordResetInput;
+};
+
+
+export type MutationResendOrderInviteArgs = {
+  orderContactId: Scalars['ID']['input'];
+  orderId: Scalars['ID']['input'];
 };
 
 
@@ -3996,6 +4004,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   requestEmailVerification?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType>;
   requestOrderChanges?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationRequestOrderChangesArgs, 'input' | 'orderId'>>;
   requestPasswordReset?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationRequestPasswordResetArgs, 'input'>>;
+  resendOrderInvite?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationResendOrderInviteArgs, 'orderContactId' | 'orderId'>>;
   resetPassword?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationResetPasswordArgs, 'input'>>;
   restoreAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRestoreAssignedItemsArgs, 'assignedItemIds'>>;
   restoreAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRestoreAttendeeArgs, 'attendeeId'>>;
