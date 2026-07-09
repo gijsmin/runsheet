@@ -164,6 +164,7 @@ export {
   type OperationalEventPermissionKey,
   roleGrantsAllEvents,
 } from "./operational-event-permissions";
+export { formatOrderDisplayCode } from "./orders";
 export {
   type CreatePartnerContactInput,
   type CreatePartnerInput,

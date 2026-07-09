@@ -95,6 +95,19 @@ import {
   type OAuthStatesRepository,
 } from "./oauth-states.repo";
 import {
+  createOrderContactsRepository,
+  type OrderContactsRepository,
+} from "./order-contacts.repo";
+import {
+  createOrderGuestlistAccessRepository,
+  type OrderGuestlistAccessRepository,
+} from "./order-guestlist-access.repo";
+import {
+  createOrderItemAllocationsRepository,
+  type OrderItemAllocationsRepository,
+} from "./order-item-allocations.repo";
+import { createOrdersRepository, type OrdersRepository } from "./orders.repo";
+import {
   createPartnerContactsRepository,
   type PartnerContactsRepository,
 } from "./partner-contacts.repo";
@@ -173,6 +186,10 @@ export type Repositories = {
   itemGuestlists: ItemGuestlistsRepository;
   items: ItemsRepository;
   oauthStates: OAuthStatesRepository;
+  orderContacts: OrderContactsRepository;
+  orderGuestlistAccess: OrderGuestlistAccessRepository;
+  orderItemAllocations: OrderItemAllocationsRepository;
+  orders: OrdersRepository;
   partnerContacts: PartnerContactsRepository;
   partners: PartnersRepository;
   passwordResets: PasswordResetsRepository;
@@ -220,6 +237,10 @@ export const createRepositories = (db: DbClient): Repositories => ({
   itemGuestlists: createItemGuestlistsRepository(db),
   items: createItemsRepository(db),
   oauthStates: createOAuthStatesRepository(db),
+  orderContacts: createOrderContactsRepository(db),
+  orderGuestlistAccess: createOrderGuestlistAccessRepository(db),
+  orderItemAllocations: createOrderItemAllocationsRepository(db),
+  orders: createOrdersRepository(db),
   partnerContacts: createPartnerContactsRepository(db),
   partners: createPartnersRepository(db),
   passwordResets: createPasswordResetsRepository(db),
@@ -314,6 +335,19 @@ export type {
   GuestlistItemReference,
 } from "./item-guestlists.repo";
 export type { CreateItemInput, UpdateItemInput } from "./items.repo";
+export type {
+  CreateOrderContactInput,
+  UpdateOrderContactInput,
+} from "./order-contacts.repo";
+export type { CreateOrderGuestlistAccessInput } from "./order-guestlist-access.repo";
+export type { CreateOrderItemAllocationInput } from "./order-item-allocations.repo";
+export type {
+  CreateOrderInput,
+  LargestEventOrderCount,
+  ListOrdersFilter,
+  OrderRow,
+  UpdateOrderInput,
+} from "./orders.repo";
 export type {
   CreatePartnerContactInput,
   UpdatePartnerContactInput,
