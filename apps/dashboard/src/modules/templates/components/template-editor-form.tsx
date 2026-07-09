@@ -164,8 +164,7 @@ export const TemplateEditorForm = ({
   // or attendee email) via the production render path.
   const isOrderPreview = supportsOrderPreview(lowerType);
   const canPreview =
-    template !== null &&
-    (supportsAttendeePreview(lowerType) || isOrderPreview);
+    template !== null && (supportsAttendeePreview(lowerType) || isOrderPreview);
   // Send is a manage-only action for a SAVED attendee_email template.
   const canSend = template !== null && supportsAttendeeEmailSend(lowerType);
   const readOnly = !canManage;

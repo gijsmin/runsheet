@@ -279,6 +279,7 @@ export const events = {
       backToEvents: "Back to events",
       overview: "Overview",
       attendees: "Attendees",
+      orders: "Orders",
       allAttendees: "All attendees",
       guestlists: "Guestlists",
       items: "Items",

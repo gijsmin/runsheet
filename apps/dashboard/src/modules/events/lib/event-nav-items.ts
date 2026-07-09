@@ -5,6 +5,7 @@ import { canManageEventSettings } from "@/lib/permissions";
 export type EventNavTo =
   | "/$workspaceSlug/events/$eventSlug"
   | "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug"
+  | "/$workspaceSlug/events/$eventSlug/orders"
   | "/$workspaceSlug/events/$eventSlug/templates"
   | "/$workspaceSlug/events/$eventSlug/check-in/{-$attendeeId}"
   | "/$workspaceSlug/events/$eventSlug/settings"
@@ -99,22 +100,35 @@ export const buildEventNavGroups = (
     });
   }
 
+  const primary: EventNavEntry[] = [
+    item(
+      "overview",
+      "events.shell.nav.overview",
+      "/$workspaceSlug/events/$eventSlug",
+    ),
+    item(
+      "attendees",
+      "events.shell.nav.attendees",
+      "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug",
+    ),
+  ];
+  // Partner orders area (spec 0032): visible only with order.view; the route
+  // itself renders an access-limited state without the key.
+  if (permissionKeys.includes("order.view")) {
+    primary.push(
+      item(
+        "orders",
+        "events.shell.nav.orders",
+        "/$workspaceSlug/events/$eventSlug/orders",
+      ),
+    );
+  }
+
   const groups: EventNavGroup[] = [
     {
       key: "primary",
       labelKey: null,
-      entries: [
-        item(
-          "overview",
-          "events.shell.nav.overview",
-          "/$workspaceSlug/events/$eventSlug",
-        ),
-        item(
-          "attendees",
-          "events.shell.nav.attendees",
-          "/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug",
-        ),
-      ],
+      entries: primary,
     },
     {
       key: "resources",

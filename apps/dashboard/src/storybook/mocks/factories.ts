@@ -146,6 +146,7 @@ export const createMockGuestlist = (
       type: "TEXT",
       required: true,
       sticky: true,
+      portalEditable: false,
       sortOrder: 0,
       description: "Company or sponsor organization.",
       options: null,

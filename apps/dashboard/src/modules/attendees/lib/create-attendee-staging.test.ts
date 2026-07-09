@@ -16,6 +16,7 @@ const field = (
   type: "TEXT",
   required: false,
   sticky: false,
+  portalEditable: false,
   sortOrder: 0,
   description: null,
   options: null,

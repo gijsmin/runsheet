@@ -4,6 +4,7 @@ import {
   FileTextIcon,
   LayoutDashboardIcon,
   type LucideIcon,
+  PackageIcon,
   QrCodeIcon,
   SettingsIcon,
   UsersIcon,
@@ -25,6 +26,7 @@ import {
 /** Leading icons for top-level event nav rows, keyed by nav entry key. */
 const NAV_ICONS: Record<string, LucideIcon> = {
   overview: LayoutDashboardIcon,
+  orders: PackageIcon,
   templates: FileTextIcon,
   "check-in": QrCodeIcon,
   settings: SettingsIcon,

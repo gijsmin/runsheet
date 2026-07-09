@@ -78,10 +78,11 @@ export const useAttendeeMutations = (eventId: string) => {
       [approveAttendee],
     ),
     declineAttendee: useCallback(
-      (attendeeId: string, includeItems?: boolean) =>
+      (attendeeId: string, includeItems?: boolean, reviewNote?: string) =>
         declineAttendee({
           attendeeId,
           includeItems: includeItems ?? null,
+          reviewNote: reviewNote ?? null,
         }).then(unwrapMutationPayload((data) => data?.declineAttendee)),
       [declineAttendee],
     ),

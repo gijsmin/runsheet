@@ -133,6 +133,7 @@ export const guestlists = {
     type: "Field type",
     required: "Required",
     sticky: "Pinned",
+    portalEditable: "Partner portal: editable",
     defaultValue: "Default value",
     options: "Options",
     optionLabel: "Option name",
@@ -172,6 +173,8 @@ export const guestlists = {
       "Optional. Shown to team members when entering this field.",
     requiredDescription: "Attendees must provide a value for this field.",
     pinnedDescription: "Pinned fields stay easy to find in operational views.",
+    portalEditableDescription:
+      "Partners can fill this field when submitting attendees through an order portal. Required fields must be portal-editable before an order using this guestlist can be sent.",
     defaultValueHelp: "Pre-fills this field for new attendee records.",
     defaultValueNone: "No default",
   },

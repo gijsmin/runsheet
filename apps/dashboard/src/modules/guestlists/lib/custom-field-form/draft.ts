@@ -17,6 +17,7 @@ export const emptyFieldDraft = (): FieldDraft => ({
   description: "",
   required: false,
   pinned: false,
+  portalEditable: false,
   defaultValue: "",
   options: [],
 });
@@ -28,6 +29,7 @@ export const fieldToDraft = (field: CustomFieldRecord): FieldDraft => ({
   description: field.description ?? "",
   required: field.required,
   pinned: field.sticky,
+  portalEditable: field.portalEditable,
   defaultValue: stringifyDefaultValue(field),
   options: parseOptionDrafts(field.options),
 });
@@ -47,6 +49,7 @@ export const draftToCreateInput = (
     description: nullableTrim(draft.description),
     required: draft.required,
     sticky: draft.pinned,
+    portalEditable: draft.portalEditable,
     options: optionsInput(draft),
     defaultValue: defaultValue === undefined ? null : defaultValue,
   };
@@ -66,6 +69,7 @@ export const draftToUpdateInput = (
     description: nullableTrim(draft.description),
     required: draft.required,
     sticky: draft.pinned,
+    portalEditable: draft.portalEditable,
     options: optionsInput(draft),
     defaultValue: defaultValue === undefined ? null : defaultValue,
   };

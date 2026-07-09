@@ -44,6 +44,7 @@ describe("emptyFieldDraft", () => {
       description: "",
       required: false,
       pinned: false,
+      portalEditable: false,
       defaultValue: "",
       options: [],
     });
@@ -68,6 +69,7 @@ describe("optionsInput", () => {
     description: "",
     required: false,
     pinned: false,
+    portalEditable: false,
     defaultValue: "",
     options: [
       { id: "opt_1", label: "Wine", value: "wine" },
@@ -239,6 +241,7 @@ describe("draftToCreateInput", () => {
       description: "  Notes  ",
       required: false,
       pinned: false,
+      portalEditable: false,
       defaultValue: "",
       options: [],
     };
@@ -256,6 +259,7 @@ describe("draftToCreateInput", () => {
       description: "",
       required: false,
       pinned: false,
+      portalEditable: false,
       defaultValue: "",
       options: [],
     };
@@ -269,6 +273,7 @@ describe("draftToCreateInput", () => {
       description: "",
       required: false,
       pinned: false,
+      portalEditable: false,
       defaultValue: "Wine",
       options: [
         { id: "opt_1", label: "Wine", value: "wine" },
@@ -301,6 +306,7 @@ describe("draftToUpdateInput", () => {
       description: "",
       required: false,
       pinned: false,
+      portalEditable: false,
       defaultValue: "",
       options: [],
     };
@@ -316,6 +322,7 @@ describe("draftToUpdateInput", () => {
       description: "",
       required: false,
       pinned: false,
+      portalEditable: false,
       defaultValue: "",
       options: [
         { id: "opt_1", label: "Wine", value: "wine" },

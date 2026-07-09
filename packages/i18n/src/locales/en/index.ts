@@ -11,6 +11,7 @@ import { events } from "./events";
 import { guestlists } from "./guestlists";
 import { items } from "./items";
 import { members } from "./members";
+import { orders } from "./orders";
 import { partners } from "./partners";
 import { roles } from "./roles";
 import { shell } from "./shell";
@@ -35,6 +36,7 @@ export const en = {
   activity,
   workspaceActivity,
   members,
+  orders,
   partners,
   roles,
   workspacePlaceholders,

@@ -8,6 +8,7 @@ export const CustomFieldFieldsFragment = graphql(`
     type
     required
     sticky
+    portalEditable
     sortOrder
     description
     options

@@ -44,6 +44,19 @@ export const CustomFieldBehaviorSection = ({
             />
           )}
         />
+        <Controller
+          control={form.control}
+          name="portalEditable"
+          render={({ field }) => (
+            <SwitchRow
+              label={t("guestlists.fields.portalEditable")}
+              description={t("guestlists.drawer.portalEditableDescription")}
+              checked={field.value}
+              disabled={disabled}
+              onCheckedChange={field.onChange}
+            />
+          )}
+        />
       </div>
     </DrawerSection>
   );

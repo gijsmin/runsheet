@@ -12,6 +12,8 @@ export type FieldDraft = {
   description: string;
   required: boolean;
   pinned: boolean;
+  /** Partner order portals may collect this field (spec 0032 D10 send gate). */
+  portalEditable: boolean;
   defaultValue: string;
   options: OptionDraft[];
 };
