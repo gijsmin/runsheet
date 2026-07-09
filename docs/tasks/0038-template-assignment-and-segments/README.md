@@ -111,7 +111,7 @@ task 09  SEGMENT VALIDATION GATE (OQ-B)   ← hard stop
 - **0026 (Guestlists):** owns `guestlists.briefing_template_id` (**removed** in 0038A; values backfilled into assignments) + `guestlist.custom_fields.view/manage` (the mirror for `guestlist.segments.*` in 0038B).
 - **0037 (Briefing):** owns the single seam `resolveBriefingTemplateForAttendee` and the render-time evaluator `evaluate-condition.ts`. 0038 swaps only the seam body and (0038C) adds one evaluator branch.
 - **0029 (Attendees):** owns the attendee create/update + change-guestlist path (extended in 0038B for `segment_id`).
-- **0039 (Partner orders):** future order/partner targets — **excluded** from `template_assignments` v1 (OQ-J).
+- **0032/0033 (Partner orders):** order/partner targets — **excluded** from `template_assignments` v1 (OQ-J; resolved in `0032` via a direct `orders.portal_template_id` selector).
 
 ## Verification commands
 

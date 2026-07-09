@@ -140,7 +140,7 @@ attendee-detail "Briefing access" area); **10:** all three (visual QA).
   0037**; download = issue is a follow-up.
 - **0038 (Template assignment / segments):** swaps **only** the body of
   `resolveBriefingTemplateForAttendee`. Keep that seam the single point of template selection.
-- **0039 (Partner orders):** future order/partner context; **excluded from 0037**.
+- **0032/0033 (Partner orders):** future order/partner context; **excluded from 0037**.
 
 ## Out of scope (global)
 

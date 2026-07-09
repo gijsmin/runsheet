@@ -68,7 +68,7 @@ time-bounded media URLs — never exposing storage keys or raw HTML.
 - The two design-featured smart-block models' shapes + visuals (task 05 defines
   `AttendeeDetailsBlock` / `AssignedItemsBlock`; this task expands them via the registry).
 - Transport / headers / buckets (task 03) and the public app (tasks 06/07).
-- Order/partner data, downloadable-item issuing, segment/assignment resolution (0038/0039).
+- Order/partner data, downloadable-item issuing, segment/assignment resolution (0038/0032/0033).
 
 ## Implementation notes
 

@@ -51,7 +51,7 @@ The briefing access model is canonical (`briefing-pages.md`, `attendees.md`) wit
 - Email/order rendering (`attendee_email`/`order_email`/`order_page`).
 - **Automated link delivery** (briefing email is not MVP; distribution is manual copy-link).
 - **Interactive downloadable items (download = issue):** items render **read-only**; the download/issue mechanic (lazy `downloadable_item_file`, `assigned_items.download_file_id`, `issue_source='briefing_page_download'`, `assigned_item.downloaded`/`issued`) is a **follow-up** reusing seams `0035` reserved.
-- **Order/partner context.** Not loaded in 0037 (future seam; 0039). The bounded bag excludes order/partner data even for order-sourced attendees.
+- **Order/partner context.** Not loaded in 0037 (future seam; 0032/0033). The bounded bag excludes order/partner data even for order-sourced attendees.
 - **Template assignment / segments / event defaults.** Resolution is `attendee → guestlist → briefing_template_id` only, through a single seam 0038 swaps. **No event default pre-0038.**
 - A `briefing_pages` table or separate access record; new external/partner actor type.
 - Related-attendee visibility, multi-language briefing.

@@ -178,14 +178,14 @@ No segment → guestlist → event-default. No assignment anywhere → null → 
 - **Later:** none for the legacy column — it is removed in 0038A (no deferred cleanup phase).
 
 ## Open Questions
-> OQ ids are unique across `0037`–`0039` (C–G are defined in `0037`); the list below is 0038's subset and is not alphabetical.
+> OQ ids are unique across `0037`, `0038`, and the partner-order specs (C–G are defined in `0037`); the list below is 0038's subset and is not alphabetical.
 
 - **OQ-A** Event-default briefing exposure. **Default (0038A): mechanically off** — schema + `disabled` opt-out ship, but `resolveTemplate`'s `includeEventDefault` defaults to `false`, the briefing seam never enables it, and the dashboard event-default row is disabled+explained (no global toggle). Enabling **inherit-by-default + guestlist opt-out** is a deliberate later owner-approved change. **Never silently ship automatic external exposure.**
 - **OQ-B** Segment validation bundle (the criteria above) — owner decision before 0038B.
 - **OQ-H** Assignment-management permission: `event.templates.manage` (recommended) vs guestlist-update for guestlist-level slots.
 - **OQ-I** (resolved → **3 partial unique indexes**) — chosen over `NULLS NOT DISTINCT` (no repo precedent for `nullsNotDistinct`; partial-index precedent exists in `workspace-memberships.ts`); PG16 `NULLS NOT DISTINCT` documented as the alternative.
 - **OQ-K** (resolved → **remove** `Guestlist.briefingTemplateId`). Assignment management moves to the assignment API; no computed compat field. If an internal caller blocks full removal, a short-lived internal shim marked for immediate removal — not compatibility behavior.
-- **OQ-J** (with 0039) future order target shape — see `docs/specs/0039-partner-orders-next-steps.md`.
+- **OQ-J** (resolved in `0032`) order target shape — order template selection uses a direct `orders.portal_template_id` selector; `template_assignments` v1 gains no order/partner target. See `docs/specs/0032-partner-orders-and-internal-review.md`.
 
 ## Rollout/Migration Notes
 Single 0038A migration: create table + backfill + **drop column + FK** (no compatibility staging). Update domain docs in 0038A. Run `pnpm codegen`/`db:generate`/`typecheck`/`test`/`test:integration`/`verify`. Depends on `0031`, `0026`, `0037` (seam). Sequence **after 0037**; build **0038A first**, then validate segments, then 0038B/0038C.

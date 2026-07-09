@@ -59,7 +59,7 @@ now-present columns/SDL.
 - GraphQL mutation wiring + permissions for generate/regenerate (task 08).
 - Activity logging / debounce (task 09).
 - `assigned_items.download_file_id`, `issue_source='briefing_page_download'`, or any order linkage
-  columns — **not added** (reserved by 0035/0039).
+  columns — **not added** (reserved by 0035/0032).
 
 ## Implementation notes
 
