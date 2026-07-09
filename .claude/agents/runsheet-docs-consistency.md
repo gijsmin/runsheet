@@ -56,7 +56,7 @@ Use severity tags inline: `[blocker]`, `[major]`, `[minor]`, `[nit]`.
 - Every term is traceable to the glossary.
 - Every cross-doc reference resolves.
 - Spec numbering is unique and sequential.
-- Task directory slug matches spec slug.
+- Task directory `NNNN` prefix matches the spec number; a shortened slug is allowed when the task README links the spec explicitly.
 
 ## Things it must not do
 

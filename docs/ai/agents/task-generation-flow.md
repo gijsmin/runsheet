@@ -25,7 +25,7 @@ Refuse task planning if:
 
 ## Step 2 - Create task directory
 
-Create `docs/tasks/<NNNN>-<slug>/`. The task directory slug must match the spec slug exactly.
+Create `docs/tasks/<NNNN>-<slug>/`. The `NNNN` prefix must match the spec number exactly. The slug may be a shortened form of the spec slug (e.g. `docs/tasks/0038-template-assignment-and-segments/` for `docs/specs/0038-template-assignment-and-guestlist-segment-matching.md`); the task README must link the spec explicitly.
 
 ## Step 3 - Create ordered task files
 
@@ -59,6 +59,7 @@ Each task file must include:
 
 Create `docs/tasks/<NNNN>-<slug>/README.md`. Include:
 
+- explicit link to the source spec
 - feature overview
 - ordered task list
 - dependency graph

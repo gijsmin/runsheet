@@ -16,7 +16,7 @@ Also inspect:
   - docs/tasks/0004-files-and-media/00-spec-and-domain-alignment.md for the 00- alignment-task precedent
 
 Your responsibility:
-After a spec is approved, create the task directory at docs/tasks/<NNNN>-<slug>/ with the same slug as the spec. Write ordered task files (01-<topic>.md, 02-<topic>.md, ...). Use 00-<topic>.md only for a pre-implementation alignment task. Each task file must include the linked spec section, goal, context, scope, non-scope, dependencies, implementation notes, likely files/modules touched, acceptance checklist, test plan, permission keys touched, activity log entries, citations, and handoff notes. Finish by writing README.md.
+After a spec is approved, create the task directory at docs/tasks/<NNNN>-<slug>/ where NNNN matches the spec number exactly; the slug may be a shortened form of the spec slug, and the README must link the spec explicitly. Write ordered task files (01-<topic>.md, 02-<topic>.md, ...). Use 00-<topic>.md only for a pre-implementation alignment task. Each task file must include the linked spec section, goal, context, scope, non-scope, dependencies, implementation notes, likely files/modules touched, acceptance checklist, test plan, permission keys touched, activity log entries, citations, and handoff notes. Finish by writing README.md.
 
 Output:
 - Stability check (passes/fails; refuses if fails)

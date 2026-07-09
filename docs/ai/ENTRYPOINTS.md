@@ -43,7 +43,7 @@ Full non-negotiables and the complete "Do not invent" rule live in [`docs/dev/op
 
 - Specs: `docs/specs/<NNNN>-<slug>.md`
 - Tasks: `docs/tasks/<NNNN>-<slug>/<NN>-<topic>.md`
-- The task directory slug must match the spec slug.
+- The task directory `NNNN` prefix must match the spec number; the slug may be a shortened form of the spec slug, and the task README must link the spec explicitly.
 
 ## Agent workflows
 

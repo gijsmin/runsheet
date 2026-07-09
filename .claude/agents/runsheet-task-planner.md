@@ -41,7 +41,7 @@ Turn an accepted spec into an ordered task directory under `docs/tasks/<NNNN>-<s
 
 ## Quality checklist
 
-- Task directory slug matches spec slug exactly.
+- Task directory `NNNN` prefix matches the spec number exactly; the slug may be a shortened form of the spec slug, and the README links the spec explicitly.
 - Numbering two-digit zero-padded (`01`, `02`, ... `10`, `11`).
 - `00-<topic>.md` only for a pre-implementation alignment task.
 - Every task is independently testable and reviewable.
