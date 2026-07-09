@@ -2,9 +2,26 @@
 
 ## Status
 
-draft
+approved
 
-Canonical status vocabulary per `docs/ai/SPEC_TEMPLATE.md`. An `## Approval Record` block is added on approval. This revision supersedes the previous 0032 draft ("Partner Orders and Internal Review") and carries the partner-order sequencing notes directly (see §Sequencing).
+Canonical status vocabulary per `docs/ai/SPEC_TEMPLATE.md`. This revision supersedes the previous 0032 draft ("Partner Orders and Internal Review") and carries the partner-order sequencing notes directly (see §Sequencing).
+
+## Approval Record
+
+- Owner approval: the owner (Gijs) authorized executing task 01 and promoting this spec for implementation (2026-07-09 implementation session directive). The locked decisions (D1–D12: two request scopes on one item catalog, stored 0037-style access key, seven stored statuses with derived badges, strict zero-pending approve, approval ≠ fulfillment, fixed transactional emails, direct template selector with required functional blocks, review reuse) survive the audit unchanged.
+- Current branch: `feature/partner-orders`
+- Local commit SHA: `fb150fa5401a6cc4a4a774fdacfeb40af9c87802`
+- `origin/main` SHA: `96c1c84274b75a5fa422dd0dd6ed5876b64909ee`
+- Approval date/time: `2026-07-09T16:34:26Z`
+- Seam re-verification (task 01, at execution time — all claims in §Context hold): `attendees.source` includes `order_portal`; `assigned_items` schema comment reserves `order_id` for 0032; `items.assignment_scope` = `attendees | orders | attendees_and_orders | operational`; `custom_fields.portal_editable` present (hidden from dashboard); `partnerOrdersPerEvent` Free 3 / Pro 25 / Scale+ unlimited with `largestEventPartnerOrders` pinned to `0` in `packages/billing/src/over-limit/limit-usage-read-model.ts`; `order_page`/`order_email` defined in `template-definitions.ts` with empty `required-blocks.ts` entries and placeholder `default-blocks.ts`; `generateAccessKey`/`isAccessKeyFormat` shipped in `packages/auth/src/access-key/access-key.ts`; the assigned-item review lifecycle (`assigned-item-transitions.ts`, `assigned-item-status.ts`) shipped; no `orders` tables, module, permissions, or dashboard route exist. No drift found.
+- Open-question resolutions (recorded defaults, task 01):
+  - **Guestlist email-required setting** — the custom-field route is the product answer for MVP: attendee email is optional in portal submission unless a required custom field of type `email` is configured. A 0026 follow-up adding a core setting remains possible later.
+  - **Draft-order deletion permission** — `order.delete` stays its own key as specced; re-confirm at implementation review.
+  - **Order-email templated rendering follow-up timing** — non-blocking; remains a named follow-up spec.
+- Sequencing confirmed: order-page rendering is MVP via the 0037 spine (rendered by 0033); order-email rendering is follow-up; `template_assignments` is not extended — selection is the direct `orders.portal_template_id`.
+- Domain-doc amendment targets: the §Recommended Domain-Doc Amendments list below is the binding reconciliation-target set (`docs/domains/orders.md`, `docs/domains/items.md`, `docs/domains/activity.md`, `docs/ai/CONVENTIONS.md` §Token and Code Conventions, `docs/domains/attendees.md` + `docs/product/mvp.md`, `docs/domains/partners.md`) — applied with the implementation passes, not by task 01.
+- Pairing: `0033` (external order portal) remains **draft**; its gate is its own task 01. The §Boundary ownership matrix verified byte-identical in both specs at approval time.
+- Canonical spec path: `docs/specs/0032-partner-orders-and-internal-review.md`
 
 ## Context
 
@@ -292,9 +309,11 @@ Backend unit (`*.test.ts`): `ORD-` formatter; allocation counter math per scope;
 
 ## Open Questions
 
-- **Guestlist email-required setting.** `attendees.md`/product docs describe "email required when the guestlist requires it", but no such setting exists in code (verified). MVP portal behavior: email optional unless a required custom field of type `email` exists. Decide whether a 0026 follow-up adds the core setting or the custom-field route is the product answer.
-- **Draft-order deletion permission.** `order.delete` as its own key (as specced) vs folding into `order.update` — confirm at implementation review.
-- **Order-email templated rendering follow-up timing** — after this + `0033`, or bundled with attendee-email sending work. Not blocking.
+All resolved at approval (see §Approval Record for the recorded owner decisions):
+
+- **Guestlist email-required setting** — resolved: custom-field route (email optional unless a required custom field of type `email` is configured); 0026 follow-up possible later.
+- **Draft-order deletion permission** — resolved: `order.delete` stays its own key; re-confirm at implementation review.
+- **Order-email templated rendering follow-up timing** — resolved: non-blocking named follow-up spec.
 
 ## Rollout/Migration Notes
 

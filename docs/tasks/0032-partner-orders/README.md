@@ -1,16 +1,15 @@
 # 0032 Partner Orders — Tasks
 
-Status: **planned** — implementation gated on task **01** (spec ratification + Approval Record).
+Status: **in progress** — task **01** executed 2026-07-09 (spec ratified with Approval Record; OQs closed with the recorded defaults); tasks 02+ unblocked.
 
 ## Spec
 
-[`docs/specs/0032-partner-orders-and-internal-review.md`](../../specs/0032-partner-orders-and-internal-review.md) — Status: **draft**.
+[`docs/specs/0032-partner-orders-and-internal-review.md`](../../specs/0032-partner-orders-and-internal-review.md) — Status: **approved**.
 
-> **Implementation gate:** the spec is still **draft**. Task **01** is the approval gate: a future
-> planning/implementation session executes it (owner ratifies the spec, closes its open questions with
-> the recorded defaults, and adds an Approval Record). **Tasks 02+ are blocked until task 01 is
-> complete. Implementation must not start while the spec remains draft.** Creating this task set did
-> not promote the spec.
+> **Implementation gate (executed):** task **01** was the approval gate; it ran 2026-07-09 with owner
+> sign-off — the spec is **approved**, its open questions carry recorded resolutions, and the
+> domain-doc amendment targets are recorded in the spec's §Approval Record for the implementation
+> passes to apply. 0033 remains draft, gated on its own task 01.
 
 Paired with [`docs/tasks/0033-external-partner-order-portal/`](../0033-external-partner-order-portal/README.md)
 — the external portal that consumes everything this folder builds. The ownership matrix in both specs
