@@ -7,6 +7,8 @@ export {
 } from "./can-create-active-event";
 /** @public */
 export { canCreateGuestlist } from "./can-create-guestlist";
+/** @public */
+export { canCreatePartnerOrder } from "./can-create-partner-order";
 export { canInviteWorkspaceUser } from "./can-invite-workspace-user";
 /** @public */
 export {

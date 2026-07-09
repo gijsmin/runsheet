@@ -357,4 +357,76 @@ describe("Permission derivation", () => {
       ).toEqual(["partner.contacts.view", "partner.view"]);
     }
   });
+
+  it("seeds order permissions per the 0032 role matrix (12 keys, event-eligible)", () => {
+    const allOrderKeys = [
+      "order.view",
+      "order.create",
+      "order.update",
+      "order.delete",
+      "order.send",
+      "order.approve",
+      "order.decline",
+      "order.request_changes",
+      "order.reopen",
+      "order.close",
+      "order.portal.manage",
+      "order.activity.view",
+    ] as const;
+    const orderOnly = (
+      permissions: readonly PermissionKey[] | undefined,
+    ): PermissionKey[] =>
+      (permissions ?? []).filter((key) => key.startsWith("order.")).sort();
+
+    // Exactly the 12 D11 keys exist — no lock key, no split portal keys.
+    expect(
+      PERMISSION_KEYS.filter((key) => key.startsWith("order.")).sort(),
+    ).toEqual([...allOrderKeys].sort());
+    expect(PERMISSION_KEYS).not.toContain("order.lock");
+    for (const dropped of [
+      "order.portal.view_link",
+      "order.portal.regenerate",
+      "order.portal.revoke",
+      "order.portal.resend",
+    ]) {
+      expect(PERMISSION_KEYS).not.toContain(dropped);
+    }
+    // Every order key is event-eligible.
+    for (const key of allOrderKeys) {
+      expect(EVENT_PERMISSIONS).toContain(key);
+    }
+
+    const workspaceRoles = new Map(
+      SYSTEM_WORKSPACE_ROLES.map((role) => [role.key, role]),
+    );
+    const eventRoles = new Map(
+      SYSTEM_EVENT_ROLES.map((role) => [role.key, role]),
+    );
+
+    // Owner/Admin: all order keys through the full catalog.
+    expect(orderOnly(workspaceRoles.get("owner")?.permissions)).toEqual(
+      [...allOrderKeys].sort(),
+    );
+    expect(orderOnly(workspaceRoles.get("admin")?.permissions)).toEqual(
+      [...allOrderKeys].sort(),
+    );
+    // Event Manager: the full order family.
+    expect(orderOnly(eventRoles.get("event_manager")?.permissions)).toEqual(
+      [...allOrderKeys].sort(),
+    );
+    // Event Guestlist Manager + Event Viewer: view + activity only.
+    expect(orderOnly(eventRoles.get("guestlist_manager")?.permissions)).toEqual(
+      ["order.activity.view", "order.view"],
+    );
+    expect(orderOnly(eventRoles.get("viewer")?.permissions)).toEqual([
+      "order.activity.view",
+      "order.view",
+    ]);
+    // Check-in Staff: order.view only.
+    expect(orderOnly(eventRoles.get("checkin_staff")?.permissions)).toEqual([
+      "order.view",
+    ]);
+    // Item Assigner: no order keys.
+    expect(orderOnly(eventRoles.get("item_assigner")?.permissions)).toEqual([]);
+  });
 });

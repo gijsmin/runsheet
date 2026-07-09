@@ -13,6 +13,7 @@ type PermissionCategory =
   | "items"
   | "checkin"
   | "attendees"
+  | "orders"
   | "partners"
   | "activity";
 
@@ -109,6 +110,21 @@ export const PERMISSION_CATALOG = [
   entry("attendee.related.view", "attendees"),
   entry("attendee.related.manage", "attendees"),
   entry("attendee.activity.view", "attendees"),
+  // Orders (12) — event-scoped (0032, D11 trimmed set: no lock-style key; one
+  // order.portal.manage covers reveal/copy link, regenerate key, revoke portal,
+  // resend invite). Child review reuses attendee.approve/decline + item.approve.
+  entry("order.view", "orders"),
+  entry("order.create", "orders"),
+  entry("order.update", "orders"),
+  entry("order.delete", "orders"),
+  entry("order.send", "orders"),
+  entry("order.approve", "orders"),
+  entry("order.decline", "orders"),
+  entry("order.request_changes", "orders"),
+  entry("order.reopen", "orders"),
+  entry("order.close", "orders"),
+  entry("order.portal.manage", "orders"),
+  entry("order.activity.view", "orders"),
   // Partners (11) — workspace-scoped (0030)
   entry("partner.view", "partners"),
   entry("partner.create", "partners"),

@@ -93,6 +93,7 @@ describe("permission category labels", () => {
       "roles.permissions.category.guestlists",
       "roles.permissions.category.items",
       "roles.permissions.category.attendees",
+      "roles.permissions.category.orders",
       "roles.permissions.category.activity",
     ] as const;
     for (const key of categoryKeys) {

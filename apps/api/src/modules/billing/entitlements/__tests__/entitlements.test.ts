@@ -10,6 +10,7 @@ import {
   assertPlanLimitAllowed,
   canCreateActiveEvent,
   canCreateGuestlist,
+  canCreatePartnerOrder,
   canInviteWorkspaceUser,
   getWorkspaceLimitUsage,
   hasFeature,
@@ -25,7 +26,9 @@ type FakeReposOptions = {
   workspaceUsers?: number;
   largestEventAttendees?: number;
   largestEventGuestlists?: number;
+  largestEventPartnerOrders?: number;
   eventGuestlists?: number;
+  eventOrders?: number;
 };
 
 const fakeRepos = (options: FakeReposOptions = {}): Repositories =>
@@ -64,6 +67,14 @@ const fakeRepos = (options: FakeReposOptions = {}): Repositories =>
     },
     workspaceMemberships: {
       countActiveForBillingUsage: async () => options.workspaceUsers ?? 0,
+    },
+    orders: {
+      countLargestForWorkspace: async () => ({
+        eventId,
+        eventName: "Test event",
+        count: options.largestEventPartnerOrders ?? 0,
+      }),
+      countForEvent: async () => options.eventOrders ?? 0,
     },
   }) as unknown as Repositories;
 
@@ -197,6 +208,31 @@ describe("billing entitlements", () => {
       current: 2,
       limit: 2,
     });
+  });
+
+  it("allows the 3rd partner order and rejects the 4th on Free (drafts count)", async () => {
+    await expect(
+      canCreatePartnerOrder(fakeRepos({ eventOrders: 2 }), eventId),
+    ).resolves.toEqual({ ok: true });
+
+    await expect(
+      canCreatePartnerOrder(fakeRepos({ eventOrders: 3 }), eventId),
+    ).resolves.toEqual({
+      ok: false,
+      reason: "limit",
+      resource: "partner_orders_per_event",
+      current: 3,
+      limit: 3,
+    });
+  });
+
+  it("treats the Scale partner-order limit as unlimited", async () => {
+    await expect(
+      canCreatePartnerOrder(
+        fakeRepos({ planKey: "scale", eventOrders: 10_000 }),
+        eventId,
+      ),
+    ).resolves.toEqual({ ok: true });
   });
 
   it("treats null limits as unlimited", async () => {

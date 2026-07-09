@@ -164,7 +164,25 @@ export {
   type OperationalEventPermissionKey,
   roleGrantsAllEvents,
 } from "./operational-event-permissions";
-export { formatOrderDisplayCode } from "./orders";
+export {
+  type CreateOrderInput,
+  createOrderInputSchema,
+  formatOrderDisplayCode,
+  isAllocationScopeCompatible,
+  type ItemRequestScope,
+  itemRequestScopeInputSchema,
+  itemRequestScopeValues,
+  type OrderApprovalMode,
+  type OrderItemAllocationInput,
+  orderApprovalModeInputSchema,
+  orderApprovalModeValues,
+  orderItemAllocationInputSchema,
+  orderReviewNoteSchema,
+  type RequestOrderChangesInput,
+  requestOrderChangesInputSchema,
+  type UpdateOrderInput,
+  updateOrderInputSchema,
+} from "./orders";
 export {
   type CreatePartnerContactInput,
   type CreatePartnerInput,

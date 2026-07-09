@@ -19,6 +19,8 @@ export const categoryLabel = (
       return t("roles.permissions.category.items");
     case "attendees":
       return t("roles.permissions.category.attendees");
+    case "orders":
+      return t("roles.permissions.category.orders");
     case "activity":
       return t("roles.permissions.category.activity");
     default:

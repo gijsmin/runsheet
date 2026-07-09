@@ -4,3 +4,21 @@
  */
 
 export { formatOrderDisplayCode } from "./orders/display-code";
+export {
+  type CreateOrderInput,
+  createOrderInputSchema,
+  isAllocationScopeCompatible,
+  type ItemRequestScope,
+  itemRequestScopeInputSchema,
+  itemRequestScopeValues,
+  type OrderApprovalMode,
+  type OrderItemAllocationInput,
+  orderApprovalModeInputSchema,
+  orderApprovalModeValues,
+  orderItemAllocationInputSchema,
+  orderReviewNoteSchema,
+  type RequestOrderChangesInput,
+  requestOrderChangesInputSchema,
+  type UpdateOrderInput,
+  updateOrderInputSchema,
+} from "./orders/schemas";

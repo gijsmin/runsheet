@@ -49,6 +49,18 @@ describe("OPERATIONAL_EVENT_PERMISSION_KEYS", () => {
       "attendee.related.view",
       "attendee.related.manage",
       "attendee.activity.view",
+      "order.view",
+      "order.create",
+      "order.update",
+      "order.delete",
+      "order.send",
+      "order.approve",
+      "order.decline",
+      "order.request_changes",
+      "order.reopen",
+      "order.close",
+      "order.portal.manage",
+      "order.activity.view",
     ];
     expect([...OPERATIONAL_EVENT_PERMISSION_KEYS].sort()).toEqual(
       [...documented].sort(),

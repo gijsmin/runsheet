@@ -88,21 +88,27 @@ export const getWorkspaceLimitUsage = async (
   workspaceId: string,
 ): Promise<WorkspaceLimitUsage> => {
   const billing = await getWorkspaceBillingPlanState(repos, workspaceId);
-  const [activeEvents, workspaceUsers, largestGuestlists, largestAttendees] =
-    await Promise.all([
-      repos.events.countActiveForBillingUsage(workspaceId),
-      repos.workspaceMemberships.countActiveForBillingUsage(workspaceId),
-      repos.guestlists.countLargestActiveForWorkspace(workspaceId),
-      repos.attendees.countLargestActiveForWorkspace(workspaceId),
-    ]);
+  const [
+    activeEvents,
+    workspaceUsers,
+    largestGuestlists,
+    largestAttendees,
+    largestOrders,
+  ] = await Promise.all([
+    repos.events.countActiveForBillingUsage(workspaceId),
+    repos.workspaceMemberships.countActiveForBillingUsage(workspaceId),
+    repos.guestlists.countLargestActiveForWorkspace(workspaceId),
+    repos.attendees.countLargestActiveForWorkspace(workspaceId),
+    repos.orders.countLargestForWorkspace(workspaceId),
+  ]);
   const counts = {
     activeEvents,
     workspaceUsers,
     largestEventAttendees: largestAttendees.count,
     largestEventGuestlists: largestGuestlists.count,
-    // Partner orders (spec 0039) are not built yet; usage stays 0 until the
-    // table exists, so this limit can never trip.
-    largestEventPartnerOrders: 0,
+    // Non-deleted orders per event (spec 0032 D9: drafts count; deleting a
+    // draft frees the slot).
+    largestEventPartnerOrders: largestOrders.count,
   };
 
   return {

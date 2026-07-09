@@ -106,6 +106,29 @@ const READONLY_ATTENDEE_PERMISSIONS: readonly PermissionKey[] = [
   "attendee.activity.view",
 ];
 
+// Order permission grants (0032, spec §Permissions). Owner/Admin receive all
+// order keys through the full catalog; Event Manager holds the full family;
+// review-adjacent and read-only roles get view + activity only (child review
+// rides on their existing attendee.*/item.approve keys).
+const ALL_ORDER_PERMISSIONS: readonly PermissionKey[] = [
+  "order.view",
+  "order.create",
+  "order.update",
+  "order.delete",
+  "order.send",
+  "order.approve",
+  "order.decline",
+  "order.request_changes",
+  "order.reopen",
+  "order.close",
+  "order.portal.manage",
+  "order.activity.view",
+];
+const READONLY_ORDER_PERMISSIONS: readonly PermissionKey[] = [
+  "order.view",
+  "order.activity.view",
+];
+
 // Partner permission grants (0030). Owner + Admin receive every partner.* key
 // automatically through the full catalog. The Event-Creator write grant and
 // the read-only grants below are an explicit maintainer decision (2026-05-30)
@@ -195,6 +218,7 @@ export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
       ...ALL_ITEM_PERMISSIONS,
       ...ALL_ATTENDEE_PERMISSIONS,
       ...ALL_CHECKIN_PERMISSIONS,
+      ...ALL_ORDER_PERMISSIONS,
       "item.issue",
     ],
   },
@@ -208,6 +232,7 @@ export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
       "event.activity.view",
       ...ALL_GUESTLIST_PERMISSIONS,
       ...GUESTLIST_MANAGER_ATTENDEE_PERMISSIONS,
+      ...READONLY_ORDER_PERMISSIONS,
     ],
   },
   {
@@ -219,6 +244,7 @@ export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
       "event.view",
       "attendee.view",
       "item.view",
+      "order.view",
       "item.issue",
       // 0035 check-in "Approve & issue": approving a pending item before issuing
       // it is part of the on-the-ground fulfilment path, so check-in staff hold
@@ -251,6 +277,7 @@ export const SYSTEM_EVENT_ROLES: readonly SystemRoleSeed[] = [
       ...READONLY_GUESTLIST_PERMISSIONS,
       ...READONLY_ITEM_PERMISSIONS,
       ...READONLY_ATTENDEE_PERMISSIONS,
+      ...READONLY_ORDER_PERMISSIONS,
     ],
   },
 ];

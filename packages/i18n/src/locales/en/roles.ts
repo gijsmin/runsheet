@@ -130,6 +130,7 @@ export const roles = {
       guestlists: "Guestlists",
       items: "Items",
       attendees: "Attendees",
+      orders: "Orders",
       activity: "Activity",
     },
     catalog: {

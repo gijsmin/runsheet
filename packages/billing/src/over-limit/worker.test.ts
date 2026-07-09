@@ -155,6 +155,13 @@ const makeWorkerContext = (args: {
         count: 0,
       })),
     },
+    orders: {
+      countLargestForWorkspace: vi.fn(async () => ({
+        eventId: null,
+        eventName: null,
+        count: 0,
+      })),
+    },
   };
   const logger = {
     info: vi.fn(),
