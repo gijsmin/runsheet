@@ -27,12 +27,20 @@ describe("template definitions registry", () => {
     expect(types).not.toContain("invitation_response_page");
   });
 
-  it("keeps stored legacy order_page definitions inert", () => {
+  it("defines the live order_page worksheet contract (spec 0032)", () => {
     const def = getTemplateDefinition("order_page");
     expect(def.context).toBe("partner_order");
     expect(def.surface).toBe("portal");
     expect(def.allowedBlocks).not.toContain("order_summary");
-    expect(def.defaultBlocks).toEqual(["heading", "paragraph"]);
+    expect(def.defaultBlocks).toEqual([
+      "order_header",
+      "order_attendee_entry",
+      "order_attendee_overview",
+      "order_item_requests",
+      "section",
+      "order_change_requests",
+      "order_submit",
+    ]);
   });
 
   it("keeps stored legacy order_email definitions inert", () => {

@@ -46,6 +46,15 @@ export const BLOCK_CATEGORY_BY_KIND: Record<BlockKind, BlockCategory> = {
   // System — data-driven blocks resolved from event / attendee context.
   event_header: "system",
   attendee_details: "system",
+
+  // System — order-page functional blocks (spec 0032): required, data-driven,
+  // hydrated by the 0033 portal.
+  order_header: "system",
+  order_attendee_entry: "system",
+  order_attendee_overview: "system",
+  order_item_requests: "system",
+  order_submit: "system",
+  order_change_requests: "system",
 };
 
 /** The product category for a block kind. */

@@ -27,9 +27,10 @@ import { revokeOrderPortalResolver } from "./mutations/revoke-order-portal";
 import { sendOrderResolver } from "./mutations/send-order";
 import { updateOrderResolver } from "./mutations/update-order";
 import { orderResolver } from "./queries/order";
+import { orderTemplatePreviewResolver } from "./queries/order-template-preview";
 import { ordersResolver } from "./queries/orders";
 
-type OrderQueryKey = "orders" | "order";
+type OrderQueryKey = "orders" | "order" | "orderTemplatePreview";
 
 type OrderMutationKey =
   | "createOrder"
@@ -54,6 +55,7 @@ type OrderTypeKey = "Order" | "OrderItemAllocation" | "OrderItemRequest";
 export const orderQueryResolvers = {
   orders: ordersResolver,
   order: orderResolver,
+  orderTemplatePreview: orderTemplatePreviewResolver,
 } satisfies Pick<QueryResolvers, OrderQueryKey>;
 
 export const orderMutationResolvers = {

@@ -168,7 +168,17 @@ describe("type-scoped variables and blocks", () => {
     expect(isVariableAllowedForType("guestlist", "name", "order_page")).toBe(
       false,
     );
+    // order/partner scopes are live for the order types (spec 0032).
     expect(isVariableAllowedForType("partner", "name", "order_page")).toBe(
+      true,
+    );
+    expect(isVariableAllowedForType("order", "displayCode", "order_page")).toBe(
+      true,
+    );
+    expect(
+      isVariableAllowedForType("order", "displayCode", "briefing_page"),
+    ).toBe(false);
+    expect(isVariableAllowedForType("partner", "name", "attendee_email")).toBe(
       false,
     );
     // attendee.customField uses dynamic keys.

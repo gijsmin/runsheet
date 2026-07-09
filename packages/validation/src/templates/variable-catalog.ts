@@ -7,7 +7,12 @@ export type VariableScope =
   | "attendee"
   | "attendee.customField"
   | "credential"
-  | "assignedItems";
+  | "assignedItems"
+  | "order"
+  | "partner";
+
+/** The order-context template types (spec 0032). */
+const ORDER_TYPES: readonly TemplateType[] = ["order_page", "order_email"];
 
 export type VariableCatalogEntry = {
   scope: VariableScope;
@@ -75,6 +80,24 @@ export const TEMPLATE_VARIABLE_CATALOG: readonly VariableCatalogEntry[] = [
     key: "email",
     allowedTemplateTypes: BRIEFING_AND_ATTENDEE_EMAIL,
   },
+  // Order / partner — order pages and order emails only (spec 0032). Values
+  // are order/partner/event basics; never attendee PII.
+  {
+    scope: "order",
+    key: "displayCode",
+    allowedTemplateTypes: ORDER_TYPES,
+  },
+  {
+    scope: "order",
+    key: "deadline",
+    allowedTemplateTypes: ORDER_TYPES,
+  },
+  {
+    scope: "partner",
+    key: "name",
+    allowedTemplateTypes: ORDER_TYPES,
+  },
+
   // Custom fields are sourced per-event (key = field id); any key is allowed.
   {
     scope: "attendee.customField",

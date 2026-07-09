@@ -10,6 +10,13 @@ export const supportsAttendeePreview = (type: TemplateType): boolean =>
   getTemplateDefinition(type).context === "attendee";
 
 /**
+ * Whether "preview as order" applies to a template type (spec 0032): the
+ * order-context portal page renders against a selected partner order.
+ */
+export const supportsOrderPreview = (type: TemplateType): boolean =>
+  type === "order_page";
+
+/**
  * Whether "send to attendee" applies to a template type.
  */
 export const supportsAttendeeEmailSend = (type: TemplateType): boolean =>

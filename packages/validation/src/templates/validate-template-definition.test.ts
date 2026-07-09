@@ -69,10 +69,30 @@ describe("validateAgainstTemplateDefinition — required blocks", () => {
     ).toBe(true);
   });
 
-  it("does not enforce worksheet blocks for stored legacy order pages", () => {
+  it("enforces the six required order_page functional blocks (spec 0032)", () => {
     expect(
       validateAgainstTemplateDefinition(doc([paragraph]), "order_page").success,
+    ).toBe(false);
+    const fullOrderPage = [
+      { type: "order_header", attrs: {} },
+      { type: "order_attendee_entry", attrs: {} },
+      { type: "order_attendee_overview", attrs: {} },
+      { type: "order_item_requests", attrs: {} },
+      { type: "order_submit", attrs: {} },
+      { type: "order_change_requests", attrs: {} },
+    ];
+    expect(
+      validateAgainstTemplateDefinition(doc(fullOrderPage), "order_page")
+        .success,
     ).toBe(true);
+    // Removing any one required block invalidates the template.
+    for (let index = 0; index < fullOrderPage.length; index++) {
+      const withoutOne = fullOrderPage.filter((_, i) => i !== index);
+      expect(
+        validateAgainstTemplateDefinition(doc(withoutOne), "order_page")
+          .success,
+      ).toBe(false);
+    }
   });
 
   it("finds a required block nested inside a container block", () => {

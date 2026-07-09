@@ -17,3 +17,9 @@ export const BRIEFING_AND_ATTENDEE_EMAIL: readonly TemplateType[] = [
   "briefing_page",
   "attendee_email",
 ];
+/** Types whose documents use the editable `section` unit. */
+export const SECTION_TYPES: readonly TemplateType[] = [
+  "briefing_page",
+  "attendee_email",
+  "order_page",
+];

@@ -35,12 +35,14 @@ import { humanizeCategory } from "../lib/template-editor-display";
 import {
   supportsAttendeeEmailSend,
   supportsAttendeePreview,
+  supportsOrderPreview,
 } from "../lib/template-preview-support";
 import {
   templateSupportsSubject,
   validateTemplateForSave,
 } from "../lib/template-save";
 import { PreviewAsAttendeeDialog } from "../preview/preview-as-attendee-dialog";
+import { PreviewAsOrderDialog } from "../preview/preview-as-order-dialog";
 import { SendAttendeeEmailDialog } from "../send/send-attendee-email-dialog";
 import { type SaveState, TemplateSaveBar } from "./save-bar";
 import { TemplateEditorDesktopActions } from "./template-editor-actions";
@@ -160,7 +162,10 @@ export const TemplateEditorForm = ({
   const isEmailType = templateSupportsSubject(lowerType);
   // Preview-as-attendee renders a SAVED attendee-context template (briefing page
   // or attendee email) via the production render path.
-  const canPreview = template !== null && supportsAttendeePreview(lowerType);
+  const isOrderPreview = supportsOrderPreview(lowerType);
+  const canPreview =
+    template !== null &&
+    (supportsAttendeePreview(lowerType) || isOrderPreview);
   // Send is a manage-only action for a SAVED attendee_email template.
   const canSend = template !== null && supportsAttendeeEmailSend(lowerType);
   const readOnly = !canManage;
@@ -447,13 +452,22 @@ export const TemplateEditorForm = ({
         />
       </div>
       {canPreview && template ? (
-        <PreviewAsAttendeeDialog
-          open={previewOpen}
-          onOpenChange={setPreviewOpen}
-          templateId={template.id}
-          eventId={eventId}
-          isEmail={isEmailType}
-        />
+        isOrderPreview ? (
+          <PreviewAsOrderDialog
+            open={previewOpen}
+            onOpenChange={setPreviewOpen}
+            templateId={template.id}
+            eventId={eventId}
+          />
+        ) : (
+          <PreviewAsAttendeeDialog
+            open={previewOpen}
+            onOpenChange={setPreviewOpen}
+            templateId={template.id}
+            eventId={eventId}
+            isEmail={isEmailType}
+          />
+        )
       ) : null}
       {canSend && canManage && template ? (
         <SendAttendeeEmailDialog

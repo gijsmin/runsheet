@@ -10,6 +10,7 @@ export type TemplateStatus = TemplateRecord["status"];
 export const TEMPLATE_TYPES: readonly TemplateType[] = [
   "ATTENDEE_EMAIL",
   "BRIEFING_PAGE",
+  "ORDER_PAGE",
 ];
 
 /** Narrows an unknown (e.g. a URL search param) to a TemplateType. */

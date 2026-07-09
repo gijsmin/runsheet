@@ -22,6 +22,33 @@ import { Paragraph } from "./blocks/paragraph";
 import { cx } from "./cx";
 import type { RenderBlockContext } from "./types";
 
+/** Human labels for typed placeholders (spec 0032 order_page functional blocks). */
+const DYNAMIC_BLOCK_LABELS: Record<string, string> = {
+  order_header: "Order header",
+  order_attendee_entry: "Crew entry",
+  order_attendee_overview: "Crew overview",
+  order_item_requests: "Item requests",
+  order_submit: "Submit",
+  order_change_requests: "Change requests",
+};
+
+/**
+ * Labeled static stand-in for a typed placeholder block. Consumers that
+ * hydrate placeholders with real components (the 0033 portal) map the node
+ * before it reaches this default renderer; the internal preview keeps the
+ * stand-in.
+ */
+const DynamicBlockPlaceholder = ({ kind }: { kind: string }) => (
+  <div className="rounded-md border border-black/15 border-dashed px-4 py-5 text-center">
+    <p className="m-0 font-medium text-black/60 text-sm">
+      {DYNAMIC_BLOCK_LABELS[kind] ?? kind}
+    </p>
+    <p className="m-0 mt-1 text-black/40 text-xs">
+      Filled in on the partner portal
+    </p>
+  </div>
+);
+
 const List = ({
   ordered,
   items,
@@ -87,7 +114,7 @@ export const renderBlock = (
     case "attendee_details":
       return <AttendeeDetails node={block} />;
     case "dynamic_block":
-      return null;
+      return <DynamicBlockPlaceholder kind={block.kind} />;
     default:
       return null;
   }
@@ -102,7 +129,7 @@ export const Blocks = ({
   className?: string;
   context: RenderBlockContext;
 }) => {
-  const nodes = content.filter((node) => node.type !== "dynamic_block");
+  const nodes = content;
   const rendered = [];
   for (let index = 0; index < nodes.length; index++) {
     const node = nodes[index];

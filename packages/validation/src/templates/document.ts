@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   attendeeDetailsConfigSchema,
+  orderPageBlockConfigSchema,
+  orderPageBlockKinds,
   type DynamicBlockKind,
   eventHeaderConfigSchema,
 } from "./block-configs";
@@ -376,6 +378,11 @@ const attendeeDetailsSchema = dynamicBlock(
   "attendee_details",
   attendeeDetailsConfigSchema,
 );
+// Order-page functional placeholders (spec 0032): per-kind schemas so the
+// discriminated union stays exhaustive over DynamicBlockKind.
+const orderPageBlockSchemas = orderPageBlockKinds.map((kind) =>
+  dynamicBlock(kind, orderPageBlockConfigSchema),
+);
 
 const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   paragraphSchema,
@@ -395,6 +402,7 @@ const blockNodeSchema: z.ZodType<BlockNode> = z.discriminatedUnion("type", [
   linkBlockSchema,
   eventHeaderSchema,
   attendeeDetailsSchema,
+  ...orderPageBlockSchemas,
 ]);
 
 /**

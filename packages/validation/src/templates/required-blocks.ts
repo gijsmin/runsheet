@@ -36,7 +36,30 @@ export const REQUIRED_BLOCKS_BY_TYPE: Record<
       label: "Attendee action block",
     },
   ],
-  order_page: [],
+  order_page: [
+    { status: "enforced", kind: "order_header", label: "Order header" },
+    {
+      status: "enforced",
+      kind: "order_attendee_entry",
+      label: "Crew entry",
+    },
+    {
+      status: "enforced",
+      kind: "order_attendee_overview",
+      label: "Crew overview",
+    },
+    {
+      status: "enforced",
+      kind: "order_item_requests",
+      label: "Item requests",
+    },
+    { status: "enforced", kind: "order_submit", label: "Submit" },
+    {
+      status: "enforced",
+      kind: "order_change_requests",
+      label: "Change requests",
+    },
+  ],
   order_email: [],
 };
 

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createDefaultDocument } from "@runsheet/validation";
 import {
   createRepositories,
   emailOutbox,
@@ -180,7 +181,7 @@ describeWithTestApp("order resolvers", (getTestApp) => {
       eventId,
       type: "order_page",
       name: "Order portal",
-      content: { type: "doc", version: 1, content: [] },
+      content: createDefaultDocument("order_page"),
     });
     return {
       auth: me.auth,
@@ -472,6 +473,29 @@ describeWithTestApp("order resolvers", (getTestApp) => {
     });
     expectGraphQLErrorCode(crossEvent, "NOT_FOUND");
 
+    // Missing required functional blocks: rejected at selection (spec 0032 D3).
+    const incomplete = await repos.templates.create({
+      workspaceId: s.workspaceId,
+      eventId: s.eventId,
+      type: "order_page",
+      name: "Incomplete order page",
+      content: {
+        type: "doc",
+        version: 1,
+        content: [{ type: "order_header", attrs: {} }],
+      },
+    });
+    const missingBlocks = await postGraphQL({
+      app: testApp.app,
+      query: UPDATE_ORDER,
+      variables: { orderId, input: { portalTemplateId: incomplete.id } },
+      headers: s.auth,
+    });
+    expectGraphQLErrorCode(missingBlocks, "INVALID_INPUT");
+    expect(JSON.stringify(missingBlocks.errors)).toContain(
+      "missing required order page blocks",
+    );
+
     await repos.templates.setStatus({
       id: s.templateId,
       status: "archived",
@@ -484,6 +508,82 @@ describeWithTestApp("order resolvers", (getTestApp) => {
       headers: s.auth,
     });
     expectGraphQLErrorCode(archived, "INVALID_INPUT");
+  });
+
+  it("re-validates the selected template at send when it later loses a required block", async () => {
+    const s = await scaffold();
+    const orderId = await createOrder(s);
+    await makeSendable(s, orderId);
+    // The template goes bad AFTER selection: send must re-validate and block.
+    await testApp
+      .getDb()
+      .execute(
+        (await import("drizzle-orm"))
+          .sql`update templates set content = ${JSON.stringify({
+          type: "doc",
+          version: 1,
+          content: [{ type: "order_header", attrs: {} }],
+        })}::jsonb where id = ${s.templateId}`,
+      );
+    const blocked = await postGraphQL({
+      app: testApp.app,
+      query: SEND_ORDER,
+      variables: { orderId },
+      headers: s.auth,
+    });
+    expectGraphQLErrorCode(blocked, "INVALID_INPUT");
+  });
+
+  it("previews an order_page template with a chosen order's context (placeholders + resolved variables)", async () => {
+    const s = await scaffold();
+    const orderId = await createOrder(s);
+
+    const PREVIEW = /* GraphQL */ `
+      query OrderTemplatePreview($templateId: ID!, $orderId: ID!) {
+        orderTemplatePreview(templateId: $templateId, orderId: $orderId) {
+          status
+          model
+          message
+        }
+      }
+    `;
+    const body = await postGraphQL<{
+      orderTemplatePreview: {
+        status: string;
+        model: {
+          content: Array<{ type: string; kind?: string }>;
+        } | null;
+      };
+    }>({
+      app: testApp.app,
+      query: PREVIEW,
+      variables: { templateId: s.templateId, orderId },
+      headers: s.auth,
+    });
+    expectNoGraphQLErrors(body);
+    expect(body.data?.orderTemplatePreview.status).toBe("OK");
+    const kinds = (body.data?.orderTemplatePreview.model?.content ?? [])
+      .filter((node) => node.type === "dynamic_block")
+      .map((node) => node.kind);
+    expect(kinds).toEqual([
+      "order_header",
+      "order_attendee_entry",
+      "order_attendee_overview",
+      "order_item_requests",
+      "order_change_requests",
+      "order_submit",
+    ]);
+
+    // Cross-workspace viewers cannot preview (order.view enforced).
+    const outsider = await registerGraphQLUser(testApp.app);
+    await createGraphQLWorkspace(testApp.app, outsider.auth);
+    const denied = await postGraphQL({
+      app: testApp.app,
+      query: PREVIEW,
+      variables: { templateId: s.templateId, orderId },
+      headers: outsider.auth,
+    });
+    expectGraphQLErrorCode(denied, "FORBIDDEN");
   });
 
   it("implements the strict approve gate over both row kinds and scopes", async () => {

@@ -83,6 +83,13 @@ export const templates = {
     subjectLabel: "Subject",
     noSendNotice:
       "Preview only — no email is sent. The action button is managed by Runsheet.",
+    orderTitle: "Preview as order",
+    orderDescription:
+      "See how this worksheet renders for a real partner order. Interactive blocks show as static placeholders.",
+    orderLabel: "Order",
+    orderPlaceholder: "Select an order",
+    orderSelectPrompt: "Select an order to see its preview.",
+    noOrders: "This event has no partner orders to preview yet.",
   },
   send: {
     title: "Send email",
@@ -628,6 +635,12 @@ export const templates = {
     email_button: "Confirmation button",
     attendee_details: "Attendee details",
     conditional_content: "Visibility rule",
+    order_header: "Order header",
+    order_attendee_entry: "Crew entry",
+    order_attendee_overview: "Crew overview",
+    order_item_requests: "Item requests",
+    order_submit: "Submit",
+    order_change_requests: "Change requests",
   },
   conditions: {
     dialogTitle: "Configure visibility rule",

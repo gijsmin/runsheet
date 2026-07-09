@@ -169,6 +169,32 @@ export const eventHeaderConfigSchema = z.preprocess(
 );
 export type EventHeaderConfig = z.infer<typeof eventHeaderConfigSchema>;
 
+/**
+ * The six required `order_page` functional block kinds (spec 0032 §Template
+ * Model). They are contracts, not markup: the resolved model carries them as
+ * typed placeholders + config; `apps/external` hydrates the interactive ones
+ * (entry / requests / submit) with real portal components (0033), and the
+ * dashboard preview renders labeled static stand-ins. Configs are strict and
+ * deliberately empty for MVP — live data always comes from the portal view
+ * model, never from stored template content.
+ */
+export const orderPageBlockKinds = [
+  "order_header",
+  "order_attendee_entry",
+  "order_attendee_overview",
+  "order_item_requests",
+  "order_submit",
+  "order_change_requests",
+] as const;
+export type OrderPageBlockKind = (typeof orderPageBlockKinds)[number];
+
+export const orderPageBlockConfigSchema = z.object({}).strict();
+export type OrderPageBlockConfig = z.infer<typeof orderPageBlockConfigSchema>;
+
 /** Kinds of blocks whose data resolves only at render time. */
-export const dynamicBlockKinds = ["event_header", "attendee_details"] as const;
+export const dynamicBlockKinds = [
+  "event_header",
+  "attendee_details",
+  ...orderPageBlockKinds,
+] as const;
 export type DynamicBlockKind = (typeof dynamicBlockKinds)[number];

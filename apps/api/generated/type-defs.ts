@@ -1502,6 +1502,11 @@ type Query {
   myWorkspaces: [WorkspaceMembership!]!
   order(id: ID!): Order
 
+  """
+  Preview an order_page template rendered with a chosen order's context (internal preview-as-order).
+  """
+  orderTemplatePreview(orderId: ID!, templateId: ID!): TemplatePreviewResult!
+
   """Event-scoped order list. Requires order.view."""
   orders(eventId: ID!, filter: OrdersFilter): [Order!]!
   partner(id: ID!): Partner
@@ -1753,6 +1758,7 @@ enum TemplatePreviewStatus {
   MISSING_REQUIRED_BLOCK
   MISSING_SUBJECT
   OK
+  ORDER_NOT_FOUND
   TEMPLATE_NOT_FOUND
   UNAVAILABLE
   UNSUPPORTED_TYPE

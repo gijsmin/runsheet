@@ -175,6 +175,8 @@ extend type Query {
   "Event-scoped order list. Requires order.view."
   orders(eventId: ID!, filter: OrdersFilter): [Order!]!
   order(id: ID!): Order
+  "Preview an order_page template rendered with a chosen order's context (internal preview-as-order)."
+  orderTemplatePreview(templateId: ID!, orderId: ID!): TemplatePreviewResult!
 }
 
 extend type Mutation {

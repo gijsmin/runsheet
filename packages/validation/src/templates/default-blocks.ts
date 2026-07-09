@@ -1,6 +1,8 @@
 import {
   attendeeDetailsConfigSchema,
   eventHeaderConfigSchema,
+  type OrderPageBlockKind,
+  orderPageBlockKinds,
 } from "./block-configs";
 import type { BlockKind } from "./block-registry";
 import {
@@ -22,11 +24,24 @@ export const DEFAULT_BLOCK_KINDS_BY_TYPE: Record<
 > = {
   briefing_page: ["event_header", "attendee_details", "section"],
   attendee_email: ["section", "email_button", "section"],
-  // Stored legacy order types are not creatable, but keep a minimal parseable
+  // The six required functional blocks plus one editable section (spec 0032):
+  // a default order page satisfies required-block validation out of the box.
+  order_page: [
+    "order_header",
+    "order_attendee_entry",
+    "order_attendee_overview",
+    "order_item_requests",
+    "section",
+    "order_change_requests",
+    "order_submit",
+  ],
+  // Stored legacy order emails are not creatable, but keep a minimal parseable
   // starter for direct callers.
-  order_page: ["heading", "paragraph"],
   order_email: ["paragraph"],
 };
+
+const isOrderPageBlockKind = (kind: BlockKind): kind is OrderPageBlockKind =>
+  (orderPageBlockKinds as readonly string[]).includes(kind);
 
 /** Builds a minimal, schema-valid node for a default block kind. */
 const buildDefaultNode = (kind: BlockKind): BlockNode => {
@@ -63,6 +78,9 @@ const buildDefaultNode = (kind: BlockKind): BlockNode => {
         },
       };
     default:
+      if (isOrderPageBlockKind(kind)) {
+        return { type: kind, attrs: {} };
+      }
       // The default lists above only use the handled kinds; fall back to an
       // empty paragraph rather than emit an invalid node.
       return { type: "paragraph" };

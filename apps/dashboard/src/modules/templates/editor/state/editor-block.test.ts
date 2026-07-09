@@ -31,15 +31,18 @@ describe("documentToBlocks", () => {
     );
   });
 
-  it("leaves order documents flat (no sections)", () => {
+  it("section-wraps loose order-page content (spec 0032) and leaves order emails flat", () => {
     const orderDoc: TemplateDocument = {
       type: "doc",
       version: 1,
       content: [{ type: "paragraph" }],
     };
-    const blocks = documentToBlocks(orderDoc, "order_page", counter());
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0]?.node.type).toBe("paragraph");
+    const pageBlocks = documentToBlocks(orderDoc, "order_page", counter());
+    expect(pageBlocks).toHaveLength(1);
+    expect(pageBlocks[0]?.node.type).toBe("section");
+    const emailBlocks = documentToBlocks(orderDoc, "order_email", counter());
+    expect(emailBlocks).toHaveLength(1);
+    expect(emailBlocks[0]?.node.type).toBe("paragraph");
   });
 });
 

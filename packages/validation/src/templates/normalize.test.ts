@@ -155,9 +155,15 @@ describe("normalizeTemplateDocument", () => {
     );
   });
 
-  it("leaves order templates untouched (no sections)", () => {
+  it("section-wraps order pages (spec 0032) and leaves order emails untouched", () => {
     const orderDoc = docOf([heading("Order"), paragraph("body")]);
-    expect(normalizeTemplateDocument(orderDoc, "order_page")).toEqual(orderDoc);
+    const normalized = normalizeTemplateDocument(orderDoc, "order_page");
+    expect(normalized.content.every((node) => node.type === "section")).toBe(
+      true,
+    );
+    expect(normalizeTemplateDocument(orderDoc, "order_email")).toEqual(
+      orderDoc,
+    );
   });
 
   it("produces a definition-valid briefing document from a flat legacy document", () => {

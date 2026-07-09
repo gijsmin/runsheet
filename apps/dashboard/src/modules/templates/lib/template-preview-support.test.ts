@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   supportsAttendeeEmailSend,
   supportsAttendeePreview,
+  supportsOrderPreview,
 } from "./template-preview-support";
 
 describe("supportsAttendeePreview", () => {
@@ -10,9 +11,18 @@ describe("supportsAttendeePreview", () => {
     expect(supportsAttendeePreview("attendee_email")).toBe(true);
   });
 
-  it("does not enable it for order-context types (no order rendering yet)", () => {
+  it("does not enable it for order-context types", () => {
     expect(supportsAttendeePreview("order_page")).toBe(false);
     expect(supportsAttendeePreview("order_email")).toBe(false);
+  });
+});
+
+describe("supportsOrderPreview", () => {
+  it("enables preview-as-order for order pages only (spec 0032)", () => {
+    expect(supportsOrderPreview("order_page")).toBe(true);
+    expect(supportsOrderPreview("order_email")).toBe(false);
+    expect(supportsOrderPreview("briefing_page")).toBe(false);
+    expect(supportsOrderPreview("attendee_email")).toBe(false);
   });
 });
 

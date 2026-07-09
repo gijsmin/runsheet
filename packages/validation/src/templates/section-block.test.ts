@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createDefaultDocument,
+  isBlockAllowedForType,
   templateDocumentSchema,
   templateTypeValues,
   validateAgainstTemplateDefinition,
@@ -73,13 +74,12 @@ describe("section content validation", () => {
     ).toBe(true);
   });
 
-  it("rejects a section on order templates", () => {
+  it("allows sections on order pages (spec 0032) but not order emails", () => {
+    // order_page allows sections; required-block validation is exercised in
+    // validate-template-definition.test.ts (this path checks block allow-lists).
     expect(
-      validateTemplateContent(
-        doc([section({ showTitle: false })]),
-        "order_page",
-      ).success,
-    ).toBe(false);
+      isBlockAllowedForType("section", "order_page"),
+    ).toBe(true);
     expect(
       validateTemplateContent(
         doc([section({ showTitle: false })]),

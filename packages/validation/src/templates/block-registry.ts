@@ -5,6 +5,7 @@ import {
   BRIEFING_AND_ATTENDEE_EMAIL,
   NONE,
   PAGE_TYPES,
+  SECTION_TYPES,
 } from "./template-type-sets";
 
 /**
@@ -85,10 +86,12 @@ export const TEMPLATE_BLOCK_REGISTRY: readonly BlockDescriptor[] = [
     capability: "static",
   },
 
-  // Editable section unit (title + body + section-level visibility).
+  // Editable section unit (title + body + section-level visibility; order
+  // pages have no visibility rules — the condition catalog has no order
+  // sources).
   {
     kind: "section",
-    allowedTemplateTypes: BRIEFING_AND_ATTENDEE_EMAIL,
+    allowedTemplateTypes: SECTION_TYPES,
     capability: "container",
     requiresContext: ["attendee", "guestlist"],
   },
@@ -112,6 +115,39 @@ export const TEMPLATE_BLOCK_REGISTRY: readonly BlockDescriptor[] = [
     allowedTemplateTypes: BRIEFING_AND_ATTENDEE_EMAIL,
     capability: "container",
     requiresContext: ["attendee", "guestlist"],
+  },
+
+  // Order-page functional blocks (spec 0032): typed placeholders the 0033
+  // portal hydrates; the internal preview renders labeled stand-ins.
+  {
+    kind: "order_header",
+    allowedTemplateTypes: ["order_page"],
+    capability: "dynamic_placeholder",
+  },
+  {
+    kind: "order_attendee_entry",
+    allowedTemplateTypes: ["order_page"],
+    capability: "dynamic_placeholder",
+  },
+  {
+    kind: "order_attendee_overview",
+    allowedTemplateTypes: ["order_page"],
+    capability: "dynamic_placeholder",
+  },
+  {
+    kind: "order_item_requests",
+    allowedTemplateTypes: ["order_page"],
+    capability: "dynamic_placeholder",
+  },
+  {
+    kind: "order_submit",
+    allowedTemplateTypes: ["order_page"],
+    capability: "dynamic_placeholder",
+  },
+  {
+    kind: "order_change_requests",
+    allowedTemplateTypes: ["order_page"],
+    capability: "dynamic_placeholder",
   },
 ];
 

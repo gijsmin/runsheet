@@ -2193,6 +2193,8 @@ export type Query = {
   myEmailPreferences: Array<EmailPreference>;
   myWorkspaces: Array<WorkspaceMembership>;
   order?: Maybe<Order>;
+  /** Preview an order_page template rendered with a chosen order's context (internal preview-as-order). */
+  orderTemplatePreview: TemplatePreviewResult;
   /** Event-scoped order list. Requires order.view. */
   orders: Array<Order>;
   partner?: Maybe<Partner>;
@@ -2308,6 +2310,12 @@ export type QueryItemArgs = {
 
 export type QueryOrderArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryOrderTemplatePreviewArgs = {
+  orderId: Scalars['ID']['input'];
+  templateId: Scalars['ID']['input'];
 };
 
 
@@ -2664,6 +2672,7 @@ export type TemplatePreviewStatus =
   | 'MISSING_REQUIRED_BLOCK'
   | 'MISSING_SUBJECT'
   | 'OK'
+  | 'ORDER_NOT_FOUND'
   | 'TEMPLATE_NOT_FOUND'
   | 'UNAVAILABLE'
   | 'UNSUPPORTED_TYPE';
@@ -4252,6 +4261,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   myEmailPreferences?: Resolver<Array<ResolversTypes['EmailPreference']>, ParentType, ContextType>;
   myWorkspaces?: Resolver<Array<ResolversTypes['WorkspaceMembership']>, ParentType, ContextType>;
   order?: Resolver<Maybe<ResolversTypes['Order']>, ParentType, ContextType, RequireFields<QueryOrderArgs, 'id'>>;
+  orderTemplatePreview?: Resolver<ResolversTypes['TemplatePreviewResult'], ParentType, ContextType, RequireFields<QueryOrderTemplatePreviewArgs, 'orderId' | 'templateId'>>;
   orders?: Resolver<Array<ResolversTypes['Order']>, ParentType, ContextType, RequireFields<QueryOrdersArgs, 'eventId'>>;
   partner?: Resolver<Maybe<ResolversTypes['Partner']>, ParentType, ContextType, RequireFields<QueryPartnerArgs, 'id'>>;
   partnerActivity?: Resolver<ResolversTypes['ActivityConnection'], ParentType, ContextType, RequireFields<QueryPartnerActivityArgs, 'partnerId'>>;
