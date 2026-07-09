@@ -180,6 +180,7 @@ export {
   orderReviewNoteSchema,
   type RequestOrderChangesInput,
   requestOrderChangesInputSchema,
+  reviewNoteClearsOnTransition,
   type UpdateOrderInput,
   updateOrderInputSchema,
 } from "./orders";

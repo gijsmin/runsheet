@@ -1,4 +1,13 @@
-import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
 import type {
   ActorType,
   AssignedItemStatus,
@@ -209,8 +218,10 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
    * (approve/decline/revoke/restore). Bumps `updatedAt`; never touches
    * `deletedAt`. When `fromStatus` is set, only rows still at that status are
    * written — a race backstop so a row transitioned between the caller's read
-   * and this write is skipped instead of force-flipped. Returns the updated
-   * rows.
+   * and this write is skipped instead of force-flipped. Leaving `declined`
+   * clears the current reviewer note in the same write (spec 0032 D6 — the
+   * note belongs to the declined state; history stays in activity). Returns
+   * the updated rows.
    */
   updateStatusByIds: (args: {
     ids: readonly string[];
@@ -228,7 +239,15 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
     }
     return db
       .update(assignedItems)
-      .set({ status: args.status, updatedAt: args.updatedAt ?? new Date() })
+      .set({
+        status: args.status,
+        updatedAt: args.updatedAt ?? new Date(),
+        ...(args.status !== "declined"
+          ? {
+              reviewNote: sql`case when ${assignedItems.status} = 'declined' then null else ${assignedItems.reviewNote} end`,
+            }
+          : {}),
+      })
       .where(and(...filters))
       .returning();
   },
@@ -272,6 +291,9 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
         and(
           inArray(assignedItems.id, [...args.ids]),
           eq(assignedItems.status, "approved"),
+          // Order-scoped rows are never issuable in MVP (spec 0032 —
+          // fulfillment for them is future); hard server-side gate.
+          eq(assignedItems.scope, "attendee"),
           isNull(assignedItems.issuedAt),
           isNull(assignedItems.deletedAt),
         ),

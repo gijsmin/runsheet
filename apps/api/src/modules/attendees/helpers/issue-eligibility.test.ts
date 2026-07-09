@@ -9,22 +9,61 @@ import {
 describe("isIssuable", () => {
   it("is true only for an approved, unissued, non-deleted row", () => {
     expect(
-      isIssuable({ status: "approved", issuedAt: null, deletedAt: null }),
+      isIssuable({
+        status: "approved",
+        scope: "attendee",
+        issuedAt: null,
+        deletedAt: null,
+      }),
     ).toBe(true);
     expect(
-      isIssuable({ status: "pending", issuedAt: null, deletedAt: null }),
+      isIssuable({
+        status: "pending",
+        scope: "attendee",
+        issuedAt: null,
+        deletedAt: null,
+      }),
     ).toBe(false);
     expect(
-      isIssuable({ status: "declined", issuedAt: null, deletedAt: null }),
+      isIssuable({
+        status: "declined",
+        scope: "attendee",
+        issuedAt: null,
+        deletedAt: null,
+      }),
     ).toBe(false);
     expect(
-      isIssuable({ status: "revoked", issuedAt: null, deletedAt: null }),
+      isIssuable({
+        status: "revoked",
+        scope: "attendee",
+        issuedAt: null,
+        deletedAt: null,
+      }),
     ).toBe(false);
     expect(
-      isIssuable({ status: "approved", issuedAt: new Date(), deletedAt: null }),
+      isIssuable({
+        status: "approved",
+        scope: "attendee",
+        issuedAt: new Date(),
+        deletedAt: null,
+      }),
     ).toBe(false);
     expect(
-      isIssuable({ status: "approved", issuedAt: null, deletedAt: new Date() }),
+      isIssuable({
+        status: "approved",
+        scope: "attendee",
+        issuedAt: null,
+        deletedAt: new Date(),
+      }),
+    ).toBe(false);
+    // Order-scoped request rows are review-only in MVP (spec 0032).
+    expect(
+      isIssuable({
+        status: "approved",
+        scope: "order",
+        issuedAt: null,
+        deletedAt: null,
+      }),
     ).toBe(false);
   });
 });
@@ -57,12 +96,14 @@ describe("selectIssuableOrdered", () => {
     type Row = {
       id: string;
       status: "pending" | "approved" | "declined" | "revoked";
+      scope: "attendee" | "order";
       issuedAt: Date | null;
       deletedAt: Date | null;
       createdAt: Date;
     };
     const base: Omit<Row, "id" | "createdAt"> = {
       status: "approved",
+      scope: "attendee",
       issuedAt: null,
       deletedAt: null,
     };

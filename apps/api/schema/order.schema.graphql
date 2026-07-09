@@ -197,4 +197,12 @@ extend type Mutation {
   revokeOrderPortal(orderId: ID!): Order!
   "Returns the portal URL once per call; records order.portal_link_copied."
   revealOrderPortalLink(orderId: ID!): RevealOrderPortalLinkPayload!
+  "Approves order item-request rows (both scopes). Requires item.approve."
+  approveOrderItemRequests(orderId: ID!, assignedItemIds: [ID!]!): Order!
+  "Declines order item-request rows with an optional current reviewer note. Requires item.approve."
+  declineOrderItemRequests(orderId: ID!, assignedItemIds: [ID!]!, reviewNote: String): Order!
+  "Revokes approved order item-request rows. Requires item.approve."
+  revokeOrderItemRequests(orderId: ID!, assignedItemIds: [ID!]!): Order!
+  "Restores revoked order item-request rows back to pending review. Requires item.approve."
+  restoreOrderItemRequests(orderId: ID!, assignedItemIds: [ID!]!): Order!
 }

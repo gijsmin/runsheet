@@ -212,6 +212,18 @@ export const createOrdersRepository = (db: DbClient) => ({
   },
 
   /**
+   * Per-order serialization point for allocation-affecting writes (spec 0032):
+   * internal review reactivations, allocation config changes, and the 0033
+   * item-request reconcile + submit paths all take this lock so allocation
+   * counting never overshoots a limit under concurrency.
+   */
+  lockOrderAllocations: async (orderId: string): Promise<void> => {
+    await db.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${orderId}, 5::bigint))`,
+    );
+  },
+
+  /**
    * Allocates the next per-event display number as max(display_number) + 1
    * over ALL rows incl. soft-deleted (never row count, so deleted numbers are
    * not reused). Run inside the create transaction after `lockEventOrders`.

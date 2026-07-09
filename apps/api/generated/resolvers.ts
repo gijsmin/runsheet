@@ -1027,6 +1027,8 @@ export type Mutation = {
   approveAttendee: Attendee;
   /** Strict approve: rejected while any child row is pending (spec 0032 D5). */
   approveOrder: Order;
+  /** Approves order item-request rows (both scopes). Requires item.approve. */
+  approveOrderItemRequests: Order;
   archiveCustomField: CustomField;
   archiveEvent: Event;
   archiveGuestlist: Guestlist;
@@ -1083,6 +1085,8 @@ export type Mutation = {
    */
   declineAttendee: Attendee;
   declineOrder: Order;
+  /** Declines order item-request rows with an optional current reviewer note. Requires item.approve. */
+  declineOrderItemRequests: Order;
   deleteAttendee: Attendee;
   deleteAttendeeRemark: Attendee;
   deleteEvent: Event;
@@ -1128,6 +1132,8 @@ export type Mutation = {
   restoreEvent: Event;
   restoreGuestlist: Guestlist;
   restoreItem: Item;
+  /** Restores revoked order item-request rows back to pending review. Requires item.approve. */
+  restoreOrderItemRequests: Order;
   restorePartner: Partner;
   restorePartnerContact: PartnerContact;
   restoreRole: Role;
@@ -1138,6 +1144,8 @@ export type Mutation = {
   revokeAllOtherSessions: RevokeAllOtherSessionsPayload;
   revokeAssignedItems: Attendee;
   revokeEventMembership: Scalars['ID']['output'];
+  /** Revokes approved order item-request rows. Requires item.approve. */
+  revokeOrderItemRequests: Order;
   /** Sets portal_active = false without changing the key. */
   revokeOrderPortal: Order;
   revokeSession: RevokeSessionPayload;
@@ -1211,6 +1219,12 @@ export type MutationApproveAttendeeArgs = {
 
 
 export type MutationApproveOrderArgs = {
+  orderId: Scalars['ID']['input'];
+};
+
+
+export type MutationApproveOrderItemRequestsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
   orderId: Scalars['ID']['input'];
 };
 
@@ -1403,17 +1417,26 @@ export type MutationDeactivateWorkspaceArgs = {
 
 export type MutationDeclineAssignedItemsArgs = {
   assignedItemIds: Array<Scalars['ID']['input']>;
+  reviewNote?: InputMaybe<Scalars['String']['input']>;
 };
 
 
 export type MutationDeclineAttendeeArgs = {
   attendeeId: Scalars['ID']['input'];
   includeItems?: InputMaybe<Scalars['Boolean']['input']>;
+  reviewNote?: InputMaybe<Scalars['String']['input']>;
 };
 
 
 export type MutationDeclineOrderArgs = {
   orderId: Scalars['ID']['input'];
+};
+
+
+export type MutationDeclineOrderItemRequestsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
+  orderId: Scalars['ID']['input'];
+  reviewNote?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -1593,6 +1616,12 @@ export type MutationRestoreItemArgs = {
 };
 
 
+export type MutationRestoreOrderItemRequestsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
+  orderId: Scalars['ID']['input'];
+};
+
+
 export type MutationRestorePartnerArgs = {
   partnerId: Scalars['ID']['input'];
 };
@@ -1630,6 +1659,12 @@ export type MutationRevokeAssignedItemsArgs = {
 
 export type MutationRevokeEventMembershipArgs = {
   eventMembershipId: Scalars['ID']['input'];
+};
+
+
+export type MutationRevokeOrderItemRequestsArgs = {
+  assignedItemIds: Array<Scalars['ID']['input']>;
+  orderId: Scalars['ID']['input'];
 };
 
 
@@ -3883,6 +3918,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   approveAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationApproveAssignedItemsArgs, 'assignedItemIds'>>;
   approveAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationApproveAttendeeArgs, 'attendeeId'>>;
   approveOrder?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationApproveOrderArgs, 'orderId'>>;
+  approveOrderItemRequests?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationApproveOrderItemRequestsArgs, 'assignedItemIds' | 'orderId'>>;
   archiveCustomField?: Resolver<ResolversTypes['CustomField'], ParentType, ContextType, RequireFields<MutationArchiveCustomFieldArgs, 'customFieldId'>>;
   archiveEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationArchiveEventArgs, 'eventId'>>;
   archiveGuestlist?: Resolver<ResolversTypes['Guestlist'], ParentType, ContextType, RequireFields<MutationArchiveGuestlistArgs, 'guestlistId'>>;
@@ -3920,6 +3956,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   declineAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeclineAssignedItemsArgs, 'assignedItemIds'>>;
   declineAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeclineAttendeeArgs, 'attendeeId'>>;
   declineOrder?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationDeclineOrderArgs, 'orderId'>>;
+  declineOrderItemRequests?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationDeclineOrderItemRequestsArgs, 'assignedItemIds' | 'orderId'>>;
   deleteAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeleteAttendeeArgs, 'attendeeId'>>;
   deleteAttendeeRemark?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeleteAttendeeRemarkArgs, 'remarkId'>>;
   deleteEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationDeleteEventArgs, 'eventId'>>;
@@ -3957,6 +3994,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   restoreEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationRestoreEventArgs, 'eventId'>>;
   restoreGuestlist?: Resolver<ResolversTypes['Guestlist'], ParentType, ContextType, RequireFields<MutationRestoreGuestlistArgs, 'guestlistId'>>;
   restoreItem?: Resolver<ResolversTypes['Item'], ParentType, ContextType, RequireFields<MutationRestoreItemArgs, 'itemId'>>;
+  restoreOrderItemRequests?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationRestoreOrderItemRequestsArgs, 'assignedItemIds' | 'orderId'>>;
   restorePartner?: Resolver<ResolversTypes['Partner'], ParentType, ContextType, RequireFields<MutationRestorePartnerArgs, 'partnerId'>>;
   restorePartnerContact?: Resolver<ResolversTypes['PartnerContact'], ParentType, ContextType, RequireFields<MutationRestorePartnerContactArgs, 'contactId'>>;
   restoreRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationRestoreRoleArgs, 'roleId'>>;
@@ -3966,6 +4004,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   revokeAllOtherSessions?: Resolver<ResolversTypes['RevokeAllOtherSessionsPayload'], ParentType, ContextType>;
   revokeAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRevokeAssignedItemsArgs, 'assignedItemIds'>>;
   revokeEventMembership?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationRevokeEventMembershipArgs, 'eventMembershipId'>>;
+  revokeOrderItemRequests?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationRevokeOrderItemRequestsArgs, 'assignedItemIds' | 'orderId'>>;
   revokeOrderPortal?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationRevokeOrderPortalArgs, 'orderId'>>;
   revokeSession?: Resolver<ResolversTypes['RevokeSessionPayload'], ParentType, ContextType, RequireFields<MutationRevokeSessionArgs, 'sessionId'>>;
   revokeWorkspaceInvitation?: Resolver<ResolversTypes['WorkspaceInvitation'], ParentType, ContextType, RequireFields<MutationRevokeWorkspaceInvitationArgs, 'invitationId'>>;

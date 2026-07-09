@@ -13,6 +13,12 @@ import { closeOrderResolver } from "./mutations/close-order";
 import { createOrderResolver } from "./mutations/create-order";
 import { declineOrderResolver } from "./mutations/decline-order";
 import { deleteOrderResolver } from "./mutations/delete-order";
+import {
+  approveOrderItemRequestsResolver,
+  declineOrderItemRequestsResolver,
+  restoreOrderItemRequestsResolver,
+  revokeOrderItemRequestsResolver,
+} from "./mutations/order-item-request-status";
 import { regenerateOrderAccessKeyResolver } from "./mutations/regenerate-order-access-key";
 import { reopenOrderResolver } from "./mutations/reopen-order";
 import { requestOrderChangesResolver } from "./mutations/request-order-changes";
@@ -37,7 +43,11 @@ type OrderMutationKey =
   | "closeOrder"
   | "regenerateOrderAccessKey"
   | "revokeOrderPortal"
-  | "revealOrderPortalLink";
+  | "revealOrderPortalLink"
+  | "approveOrderItemRequests"
+  | "declineOrderItemRequests"
+  | "revokeOrderItemRequests"
+  | "restoreOrderItemRequests";
 
 type OrderTypeKey = "Order" | "OrderItemAllocation" | "OrderItemRequest";
 
@@ -59,6 +69,10 @@ export const orderMutationResolvers = {
   regenerateOrderAccessKey: regenerateOrderAccessKeyResolver,
   revokeOrderPortal: revokeOrderPortalResolver,
   revealOrderPortalLink: revealOrderPortalLinkResolver,
+  approveOrderItemRequests: approveOrderItemRequestsResolver,
+  declineOrderItemRequests: declineOrderItemRequestsResolver,
+  revokeOrderItemRequests: revokeOrderItemRequestsResolver,
+  restoreOrderItemRequests: restoreOrderItemRequestsResolver,
 } satisfies Pick<MutationResolvers, OrderMutationKey>;
 
 export const orderTypeResolvers = {

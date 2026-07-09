@@ -989,6 +989,9 @@ type Mutation {
   Strict approve: rejected while any child row is pending (spec 0032 D5).
   """
   approveOrder(orderId: ID!): Order!
+
+  """Approves order item-request rows (both scopes). Requires item.approve."""
+  approveOrderItemRequests(assignedItemIds: [ID!]!, orderId: ID!): Order!
   archiveCustomField(customFieldId: ID!): CustomField!
   archiveEvent(eventId: ID!): Event!
   archiveGuestlist(guestlistId: ID!): Guestlist!
@@ -1041,15 +1044,20 @@ type Mutation {
   createTemplate(eventId: ID!, input: CreateTemplateInput!): Template!
   createWorkspace(input: CreateWorkspaceInput!): Workspace!
   deactivateWorkspace(input: DeactivateWorkspaceInput, workspaceId: ID!): DeactivateWorkspacePayload!
-  declineAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  declineAssignedItems(assignedItemIds: [ID!]!, reviewNote: String): Attendee!
 
   """
   Declines the attendee. With includeItems, also declines all their pending
   assigned items in the same transaction (requires item.approve). Approved,
   issued, and revoked items are never touched.
   """
-  declineAttendee(attendeeId: ID!, includeItems: Boolean): Attendee!
+  declineAttendee(attendeeId: ID!, includeItems: Boolean, reviewNote: String): Attendee!
   declineOrder(orderId: ID!): Order!
+
+  """
+  Declines order item-request rows with an optional current reviewer note. Requires item.approve.
+  """
+  declineOrderItemRequests(assignedItemIds: [ID!]!, orderId: ID!, reviewNote: String): Order!
   deleteAttendee(attendeeId: ID!): Attendee!
   deleteAttendeeRemark(remarkId: ID!): Attendee!
   deleteEvent(eventId: ID!): Event!
@@ -1103,6 +1111,11 @@ type Mutation {
   restoreEvent(eventId: ID!): Event!
   restoreGuestlist(guestlistId: ID!): Guestlist!
   restoreItem(itemId: ID!): Item!
+
+  """
+  Restores revoked order item-request rows back to pending review. Requires item.approve.
+  """
+  restoreOrderItemRequests(assignedItemIds: [ID!]!, orderId: ID!): Order!
   restorePartner(partnerId: ID!): Partner!
   restorePartnerContact(contactId: ID!): PartnerContact!
   restoreRole(roleId: ID!): Role!
@@ -1116,6 +1129,9 @@ type Mutation {
   revokeAllOtherSessions: RevokeAllOtherSessionsPayload!
   revokeAssignedItems(assignedItemIds: [ID!]!): Attendee!
   revokeEventMembership(eventMembershipId: ID!): ID!
+
+  """Revokes approved order item-request rows. Requires item.approve."""
+  revokeOrderItemRequests(assignedItemIds: [ID!]!, orderId: ID!): Order!
 
   """Sets portal_active = false without changing the key."""
   revokeOrderPortal(orderId: ID!): Order!

@@ -139,6 +139,8 @@ export const applyAttendeeDecision = async (
     attendeeId: string;
     includeItems: boolean | null | undefined;
     target: Extract<AttendeeStatus, "approved" | "declined">;
+    /** Current reviewer note stored with a decline (spec 0032 D6). */
+    reviewNote?: string | null;
     attendeePermissionKey: "attendee.approve" | "attendee.decline";
     recordAttendee: RecordAttendeeDecisionActivity;
     recordItem: RecordDecisionActivity;
@@ -180,6 +182,10 @@ export const applyAttendeeDecision = async (
     if (attendee.status !== args.target) {
       row = await repos.attendees.update(attendee.id, {
         status: args.target,
+        // Blank notes clear rather than store empty strings.
+        ...(args.target === "declined" && args.reviewNote !== undefined
+          ? { reviewNote: args.reviewNote?.trim() || null }
+          : {}),
         updatedBy: ctx.user.id,
       });
       await args.recordAttendee(repos, {

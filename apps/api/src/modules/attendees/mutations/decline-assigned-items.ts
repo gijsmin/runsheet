@@ -10,9 +10,10 @@ import { applyAssignedItemsStatus } from "../helpers/assigned-item-status";
  */
 export const declineAssignedItemsResolver: NonNullable<
   MutationResolvers["declineAssignedItems"]
-> = (_parent, { assignedItemIds }, ctx) =>
+> = (_parent, { assignedItemIds, reviewNote }, ctx) =>
   applyAssignedItemsStatus(ctx, {
     assignedItemIds,
     status: "declined",
     record: recordAssignedItemDeclined,
+    ...(reviewNote !== undefined ? { reviewNote } : {}),
   });

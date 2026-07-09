@@ -86,6 +86,9 @@ export const updateOrderResolver: NonNullable<
     }
     let allocationDelta: AllocationDelta | null = null;
     if (parsed.allocations !== undefined) {
+      // Allocation-affecting: serialize with review reactivations and the
+      // 0033 reconcile/submit paths so counting never races (spec 0032).
+      await repos.orders.lockOrderAllocations(order.id);
       allocationDelta = await applyAllocationDiff(repos, {
         order,
         allocations: parsed.allocations,

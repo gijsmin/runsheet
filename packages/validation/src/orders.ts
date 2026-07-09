@@ -4,6 +4,7 @@
  */
 
 export { formatOrderDisplayCode } from "./orders/display-code";
+export { reviewNoteClearsOnTransition } from "./orders/review-note";
 export {
   type CreateOrderInput,
   createOrderInputSchema,

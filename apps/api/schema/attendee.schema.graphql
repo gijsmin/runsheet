@@ -361,7 +361,7 @@ extend type Mutation {
   assigned items in the same transaction (requires item.approve). Approved,
   issued, and revoked items are never touched.
   """
-  declineAttendee(attendeeId: ID!, includeItems: Boolean): Attendee!
+  declineAttendee(attendeeId: ID!, includeItems: Boolean, reviewNote: String): Attendee!
   changeAttendeeGuestlist(attendeeId: ID!, guestlistId: ID!): Attendee!
   deleteAttendee(attendeeId: ID!): Attendee!
   restoreAttendee(attendeeId: ID!): Attendee!
@@ -374,7 +374,7 @@ extend type Mutation {
   assignItem(attendeeId: ID!, input: AssignItemInput!): Attendee!
   removeAssignedItem(assignedItemId: ID!): Attendee!
   approveAssignedItems(assignedItemIds: [ID!]!): Attendee!
-  declineAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  declineAssignedItems(assignedItemIds: [ID!]!, reviewNote: String): Attendee!
   revokeAssignedItems(assignedItemIds: [ID!]!): Attendee!
   restoreAssignedItems(assignedItemIds: [ID!]!): Attendee!
   checkInAttendee(attendeeId: ID!, input: CheckInAttendeeInput!): Attendee!

@@ -63,6 +63,8 @@ export const applyAssignedItemsStatus = async (
     assignedItemIds: readonly string[];
     status: AssignedItemStatus;
     record: RecordStatusActivity;
+    /** Current reviewer note stored on declined rows (spec 0032 D6). */
+    reviewNote?: string | null;
   },
 ): Promise<ReturnType<typeof toAttendeeParent>> => {
   requireAuth(ctx);
@@ -121,8 +123,17 @@ export const applyAssignedItemsStatus = async (
   });
   const groupId = randomUUID();
 
+  // Blank notes clear rather than store empty strings.
+  const reviewNote =
+    args.reviewNote === undefined ? undefined : args.reviewNote?.trim() || null;
+
   await ctx.db.transaction(async ({ repos }) => {
     await repos.assignedItems.updateStatusByIds({ ids, status: target });
+    if (target === "declined" && reviewNote !== undefined) {
+      for (const id of ids) {
+        await repos.assignedItems.setReviewNote({ id, reviewNote });
+      }
+    }
     for (const item of toUpdate) {
       await args.record(repos, {
         workspaceId,

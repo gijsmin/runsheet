@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, type SQL, sql } from "drizzle-orm";
 import { throwRepoInvariant } from "../../errors";
 import { type Attendee, attendees, type NewAttendee } from "../../schema";
 import type { DbClient } from "../../types";
@@ -33,12 +33,22 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
   },
 
   update: (id: string, input: UpdateAttendeeInput): Promise<Attendee> => {
-    const patch: Partial<NewAttendee> = { updatedAt: new Date() };
+    const patch: Omit<Partial<NewAttendee>, "reviewNote"> & {
+      reviewNote?: string | null | SQL;
+    } = {
+      updatedAt: new Date(),
+    };
     if (input.guestlistId !== undefined) patch.guestlistId = input.guestlistId;
     if (input.name !== undefined) patch.name = input.name;
     if (input.email !== undefined) patch.email = input.email;
     if (input.status !== undefined) patch.status = input.status;
-    if (input.reviewNote !== undefined) patch.reviewNote = input.reviewNote;
+    if (input.reviewNote !== undefined) {
+      patch.reviewNote = input.reviewNote;
+    } else if (input.status !== undefined && input.status !== "declined") {
+      // Leaving `declined` clears the current reviewer note (spec 0032 D6);
+      // the note belongs to the declined state and history stays in activity.
+      patch.reviewNote = sql`case when ${attendees.status} = 'declined' then null else ${attendees.reviewNote} end`;
+    }
     if (input.updatedBy !== undefined) {
       patch.updatedBy = input.updatedBy;
     }
