@@ -2,12 +2,21 @@ import { eq, sql } from "drizzle-orm";
 import { throwRepoInvariant } from "../../errors";
 import { type Attendee, attendees, type NewAttendee } from "../../schema";
 import type { DbClient } from "../../types";
+import { assertRowMatchesOrder } from "../orders.repo";
 import type { CreateAttendeeInput, UpdateAttendeeInput } from "./types";
 
 /** Repository fragment for attendee creation and lifecycle writes. */
 export const createAttendeesWriteRepository = (db: DbClient) => ({
-  create: (input: CreateAttendeeInput): Promise<Attendee> =>
-    db
+  /** Inserts an attendee row; order attachment is scope-guarded. */
+  create: async (input: CreateAttendeeInput): Promise<Attendee> => {
+    if (input.orderId) {
+      await assertRowMatchesOrder(db, {
+        orderId: input.orderId,
+        workspaceId: input.workspaceId,
+        eventId: input.eventId,
+      });
+    }
+    return db
       .insert(attendees)
       .values(input)
       .returning()
@@ -20,7 +29,8 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
           );
         }
         return row;
-      }),
+      });
+  },
 
   update: (id: string, input: UpdateAttendeeInput): Promise<Attendee> => {
     const patch: Partial<NewAttendee> = { updatedAt: new Date() };
@@ -28,6 +38,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
     if (input.name !== undefined) patch.name = input.name;
     if (input.email !== undefined) patch.email = input.email;
     if (input.status !== undefined) patch.status = input.status;
+    if (input.reviewNote !== undefined) patch.reviewNote = input.reviewNote;
     if (input.updatedBy !== undefined) {
       patch.updatedBy = input.updatedBy;
     }

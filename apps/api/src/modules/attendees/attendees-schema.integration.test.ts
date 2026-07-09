@@ -7,16 +7,17 @@ import { sql } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 
 /**
- * Schema guarantees (spec 0029 §Non-Goals; spec 0037 §Data Model Changes):
+ * Schema guarantees (spec 0029 §Non-Goals; spec 0037 §Data Model Changes;
+ * spec 0032 §Data Model Changes):
  * - the `attendees` table carries the spec 0037 external-access columns
- *   (`access_key`, `accessed_at`, `access_count`) but NO order-linkage column and
- *   none of the dropped hash-model names; the access key is never exposed in the
- *   GraphQL SDL (it is a bearer secret stored directly);
- * - the `assigned_items` table carries the 0035 issuing columns but still no
- *   download / order columns (those belong to future Briefing / Orders specs);
- * - the GraphQL SDL exposes no briefing token/code output field, and the
- *   AssignedItem type carries no order-request surface (the request flow stays
- *   out of scope).
+ *   (`access_key`, `accessed_at`, `access_count`) and the 0032 order linkage
+ *   (`order_id`, `review_note`), but none of the dropped hash-model names; the
+ *   access key is never exposed in the GraphQL SDL (it is a bearer secret
+ *   stored directly);
+ * - the `assigned_items` table carries the 0035 issuing columns and the 0032
+ *   request-scope columns (`order_id`, `scope`, `review_note`), but still no
+ *   download column (future Briefing spec);
+ * - the GraphQL SDL exposes no briefing token/code output field.
  */
 
 const SCHEMA_DIR = path.resolve(__dirname, "../../../schema");
@@ -42,40 +43,46 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
     return new Set(rows.map((r) => r.column_name));
   };
 
-  it("attendees table has the 0037 external-access columns but no order-linkage column", async () => {
+  it("attendees table has the 0037 external-access and 0032 order-linkage columns", async () => {
     const columns = await columnsOf("attendees");
     expect(columns.has("display_number")).toBe(true); // sanity: table exists
-    // Spec 0037 external-access columns are now present.
-    for (const present of ["access_key", "accessed_at", "access_count"]) {
+    // Spec 0037 external-access and spec 0032 order-linkage columns are present.
+    for (const present of [
+      "access_key",
+      "accessed_at",
+      "access_count",
+      "order_id",
+      "review_note",
+    ]) {
       expect(columns.has(present), present).toBe(true);
     }
-    // The dropped hash-model names were never shipped; order linkage stays out of scope.
+    // The dropped hash-model names were never shipped.
     for (const forbidden of [
       "briefing_token_hash",
       "briefing_last_opened_at",
       "briefing_open_count",
-      "order_id",
     ]) {
       expect(columns.has(forbidden), forbidden).toBe(false);
     }
   });
 
-  it("assigned_items table carries the 0035 issuing columns but no download/order columns", async () => {
+  it("assigned_items table carries the 0035 issuing and 0032 request-scope columns but no download column", async () => {
     const columns = await columnsOf("assigned_items");
     expect(columns.has("status")).toBe(true); // sanity
-    // Issuing columns are live as of 0035.
+    // Issuing columns are live as of 0035; request-scope columns as of 0032.
     for (const present of [
       "issued_at",
       "issued_by_actor_type",
       "issued_by_actor_id",
       "issue_source",
+      "order_id",
+      "scope",
+      "review_note",
     ]) {
       expect(columns.has(present), present).toBe(true);
     }
-    // Download (Briefing) and order (0032) linkage remain out of scope.
-    for (const forbidden of ["download_file_id", "order_id"]) {
-      expect(columns.has(forbidden), forbidden).toBe(false);
-    }
+    // Download (Briefing) linkage remains out of scope.
+    expect(columns.has("download_file_id")).toBe(false);
   });
 
   it("the attendee SDL exposes a derived briefingUrl but no raw access key", () => {

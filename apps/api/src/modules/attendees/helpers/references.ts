@@ -65,6 +65,11 @@ export const requireAssignedItemForMutation = async (
   if (!assignedItem || assignedItem.deletedAt !== null) {
     throw new ApiError("NOT_FOUND", "Assigned item not found");
   }
+  // Attendee-keyed path: order-scoped rows (spec 0032) are never reachable
+  // through attendee-item mutations.
+  if (assignedItem.scope !== "attendee" || assignedItem.attendeeId === null) {
+    throw new ApiError("NOT_FOUND", "Assigned item not found");
+  }
 
   const resolved = await requireAttendeeForMutation(
     ctx,
@@ -105,12 +110,19 @@ export const requireAssignedItemsForMutation = async (
   const loaded = await Promise.all(
     ids.map((id) => ctx.repos.assignedItems.findById(id)),
   );
-  const assignedItems: AssignedItem[] = [];
+  // Attendee-keyed path: order-scoped rows (spec 0032) are never reachable
+  // through attendee-item mutations.
+  const assignedItems: (AssignedItem & { attendeeId: string })[] = [];
   for (const row of loaded) {
-    if (!row || row.deletedAt !== null) {
+    if (
+      !row ||
+      row.deletedAt !== null ||
+      row.scope !== "attendee" ||
+      row.attendeeId === null
+    ) {
       throw new ApiError("NOT_FOUND", "Assigned item not found");
     }
-    assignedItems.push(row);
+    assignedItems.push({ ...row, attendeeId: row.attendeeId });
   }
 
   const first = assignedItems[0];

@@ -80,5 +80,7 @@ export const createAssignedItemsByAttendeeIdLoader = (
   createGroupedLoader(
     (attendeeIds) =>
       deps.repos.assignedItems.listByAttendeeIds({ attendeeIds }),
-    (row) => row.attendeeId,
+    // listByAttendeeIds returns scope='attendee' rows only, so attendee_id is
+    // always set; "" can never match a requested key.
+    (row) => row.attendeeId ?? "",
   );

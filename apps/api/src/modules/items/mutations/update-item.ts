@@ -261,13 +261,20 @@ const assertItemUpdateKeepsAssignedRowsAvailable = async (
   });
   if (nextGuestlistIds.length === 0) return;
 
-  const attendeeIds = [...new Set(assignedRows.map((row) => row.attendeeId))];
+  const attendeeIds = [
+    ...new Set(
+      assignedRows.flatMap((row) => (row.attendeeId ? [row.attendeeId] : [])),
+    ),
+  ];
   const attendees = await repos.attendees.findByIds({ ids: attendeeIds });
   const attendeesById = new Map(
     attendees.map((attendee) => [attendee.id, attendee]),
   );
   for (const row of assignedRows) {
-    const attendee = attendeesById.get(row.attendeeId);
+    // Order-scoped rows (spec 0032) carry no attendee and no guestlist tie.
+    const attendee = row.attendeeId
+      ? attendeesById.get(row.attendeeId)
+      : undefined;
     if (!attendee) continue;
     assertGuestlistTargetsAllow(nextGuestlistIds, attendee.guestlistId, [
       "guestlistIds",

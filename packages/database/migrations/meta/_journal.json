@@ -29,6 +29,13 @@
       "when": 1783615371158,
       "tag": "0003_spotty_skrulls",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1783616105884,
+      "tag": "0004_smart_miracleman",
+      "breakpoints": true
     }
   ]
 }

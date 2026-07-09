@@ -1,8 +1,11 @@
+import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  check,
   index,
   pgEnum,
   pgTable,
+  text,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -15,6 +18,7 @@ import { attendees } from "./attendees";
 import { eventDates } from "./event-dates";
 import { events } from "./events";
 import { items } from "./items";
+import { itemRequestScopeEnum, orders } from "./orders";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
 
@@ -29,8 +33,12 @@ export const actorTypeEnum = pgEnum("actor_type", actorTypeValues);
 
 // Internal assignment creates approved rows and removes them via soft-delete.
 // The issuing columns (issued_at / issued_by_* / issue_source) are live as of
-// 0035; order_id (owned by 0032) and download_file_id (Briefing/downloads)
-// remain reserved and intentionally absent.
+// 0035; download_file_id (Briefing/downloads) remains reserved and
+// intentionally absent. One table carries both request scopes (spec 0032 D1):
+// `scope='attendee'` rows attach to a person (order_id set when the row came
+// through a partner order), `scope='order'` rows attach to the order only.
+// Attendee-keyed surfaces must filter `scope='attendee'`; issue actions on
+// `scope='order'` rows are rejected (fulfillment for them is future).
 export const assignedItems = pgTable(
   "assigned_items",
   {
@@ -41,9 +49,14 @@ export const assignedItems = pgTable(
     eventId: uuid("event_id")
       .notNull()
       .references((): AnyPgColumn => events.id, { onDelete: "cascade" }),
-    attendeeId: uuid("attendee_id")
-      .notNull()
-      .references((): AnyPgColumn => attendees.id, { onDelete: "cascade" }),
+    attendeeId: uuid("attendee_id").references(
+      (): AnyPgColumn => attendees.id,
+      { onDelete: "cascade" },
+    ),
+    orderId: uuid("order_id").references((): AnyPgColumn => orders.id, {
+      onDelete: "restrict",
+    }),
+    scope: itemRequestScopeEnum("scope").notNull().default("attendee"),
     itemId: uuid("item_id")
       .notNull()
       .references((): AnyPgColumn => items.id, { onDelete: "restrict" }),
@@ -52,6 +65,9 @@ export const assignedItems = pgTable(
       { onDelete: "restrict" },
     ),
     status: assignedItemStatusEnum("status").notNull().default("approved"),
+    // Current reviewer note (spec 0032 D6): shown beside the row status; cleared
+    // when a declined row returns to pending. History lives in activity only.
+    reviewNote: text("review_note"),
     createdBy: uuid("created_by").references((): AnyPgColumn => users.id, {
       onDelete: "set null",
     }),
@@ -73,6 +89,14 @@ export const assignedItems = pgTable(
   (t) => [
     index("assigned_items_attendee_deleted_idx").on(t.attendeeId, t.deletedAt),
     index("assigned_items_item_deleted_idx").on(t.itemId, t.deletedAt),
+    index("assigned_items_order_deleted_idx").on(t.orderId, t.deletedAt),
+    // Exactly three row shapes (spec 0032): internal attendee item
+    // (attendee, no order), partner-order attendee item (attendee + order),
+    // and order-level item (order, no attendee).
+    check(
+      "assigned_items_scope_shape_check",
+      sql`(${t.scope} = 'attendee' AND ${t.attendeeId} IS NOT NULL) OR (${t.scope} = 'order' AND ${t.attendeeId} IS NULL AND ${t.orderId} IS NOT NULL)`,
+    ),
   ],
 );
 

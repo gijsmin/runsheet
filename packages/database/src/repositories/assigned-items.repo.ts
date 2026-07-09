@@ -1,5 +1,10 @@
-import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import type { ActorType, AssignedItemStatus, IssueSource } from "../enums";
+import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import type {
+  ActorType,
+  AssignedItemStatus,
+  IssueSource,
+  ItemRequestScope,
+} from "../enums";
 import { throwRepoInvariant } from "../errors";
 import {
   type AssignedItem,
@@ -7,12 +12,33 @@ import {
   type NewAssignedItem,
 } from "../schema";
 import type { DbClient } from "../types";
+import { assertRowMatchesOrder } from "./orders.repo";
 
 export type CreateAssignedItemInput = Pick<
   NewAssignedItem,
-  "workspaceId" | "eventId" | "attendeeId" | "itemId"
+  "workspaceId" | "eventId" | "itemId"
 > &
-  Partial<Pick<NewAssignedItem, "eventDateId" | "status" | "createdBy">>;
+  Partial<
+    Pick<
+      NewAssignedItem,
+      | "attendeeId"
+      | "orderId"
+      | "scope"
+      | "eventDateId"
+      | "status"
+      | "createdBy"
+      | "reviewNote"
+    >
+  >;
+
+/** One grouped per-cell request count for an order (consumed by allocation counting). */
+export type OrderRequestCellCount = {
+  itemId: string;
+  eventDateId: string | null;
+  scope: ItemRequestScope;
+  status: AssignedItemStatus;
+  count: number;
+};
 
 export type AssignedItemsRepository = ReturnType<
   typeof createAssignedItemsRepository
@@ -20,9 +46,16 @@ export type AssignedItemsRepository = ReturnType<
 
 /** Repository factory for the `assigned_items` table (foundation slice). */
 export const createAssignedItemsRepository = (db: DbClient) => ({
-  /** Inserts one assigned-item row. */
-  create: (input: CreateAssignedItemInput): Promise<AssignedItem> =>
-    db
+  /** Inserts one assigned-item row; order attachment is scope-guarded. */
+  create: async (input: CreateAssignedItemInput): Promise<AssignedItem> => {
+    if (input.orderId) {
+      await assertRowMatchesOrder(db, {
+        orderId: input.orderId,
+        workspaceId: input.workspaceId,
+        eventId: input.eventId,
+      });
+    }
+    return db
       .insert(assignedItems)
       .values(input)
       .returning()
@@ -35,13 +68,29 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
           );
         }
         return row;
-      }),
+      });
+  },
 
   /** Inserts one row per unit for a quantity assignment (one row = one unit). */
-  createMany: (
+  createMany: async (
     inputs: readonly CreateAssignedItemInput[],
   ): Promise<AssignedItem[]> => {
     if (inputs.length === 0) return Promise.resolve([]);
+    const orderScopes = new Map<
+      string,
+      { workspaceId: string; eventId: string }
+    >();
+    for (const input of inputs) {
+      if (input.orderId) {
+        orderScopes.set(input.orderId, {
+          workspaceId: input.workspaceId,
+          eventId: input.eventId,
+        });
+      }
+    }
+    for (const [orderId, scope] of orderScopes) {
+      await assertRowMatchesOrder(db, { orderId, ...scope });
+    }
     return db
       .insert(assignedItems)
       .values([...inputs])
@@ -57,14 +106,22 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
       .limit(1)
       .then(([row]) => row ?? null),
 
-  /** Lists assigned items for attendees, excluding soft-deleted rows by default. */
+  /**
+   * Lists assigned items for attendees, excluding soft-deleted rows by
+   * default. Attendee-keyed by design: only `scope='attendee'` rows are
+   * returned so order-level rows never join a person-facing surface
+   * (spec 0032).
+   */
   listByAttendeeIds: (args: {
     attendeeIds: readonly string[];
     includeDeleted?: boolean;
     status?: AssignedItemStatus;
   }): Promise<AssignedItem[]> => {
     if (args.attendeeIds.length === 0) return Promise.resolve([]);
-    const filters = [inArray(assignedItems.attendeeId, [...args.attendeeIds])];
+    const filters = [
+      inArray(assignedItems.attendeeId, [...args.attendeeIds]),
+      eq(assignedItems.scope, "attendee"),
+    ];
     if (!args.includeDeleted) filters.push(isNull(assignedItems.deletedAt));
     if (args.status) filters.push(eq(assignedItems.status, args.status));
     return db
@@ -72,6 +129,62 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
       .from(assignedItems)
       .where(and(...filters))
       .orderBy(asc(assignedItems.attendeeId), asc(assignedItems.createdAt));
+  },
+
+  /** Lists one order's request rows, optionally narrowed to one scope/status. */
+  listByOrderId: (args: {
+    orderId: string;
+    scope?: ItemRequestScope;
+    status?: AssignedItemStatus;
+    includeDeleted?: boolean;
+  }): Promise<AssignedItem[]> => {
+    const filters = [eq(assignedItems.orderId, args.orderId)];
+    if (args.scope) filters.push(eq(assignedItems.scope, args.scope));
+    if (args.status) filters.push(eq(assignedItems.status, args.status));
+    if (!args.includeDeleted) filters.push(isNull(assignedItems.deletedAt));
+    return db
+      .select()
+      .from(assignedItems)
+      .where(and(...filters))
+      .orderBy(asc(assignedItems.createdAt), asc(assignedItems.id));
+  },
+
+  /**
+   * Per-cell `(item, event_date?, scope)` request counts for one order,
+   * grouped by status over live rows. The allocation counting rule (pending +
+   * approved consume capacity) is applied by the caller.
+   */
+  countCellsByOrderId: async (
+    orderId: string,
+  ): Promise<OrderRequestCellCount[]> => {
+    const rows = await db
+      .select({
+        itemId: assignedItems.itemId,
+        eventDateId: assignedItems.eventDateId,
+        scope: assignedItems.scope,
+        status: assignedItems.status,
+        value: count(),
+      })
+      .from(assignedItems)
+      .where(
+        and(
+          eq(assignedItems.orderId, orderId),
+          isNull(assignedItems.deletedAt),
+        ),
+      )
+      .groupBy(
+        assignedItems.itemId,
+        assignedItems.eventDateId,
+        assignedItems.scope,
+        assignedItems.status,
+      );
+    return rows.map((row) => ({
+      itemId: row.itemId,
+      eventDateId: row.eventDateId,
+      scope: row.scope,
+      status: row.status,
+      count: Number(row.value),
+    }));
   },
 
   /** Lists assigned items for item definitions, excluding soft-deleted rows by default. */

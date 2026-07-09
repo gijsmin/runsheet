@@ -77,6 +77,34 @@ export type LargestEventOrderCount = {
 
 export type OrdersRepository = ReturnType<typeof createOrdersRepository>;
 
+/**
+ * Same-workspace/event integrity guard for order attachment (spec 0032): the
+ * FK alone cannot enforce that a row attached to an order belongs to the
+ * order's workspace/event. Shared by the attendee and assigned-item write
+ * paths (internal review and the 0033 portal).
+ */
+export const assertRowMatchesOrder = async (
+  db: DbClient,
+  args: { orderId: string; workspaceId: string; eventId: string },
+): Promise<void> => {
+  const [row] = await db
+    .select({ workspaceId: orders.workspaceId, eventId: orders.eventId })
+    .from(orders)
+    .where(and(eq(orders.id, args.orderId), isNull(orders.deletedAt)))
+    .limit(1);
+  if (
+    !row ||
+    row.workspaceId !== args.workspaceId ||
+    row.eventId !== args.eventId
+  ) {
+    throwRepoInvariant(
+      "orders",
+      "assertRowMatchesOrder",
+      "order attachment must stay within the order's workspace and event",
+    );
+  }
+};
+
 /** Repository factory for the `orders` table. */
 export const createOrdersRepository = (db: DbClient) => ({
   /** Inserts an order row; `displayNumber` comes from `nextDisplayNumberForEvent` under the lock. */

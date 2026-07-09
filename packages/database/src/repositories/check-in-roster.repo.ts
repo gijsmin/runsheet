@@ -314,6 +314,9 @@ export const createCheckInRosterRepository = (db: DbClient) => ({
     if (args.attendeeIds.length === 0) return new Map();
     const where: (SQL | undefined)[] = [
       inArray(assignedItems.attendeeId, [...args.attendeeIds]),
+      // Attendee-keyed check-in surface: order-scoped rows (spec 0032) are
+      // never issuable here.
+      eq(assignedItems.scope, "attendee"),
       isNull(assignedItems.deletedAt),
       inArray(assignedItems.status, ["pending", "approved"]),
     ];
@@ -337,14 +340,20 @@ export const createCheckInRosterRepository = (db: DbClient) => ({
       .groupBy(assignedItems.attendeeId);
 
     return new Map(
-      rows.map((row) => [
-        row.attendeeId,
-        {
-          assigned: Number(row.assigned),
-          issued: Number(row.issued),
-          issuable: Number(row.issuable),
-        },
-      ]),
+      rows.flatMap((row) =>
+        row.attendeeId
+          ? [
+              [
+                row.attendeeId,
+                {
+                  assigned: Number(row.assigned),
+                  issued: Number(row.issued),
+                  issuable: Number(row.issuable),
+                },
+              ] as const,
+            ]
+          : [],
+      ),
     );
   },
 

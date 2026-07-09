@@ -15,6 +15,7 @@ import {
 import { attendeeSourceValues, attendeeStatusValues } from "../enums";
 import { events } from "./events";
 import { guestlists } from "./guestlists";
+import { orders } from "./orders";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
 
@@ -41,6 +42,15 @@ export const attendees = pgTable(
       .notNull()
       .references((): AnyPgColumn => guestlists.id, { onDelete: "restrict" }),
     source: attendeeSourceEnum("source").notNull().default("internal"),
+    // Partner order the row belongs to (spec 0032): internally created
+    // attendees keep this null; portal-created ones set it together with
+    // `source = 'order_portal'` (0033 writes them).
+    orderId: uuid("order_id").references((): AnyPgColumn => orders.id, {
+      onDelete: "restrict",
+    }),
+    // Current reviewer note (spec 0032 D6): shown beside the row status; cleared
+    // when a declined row returns to pending. History lives in activity only.
+    reviewNote: text("review_note"),
     // Server-allocated per event; never client-supplied. Soft-deleted rows keep
     // their number so it is never reused (allocator selects max + 1, not count).
     displayNumber: integer("display_number").notNull(),
@@ -101,6 +111,7 @@ export const attendees = pgTable(
     uniqueIndex("attendees_access_key_unique")
       .on(t.accessKey)
       .where(sql`${t.deletedAt} IS NULL`),
+    index("attendees_order_deleted_idx").on(t.orderId, t.deletedAt),
   ],
 );
 

@@ -170,6 +170,26 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
   },
 
   /**
+   * Live attendee counts for one order grouped by status. Callers apply the
+   * capacity rule (pending + approved count toward `max_attendees`; declined
+   * and soft-deleted rows free capacity — spec 0032).
+   */
+  countByOrderAndStatus: async (
+    orderId: string,
+  ): Promise<AttendeeStatusCountRow[]> => {
+    const rows = await db
+      .select({ status: attendees.status, value: count() })
+      .from(attendees)
+      .where(and(eq(attendees.orderId, orderId), isNull(attendees.deletedAt)))
+      .groupBy(attendees.status);
+    return rows
+      .filter((row): row is { status: AttendeeStatus; value: number } =>
+        isAttendeeStatus(row.status),
+      )
+      .map((row) => ({ status: row.status, count: Number(row.value) }));
+  },
+
+  /**
    * Non-deleted attendee counts grouped by guestlist id, for the event sidebar
    * nav. Counts every status (the sidebar shows total members per guestlist);
    * soft-deleted rows are excluded. Batches the requested ids in one query to
