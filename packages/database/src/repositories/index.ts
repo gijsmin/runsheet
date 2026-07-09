@@ -266,7 +266,10 @@ export {
   describeWorkspaceFeedWhereClauses,
   encodeWorkspaceActivityCursor,
 } from "./activity-log/workspace-feed";
-export type { CreateAssignedItemInput } from "./assigned-items.repo";
+export type {
+  CreateAssignedItemInput,
+  OrderRequestCellCount,
+} from "./assigned-items.repo";
 export type { UpsertAttendeeCustomFieldValueInput } from "./attendee-custom-field-values.repo";
 export type {
   CreateAttendeeDateInput,

@@ -12,6 +12,9 @@ import type {
   Guestlist,
   Item,
   ItemDateLimitSummary,
+  OrderContact,
+  OrderGuestlistAccess,
+  OrderItemAllocation,
   Partner,
   PartnerContact,
   RelatedAttendee,
@@ -78,6 +81,9 @@ export type DataLoaders = {
   guestlistsByEventId: DataLoader<string, Guestlist[]>;
   customFieldById: DataLoader<string, CustomField | null>;
   customFieldsByGuestlistId: DataLoader<string, CustomField[]>;
+  orderContactsByOrderId: DataLoader<string, OrderContact[]>;
+  orderGuestlistAccessByOrderId: DataLoader<string, OrderGuestlistAccess[]>;
+  orderItemAllocationsByOrderId: DataLoader<string, OrderItemAllocation[]>;
   partnerById: DataLoader<string, Partner | null>;
   contactsByPartnerId: DataLoader<string, PartnerContact[]>;
   templateById: DataLoader<string, Template | null>;

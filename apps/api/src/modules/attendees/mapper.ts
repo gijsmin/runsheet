@@ -41,6 +41,7 @@ export type AttendeeParent = {
   email: string | null;
   status: AttendeeStatus;
   source: AttendeeSource;
+  reviewNote: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -57,6 +58,7 @@ export const toAttendeeParent = (row: Attendee): AttendeeParent => ({
   email: row.email,
   status: toGqlAttendeeStatus(row.status),
   source: toGqlAttendeeSource(row.source),
+  reviewNote: row.reviewNote,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
@@ -167,6 +169,7 @@ export type AssignedItemParent = {
   itemId: string;
   eventDateId: string | null;
   status: AssignedItemStatus;
+  reviewNote: string | null;
   issuedAt: Date | null;
   issueSource: GraphQLAssignedItemIssueSource | null;
   issuedByActorType: ActorType | null;
@@ -186,6 +189,7 @@ export const toAssignedItemParent = (
   itemId: row.itemId,
   eventDateId: row.eventDateId,
   status: toGqlAssignedItemStatus(row.status),
+  reviewNote: row.reviewNote,
   issuedAt: row.issuedAt,
   issueSource: row.issueSource ? toGqlIssueSource(row.issueSource) : null,
   issuedByActorType: row.issuedByActorType,

@@ -52,6 +52,12 @@ const config: CodegenConfig = {
           Guestlist: "../src/modules/guestlists/mapper#GuestlistParent",
           CustomField:
             "../src/modules/guestlists/custom-fields/mapper#CustomFieldParent",
+          Order: "../src/modules/orders/mapper#OrderParent",
+          OrderContact: "../src/modules/orders/mapper#OrderContactParent",
+          OrderItemAllocation:
+            "../src/modules/orders/fields#OrderItemAllocationParent",
+          OrderItemRequest:
+            "../src/modules/orders/fields#OrderItemRequestParent",
           Partner: "../src/modules/partners/mapper#PartnerParent",
           PartnerContact:
             "../src/modules/partners/contacts/mapper#PartnerContactParent",

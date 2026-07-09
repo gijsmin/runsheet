@@ -82,6 +82,11 @@ type AssignedItem {
   """
   issuedBy: User
   item: Item!
+
+  """
+  Current reviewer note (spec 0032); cleared when a declined row returns to pending.
+  """
+  reviewNote: String
   status: AssignedItemStatus!
   updatedAt: DateTime!
 }
@@ -159,6 +164,11 @@ type Attendee {
   name: String!
   relatedAttendees: [RelatedAttendee!]!
   remarks: [AttendeeRemark!]!
+
+  """
+  Current reviewer note (spec 0032); cleared when a declined row returns to pending.
+  """
+  reviewNote: String
   source: AttendeeSource!
   status: AttendeeStatus!
   updatedAt: DateTime!
@@ -497,6 +507,15 @@ input CreateItemInput {
   perDateLimits: [PerDateLimitInput!]
   quantityLimit: Int
   quantityLimitMode: ItemQuantityLimitMode
+}
+
+input CreateOrderInput {
+  allowEditsAfterSubmit: Boolean
+  approvalMode: OrderApprovalMode
+  deadlineAt: DateTime
+  instructions: String
+  maxAttendees: Int
+  partnerId: ID!
 }
 
 input CreatePartnerContactInput {
@@ -929,6 +948,11 @@ enum ItemQuantityLimitMode {
   UNLIMITED
 }
 
+enum ItemRequestScope {
+  ATTENDEE
+  ORDER
+}
+
 enum ItemStatus {
   ACTIVE
   ARCHIVED
@@ -961,6 +985,11 @@ type Mutation {
   assigned items in the same transaction (requires item.approve).
   """
   approveAttendee(attendeeId: ID!, includeItems: Boolean): Attendee!
+
+  """
+  Strict approve: rejected while any child row is pending (spec 0032 D5).
+  """
+  approveOrder(orderId: ID!): Order!
   archiveCustomField(customFieldId: ID!): CustomField!
   archiveEvent(eventId: ID!): Event!
   archiveGuestlist(guestlistId: ID!): Guestlist!
@@ -989,6 +1018,7 @@ type Mutation {
 
   """Removes a slot's assignment; returns true when a row was deleted."""
   clearTemplateAssignment(eventId: ID!, guestlistId: ID, segmentId: ID, templateType: TemplateType!): Boolean!
+  closeOrder(orderId: ID!): Order!
   completeFileUpload(fileId: ID!): File!
 
   """
@@ -1005,6 +1035,7 @@ type Mutation {
   createFileUpload(input: CreateFileUploadInput!): CreateFileUploadPayload!
   createGuestlist(eventId: ID!, input: CreateGuestlistInput!): Guestlist!
   createItem(eventId: ID!, input: CreateItemInput!): Item!
+  createOrder(eventId: ID!, input: CreateOrderInput!): Order!
   createPartner(input: CreatePartnerInput!, workspaceId: ID!): Partner!
   createPartnerContact(input: CreatePartnerContactInput!, partnerId: ID!): PartnerContact!
   createRole(input: CreateRoleInput!, workspaceId: ID!): Role!
@@ -1019,10 +1050,14 @@ type Mutation {
   issued, and revoked items are never touched.
   """
   declineAttendee(attendeeId: ID!, includeItems: Boolean): Attendee!
+  declineOrder(orderId: ID!): Order!
   deleteAttendee(attendeeId: ID!): Attendee!
   deleteAttendeeRemark(remarkId: ID!): Attendee!
   deleteEvent(eventId: ID!): Event!
   deleteFile(fileId: ID!): File!
+
+  """Draft-only soft delete; frees the plan-limit slot."""
+  deleteOrder(orderId: ID!): Boolean!
   deleteRole(roleId: ID!): Role!
   disconnectGoogleIdentity: User!
   grantEventMembership(input: GrantEventMembershipInput!): EventMembership!
@@ -1034,11 +1069,21 @@ type Mutation {
   logout: SuccessResponse!
   openWorkspaceBillingPortal(workspaceId: ID!): BillingPortalPayload!
   reactivateWorkspaceSubscription(workspaceId: ID!): WorkspaceBilling!
+
+  """
+  Replaces the access key — invalidates all previously shared links and re-activates the portal.
+  """
+  regenerateOrderAccessKey(orderId: ID!): Order!
   register(input: RegisterInput!): SuccessResponse!
   removeAssignedItem(assignedItemId: ID!): Attendee!
   removeEventDate(eventDateId: ID!): ID!
   removeRelatedAttendee(attendeeId: ID!, relatedAttendeeId: ID!): Attendee!
   removeWorkspaceMember(memberId: ID!): WorkspaceMember!
+
+  """
+  Back to sent; child statuses are not wiped. Never available from closed.
+  """
+  reopenOrder(orderId: ID!): Order!
   reorderCustomFields(guestlistId: ID!, input: ReorderCustomFieldsInput!): [CustomField!]!
   reorderGuestlists(eventId: ID!, input: ReorderGuestlistsInput!): [Guestlist!]!
   reorderItems(eventId: ID!, input: ReorderItemsInput!): [Item!]!
@@ -1050,6 +1095,7 @@ type Mutation {
   """
   requestEmailChange(newEmail: String!): RequestEmailChangePayload!
   requestEmailVerification: SuccessResponse!
+  requestOrderChanges(input: RequestOrderChangesInput!, orderId: ID!): Order!
   requestPasswordReset(input: RequestPasswordResetInput!): SuccessResponse!
   resetPassword(input: ResetPasswordInput!): SuccessResponse!
   restoreAssignedItems(assignedItemIds: [ID!]!): Attendee!
@@ -1063,9 +1109,17 @@ type Mutation {
   restoreRole(roleId: ID!): Role!
   restoreTemplate(templateId: ID!): Template!
   restoreWorkspace(workspaceId: ID!): RestoreWorkspacePayload!
+
+  """
+  Returns the portal URL once per call; records order.portal_link_copied.
+  """
+  revealOrderPortalLink(orderId: ID!): RevealOrderPortalLinkPayload!
   revokeAllOtherSessions: RevokeAllOtherSessionsPayload!
   revokeAssignedItems(assignedItemIds: [ID!]!): Attendee!
   revokeEventMembership(eventMembershipId: ID!): ID!
+
+  """Sets portal_active = false without changing the key."""
+  revokeOrderPortal(orderId: ID!): Order!
   revokeSession(sessionId: ID!): RevokeSessionPayload!
   revokeWorkspaceInvitation(invitationId: ID!): WorkspaceInvitation!
 
@@ -1073,6 +1127,11 @@ type Mutation {
   Render and queue an attendee email template for delivery to one attendee (internal).
   """
   sendAttendeeTemplateEmail(attendeeId: ID!, templateId: ID!): SendAttendeeTemplateEmailResult!
+
+  """
+  draft → sent: validates contacts/template/coverage, generates the access key, snapshots contacts, enqueues the invite.
+  """
+  sendOrder(orderId: ID!): Order!
   setAttendeeCustomFieldValues(attendeeId: ID!, input: SetAttendeeCustomFieldValuesInput!): Attendee!
   setEventImage(eventId: ID!, fileId: ID): Event!
   setPrimaryPartnerContact(contactId: ID!): PartnerContact!
@@ -1098,6 +1157,7 @@ type Mutation {
   updateGuestlist(guestlistId: ID!, input: UpdateGuestlistInput!): Guestlist!
   updateItem(input: UpdateItemInput!, itemId: ID!): Item!
   updateMe(input: UpdateMeInput!): User!
+  updateOrder(input: UpdateOrderInput!, orderId: ID!): Order!
   updatePartner(input: UpdatePartnerInput!, partnerId: ID!): Partner!
   updatePartnerContact(contactId: ID!, input: UpdatePartnerContactInput!): PartnerContact!
   updateRole(input: UpdateRoleInput!, roleId: ID!): Role!
@@ -1107,6 +1167,146 @@ type Mutation {
   updateWorkspaceMember(input: UpdateWorkspaceMemberInput!, memberId: ID!): WorkspaceMember!
   updateWorkspaceMemberRole(memberId: ID!, roleId: ID!): WorkspaceMember!
   verifyEmail(token: String!): VerifyEmailPayload!
+}
+
+"""
+A controlled, event-specific request to one workspace partner (spec 0032).
+The portal access key is a bearer secret and is never projected here — the
+only way to obtain the portal URL is the explicit revealOrderPortalLink
+mutation.
+"""
+type Order {
+  allowEditsAfterSubmit: Boolean!
+  approvalMode: OrderApprovalMode!
+  approvedAt: DateTime
+
+  """
+  The order's attendee rows (portal-submitted crew). Requires attendee.view.
+  """
+  attendees: [Attendee!]!
+  badges: OrderDerivedBadges!
+  changesRequestedMessage: String
+  closedAt: DateTime
+  contacts: [OrderContact!]!
+  createdAt: DateTime!
+  deadlineAt: DateTime
+  declinedAt: DateTime
+
+  """Rendered ORD-N code; derived, never stored."""
+  displayCode: String!
+  displayNumber: Int!
+  event: Event!
+
+  """Guestlists the partner may submit attendees into."""
+  guestlistAccess: [Guestlist!]!
+  id: ID!
+  instructions: String
+  itemAllocations: [OrderItemAllocation!]!
+
+  """
+  The order's item request rows in one scope, with attendee refs for grouping. Requires item.view.
+  """
+  itemRequests(scope: ItemRequestScope!): [OrderItemRequest!]!
+  maxAttendees: Int
+  partner: Partner!
+  pendingCounts: OrderPendingCounts!
+  portalActive: Boolean!
+  portalLastOpenedAt: DateTime
+  portalTemplate: Template
+  status: OrderStatus!
+  submittedAt: DateTime
+  updatedAt: DateTime!
+}
+
+"""
+Per-allocation usage counters. Pending + approved rows consume capacity;
+declined, revoked, and removed rows free it (spec 0032 counting rule).
+"""
+type OrderAllocationCounters {
+  approved: Int!
+  pending: Int!
+  remaining: Int!
+  requested: Int!
+}
+
+enum OrderApprovalMode {
+  AUTO_APPROVAL
+  MANUAL_REVIEW
+}
+
+"""
+A partner-contact recipient selection with its point-in-time send snapshot.
+"""
+type OrderContact {
+  id: ID!
+  inviteSentAt: DateTime
+  isPrimary: Boolean!
+  partnerContactId: ID!
+  recipientEmail: String
+  recipientName: String!
+}
+
+"""Derived read-time states (never stored; spec 0032 D4)."""
+type OrderDerivedBadges {
+  hasDeclinedRows: Boolean!
+  locked: Boolean!
+  needsPartnerChanges: Boolean!
+  overdue: Boolean!
+  partiallyApproved: Boolean!
+  pendingReview: Boolean!
+  portalOpened: Boolean!
+}
+
+type OrderItemAllocation {
+  counters: OrderAllocationCounters!
+  eventDate: EventDate
+  id: ID!
+  item: Item!
+  limit: Int!
+  scope: ItemRequestScope!
+}
+
+input OrderItemAllocationInput {
+  eventDateId: ID
+  itemId: ID!
+  limit: Int!
+  scope: ItemRequestScope!
+}
+
+"""One item request row in an order review queue."""
+type OrderItemRequest {
+  assignedItem: AssignedItem!
+
+  """Set for scope=ATTENDEE rows; null for order-level rows."""
+  attendee: Attendee
+  scope: ItemRequestScope!
+}
+
+type OrderPendingCounts {
+  pendingAttendeeItems: Int!
+  pendingAttendees: Int!
+  pendingOrderItems: Int!
+  total: Int!
+}
+
+input OrderReviewRowInput {
+  id: ID!
+  reviewNote: String
+}
+
+enum OrderStatus {
+  APPROVED
+  CHANGES_REQUESTED
+  CLOSED
+  DECLINED
+  DRAFT
+  SENT
+  SUBMITTED
+}
+
+input OrdersFilter {
+  partnerId: ID
+  status: OrderStatus
 }
 
 type PageInfo {
@@ -1284,6 +1484,10 @@ type Query {
   myActiveSessions: [AuthSessionInfo!]!
   myEmailPreferences: [EmailPreference!]!
   myWorkspaces: [WorkspaceMembership!]!
+  order(id: ID!): Order
+
+  """Event-scoped order list. Requires order.view."""
+  orders(eventId: ID!, filter: OrdersFilter): [Order!]!
   partner(id: ID!): Partner
   partnerActivity(after: String, first: Int, partnerId: ID!): ActivityConnection!
   partners(filter: PartnersFilter, workspaceId: ID!): [Partner!]!
@@ -1344,6 +1548,12 @@ type RequestEmailChangePayload {
   request: EmailChangeRequest!
 }
 
+input RequestOrderChangesInput {
+  declineAttendeeRows: [OrderReviewRowInput!]
+  declineItemRows: [OrderReviewRowInput!]
+  message: String!
+}
+
 input RequestPasswordResetInput {
   email: String!
 }
@@ -1355,6 +1565,14 @@ input ResetPasswordInput {
 
 type RestoreWorkspacePayload {
   workspace: Workspace!
+}
+
+"""
+One-time payload for the explicit portal-link reveal. Clients must not write
+this to any normalized cache or persistent storage.
+"""
+type RevealOrderPortalLinkPayload {
+  portalUrl: String!
 }
 
 type RevokeAllOtherSessionsPayload {
@@ -1622,6 +1840,22 @@ input UpdateMeInput {
   language: Language
   lastName: String
   timezone: String
+}
+
+"""
+Patch-style configuration update. Collection fields carry the full desired
+set and are diffed server-side. Lifecycle fields are not editable here.
+"""
+input UpdateOrderInput {
+  allocations: [OrderItemAllocationInput!]
+  allowEditsAfterSubmit: Boolean
+  approvalMode: OrderApprovalMode
+  deadlineAt: DateTime
+  guestlistIds: [ID!]
+  instructions: String
+  maxAttendees: Int
+  partnerContactIds: [ID!]
+  portalTemplateId: ID
 }
 
 input UpdatePartnerContactInput {

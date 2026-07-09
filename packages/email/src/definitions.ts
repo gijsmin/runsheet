@@ -164,4 +164,19 @@ export const definitions: {
     criticality: "best_effort",
     bodyRetentionMs: 7 * DAY_MS,
   },
+  "event.order_invite.v1": {
+    templateKey: "event.order_invite.v1",
+    version: 1,
+    buildSubject: ({ eventName, partnerName, locale }) =>
+      translate(
+        "email.orderInvite.subject",
+        { eventName, partnerName },
+        locale,
+      ),
+    criticality: "critical",
+    bodyRetentionMs: 24 * HOUR_MS,
+    // The body carries the write-capable portal bearer key (spec 0032 D2/D7):
+    // outbox body encryption + purge are load-bearing.
+    containsTokenUrl: true,
+  },
 };

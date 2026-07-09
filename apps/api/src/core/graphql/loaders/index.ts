@@ -32,6 +32,11 @@ import {
   createWorkspaceMembershipByUserAndWorkspaceLoader,
 } from "./memberships";
 import {
+  createOrderContactsByOrderIdLoader,
+  createOrderGuestlistAccessByOrderIdLoader,
+  createOrderItemAllocationsByOrderIdLoader,
+} from "./orders";
+import {
   createContactsByPartnerIdLoader,
   createPartnerByIdLoader,
 } from "./partners";
@@ -78,6 +83,11 @@ export const createDataLoaders = (
   guestlistsByEventId: createGuestlistsByEventIdLoader(deps),
   customFieldById: createCustomFieldByIdLoader(deps),
   customFieldsByGuestlistId: createCustomFieldsByGuestlistIdLoader(deps),
+  orderContactsByOrderId: createOrderContactsByOrderIdLoader(deps),
+  orderGuestlistAccessByOrderId:
+    createOrderGuestlistAccessByOrderIdLoader(deps),
+  orderItemAllocationsByOrderId:
+    createOrderItemAllocationsByOrderIdLoader(deps),
   partnerById: createPartnerByIdLoader(deps),
   contactsByPartnerId: createContactsByPartnerIdLoader(deps),
   templateById: createTemplateByIdLoader(deps),

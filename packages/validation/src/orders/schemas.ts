@@ -1,16 +1,26 @@
 import { z } from "zod";
 
-// Mirrors @runsheet/database enums (this package depends only on zod).
+// Mirrors @runsheet/database enums (this package depends only on zod). Input
+// schemas accept the UPPERCASE GraphQL enum names and transform to the stored
+// lowercase values (items-module convention).
 export const orderApprovalModeValues = [
   "auto_approval",
   "manual_review",
 ] as const;
 export type OrderApprovalMode = (typeof orderApprovalModeValues)[number];
-export const orderApprovalModeInputSchema = z.enum(orderApprovalModeValues);
+export const orderApprovalModeInputSchema = z
+  .enum(["AUTO_APPROVAL", "MANUAL_REVIEW"])
+  .transform(
+    (value): OrderApprovalMode => value.toLowerCase() as OrderApprovalMode,
+  );
 
 export const itemRequestScopeValues = ["attendee", "order"] as const;
 export type ItemRequestScope = (typeof itemRequestScopeValues)[number];
-export const itemRequestScopeInputSchema = z.enum(itemRequestScopeValues);
+export const itemRequestScopeInputSchema = z
+  .enum(["ATTENDEE", "ORDER"])
+  .transform(
+    (value): ItemRequestScope => value.toLowerCase() as ItemRequestScope,
+  );
 
 const trimmedNullableString = (maxLength: number) =>
   z

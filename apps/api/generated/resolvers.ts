@@ -14,6 +14,8 @@ import type { ItemParent } from '../src/modules/items/mapper';
 import type { ItemDateLimitParent } from '../src/modules/items/fields';
 import type { GuestlistParent } from '../src/modules/guestlists/mapper';
 import type { CustomFieldParent } from '../src/modules/guestlists/custom-fields/mapper';
+import type { OrderParent, OrderContactParent } from '../src/modules/orders/mapper';
+import type { OrderItemAllocationParent, OrderItemRequestParent } from '../src/modules/orders/fields';
 import type { PartnerParent } from '../src/modules/partners/mapper';
 import type { PartnerContactParent } from '../src/modules/partners/contacts/mapper';
 import type { TemplateParent } from '../src/modules/templates/mapper';
@@ -115,6 +117,8 @@ export type AssignedItem = {
   /** The user who issued the item, when the issuing actor was a user; else null. */
   issuedBy?: Maybe<User>;
   item: Item;
+  /** Current reviewer note (spec 0032); cleared when a declined row returns to pending. */
+  reviewNote?: Maybe<Scalars['String']['output']>;
   status: AssignedItemStatus;
   updatedAt: Scalars['DateTime']['output'];
 };
@@ -185,6 +189,8 @@ export type Attendee = {
   name: Scalars['String']['output'];
   relatedAttendees: Array<RelatedAttendee>;
   remarks: Array<AttendeeRemark>;
+  /** Current reviewer note (spec 0032); cleared when a declined row returns to pending. */
+  reviewNote?: Maybe<Scalars['String']['output']>;
   source: AttendeeSource;
   status: AttendeeStatus;
   updatedAt: Scalars['DateTime']['output'];
@@ -515,6 +521,15 @@ export type CreateItemInput = {
   perDateLimits?: InputMaybe<Array<PerDateLimitInput>>;
   quantityLimit?: InputMaybe<Scalars['Int']['input']>;
   quantityLimitMode?: InputMaybe<ItemQuantityLimitMode>;
+};
+
+export type CreateOrderInput = {
+  allowEditsAfterSubmit?: InputMaybe<Scalars['Boolean']['input']>;
+  approvalMode?: InputMaybe<OrderApprovalMode>;
+  deadlineAt?: InputMaybe<Scalars['DateTime']['input']>;
+  instructions?: InputMaybe<Scalars['String']['input']>;
+  maxAttendees?: InputMaybe<Scalars['Int']['input']>;
+  partnerId: Scalars['ID']['input'];
 };
 
 export type CreatePartnerContactInput = {
@@ -978,6 +993,10 @@ export type ItemQuantityLimitMode =
   | 'TOTAL'
   | 'UNLIMITED';
 
+export type ItemRequestScope =
+  | 'ATTENDEE'
+  | 'ORDER';
+
 export type ItemStatus =
   | 'ACTIVE'
   | 'ARCHIVED';
@@ -1006,6 +1025,8 @@ export type Mutation = {
    * assigned items in the same transaction (requires item.approve).
    */
   approveAttendee: Attendee;
+  /** Strict approve: rejected while any child row is pending (spec 0032 D5). */
+  approveOrder: Order;
   archiveCustomField: CustomField;
   archiveEvent: Event;
   archiveGuestlist: Guestlist;
@@ -1031,6 +1052,7 @@ export type Mutation = {
   checkInAttendee: Attendee;
   /** Removes a slot's assignment; returns true when a row was deleted. */
   clearTemplateAssignment: Scalars['Boolean']['output'];
+  closeOrder: Order;
   completeFileUpload: File;
   /**
    * Completes an email change. Public (token-proven). Revokes all sessions and
@@ -1046,6 +1068,7 @@ export type Mutation = {
   createFileUpload: CreateFileUploadPayload;
   createGuestlist: Guestlist;
   createItem: Item;
+  createOrder: Order;
   createPartner: Partner;
   createPartnerContact: PartnerContact;
   createRole: Role;
@@ -1059,10 +1082,13 @@ export type Mutation = {
    * issued, and revoked items are never touched.
    */
   declineAttendee: Attendee;
+  declineOrder: Order;
   deleteAttendee: Attendee;
   deleteAttendeeRemark: Attendee;
   deleteEvent: Event;
   deleteFile: File;
+  /** Draft-only soft delete; frees the plan-limit slot. */
+  deleteOrder: Scalars['Boolean']['output'];
   deleteRole: Role;
   disconnectGoogleIdentity: User;
   grantEventMembership: EventMembership;
@@ -1074,11 +1100,15 @@ export type Mutation = {
   logout: SuccessResponse;
   openWorkspaceBillingPortal: BillingPortalPayload;
   reactivateWorkspaceSubscription: WorkspaceBilling;
+  /** Replaces the access key — invalidates all previously shared links and re-activates the portal. */
+  regenerateOrderAccessKey: Order;
   register: SuccessResponse;
   removeAssignedItem: Attendee;
   removeEventDate: Scalars['ID']['output'];
   removeRelatedAttendee: Attendee;
   removeWorkspaceMember: WorkspaceMember;
+  /** Back to sent; child statuses are not wiped. Never available from closed. */
+  reopenOrder: Order;
   reorderCustomFields: Array<CustomField>;
   reorderGuestlists: Array<Guestlist>;
   reorderItems: Array<Item>;
@@ -1089,6 +1119,7 @@ export type Mutation = {
    */
   requestEmailChange: RequestEmailChangePayload;
   requestEmailVerification: SuccessResponse;
+  requestOrderChanges: Order;
   requestPasswordReset: SuccessResponse;
   resetPassword: SuccessResponse;
   restoreAssignedItems: Attendee;
@@ -1102,13 +1133,19 @@ export type Mutation = {
   restoreRole: Role;
   restoreTemplate: Template;
   restoreWorkspace: RestoreWorkspacePayload;
+  /** Returns the portal URL once per call; records order.portal_link_copied. */
+  revealOrderPortalLink: RevealOrderPortalLinkPayload;
   revokeAllOtherSessions: RevokeAllOtherSessionsPayload;
   revokeAssignedItems: Attendee;
   revokeEventMembership: Scalars['ID']['output'];
+  /** Sets portal_active = false without changing the key. */
+  revokeOrderPortal: Order;
   revokeSession: RevokeSessionPayload;
   revokeWorkspaceInvitation: WorkspaceInvitation;
   /** Render and queue an attendee email template for delivery to one attendee (internal). */
   sendAttendeeTemplateEmail: SendAttendeeTemplateEmailResult;
+  /** draft → sent: validates contacts/template/coverage, generates the access key, snapshots contacts, enqueues the invite. */
+  sendOrder: Order;
   setAttendeeCustomFieldValues: Attendee;
   setEventImage: Event;
   setPrimaryPartnerContact: PartnerContact;
@@ -1133,6 +1170,7 @@ export type Mutation = {
   updateGuestlist: Guestlist;
   updateItem: Item;
   updateMe: User;
+  updateOrder: Order;
   updatePartner: Partner;
   updatePartnerContact: PartnerContact;
   updateRole: Role;
@@ -1169,6 +1207,11 @@ export type MutationApproveAssignedItemsArgs = {
 export type MutationApproveAttendeeArgs = {
   attendeeId: Scalars['ID']['input'];
   includeItems?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+export type MutationApproveOrderArgs = {
+  orderId: Scalars['ID']['input'];
 };
 
 
@@ -1255,6 +1298,11 @@ export type MutationClearTemplateAssignmentArgs = {
 };
 
 
+export type MutationCloseOrderArgs = {
+  orderId: Scalars['ID']['input'];
+};
+
+
 export type MutationCompleteFileUploadArgs = {
   fileId: Scalars['ID']['input'];
 };
@@ -1312,6 +1360,12 @@ export type MutationCreateItemArgs = {
 };
 
 
+export type MutationCreateOrderArgs = {
+  eventId: Scalars['ID']['input'];
+  input: CreateOrderInput;
+};
+
+
 export type MutationCreatePartnerArgs = {
   input: CreatePartnerInput;
   workspaceId: Scalars['ID']['input'];
@@ -1358,6 +1412,11 @@ export type MutationDeclineAttendeeArgs = {
 };
 
 
+export type MutationDeclineOrderArgs = {
+  orderId: Scalars['ID']['input'];
+};
+
+
 export type MutationDeleteAttendeeArgs = {
   attendeeId: Scalars['ID']['input'];
 };
@@ -1375,6 +1434,11 @@ export type MutationDeleteEventArgs = {
 
 export type MutationDeleteFileArgs = {
   fileId: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteOrderArgs = {
+  orderId: Scalars['ID']['input'];
 };
 
 
@@ -1424,6 +1488,11 @@ export type MutationReactivateWorkspaceSubscriptionArgs = {
 };
 
 
+export type MutationRegenerateOrderAccessKeyArgs = {
+  orderId: Scalars['ID']['input'];
+};
+
+
 export type MutationRegisterArgs = {
   input: RegisterInput;
 };
@@ -1450,6 +1519,11 @@ export type MutationRemoveWorkspaceMemberArgs = {
 };
 
 
+export type MutationReopenOrderArgs = {
+  orderId: Scalars['ID']['input'];
+};
+
+
 export type MutationReorderCustomFieldsArgs = {
   guestlistId: Scalars['ID']['input'];
   input: ReorderCustomFieldsInput;
@@ -1470,6 +1544,12 @@ export type MutationReorderItemsArgs = {
 
 export type MutationRequestEmailChangeArgs = {
   newEmail: Scalars['String']['input'];
+};
+
+
+export type MutationRequestOrderChangesArgs = {
+  input: RequestOrderChangesInput;
+  orderId: Scalars['ID']['input'];
 };
 
 
@@ -1538,6 +1618,11 @@ export type MutationRestoreWorkspaceArgs = {
 };
 
 
+export type MutationRevealOrderPortalLinkArgs = {
+  orderId: Scalars['ID']['input'];
+};
+
+
 export type MutationRevokeAssignedItemsArgs = {
   assignedItemIds: Array<Scalars['ID']['input']>;
 };
@@ -1545,6 +1630,11 @@ export type MutationRevokeAssignedItemsArgs = {
 
 export type MutationRevokeEventMembershipArgs = {
   eventMembershipId: Scalars['ID']['input'];
+};
+
+
+export type MutationRevokeOrderPortalArgs = {
+  orderId: Scalars['ID']['input'];
 };
 
 
@@ -1561,6 +1651,11 @@ export type MutationRevokeWorkspaceInvitationArgs = {
 export type MutationSendAttendeeTemplateEmailArgs = {
   attendeeId: Scalars['ID']['input'];
   templateId: Scalars['ID']['input'];
+};
+
+
+export type MutationSendOrderArgs = {
+  orderId: Scalars['ID']['input'];
 };
 
 
@@ -1680,6 +1775,12 @@ export type MutationUpdateMeArgs = {
 };
 
 
+export type MutationUpdateOrderArgs = {
+  input: UpdateOrderInput;
+  orderId: Scalars['ID']['input'];
+};
+
+
 export type MutationUpdatePartnerArgs = {
   input: UpdatePartnerInput;
   partnerId: Scalars['ID']['input'];
@@ -1730,6 +1831,151 @@ export type MutationUpdateWorkspaceMemberRoleArgs = {
 
 export type MutationVerifyEmailArgs = {
   token: Scalars['String']['input'];
+};
+
+/**
+ * A controlled, event-specific request to one workspace partner (spec 0032).
+ * The portal access key is a bearer secret and is never projected here — the
+ * only way to obtain the portal URL is the explicit revealOrderPortalLink
+ * mutation.
+ */
+export type Order = {
+  __typename?: 'Order';
+  allowEditsAfterSubmit: Scalars['Boolean']['output'];
+  approvalMode: OrderApprovalMode;
+  approvedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** The order's attendee rows (portal-submitted crew). Requires attendee.view. */
+  attendees: Array<Attendee>;
+  badges: OrderDerivedBadges;
+  changesRequestedMessage?: Maybe<Scalars['String']['output']>;
+  closedAt?: Maybe<Scalars['DateTime']['output']>;
+  contacts: Array<OrderContact>;
+  createdAt: Scalars['DateTime']['output'];
+  deadlineAt?: Maybe<Scalars['DateTime']['output']>;
+  declinedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** Rendered ORD-N code; derived, never stored. */
+  displayCode: Scalars['String']['output'];
+  displayNumber: Scalars['Int']['output'];
+  event: Event;
+  /** Guestlists the partner may submit attendees into. */
+  guestlistAccess: Array<Guestlist>;
+  id: Scalars['ID']['output'];
+  instructions?: Maybe<Scalars['String']['output']>;
+  itemAllocations: Array<OrderItemAllocation>;
+  /** The order's item request rows in one scope, with attendee refs for grouping. Requires item.view. */
+  itemRequests: Array<OrderItemRequest>;
+  maxAttendees?: Maybe<Scalars['Int']['output']>;
+  partner: Partner;
+  pendingCounts: OrderPendingCounts;
+  portalActive: Scalars['Boolean']['output'];
+  portalLastOpenedAt?: Maybe<Scalars['DateTime']['output']>;
+  portalTemplate?: Maybe<Template>;
+  status: OrderStatus;
+  submittedAt?: Maybe<Scalars['DateTime']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+
+/**
+ * A controlled, event-specific request to one workspace partner (spec 0032).
+ * The portal access key is a bearer secret and is never projected here — the
+ * only way to obtain the portal URL is the explicit revealOrderPortalLink
+ * mutation.
+ */
+export type OrderItemRequestsArgs = {
+  scope: ItemRequestScope;
+};
+
+/**
+ * Per-allocation usage counters. Pending + approved rows consume capacity;
+ * declined, revoked, and removed rows free it (spec 0032 counting rule).
+ */
+export type OrderAllocationCounters = {
+  __typename?: 'OrderAllocationCounters';
+  approved: Scalars['Int']['output'];
+  pending: Scalars['Int']['output'];
+  remaining: Scalars['Int']['output'];
+  requested: Scalars['Int']['output'];
+};
+
+export type OrderApprovalMode =
+  | 'AUTO_APPROVAL'
+  | 'MANUAL_REVIEW';
+
+/** A partner-contact recipient selection with its point-in-time send snapshot. */
+export type OrderContact = {
+  __typename?: 'OrderContact';
+  id: Scalars['ID']['output'];
+  inviteSentAt?: Maybe<Scalars['DateTime']['output']>;
+  isPrimary: Scalars['Boolean']['output'];
+  partnerContactId: Scalars['ID']['output'];
+  recipientEmail?: Maybe<Scalars['String']['output']>;
+  recipientName: Scalars['String']['output'];
+};
+
+/** Derived read-time states (never stored; spec 0032 D4). */
+export type OrderDerivedBadges = {
+  __typename?: 'OrderDerivedBadges';
+  hasDeclinedRows: Scalars['Boolean']['output'];
+  locked: Scalars['Boolean']['output'];
+  needsPartnerChanges: Scalars['Boolean']['output'];
+  overdue: Scalars['Boolean']['output'];
+  partiallyApproved: Scalars['Boolean']['output'];
+  pendingReview: Scalars['Boolean']['output'];
+  portalOpened: Scalars['Boolean']['output'];
+};
+
+export type OrderItemAllocation = {
+  __typename?: 'OrderItemAllocation';
+  counters: OrderAllocationCounters;
+  eventDate?: Maybe<EventDate>;
+  id: Scalars['ID']['output'];
+  item: Item;
+  limit: Scalars['Int']['output'];
+  scope: ItemRequestScope;
+};
+
+export type OrderItemAllocationInput = {
+  eventDateId?: InputMaybe<Scalars['ID']['input']>;
+  itemId: Scalars['ID']['input'];
+  limit: Scalars['Int']['input'];
+  scope: ItemRequestScope;
+};
+
+/** One item request row in an order review queue. */
+export type OrderItemRequest = {
+  __typename?: 'OrderItemRequest';
+  assignedItem: AssignedItem;
+  /** Set for scope=ATTENDEE rows; null for order-level rows. */
+  attendee?: Maybe<Attendee>;
+  scope: ItemRequestScope;
+};
+
+export type OrderPendingCounts = {
+  __typename?: 'OrderPendingCounts';
+  pendingAttendeeItems: Scalars['Int']['output'];
+  pendingAttendees: Scalars['Int']['output'];
+  pendingOrderItems: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
+};
+
+export type OrderReviewRowInput = {
+  id: Scalars['ID']['input'];
+  reviewNote?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type OrderStatus =
+  | 'APPROVED'
+  | 'CHANGES_REQUESTED'
+  | 'CLOSED'
+  | 'DECLINED'
+  | 'DRAFT'
+  | 'SENT'
+  | 'SUBMITTED';
+
+export type OrdersFilter = {
+  partnerId?: InputMaybe<Scalars['ID']['input']>;
+  status?: InputMaybe<OrderStatus>;
 };
 
 export type PageInfo = {
@@ -1911,6 +2157,9 @@ export type Query = {
   myActiveSessions: Array<AuthSessionInfo>;
   myEmailPreferences: Array<EmailPreference>;
   myWorkspaces: Array<WorkspaceMembership>;
+  order?: Maybe<Order>;
+  /** Event-scoped order list. Requires order.view. */
+  orders: Array<Order>;
   partner?: Maybe<Partner>;
   partnerActivity: ActivityConnection;
   partners: Array<Partner>;
@@ -2019,6 +2268,17 @@ export type QueryInvitationByTokenArgs = {
 
 export type QueryItemArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryOrderArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryOrdersArgs = {
+  eventId: Scalars['ID']['input'];
+  filter?: InputMaybe<OrdersFilter>;
 };
 
 
@@ -2171,6 +2431,12 @@ export type RequestEmailChangePayload = {
   request: EmailChangeRequest;
 };
 
+export type RequestOrderChangesInput = {
+  declineAttendeeRows?: InputMaybe<Array<OrderReviewRowInput>>;
+  declineItemRows?: InputMaybe<Array<OrderReviewRowInput>>;
+  message: Scalars['String']['input'];
+};
+
 export type RequestPasswordResetInput = {
   email: Scalars['String']['input'];
 };
@@ -2183,6 +2449,15 @@ export type ResetPasswordInput = {
 export type RestoreWorkspacePayload = {
   __typename?: 'RestoreWorkspacePayload';
   workspace: Workspace;
+};
+
+/**
+ * One-time payload for the explicit portal-link reveal. Clients must not write
+ * this to any normalized cache or persistent storage.
+ */
+export type RevealOrderPortalLinkPayload = {
+  __typename?: 'RevealOrderPortalLinkPayload';
+  portalUrl: Scalars['String']['output'];
 };
 
 export type RevokeAllOtherSessionsPayload = {
@@ -2454,6 +2729,22 @@ export type UpdateMeInput = {
   language?: InputMaybe<Language>;
   lastName?: InputMaybe<Scalars['String']['input']>;
   timezone?: InputMaybe<Scalars['String']['input']>;
+};
+
+/**
+ * Patch-style configuration update. Collection fields carry the full desired
+ * set and are diffed server-side. Lifecycle fields are not editable here.
+ */
+export type UpdateOrderInput = {
+  allocations?: InputMaybe<Array<OrderItemAllocationInput>>;
+  allowEditsAfterSubmit?: InputMaybe<Scalars['Boolean']['input']>;
+  approvalMode?: InputMaybe<OrderApprovalMode>;
+  deadlineAt?: InputMaybe<Scalars['DateTime']['input']>;
+  guestlistIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  instructions?: InputMaybe<Scalars['String']['input']>;
+  maxAttendees?: InputMaybe<Scalars['Int']['input']>;
+  partnerContactIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  portalTemplateId?: InputMaybe<Scalars['ID']['input']>;
 };
 
 export type UpdatePartnerContactInput = {
@@ -2846,6 +3137,7 @@ export type ResolversTypes = {
   CreateFileUploadPayload: ResolverTypeWrapper<Omit<CreateFileUploadPayload, 'file'> & { file: ResolversTypes['File'] }>;
   CreateGuestlistInput: CreateGuestlistInput;
   CreateItemInput: CreateItemInput;
+  CreateOrderInput: CreateOrderInput;
   CreatePartnerContactInput: CreatePartnerContactInput;
   CreatePartnerInput: CreatePartnerInput;
   CreateRoleInput: CreateRoleInput;
@@ -2902,12 +3194,25 @@ export type ResolversTypes = {
   ItemCategory: ItemCategory;
   ItemDateLimit: ResolverTypeWrapper<ItemDateLimitParent>;
   ItemQuantityLimitMode: ItemQuantityLimitMode;
+  ItemRequestScope: ItemRequestScope;
   ItemStatus: ItemStatus;
   ItemsFilter: ItemsFilter;
   JSON: ResolverTypeWrapper<Scalars['JSON']['output']>;
   Language: Language;
   LoginInput: LoginInput;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
+  Order: ResolverTypeWrapper<OrderParent>;
+  OrderAllocationCounters: ResolverTypeWrapper<OrderAllocationCounters>;
+  OrderApprovalMode: OrderApprovalMode;
+  OrderContact: ResolverTypeWrapper<OrderContactParent>;
+  OrderDerivedBadges: ResolverTypeWrapper<OrderDerivedBadges>;
+  OrderItemAllocation: ResolverTypeWrapper<OrderItemAllocationParent>;
+  OrderItemAllocationInput: OrderItemAllocationInput;
+  OrderItemRequest: ResolverTypeWrapper<OrderItemRequestParent>;
+  OrderPendingCounts: ResolverTypeWrapper<OrderPendingCounts>;
+  OrderReviewRowInput: OrderReviewRowInput;
+  OrderStatus: OrderStatus;
+  OrdersFilter: OrdersFilter;
   PageInfo: ResolverTypeWrapper<PageInfo>;
   Partner: ResolverTypeWrapper<PartnerParent>;
   PartnerContact: ResolverTypeWrapper<PartnerContactParent>;
@@ -2930,9 +3235,11 @@ export type ResolversTypes = {
   ReorderGuestlistsInput: ReorderGuestlistsInput;
   ReorderItemsInput: ReorderItemsInput;
   RequestEmailChangePayload: ResolverTypeWrapper<RequestEmailChangePayload>;
+  RequestOrderChangesInput: RequestOrderChangesInput;
   RequestPasswordResetInput: RequestPasswordResetInput;
   ResetPasswordInput: ResetPasswordInput;
   RestoreWorkspacePayload: ResolverTypeWrapper<Omit<RestoreWorkspacePayload, 'workspace'> & { workspace: ResolversTypes['Workspace'] }>;
+  RevealOrderPortalLinkPayload: ResolverTypeWrapper<RevealOrderPortalLinkPayload>;
   RevokeAllOtherSessionsPayload: ResolverTypeWrapper<RevokeAllOtherSessionsPayload>;
   RevokeSessionPayload: ResolverTypeWrapper<RevokeSessionPayload>;
   Role: ResolverTypeWrapper<RoleParent>;
@@ -2963,6 +3270,7 @@ export type ResolversTypes = {
   UpdateGuestlistInput: UpdateGuestlistInput;
   UpdateItemInput: UpdateItemInput;
   UpdateMeInput: UpdateMeInput;
+  UpdateOrderInput: UpdateOrderInput;
   UpdatePartnerContactInput: UpdatePartnerContactInput;
   UpdatePartnerInput: UpdatePartnerInput;
   UpdateRoleInput: UpdateRoleInput;
@@ -3035,6 +3343,7 @@ export type ResolversParentTypes = {
   CreateFileUploadPayload: Omit<CreateFileUploadPayload, 'file'> & { file: ResolversParentTypes['File'] };
   CreateGuestlistInput: CreateGuestlistInput;
   CreateItemInput: CreateItemInput;
+  CreateOrderInput: CreateOrderInput;
   CreatePartnerContactInput: CreatePartnerContactInput;
   CreatePartnerInput: CreatePartnerInput;
   CreateRoleInput: CreateRoleInput;
@@ -3082,6 +3391,16 @@ export type ResolversParentTypes = {
   JSON: Scalars['JSON']['output'];
   LoginInput: LoginInput;
   Mutation: Record<PropertyKey, never>;
+  Order: OrderParent;
+  OrderAllocationCounters: OrderAllocationCounters;
+  OrderContact: OrderContactParent;
+  OrderDerivedBadges: OrderDerivedBadges;
+  OrderItemAllocation: OrderItemAllocationParent;
+  OrderItemAllocationInput: OrderItemAllocationInput;
+  OrderItemRequest: OrderItemRequestParent;
+  OrderPendingCounts: OrderPendingCounts;
+  OrderReviewRowInput: OrderReviewRowInput;
+  OrdersFilter: OrdersFilter;
   PageInfo: PageInfo;
   Partner: PartnerParent;
   PartnerContact: PartnerContactParent;
@@ -3100,9 +3419,11 @@ export type ResolversParentTypes = {
   ReorderGuestlistsInput: ReorderGuestlistsInput;
   ReorderItemsInput: ReorderItemsInput;
   RequestEmailChangePayload: RequestEmailChangePayload;
+  RequestOrderChangesInput: RequestOrderChangesInput;
   RequestPasswordResetInput: RequestPasswordResetInput;
   ResetPasswordInput: ResetPasswordInput;
   RestoreWorkspacePayload: Omit<RestoreWorkspacePayload, 'workspace'> & { workspace: ResolversParentTypes['Workspace'] };
+  RevealOrderPortalLinkPayload: RevealOrderPortalLinkPayload;
   RevokeAllOtherSessionsPayload: RevokeAllOtherSessionsPayload;
   RevokeSessionPayload: RevokeSessionPayload;
   Role: RoleParent;
@@ -3126,6 +3447,7 @@ export type ResolversParentTypes = {
   UpdateGuestlistInput: UpdateGuestlistInput;
   UpdateItemInput: UpdateItemInput;
   UpdateMeInput: UpdateMeInput;
+  UpdateOrderInput: UpdateOrderInput;
   UpdatePartnerContactInput: UpdatePartnerContactInput;
   UpdatePartnerInput: UpdatePartnerInput;
   UpdateRoleInput: UpdateRoleInput;
@@ -3189,6 +3511,7 @@ export type AssignedItemResolvers<ContextType = GraphQLContext, ParentType exten
   issuedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
   issuedBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   item?: Resolver<ResolversTypes['Item'], ParentType, ContextType>;
+  reviewNote?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   status?: Resolver<ResolversTypes['AssignedItemStatus'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
 };
@@ -3211,6 +3534,7 @@ export type AttendeeResolvers<ContextType = GraphQLContext, ParentType extends R
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   relatedAttendees?: Resolver<Array<ResolversTypes['RelatedAttendee']>, ParentType, ContextType>;
   remarks?: Resolver<Array<ResolversTypes['AttendeeRemark']>, ParentType, ContextType>;
+  reviewNote?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   source?: Resolver<ResolversTypes['AttendeeSource'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['AttendeeStatus'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
@@ -3558,6 +3882,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   addRelatedAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationAddRelatedAttendeeArgs, 'attendeeId' | 'input'>>;
   approveAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationApproveAssignedItemsArgs, 'assignedItemIds'>>;
   approveAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationApproveAttendeeArgs, 'attendeeId'>>;
+  approveOrder?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationApproveOrderArgs, 'orderId'>>;
   archiveCustomField?: Resolver<ResolversTypes['CustomField'], ParentType, ContextType, RequireFields<MutationArchiveCustomFieldArgs, 'customFieldId'>>;
   archiveEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationArchiveEventArgs, 'eventId'>>;
   archiveGuestlist?: Resolver<ResolversTypes['Guestlist'], ParentType, ContextType, RequireFields<MutationArchiveGuestlistArgs, 'guestlistId'>>;
@@ -3574,6 +3899,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   changeWorkspaceSubscriptionPlan?: Resolver<ResolversTypes['WorkspaceBilling'], ParentType, ContextType, RequireFields<MutationChangeWorkspaceSubscriptionPlanArgs, 'interval' | 'planKey' | 'workspaceId'>>;
   checkInAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationCheckInAttendeeArgs, 'attendeeId' | 'input'>>;
   clearTemplateAssignment?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationClearTemplateAssignmentArgs, 'eventId' | 'templateType'>>;
+  closeOrder?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationCloseOrderArgs, 'orderId'>>;
   completeFileUpload?: Resolver<ResolversTypes['File'], ParentType, ContextType, RequireFields<MutationCompleteFileUploadArgs, 'fileId'>>;
   confirmEmailChange?: Resolver<ResolversTypes['ConfirmEmailChangePayload'], ParentType, ContextType, RequireFields<MutationConfirmEmailChangeArgs, 'token'>>;
   createAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationCreateAttendeeArgs, 'eventId' | 'input'>>;
@@ -3584,6 +3910,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   createFileUpload?: Resolver<ResolversTypes['CreateFileUploadPayload'], ParentType, ContextType, RequireFields<MutationCreateFileUploadArgs, 'input'>>;
   createGuestlist?: Resolver<ResolversTypes['Guestlist'], ParentType, ContextType, RequireFields<MutationCreateGuestlistArgs, 'eventId' | 'input'>>;
   createItem?: Resolver<ResolversTypes['Item'], ParentType, ContextType, RequireFields<MutationCreateItemArgs, 'eventId' | 'input'>>;
+  createOrder?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationCreateOrderArgs, 'eventId' | 'input'>>;
   createPartner?: Resolver<ResolversTypes['Partner'], ParentType, ContextType, RequireFields<MutationCreatePartnerArgs, 'input' | 'workspaceId'>>;
   createPartnerContact?: Resolver<ResolversTypes['PartnerContact'], ParentType, ContextType, RequireFields<MutationCreatePartnerContactArgs, 'input' | 'partnerId'>>;
   createRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationCreateRoleArgs, 'input' | 'workspaceId'>>;
@@ -3592,10 +3919,12 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   deactivateWorkspace?: Resolver<ResolversTypes['DeactivateWorkspacePayload'], ParentType, ContextType, RequireFields<MutationDeactivateWorkspaceArgs, 'workspaceId'>>;
   declineAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeclineAssignedItemsArgs, 'assignedItemIds'>>;
   declineAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeclineAttendeeArgs, 'attendeeId'>>;
+  declineOrder?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationDeclineOrderArgs, 'orderId'>>;
   deleteAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeleteAttendeeArgs, 'attendeeId'>>;
   deleteAttendeeRemark?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationDeleteAttendeeRemarkArgs, 'remarkId'>>;
   deleteEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationDeleteEventArgs, 'eventId'>>;
   deleteFile?: Resolver<ResolversTypes['File'], ParentType, ContextType, RequireFields<MutationDeleteFileArgs, 'fileId'>>;
+  deleteOrder?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteOrderArgs, 'orderId'>>;
   deleteRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationDeleteRoleArgs, 'roleId'>>;
   disconnectGoogleIdentity?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
   grantEventMembership?: Resolver<ResolversTypes['EventMembership'], ParentType, ContextType, RequireFields<MutationGrantEventMembershipArgs, 'input'>>;
@@ -3607,16 +3936,19 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   logout?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType>;
   openWorkspaceBillingPortal?: Resolver<ResolversTypes['BillingPortalPayload'], ParentType, ContextType, RequireFields<MutationOpenWorkspaceBillingPortalArgs, 'workspaceId'>>;
   reactivateWorkspaceSubscription?: Resolver<ResolversTypes['WorkspaceBilling'], ParentType, ContextType, RequireFields<MutationReactivateWorkspaceSubscriptionArgs, 'workspaceId'>>;
+  regenerateOrderAccessKey?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationRegenerateOrderAccessKeyArgs, 'orderId'>>;
   register?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationRegisterArgs, 'input'>>;
   removeAssignedItem?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRemoveAssignedItemArgs, 'assignedItemId'>>;
   removeEventDate?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationRemoveEventDateArgs, 'eventDateId'>>;
   removeRelatedAttendee?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRemoveRelatedAttendeeArgs, 'attendeeId' | 'relatedAttendeeId'>>;
   removeWorkspaceMember?: Resolver<ResolversTypes['WorkspaceMember'], ParentType, ContextType, RequireFields<MutationRemoveWorkspaceMemberArgs, 'memberId'>>;
+  reopenOrder?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationReopenOrderArgs, 'orderId'>>;
   reorderCustomFields?: Resolver<Array<ResolversTypes['CustomField']>, ParentType, ContextType, RequireFields<MutationReorderCustomFieldsArgs, 'guestlistId' | 'input'>>;
   reorderGuestlists?: Resolver<Array<ResolversTypes['Guestlist']>, ParentType, ContextType, RequireFields<MutationReorderGuestlistsArgs, 'eventId' | 'input'>>;
   reorderItems?: Resolver<Array<ResolversTypes['Item']>, ParentType, ContextType, RequireFields<MutationReorderItemsArgs, 'eventId' | 'input'>>;
   requestEmailChange?: Resolver<ResolversTypes['RequestEmailChangePayload'], ParentType, ContextType, RequireFields<MutationRequestEmailChangeArgs, 'newEmail'>>;
   requestEmailVerification?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType>;
+  requestOrderChanges?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationRequestOrderChangesArgs, 'input' | 'orderId'>>;
   requestPasswordReset?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationRequestPasswordResetArgs, 'input'>>;
   resetPassword?: Resolver<ResolversTypes['SuccessResponse'], ParentType, ContextType, RequireFields<MutationResetPasswordArgs, 'input'>>;
   restoreAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRestoreAssignedItemsArgs, 'assignedItemIds'>>;
@@ -3630,12 +3962,15 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   restoreRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationRestoreRoleArgs, 'roleId'>>;
   restoreTemplate?: Resolver<ResolversTypes['Template'], ParentType, ContextType, RequireFields<MutationRestoreTemplateArgs, 'templateId'>>;
   restoreWorkspace?: Resolver<ResolversTypes['RestoreWorkspacePayload'], ParentType, ContextType, RequireFields<MutationRestoreWorkspaceArgs, 'workspaceId'>>;
+  revealOrderPortalLink?: Resolver<ResolversTypes['RevealOrderPortalLinkPayload'], ParentType, ContextType, RequireFields<MutationRevealOrderPortalLinkArgs, 'orderId'>>;
   revokeAllOtherSessions?: Resolver<ResolversTypes['RevokeAllOtherSessionsPayload'], ParentType, ContextType>;
   revokeAssignedItems?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationRevokeAssignedItemsArgs, 'assignedItemIds'>>;
   revokeEventMembership?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationRevokeEventMembershipArgs, 'eventMembershipId'>>;
+  revokeOrderPortal?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationRevokeOrderPortalArgs, 'orderId'>>;
   revokeSession?: Resolver<ResolversTypes['RevokeSessionPayload'], ParentType, ContextType, RequireFields<MutationRevokeSessionArgs, 'sessionId'>>;
   revokeWorkspaceInvitation?: Resolver<ResolversTypes['WorkspaceInvitation'], ParentType, ContextType, RequireFields<MutationRevokeWorkspaceInvitationArgs, 'invitationId'>>;
   sendAttendeeTemplateEmail?: Resolver<ResolversTypes['SendAttendeeTemplateEmailResult'], ParentType, ContextType, RequireFields<MutationSendAttendeeTemplateEmailArgs, 'attendeeId' | 'templateId'>>;
+  sendOrder?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationSendOrderArgs, 'orderId'>>;
   setAttendeeCustomFieldValues?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType, RequireFields<MutationSetAttendeeCustomFieldValuesArgs, 'attendeeId' | 'input'>>;
   setEventImage?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationSetEventImageArgs, 'eventId'>>;
   setPrimaryPartnerContact?: Resolver<ResolversTypes['PartnerContact'], ParentType, ContextType, RequireFields<MutationSetPrimaryPartnerContactArgs, 'contactId'>>;
@@ -3656,6 +3991,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   updateGuestlist?: Resolver<ResolversTypes['Guestlist'], ParentType, ContextType, RequireFields<MutationUpdateGuestlistArgs, 'guestlistId' | 'input'>>;
   updateItem?: Resolver<ResolversTypes['Item'], ParentType, ContextType, RequireFields<MutationUpdateItemArgs, 'input' | 'itemId'>>;
   updateMe?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationUpdateMeArgs, 'input'>>;
+  updateOrder?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationUpdateOrderArgs, 'input' | 'orderId'>>;
   updatePartner?: Resolver<ResolversTypes['Partner'], ParentType, ContextType, RequireFields<MutationUpdatePartnerArgs, 'input' | 'partnerId'>>;
   updatePartnerContact?: Resolver<ResolversTypes['PartnerContact'], ParentType, ContextType, RequireFields<MutationUpdatePartnerContactArgs, 'contactId' | 'input'>>;
   updateRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType, RequireFields<MutationUpdateRoleArgs, 'input' | 'roleId'>>;
@@ -3665,6 +4001,85 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   updateWorkspaceMember?: Resolver<ResolversTypes['WorkspaceMember'], ParentType, ContextType, RequireFields<MutationUpdateWorkspaceMemberArgs, 'input' | 'memberId'>>;
   updateWorkspaceMemberRole?: Resolver<ResolversTypes['WorkspaceMember'], ParentType, ContextType, RequireFields<MutationUpdateWorkspaceMemberRoleArgs, 'memberId' | 'roleId'>>;
   verifyEmail?: Resolver<ResolversTypes['VerifyEmailPayload'], ParentType, ContextType, RequireFields<MutationVerifyEmailArgs, 'token'>>;
+};
+
+export type OrderResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Order'] = ResolversParentTypes['Order']> = {
+  allowEditsAfterSubmit?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  approvalMode?: Resolver<ResolversTypes['OrderApprovalMode'], ParentType, ContextType>;
+  approvedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  attendees?: Resolver<Array<ResolversTypes['Attendee']>, ParentType, ContextType>;
+  badges?: Resolver<ResolversTypes['OrderDerivedBadges'], ParentType, ContextType>;
+  changesRequestedMessage?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  closedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  contacts?: Resolver<Array<ResolversTypes['OrderContact']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  deadlineAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  declinedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  displayCode?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  displayNumber?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  event?: Resolver<ResolversTypes['Event'], ParentType, ContextType>;
+  guestlistAccess?: Resolver<Array<ResolversTypes['Guestlist']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  instructions?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  itemAllocations?: Resolver<Array<ResolversTypes['OrderItemAllocation']>, ParentType, ContextType>;
+  itemRequests?: Resolver<Array<ResolversTypes['OrderItemRequest']>, ParentType, ContextType, RequireFields<OrderItemRequestsArgs, 'scope'>>;
+  maxAttendees?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+  partner?: Resolver<ResolversTypes['Partner'], ParentType, ContextType>;
+  pendingCounts?: Resolver<ResolversTypes['OrderPendingCounts'], ParentType, ContextType>;
+  portalActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  portalLastOpenedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  portalTemplate?: Resolver<Maybe<ResolversTypes['Template']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['OrderStatus'], ParentType, ContextType>;
+  submittedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+};
+
+export type OrderAllocationCountersResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['OrderAllocationCounters'] = ResolversParentTypes['OrderAllocationCounters']> = {
+  approved?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  pending?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  remaining?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  requested?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+};
+
+export type OrderContactResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['OrderContact'] = ResolversParentTypes['OrderContact']> = {
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  inviteSentAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  isPrimary?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  partnerContactId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  recipientEmail?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  recipientName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type OrderDerivedBadgesResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['OrderDerivedBadges'] = ResolversParentTypes['OrderDerivedBadges']> = {
+  hasDeclinedRows?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  locked?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  needsPartnerChanges?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  overdue?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  partiallyApproved?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  pendingReview?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  portalOpened?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+};
+
+export type OrderItemAllocationResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['OrderItemAllocation'] = ResolversParentTypes['OrderItemAllocation']> = {
+  counters?: Resolver<ResolversTypes['OrderAllocationCounters'], ParentType, ContextType>;
+  eventDate?: Resolver<Maybe<ResolversTypes['EventDate']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  item?: Resolver<ResolversTypes['Item'], ParentType, ContextType>;
+  limit?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  scope?: Resolver<ResolversTypes['ItemRequestScope'], ParentType, ContextType>;
+};
+
+export type OrderItemRequestResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['OrderItemRequest'] = ResolversParentTypes['OrderItemRequest']> = {
+  assignedItem?: Resolver<ResolversTypes['AssignedItem'], ParentType, ContextType>;
+  attendee?: Resolver<Maybe<ResolversTypes['Attendee']>, ParentType, ContextType>;
+  scope?: Resolver<ResolversTypes['ItemRequestScope'], ParentType, ContextType>;
+};
+
+export type OrderPendingCountsResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['OrderPendingCounts'] = ResolversParentTypes['OrderPendingCounts']> = {
+  pendingAttendeeItems?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  pendingAttendees?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  pendingOrderItems?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
 };
 
 export type PageInfoResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['PageInfo'] = ResolversParentTypes['PageInfo']> = {
@@ -3797,6 +4212,8 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   myActiveSessions?: Resolver<Array<ResolversTypes['AuthSessionInfo']>, ParentType, ContextType>;
   myEmailPreferences?: Resolver<Array<ResolversTypes['EmailPreference']>, ParentType, ContextType>;
   myWorkspaces?: Resolver<Array<ResolversTypes['WorkspaceMembership']>, ParentType, ContextType>;
+  order?: Resolver<Maybe<ResolversTypes['Order']>, ParentType, ContextType, RequireFields<QueryOrderArgs, 'id'>>;
+  orders?: Resolver<Array<ResolversTypes['Order']>, ParentType, ContextType, RequireFields<QueryOrdersArgs, 'eventId'>>;
   partner?: Resolver<Maybe<ResolversTypes['Partner']>, ParentType, ContextType, RequireFields<QueryPartnerArgs, 'id'>>;
   partnerActivity?: Resolver<ResolversTypes['ActivityConnection'], ParentType, ContextType, RequireFields<QueryPartnerActivityArgs, 'partnerId'>>;
   partners?: Resolver<Array<ResolversTypes['Partner']>, ParentType, ContextType, RequireFields<QueryPartnersArgs, 'workspaceId'>>;
@@ -3832,6 +4249,10 @@ export type RequestEmailChangePayloadResolvers<ContextType = GraphQLContext, Par
 
 export type RestoreWorkspacePayloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['RestoreWorkspacePayload'] = ResolversParentTypes['RestoreWorkspacePayload']> = {
   workspace?: Resolver<ResolversTypes['Workspace'], ParentType, ContextType>;
+};
+
+export type RevealOrderPortalLinkPayloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['RevealOrderPortalLinkPayload'] = ResolversParentTypes['RevealOrderPortalLinkPayload']> = {
+  portalUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export type RevokeAllOtherSessionsPayloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['RevokeAllOtherSessionsPayload'] = ResolversParentTypes['RevokeAllOtherSessionsPayload']> = {
@@ -4118,6 +4539,13 @@ export type Resolvers<ContextType = GraphQLContext> = {
   ItemDateLimit?: ItemDateLimitResolvers<ContextType>;
   JSON?: GraphQLScalarType;
   Mutation?: MutationResolvers<ContextType>;
+  Order?: OrderResolvers<ContextType>;
+  OrderAllocationCounters?: OrderAllocationCountersResolvers<ContextType>;
+  OrderContact?: OrderContactResolvers<ContextType>;
+  OrderDerivedBadges?: OrderDerivedBadgesResolvers<ContextType>;
+  OrderItemAllocation?: OrderItemAllocationResolvers<ContextType>;
+  OrderItemRequest?: OrderItemRequestResolvers<ContextType>;
+  OrderPendingCounts?: OrderPendingCountsResolvers<ContextType>;
   PageInfo?: PageInfoResolvers<ContextType>;
   Partner?: PartnerResolvers<ContextType>;
   PartnerContact?: PartnerContactResolvers<ContextType>;
@@ -4131,6 +4559,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   RelatedAttendee?: RelatedAttendeeResolvers<ContextType>;
   RequestEmailChangePayload?: RequestEmailChangePayloadResolvers<ContextType>;
   RestoreWorkspacePayload?: RestoreWorkspacePayloadResolvers<ContextType>;
+  RevealOrderPortalLinkPayload?: RevealOrderPortalLinkPayloadResolvers<ContextType>;
   RevokeAllOtherSessionsPayload?: RevokeAllOtherSessionsPayloadResolvers<ContextType>;
   RevokeSessionPayload?: RevokeSessionPayloadResolvers<ContextType>;
   Role?: RoleResolvers<ContextType>;

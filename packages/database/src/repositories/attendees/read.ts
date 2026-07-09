@@ -169,6 +169,14 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
       .map((row) => ({ status: row.status, count: Number(row.value) }));
   },
 
+  /** Lists one order's live attendee rows in display order (order review queue). */
+  listByOrderId: (orderId: string): Promise<Attendee[]> =>
+    db
+      .select()
+      .from(attendees)
+      .where(and(eq(attendees.orderId, orderId), isNull(attendees.deletedAt)))
+      .orderBy(asc(attendees.displayNumber), asc(attendees.id)),
+
   /**
    * Live attendee counts for one order grouped by status. Callers apply the
    * capacity rule (pending + approved count toward `max_attendees`; declined

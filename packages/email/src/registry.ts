@@ -6,6 +6,7 @@ import BillingSubscriptionReactivatedEmail from "./templates/billing/subscriptio
 import BillingSubscriptionStartedEmail from "./templates/billing/subscription-started";
 import BillingTrialEndingEmail from "./templates/billing/trial-ending";
 import EmailChangeConfirmedEmail from "./templates/email-change-confirmed";
+import OrderInviteEmail from "./templates/event/order-invite";
 import EmailChangeRequestedEmail from "./templates/email-change-requested";
 import EmailVerificationEmail from "./templates/email-verification";
 import ForgotPasswordEmail from "./templates/forgot-password";
@@ -85,6 +86,10 @@ export const registry: TemplateRegistry = {
   "system.billing.trial_ending.v1": {
     ...definitions["system.billing.trial_ending.v1"],
     component: BillingTrialEndingEmail,
+  },
+  "event.order_invite.v1": {
+    ...definitions["event.order_invite.v1"],
+    component: OrderInviteEmail,
   },
 };
 

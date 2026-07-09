@@ -1,0 +1,68 @@
+import type {
+  MutationResolvers,
+  QueryResolvers,
+  Resolvers,
+} from "@generated/resolvers";
+import {
+  orderFieldResolvers,
+  orderItemAllocationFieldResolvers,
+  orderItemRequestFieldResolvers,
+} from "./fields";
+import { approveOrderResolver } from "./mutations/approve-order";
+import { closeOrderResolver } from "./mutations/close-order";
+import { createOrderResolver } from "./mutations/create-order";
+import { declineOrderResolver } from "./mutations/decline-order";
+import { deleteOrderResolver } from "./mutations/delete-order";
+import { regenerateOrderAccessKeyResolver } from "./mutations/regenerate-order-access-key";
+import { reopenOrderResolver } from "./mutations/reopen-order";
+import { requestOrderChangesResolver } from "./mutations/request-order-changes";
+import { revealOrderPortalLinkResolver } from "./mutations/reveal-order-portal-link";
+import { revokeOrderPortalResolver } from "./mutations/revoke-order-portal";
+import { sendOrderResolver } from "./mutations/send-order";
+import { updateOrderResolver } from "./mutations/update-order";
+import { orderResolver } from "./queries/order";
+import { ordersResolver } from "./queries/orders";
+
+type OrderQueryKey = "orders" | "order";
+
+type OrderMutationKey =
+  | "createOrder"
+  | "updateOrder"
+  | "deleteOrder"
+  | "sendOrder"
+  | "approveOrder"
+  | "declineOrder"
+  | "requestOrderChanges"
+  | "reopenOrder"
+  | "closeOrder"
+  | "regenerateOrderAccessKey"
+  | "revokeOrderPortal"
+  | "revealOrderPortalLink";
+
+type OrderTypeKey = "Order" | "OrderItemAllocation" | "OrderItemRequest";
+
+export const orderQueryResolvers = {
+  orders: ordersResolver,
+  order: orderResolver,
+} satisfies Pick<QueryResolvers, OrderQueryKey>;
+
+export const orderMutationResolvers = {
+  createOrder: createOrderResolver,
+  updateOrder: updateOrderResolver,
+  deleteOrder: deleteOrderResolver,
+  sendOrder: sendOrderResolver,
+  approveOrder: approveOrderResolver,
+  declineOrder: declineOrderResolver,
+  requestOrderChanges: requestOrderChangesResolver,
+  reopenOrder: reopenOrderResolver,
+  closeOrder: closeOrderResolver,
+  regenerateOrderAccessKey: regenerateOrderAccessKeyResolver,
+  revokeOrderPortal: revokeOrderPortalResolver,
+  revealOrderPortalLink: revealOrderPortalLinkResolver,
+} satisfies Pick<MutationResolvers, OrderMutationKey>;
+
+export const orderTypeResolvers = {
+  Order: orderFieldResolvers,
+  OrderItemAllocation: orderItemAllocationFieldResolvers,
+  OrderItemRequest: orderItemRequestFieldResolvers,
+} satisfies Pick<Resolvers, OrderTypeKey>;

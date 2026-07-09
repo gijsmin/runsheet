@@ -1,0 +1,200 @@
+enum OrderStatus {
+  DRAFT
+  SENT
+  SUBMITTED
+  CHANGES_REQUESTED
+  APPROVED
+  DECLINED
+  CLOSED
+}
+
+enum OrderApprovalMode {
+  AUTO_APPROVAL
+  MANUAL_REVIEW
+}
+
+enum ItemRequestScope {
+  ATTENDEE
+  ORDER
+}
+
+"""
+A controlled, event-specific request to one workspace partner (spec 0032).
+The portal access key is a bearer secret and is never projected here — the
+only way to obtain the portal URL is the explicit revealOrderPortalLink
+mutation.
+"""
+type Order {
+  id: ID!
+  event: Event!
+  partner: Partner!
+  displayNumber: Int!
+  "Rendered ORD-N code; derived, never stored."
+  displayCode: String!
+  status: OrderStatus!
+  approvalMode: OrderApprovalMode!
+  deadlineAt: DateTime
+  maxAttendees: Int
+  allowEditsAfterSubmit: Boolean!
+  instructions: String
+  portalTemplate: Template
+  portalActive: Boolean!
+  portalLastOpenedAt: DateTime
+  submittedAt: DateTime
+  approvedAt: DateTime
+  declinedAt: DateTime
+  closedAt: DateTime
+  changesRequestedMessage: String
+  contacts: [OrderContact!]!
+  "Guestlists the partner may submit attendees into."
+  guestlistAccess: [Guestlist!]!
+  itemAllocations: [OrderItemAllocation!]!
+  "The order's attendee rows (portal-submitted crew). Requires attendee.view."
+  attendees: [Attendee!]!
+  "The order's item request rows in one scope, with attendee refs for grouping. Requires item.view."
+  itemRequests(scope: ItemRequestScope!): [OrderItemRequest!]!
+  pendingCounts: OrderPendingCounts!
+  badges: OrderDerivedBadges!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"A partner-contact recipient selection with its point-in-time send snapshot."
+type OrderContact {
+  id: ID!
+  partnerContactId: ID!
+  recipientName: String!
+  recipientEmail: String
+  isPrimary: Boolean!
+  inviteSentAt: DateTime
+}
+
+type OrderItemAllocation {
+  id: ID!
+  item: Item!
+  eventDate: EventDate
+  scope: ItemRequestScope!
+  limit: Int!
+  counters: OrderAllocationCounters!
+}
+
+"""
+Per-allocation usage counters. Pending + approved rows consume capacity;
+declined, revoked, and removed rows free it (spec 0032 counting rule).
+"""
+type OrderAllocationCounters {
+  requested: Int!
+  pending: Int!
+  approved: Int!
+  remaining: Int!
+}
+
+"One item request row in an order review queue."
+type OrderItemRequest {
+  assignedItem: AssignedItem!
+  "Set for scope=ATTENDEE rows; null for order-level rows."
+  attendee: Attendee
+  scope: ItemRequestScope!
+}
+
+type OrderPendingCounts {
+  pendingAttendees: Int!
+  pendingAttendeeItems: Int!
+  pendingOrderItems: Int!
+  total: Int!
+}
+
+"Derived read-time states (never stored; spec 0032 D4)."
+type OrderDerivedBadges {
+  pendingReview: Boolean!
+  locked: Boolean!
+  overdue: Boolean!
+  portalOpened: Boolean!
+  partiallyApproved: Boolean!
+  hasDeclinedRows: Boolean!
+  needsPartnerChanges: Boolean!
+}
+
+input OrdersFilter {
+  status: OrderStatus
+  partnerId: ID
+}
+
+input CreateOrderInput {
+  partnerId: ID!
+  approvalMode: OrderApprovalMode
+  deadlineAt: DateTime
+  maxAttendees: Int
+  allowEditsAfterSubmit: Boolean
+  instructions: String
+}
+
+input OrderItemAllocationInput {
+  itemId: ID!
+  eventDateId: ID
+  scope: ItemRequestScope!
+  limit: Int!
+}
+
+"""
+Patch-style configuration update. Collection fields carry the full desired
+set and are diffed server-side. Lifecycle fields are not editable here.
+"""
+input UpdateOrderInput {
+  approvalMode: OrderApprovalMode
+  deadlineAt: DateTime
+  maxAttendees: Int
+  allowEditsAfterSubmit: Boolean
+  instructions: String
+  portalTemplateId: ID
+  guestlistIds: [ID!]
+  allocations: [OrderItemAllocationInput!]
+  partnerContactIds: [ID!]
+}
+
+input OrderReviewRowInput {
+  id: ID!
+  reviewNote: String
+}
+
+input RequestOrderChangesInput {
+  message: String!
+  declineAttendeeRows: [OrderReviewRowInput!]
+  declineItemRows: [OrderReviewRowInput!]
+}
+
+"""
+One-time payload for the explicit portal-link reveal. Clients must not write
+this to any normalized cache or persistent storage.
+"""
+type RevealOrderPortalLinkPayload {
+  portalUrl: String!
+}
+
+extend type Query {
+  "Event-scoped order list. Requires order.view."
+  orders(eventId: ID!, filter: OrdersFilter): [Order!]!
+  order(id: ID!): Order
+}
+
+extend type Mutation {
+  createOrder(eventId: ID!, input: CreateOrderInput!): Order!
+  updateOrder(orderId: ID!, input: UpdateOrderInput!): Order!
+  "Draft-only soft delete; frees the plan-limit slot."
+  deleteOrder(orderId: ID!): Boolean!
+  "draft → sent: validates contacts/template/coverage, generates the access key, snapshots contacts, enqueues the invite."
+  sendOrder(orderId: ID!): Order!
+  "Strict approve: rejected while any child row is pending (spec 0032 D5)."
+  approveOrder(orderId: ID!): Order!
+  declineOrder(orderId: ID!): Order!
+  requestOrderChanges(orderId: ID!, input: RequestOrderChangesInput!): Order!
+  "Back to sent; child statuses are not wiped. Never available from closed."
+  reopenOrder(orderId: ID!): Order!
+  closeOrder(orderId: ID!): Order!
+  "Replaces the access key — invalidates all previously shared links and re-activates the portal."
+  regenerateOrderAccessKey(orderId: ID!): Order!
+  "Sets portal_active = false without changing the key."
+  revokeOrderPortal(orderId: ID!): Order!
+  "Returns the portal URL once per call; records order.portal_link_copied."
+  revealOrderPortalLink(orderId: ID!): RevealOrderPortalLinkPayload!
+}

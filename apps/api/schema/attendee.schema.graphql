@@ -61,6 +61,8 @@ type Attendee {
   briefingUrl: String!
   status: AttendeeStatus!
   source: AttendeeSource!
+  """Current reviewer note (spec 0032); cleared when a declined row returns to pending."""
+  reviewNote: String
   """
   Event dates this attendee is expected/allowed to participate in, ordered by
   (startsAt, name, id). Empty only for events that have no dates.
@@ -122,6 +124,8 @@ type AssignedItem {
   item: Item!
   eventDate: EventDate
   status: AssignedItemStatus!
+  """Current reviewer note (spec 0032); cleared when a declined row returns to pending."""
+  reviewNote: String
   """Issuance timestamp (0035); null when the item is not issued."""
   issuedAt: DateTime
   """Source of the issuance; null when the item is not issued."""

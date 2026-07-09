@@ -233,6 +233,17 @@ export const createAssignedItemsRepository = (db: DbClient) => ({
       .returning();
   },
 
+  /** Sets or clears the current reviewer note on one row (spec 0032 D6). */
+  setReviewNote: async (args: {
+    id: string;
+    reviewNote: string | null;
+  }): Promise<void> => {
+    await db
+      .update(assignedItems)
+      .set({ reviewNote: args.reviewNote, updatedAt: new Date() })
+      .where(eq(assignedItems.id, args.id));
+  },
+
   /**
    * Issues a batch of assigned items (0035). Writes `issued_*` only on rows that
    * are eligible at the DB level — approved, not yet issued, not soft-deleted —

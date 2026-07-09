@@ -17,7 +17,7 @@ describe("createOrderInputSchema", () => {
     });
     const full = createOrderInputSchema.parse({
       partnerId: uuid,
-      approvalMode: "auto_approval",
+      approvalMode: "AUTO_APPROVAL",
       deadlineAt: "2026-08-01T10:00:00.000Z",
       maxAttendees: 120,
       allowEditsAfterSubmit: true,
@@ -61,21 +61,21 @@ describe("orderItemAllocationInputSchema", () => {
     expect(
       orderItemAllocationInputSchema.parse({
         itemId: uuid,
-        scope: "attendee",
+        scope: "ATTENDEE",
         limit: 0,
       }).limit,
     ).toBe(0);
     expect(
       orderItemAllocationInputSchema.safeParse({
         itemId: uuid,
-        scope: "order",
+        scope: "ORDER",
         limit: -1,
       }).success,
     ).toBe(false);
     expect(
       orderItemAllocationInputSchema.safeParse({
         itemId: uuid,
-        scope: "operational",
+        scope: "OPERATIONAL",
         limit: 1,
       }).success,
     ).toBe(false);
@@ -101,8 +101,8 @@ describe("updateOrderInputSchema", () => {
     expect(
       updateOrderInputSchema.safeParse({
         allocations: [
-          { itemId: uuid, scope: "attendee", limit: 1 },
-          { itemId: uuid, scope: "attendee", limit: 2 },
+          { itemId: uuid, scope: "ATTENDEE", limit: 1 },
+          { itemId: uuid, scope: "ATTENDEE", limit: 2 },
         ],
       }).success,
     ).toBe(false);
@@ -110,9 +110,9 @@ describe("updateOrderInputSchema", () => {
     expect(
       updateOrderInputSchema.safeParse({
         allocations: [
-          { itemId: uuid, scope: "attendee", limit: 1 },
-          { itemId: uuid, scope: "order", limit: 2 },
-          { itemId: uuid, eventDateId: uuid2, scope: "attendee", limit: 3 },
+          { itemId: uuid, scope: "ATTENDEE", limit: 1 },
+          { itemId: uuid, scope: "ORDER", limit: 2 },
+          { itemId: uuid, eventDateId: uuid2, scope: "ATTENDEE", limit: 3 },
         ],
       }).success,
     ).toBe(true);

@@ -166,6 +166,19 @@ const billingTrialEndingInput = z.object({
   billingSettingsUrl: z.string().url(),
 });
 
+const orderInviteInput = z.object({
+  templateKey: z.literal("event.order_invite.v1"),
+  locale: localeSchema.optional(),
+  recipientName: z.string().min(1),
+  eventName: z.string().min(1),
+  partnerName: z.string().min(1),
+  orderCode: z.string().min(1),
+  deadlineAt: z.coerce.date().nullable().optional(),
+  instructions: z.string().nullable().optional(),
+  /** Bearer-key portal URL — the reason this template is containsTokenUrl. */
+  portalUrl: z.string().url(),
+});
+
 /**
  * Discriminated union of every email input shape. The `templateKey` literal
  * picks the right payload schema. `locale` is optional on every variant and
@@ -188,6 +201,7 @@ export const emailInputSchema = z.discriminatedUnion("templateKey", [
   billingSubscriptionCanceledInput,
   billingSubscriptionReactivatedInput,
   billingTrialEndingInput,
+  orderInviteInput,
 ]);
 
 export type EmailInput = z.infer<typeof emailInputSchema>;

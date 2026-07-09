@@ -132,6 +132,15 @@ export const previewData: {
     billingSettingsUrl:
       "https://app.runsheet.events/northpoint-studio/settings/billing",
   },
+  "event.order_invite.v1": {
+    recipientName: "Nadia Kovac",
+    eventName: "Harbor Lights Festival",
+    partnerName: "Shield Security",
+    orderCode: "ORD-7",
+    deadlineAt: inSevenDays(),
+    instructions: "Submit every guard with shift and entrance. Radios are per person.",
+    portalUrl: "https://external.runsheet.events/o/previewpreviewpreview12",
+  },
 };
 
 // Marker — exhaustive `Record<TemplateKey, ...>` typing makes unused-export checks happy.

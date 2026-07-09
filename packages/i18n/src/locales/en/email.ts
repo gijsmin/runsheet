@@ -269,6 +269,22 @@ export const email = {
       body: "This unsubscribe link is no longer valid. Sign in to manage your email preferences.",
     },
   },
+  orderInvite: {
+    subject: "{partnerName}: order for {eventName} on Runsheet",
+    preview: "Submit your crew and requests for {eventName}",
+    eyebrow: "Partner order",
+    title: "{eventName} — order {orderCode}",
+    subtitle:
+      "Hi {recipientName}, {partnerName} has an order to complete for {eventName}. Use the secure link below to submit your crew and requests.",
+    metaEvent: "Event",
+    metaPartner: "Partner",
+    metaOrder: "Order",
+    metaDeadline: "Deadline",
+    instructionsLabel: "Instructions from the organizer",
+    cta: "Open order portal",
+    fallback: "Or copy this link into your browser:",
+    hint: "This link gives access to your order — only share it with people who should submit on your behalf.",
+  },
   duration: {
     minute: "{count} minute",
     minutes: "{count} minutes",

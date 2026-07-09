@@ -40,6 +40,11 @@ import {
   itemTypeResolvers,
 } from "./items/module";
 import {
+  orderMutationResolvers,
+  orderQueryResolvers,
+  orderTypeResolvers,
+} from "./orders/module";
+import {
   partnerMutationResolvers,
   partnerQueryResolvers,
   partnerTypeResolvers,
@@ -73,6 +78,7 @@ export const resolvers = {
     ...fileQueryResolvers,
     ...activityQueryResolvers,
     ...attendeeQueryResolvers,
+    ...orderQueryResolvers,
     ...partnerQueryResolvers,
     ...templateQueryResolvers,
     ...billingQueryResolvers,
@@ -88,6 +94,7 @@ export const resolvers = {
     ...itemMutationResolvers,
     ...fileMutationResolvers,
     ...attendeeMutationResolvers,
+    ...orderMutationResolvers,
     ...partnerMutationResolvers,
     ...templateMutationResolvers,
     ...billingMutationResolvers,
@@ -102,6 +109,7 @@ export const resolvers = {
   ...userTypeResolvers,
   ...activityTypeResolvers,
   ...attendeeTypeResolvers,
+  ...orderTypeResolvers,
   ...partnerTypeResolvers,
   ...templateTypeResolvers,
 } satisfies Resolvers;
