@@ -1,6 +1,6 @@
 # 0032 Partner Orders — Tasks
 
-Status: **in progress** — task **01** executed 2026-07-09 (spec ratified with Approval Record; OQs closed with the recorded defaults); tasks 02+ unblocked.
+Status: **in progress** — tasks **01–10 implemented** on `feature/partner-orders` (commits `69aaff49…be1d0f45`, 2026-07-09). **Revision B (Order Detail UX alignment, 2026-07-09) added tasks 11–14** — open. The spec's §Revision B and rewritten §UI Notes are leading over task 09's v1 six-tab detail layout and over the June `claude-design-export` order canvas.
 
 ## Spec
 
@@ -58,18 +58,26 @@ writes, partner-actor activity) is owned by `0033` and is out of scope for every
 | 06 | [06-review-allocation-and-row-notes.md](06-review-allocation-and-row-notes.md) | backend | Child-review extensions (notes, order-scoped rows), allocation counting, advisory lock | 03, 05 |
 | 07 | [07-order-page-block-contract-editor-and-preview.md](07-order-page-block-contract-editor-and-preview.md) | shared + backend + frontend | Six `order_page` block kinds, required/default blocks, variables, selection validation, editor cards, preview-as-order | 02, 05 |
 | 08 | [08-emails-activity-and-audit-safety.md](08-emails-activity-and-audit-safety.md) | backend + email | Fixed invite/changes-requested emails; internal activity strings; metadata redaction | 05 |
-| 09 | [09-dashboard-orders-area.md](09-dashboard-orders-area.md) | frontend | Orders route + nav, list, detail tabs, configuration, send dialog, `portal_editable` toggle | 05, 06, 07, 08 |
+| 09 | [09-dashboard-orders-area.md](09-dashboard-orders-area.md) | frontend | Orders route + nav, list, detail tabs, configuration, send dialog, `portal_editable` toggle — **detail layout superseded in part by 14** | 05, 06, 07, 08 |
 | 10 | [10-tests-verification-and-rollout.md](10-tests-verification-and-rollout.md) | all | Scenario integration suites, unit coverage, manual QA, rollout checklist | all |
+| 11 | [11-order-identity-and-editing-extensions.md](11-order-identity-and-editing-extensions.md) | db + backend | `orders.name`, draft-only partner change, primary-contact designation, manual attendee attach/remove | 02–06 |
+| 12 | [12-order-custom-fields.md](12-order-custom-fields.md) | db + backend + settings UI | `order_custom_fields` + values, definition CRUD + settings surface, value-set mutation | 02, 05 |
+| 13 | [13-order-remarks.md](13-order-remarks.md) | db + backend | `order_remarks` mirror of attendee remarks, `order.remarks.manage`, activity strings | 02, 05 |
+| 14 | [14-order-detail-attendee-parity.md](14-order-detail-attendee-parity.md) | frontend | Detail rebuilt in the attendee-detail language: Overview / Attendees / Remarks / History, sidebar, inline editing, reused allocation/review machinery | 11, 12, 13 |
 
 ## Dependency graph
 
 ```
 01 ─► 02 ─► 03 ─► 04 ─► 05 ─┬─► 06 ─┐
-                            ├─► 07 ─┼─► 09 ─► 10
+                            ├─► 07 ─┼─► 09 ─► 10          (implemented)
                             └─► 08 ─┘
+Revision B:      (02–06) ─► 11 ─┐
+                 (02, 05) ─► 12 ─┼─► 14
+                 (02, 05) ─► 13 ─┘
 ```
 
 06/07/08 are parallelizable after 05 (separate lanes: review helpers / template layer / email+activity).
+11/12/13 are parallelizable (separate lanes: orders+attendees mutations / new custom-field tables+module / new remarks table+mutations); 14 is frontend-only and lands last.
 
 ## Suggested implementation sequence
 
@@ -81,6 +89,9 @@ writes, partner-actor activity) is owned by `0033` and is out of scope for every
 6. **06 / 07 / 08** in parallel: review/allocation helpers · template block contract + preview · emails + activity.
 7. **09** Dashboard Orders area (needs the GraphQL fields from 05–08).
 8. **10** Tests, verification, rollout checklist.
+9. **11 / 12 / 13** in parallel (Revision B backend: identity+editing · custom fields · remarks).
+10. **14** Order detail rebuilt to attendee-detail parity (consumes 11–13; supersedes 09's detail
+    layout — list/create/send surfaces from 09 stay).
 
 ## Cross-spec dependencies
 
@@ -176,6 +187,13 @@ pnpm verify                              # full gate
 - [ ] Dashboard Orders area complete with review, portal/template, and configuration surfaces (09).
 - [ ] All three persona scenario suites green; lifecycle/allocation/permission matrices covered;
       rollout checklist executed (10).
+- [ ] `orders.name`, draft-only partner change, primary-contact designation, manual attendee
+      attach/remove shipped with their validation matrices (11).
+- [ ] Order custom fields: definitions + values + settings surface + value-set mutation (12).
+- [ ] Order remarks: table, mutations, `order.remarks.manage`, activity strings (13).
+- [ ] Order detail speaks the attendee-detail language: Overview / Attendees / Remarks / History,
+      summary sidebar, inline editing, split allocation groups, reused review machinery — the
+      mixed-scope scenario (wristbands / tent / walkie-talkies) reads and reviews correctly (14).
 
 ## Definition of done
 

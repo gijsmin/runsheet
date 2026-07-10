@@ -1,5 +1,13 @@
 # 09. Dashboard Orders area
 
+> **Superseded in part (Revision B, 2026-07-09):** this task shipped as written (six-tab detail:
+> overview / configuration / attendees / items / portal / activity). The spec's rewritten §UI Notes
+> now mandates attendee-detail parity — tabs **Overview / Attendees / Remarks / History**, summary
+> sidebar, inline editing — delivered by [task 14](14-order-detail-attendee-parity.md) (with backend
+> from [11](11-order-identity-and-editing-extensions.md)/[12](12-order-custom-fields.md)/[13](13-order-remarks.md)).
+> The route+nav, order list, create flow, send dialog, and `portal_editable` toggle from this task
+> remain current.
+
 ## Objective
 
 Build the internal Orders surfaces: an event-scoped route group + nav entry, the order list, the
