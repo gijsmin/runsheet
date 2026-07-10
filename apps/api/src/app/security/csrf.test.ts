@@ -14,6 +14,9 @@ describe("csrf helpers", () => {
     expect(EXEMPT_EXACT_PATHS).toEqual([
       "/auth/refresh",
       "/auth/logout",
+      "/auth/mobile/login",
+      "/auth/mobile/refresh",
+      "/auth/mobile/logout",
       "/webhooks/stripe",
       "/email/unsubscribe",
       "/external/briefing/resolve",
@@ -21,6 +24,9 @@ describe("csrf helpers", () => {
 
     expect(isCsrfExempt("POST", "/auth/refresh?next=1")).toBe(true);
     expect(isCsrfExempt("POST", "/auth/logout")).toBe(true);
+    expect(isCsrfExempt("POST", "/auth/mobile/login")).toBe(true);
+    expect(isCsrfExempt("POST", "/auth/mobile/refresh?x=1")).toBe(true);
+    expect(isCsrfExempt("POST", "/auth/mobile/logout")).toBe(true);
     expect(isCsrfExempt("POST", "/webhooks/stripe?pretty=1")).toBe(true);
     expect(isCsrfExempt("POST", "/email/unsubscribe?token=abc")).toBe(true);
     expect(isCsrfExempt("POST", "/external/briefing/resolve")).toBe(true);

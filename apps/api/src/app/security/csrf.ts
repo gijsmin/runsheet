@@ -8,6 +8,11 @@ export const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 export const EXEMPT_EXACT_PATHS: readonly string[] = [
   "/auth/refresh",
   "/auth/logout",
+  // Native mobile endpoints authenticate with explicit bearer credentials in
+  // the body/header — no ambient browser cookies, so CSRF does not apply.
+  "/auth/mobile/login",
+  "/auth/mobile/refresh",
+  "/auth/mobile/logout",
   "/webhooks/stripe",
   // Unsubscribe is authenticated by its own signed token and is reachable from
   // an email client that cannot carry the dashboard CSRF cookie/header.

@@ -98,6 +98,26 @@ export const createAuthGraphqlRateLimitPreHandler = (
   };
 };
 
+export const createAuthMobileLoginRateLimitPreHandler = (
+  app: FastifyInstance,
+): preHandlerAsyncHookHandler => {
+  const rateLimit = app.createRateLimit({
+    max: AUTH_RATE_LIMIT_PER_MINUTE,
+    timeWindow: 60_000,
+  });
+
+  return async (request, reply) => {
+    const result = await rateLimit(request);
+    if (result.isAllowed || !result.isExceeded) return;
+
+    request.log.warn({
+      bucket: "auth-mobile-login",
+      msg: "rate_limit.exceeded",
+    });
+    sendRestRateLimited(reply);
+  };
+};
+
 export const createAuthRefreshRateLimitPreHandler = (
   app: FastifyInstance,
 ): preHandlerAsyncHookHandler => {

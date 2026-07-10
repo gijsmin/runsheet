@@ -14,6 +14,7 @@ export const issueSession = async (
   repos: Repositories,
   userId: string,
   request: FastifyRequest,
+  options?: { deviceLabel?: string },
 ): Promise<{ raw: string; expiresAt: Date; sessionId: string }> => {
   const raw = generateRefreshToken();
   const refreshHash = hashRefreshToken(raw, env.TOKEN_SECRET);
@@ -22,7 +23,7 @@ export const issueSession = async (
     userId,
     refreshTokenHash: refreshHash,
     expiresAt,
-    userAgent: request.headers["user-agent"] ?? null,
+    userAgent: options?.deviceLabel ?? request.headers["user-agent"] ?? null,
     ipAddress: request.ip ?? null,
     city: readHeader(request.headers["cf-ipcity"]),
     country: readHeader(request.headers["cf-ipcountry"]),

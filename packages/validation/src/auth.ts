@@ -103,3 +103,29 @@ export const changePasswordInputSchema = z
   });
 
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
+
+/**
+ * Optional device label sent by the mobile app at login. Non-authoritative
+ * display metadata for the session list; trimmed, empty coerces to omitted.
+ */
+const deviceNameSchema = z.string().trim().min(1).max(120).optional();
+
+/** Input for `POST /auth/mobile/login`: credentials plus an optional device label. */
+export const mobileLoginInputSchema = z.object({
+  email: emailSchema,
+  password: loginPasswordSchema,
+  deviceName: deviceNameSchema,
+});
+
+export type MobileLoginInput = z.infer<typeof mobileLoginInputSchema>;
+
+/**
+ * Input for `POST /auth/mobile/refresh`. The refresh token is the credential;
+ * the session id binds the request to the session that issued it.
+ */
+export const mobileRefreshInputSchema = z.object({
+  refreshToken: z.string().min(1).max(256),
+  sessionId: z.uuid(),
+});
+
+export type MobileRefreshInput = z.infer<typeof mobileRefreshInputSchema>;
