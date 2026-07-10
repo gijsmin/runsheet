@@ -10,6 +10,7 @@ overrides:
   graphql: 16.14.2
 allowBuilds:
   argon2: true
+  better-sqlite3: true
   caporal: false
   esbuild: true
   msw: true

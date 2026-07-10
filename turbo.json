@@ -20,6 +20,7 @@
       "dependsOn": ["^build", "typecheck"],
       "inputs": [
         "src/**/*.{ts,tsx}",
+        "src/**/*.json",
         "generated/**/*.{ts,tsx,graphql}",
         "build.ts",
         "healthcheck.ts",
@@ -36,6 +37,7 @@
       "cache": true,
       "inputs": [
         "src/**/*.{ts,tsx}",
+        "src/**/*.json",
         "test/**/*.{ts,tsx}",
         "generated/**/*.{ts,tsx,graphql}",
         "graphql-env.d.ts",
@@ -95,6 +97,44 @@
         "package.json"
       ],
       "outputs": []
+    },
+    "@runsheet/mobile#codegen": {
+      "dependsOn": ["@runsheet/api#codegen"],
+      "inputs": [
+        "../api/generated/schema.graphql",
+        "src/**/*.{ts,tsx}",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": ["graphql-env.d.ts"]
+    },
+    "@runsheet/mobile#typecheck": {
+      "cache": true,
+      "inputs": [
+        "src/**/*.{ts,tsx}",
+        "graphql-env.d.ts",
+        "app.config.ts",
+        "vitest.config.ts",
+        "drizzle.config.ts",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": [".tsbuildinfo"]
+    },
+    "@runsheet/mobile#build": {
+      "dependsOn": ["typecheck"],
+      "env": ["EXPO_PUBLIC_API_URL", "NODE_ENV"],
+      "inputs": [
+        ".env*",
+        "src/**/*.{ts,tsx}",
+        "src/**/*.sql",
+        "assets/**",
+        "graphql-env.d.ts",
+        "app.config.ts",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": ["dist/**"]
     },
     "@runsheet/dashboard#codegen": {
       "dependsOn": ["@runsheet/api#codegen"],

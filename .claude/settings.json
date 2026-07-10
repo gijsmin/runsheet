@@ -36,6 +36,10 @@
       "Edit(/apps/dashboard/src/routeTree.gen.ts)",
       "Edit(/apps/web/src/routeTree.gen.ts)",
       "Edit(/packages/database/migrations/**)",
+      "Edit(/apps/mobile/graphql-env.d.ts)",
+      "Edit(/apps/mobile/src/db/migrations/**)",
+      "Edit(/apps/api/src/core/graphql/persisted-operations.generated.json)",
+      "Edit(/apps/api/src/core/graphql/persisted-operations.mobile.generated.json)",
       "Edit(/pnpm-lock.yaml)"
     ]
   },

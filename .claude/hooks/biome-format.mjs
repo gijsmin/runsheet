@@ -27,8 +27,12 @@ const EXTENSIONS = new Set([
 
 const GENERATED = [
   "apps/api/generated/",
+  "apps/api/src/core/graphql/persisted-operations.generated.json",
+  "apps/api/src/core/graphql/persisted-operations.mobile.generated.json",
   "apps/dashboard/graphql-env.d.ts",
   "apps/dashboard/src/routeTree.gen.ts",
+  "apps/mobile/graphql-env.d.ts",
+  "apps/mobile/src/db/migrations/",
   "apps/web/src/routeTree.gen.ts",
   "packages/database/migrations/",
 ];

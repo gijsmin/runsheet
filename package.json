@@ -12,6 +12,7 @@
     "dev:dashboard": "pnpm --filter @runsheet/dashboard dev",
     "dev:web": "pnpm --filter @runsheet/web dev",
     "dev:external": "pnpm --filter @runsheet/external dev",
+    "dev:mobile": "pnpm --filter @runsheet/mobile dev",
     "storybook": "node scripts/run-storybook-keepalive.mjs",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",

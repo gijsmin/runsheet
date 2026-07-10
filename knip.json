@@ -38,6 +38,30 @@
     "apps/web": {
       "entry": ["src/router.tsx", "src/server.ts"]
     },
+    "apps/mobile": {
+      "entry": [
+        "src/app/**/*.tsx",
+        "app.config.ts",
+        "vitest.config.ts",
+        "drizzle.config.ts"
+      ],
+      "project": ["src/**/*.{ts,tsx}"],
+      "ignoreDependencies": [
+        "expo-dev-client",
+        "expo-splash-screen",
+        "expo-status-bar",
+        "expo-system-ui",
+        "expo-secure-store",
+        "expo-sqlite",
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets",
+        "react-native-safe-area-context",
+        "react-native-screens",
+        "babel-preset-expo",
+        "typescript"
+      ]
+    },
     "apps/worker": {
       "entry": ["healthcheck.ts"],
       "ignoreDependencies": [
