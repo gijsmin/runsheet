@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "@expo/ui": "~57.0.4",
+    "@expo/vector-icons": "^15.1.1",
     "@hookform/resolvers": "^5.4.0",
     "@runsheet/validation": "workspace:*",
     "@shopify/flash-list": "2.0.2",

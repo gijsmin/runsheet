@@ -39,12 +39,7 @@
       "entry": ["src/router.tsx", "src/server.ts"]
     },
     "apps/mobile": {
-      "entry": [
-        "src/app/**/*.tsx",
-        "app.config.ts",
-        "vitest.config.ts",
-        "drizzle.config.ts"
-      ],
+      "entry": ["src/app/**/*.tsx", "app.config.ts", "vitest.config.ts"],
       "project": ["src/**/*.{ts,tsx}"],
       "ignoreDependencies": [
         "expo-dev-client",

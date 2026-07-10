@@ -1,0 +1,193 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const secureStore = new Map<string, string>();
+const setItemCalls: Array<{ key: string; value: string }> = [];
+
+vi.mock("expo-secure-store", () => ({
+  getItemAsync: async (key: string) => secureStore.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => {
+    setItemCalls.push({ key, value });
+    secureStore.set(key, value);
+  },
+  deleteItemAsync: async (key: string) => {
+    secureStore.delete(key);
+  },
+}));
+
+vi.mock("expo-constants", () => ({
+  default: { expoConfig: { hostUri: "127.0.0.1:8081" } },
+}));
+
+const fetchMock = vi.fn<typeof fetch>();
+vi.stubGlobal("fetch", fetchMock);
+vi.stubGlobal("__DEV__", true);
+
+const {
+  clearSession,
+  getAccessToken,
+  hasSession,
+  isAccessTokenExpired,
+  loginWithPassword,
+  logoutSession,
+  onAuthLost,
+  refreshSession,
+  restoreSession,
+} = await import("./session-store");
+
+const futureIso = (ms: number) => new Date(Date.now() + ms).toISOString();
+
+const sessionFixture = (overrides: Partial<Record<string, string>> = {}) => ({
+  accessToken: "access-1",
+  accessTokenExpiresAt: futureIso(600_000),
+  refreshToken: "refresh-1",
+  refreshTokenExpiresAt: futureIso(3_000_000),
+  sessionId: "11111111-1111-4111-8111-111111111111",
+  ...overrides,
+});
+
+const jsonResponse = (status: number, body: unknown): Response =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+
+beforeEach(async () => {
+  secureStore.clear();
+  setItemCalls.length = 0;
+  fetchMock.mockReset();
+  await clearSession();
+});
+
+describe("restoreSession", () => {
+  it("restores a persisted session blob", async () => {
+    secureStore.set("runsheet.session.v1", JSON.stringify(sessionFixture()));
+    await restoreSession();
+    expect(hasSession()).toBe(true);
+    expect(getAccessToken()).toBe("access-1");
+  });
+
+  it("treats a corrupt blob as signed out", async () => {
+    secureStore.set("runsheet.session.v1", "{not json");
+    await restoreSession();
+    expect(hasSession()).toBe(false);
+  });
+});
+
+describe("isAccessTokenExpired", () => {
+  it("is expired without a session and within the skew window", async () => {
+    expect(isAccessTokenExpired()).toBe(true);
+    secureStore.set(
+      "runsheet.session.v1",
+      JSON.stringify(
+        sessionFixture({ accessTokenExpiresAt: futureIso(10_000) }),
+      ),
+    );
+    await restoreSession();
+    // 10s remaining is inside the 30s skew.
+    expect(isAccessTokenExpired()).toBe(true);
+  });
+
+  it("is valid with comfortable time remaining", async () => {
+    secureStore.set("runsheet.session.v1", JSON.stringify(sessionFixture()));
+    await restoreSession();
+    expect(isAccessTokenExpired()).toBe(false);
+  });
+});
+
+describe("loginWithPassword", () => {
+  it("persists the returned session", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, sessionFixture()));
+    await loginWithPassword({ email: "a@b.co", password: "pw" });
+    expect(hasSession()).toBe(true);
+    expect(secureStore.get("runsheet.session.v1")).toContain("refresh-1");
+  });
+
+  it("maps REST errors to AppError categories", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(401, {
+        error: { code: "INVALID_CREDENTIALS", message: "Invalid" },
+      }),
+    );
+    await expect(
+      loginWithPassword({ email: "a@b.co", password: "pw" }),
+    ).rejects.toMatchObject({
+      category: "validation",
+      code: "INVALID_CREDENTIALS",
+    });
+    expect(hasSession()).toBe(false);
+  });
+});
+
+describe("refreshSession", () => {
+  beforeEach(async () => {
+    secureStore.set("runsheet.session.v1", JSON.stringify(sessionFixture()));
+    await restoreSession();
+  });
+
+  it("persists the rotated pair before resolving", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        200,
+        sessionFixture({ accessToken: "access-2", refreshToken: "refresh-2" }),
+      ),
+    );
+    const outcome = await refreshSession();
+    expect(outcome).toBe("ok");
+    // The rotated refresh token was written to SecureStore during the call.
+    const persisted = setItemCalls.at(-1);
+    expect(persisted?.value).toContain("refresh-2");
+    expect(getAccessToken()).toBe("access-2");
+  });
+
+  it("keeps the session on network failure", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+    const outcome = await refreshSession();
+    expect(outcome).toBe("network");
+    expect(hasSession()).toBe(true);
+    expect(getAccessToken()).toBe("access-1");
+  });
+
+  it("clears the session and notifies only on server-confirmed rejection", async () => {
+    const lost = vi.fn();
+    const unsubscribe = onAuthLost(lost);
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(401, {
+        error: { code: "UNAUTHENTICATED", message: "Refresh token invalid" },
+      }),
+    );
+    const outcome = await refreshSession();
+    expect(outcome).toBe("unauthenticated");
+    expect(hasSession()).toBe(false);
+    expect(lost).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
+  it("is single-flight: concurrent callers share one request", async () => {
+    let resolveResponse: ((response: Response) => void) | undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveResponse = resolve;
+        }),
+    );
+    const first = refreshSession();
+    const second = refreshSession();
+    resolveResponse?.(
+      jsonResponse(200, sessionFixture({ refreshToken: "refresh-2" })),
+    );
+    const outcomes = await Promise.all([first, second]);
+    expect(outcomes).toEqual(["ok", "ok"]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("logoutSession", () => {
+  it("clears the session even when the server is unreachable", async () => {
+    secureStore.set("runsheet.session.v1", JSON.stringify(sessionFixture()));
+    await restoreSession();
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    await logoutSession();
+    expect(hasSession()).toBe(false);
+    expect(secureStore.has("runsheet.session.v1")).toBe(false);
+  });
+});

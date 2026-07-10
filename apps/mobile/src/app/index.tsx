@@ -1,18 +1,14 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Redirect } from "expo-router";
+import { useAuth } from "@/auth/auth-provider";
+import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 
-// Placeholder until the auth/navigation shell lands (phase 3).
+// Expo Router requires default exports for route files.
 export default function Index() {
-  return (
-    <View style={styles.container}>
-      <Text>Runsheet</Text>
-    </View>
-  );
-}
+  const { state } = useAuth();
+  const { workspace } = useActiveWorkspace();
 
-const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "center",
-  },
-});
+  if (state.phase === "loading") return null;
+  if (state.phase === "unauthenticated") return <Redirect href="/login" />;
+  if (!workspace) return <Redirect href="/workspace-select" />;
+  return <Redirect href="/attendees" />;
+}

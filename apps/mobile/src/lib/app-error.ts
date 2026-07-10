@@ -1,0 +1,180 @@
+import type { ErrorCode } from "@runsheet/validation";
+import type { CombinedError } from "urql";
+
+/** Coarse, screen-facing failure categories. Screens branch on these, never on message strings. */
+export type AppErrorCategory =
+  | "offline"
+  | "poorConnection"
+  | "timeout"
+  | "unauthenticated"
+  | "sessionExpired"
+  | "forbidden"
+  | "validation"
+  | "notFound"
+  | "conflict"
+  | "rateLimited"
+  | "serverFailure"
+  | "localDbFailure"
+  | "migrationFailure"
+  | "unknown";
+
+export class AppError extends Error {
+  readonly category: AppErrorCategory;
+  /** Stable server error code (`extensions.code` / REST `error.code`) when known. */
+  readonly code: string | null;
+  /** Server-reported input path for field-level validation errors. */
+  readonly path: readonly string[] | null;
+  readonly details: Record<string, unknown> | null;
+
+  constructor(args: {
+    category: AppErrorCategory;
+    message: string;
+    code?: string | null;
+    path?: readonly string[] | null;
+    details?: Record<string, unknown> | null;
+    cause?: unknown;
+  }) {
+    super(args.message, args.cause === undefined ? {} : { cause: args.cause });
+    this.name = "AppError";
+    this.category = args.category;
+    this.code = args.code ?? null;
+    this.path = args.path ?? null;
+    this.details = args.details ?? null;
+  }
+}
+
+const CODE_CATEGORIES: Partial<Record<ErrorCode, AppErrorCategory>> = {
+  UNAUTHENTICATED: "unauthenticated",
+  FORBIDDEN: "forbidden",
+  INVALID_CREDENTIALS: "validation",
+  INVALID_INPUT: "validation",
+  INVALID_FILTER: "validation",
+  EMAIL_NOT_VERIFIED: "forbidden",
+  NOT_FOUND: "notFound",
+  CONFLICT: "conflict",
+  RATE_LIMITED: "rateLimited",
+  INTERNAL_SERVER_ERROR: "serverFailure",
+};
+
+const categoryForCode = (code: string): AppErrorCategory =>
+  CODE_CATEGORIES[code as ErrorCode] ?? "unknown";
+
+export const isAppError = (value: unknown): value is AppError =>
+  value instanceof AppError;
+
+/** Maps a fetch-level failure (no HTTP response) to offline/timeout. */
+export const fromFetchFailure = (cause: unknown): AppError => {
+  if (cause instanceof Error && cause.name === "AbortError") {
+    return new AppError({
+      category: "timeout",
+      message: "The request timed out",
+      cause,
+    });
+  }
+  return new AppError({
+    category: "offline",
+    message: "No connection to the server",
+    cause,
+  });
+};
+
+type RestErrorBody = {
+  error?: { code?: string; message?: string; path?: string[] } | string;
+};
+
+/** Maps a non-2xx REST response body from the API's error envelope. */
+export const fromRestResponse = (status: number, body: unknown): AppError => {
+  const parsed = (body ?? {}) as RestErrorBody;
+  if (typeof parsed.error === "string") {
+    // Rate-limit envelope: { error: "rate_limited" }
+    return new AppError({
+      category: status === 429 ? "rateLimited" : "serverFailure",
+      message: "Too many attempts — try again shortly",
+      code: parsed.error,
+    });
+  }
+  const code = parsed.error?.code ?? null;
+  return new AppError({
+    category: code ? categoryForCode(code) : "serverFailure",
+    message: parsed.error?.message ?? "Unexpected server response",
+    code,
+    path: parsed.error?.path ?? null,
+  });
+};
+
+type GraphQLErrorLike = {
+  message: string;
+  extensions?: {
+    code?: string;
+    path?: string[];
+    details?: Record<string, unknown>;
+  };
+};
+
+/** Extracts the primary AppError from a urql CombinedError. */
+export const fromCombinedError = (error: CombinedError): AppError => {
+  if (error.networkError) {
+    return fromFetchFailure(error.networkError);
+  }
+  const first = error.graphQLErrors[0] as GraphQLErrorLike | undefined;
+  const code = first?.extensions?.code ?? null;
+  return new AppError({
+    category: code ? categoryForCode(code) : "unknown",
+    message: first?.message ?? "Unexpected error",
+    code,
+    path: first?.extensions?.path ?? null,
+    details: first?.extensions?.details ?? null,
+    cause: error,
+  });
+};
+
+export const hasUnauthenticatedGraphQLError = (error: CombinedError): boolean =>
+  error.graphQLErrors.some(
+    (graphQLError) =>
+      (graphQLError as GraphQLErrorLike).extensions?.code === "UNAUTHENTICATED",
+  );
+
+export const localDbFailure = (message: string, cause?: unknown): AppError =>
+  new AppError({ category: "localDbFailure", message, cause });
+
+export const migrationFailure = (cause: unknown): AppError =>
+  new AppError({
+    category: "migrationFailure",
+    message: "The local database could not be upgraded",
+    cause,
+  });
+
+/** Short, user-readable copy per category. Codes with dedicated copy come first. */
+export const userMessage = (error: AppError): string => {
+  if (error.code === "INVALID_CREDENTIALS") return "Invalid email or password";
+  if (error.code === "EMAIL_NOT_VERIFIED") {
+    return "Verify your email address to sign in";
+  }
+  switch (error.category) {
+    case "offline":
+      return "You're offline — changes are saved locally";
+    case "poorConnection":
+    case "timeout":
+      return "The connection is unstable — try again";
+    case "unauthenticated":
+    case "sessionExpired":
+      return "Your session has expired — sign in again";
+    case "forbidden":
+      return "You don't have access to do this";
+    case "validation":
+      return error.message;
+    case "notFound":
+      return "This item no longer exists";
+    case "conflict":
+      return "This was changed elsewhere — review before retrying";
+    case "rateLimited":
+      return "Too many attempts — try again shortly";
+    case "serverFailure":
+      return "Something went wrong on the server";
+    case "localDbFailure":
+    case "migrationFailure":
+      return "A local storage problem occurred";
+    case "unknown":
+      return "Something went wrong";
+  }
+};
