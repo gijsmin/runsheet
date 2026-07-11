@@ -10,10 +10,12 @@ import { resolvers } from "@/modules/resolvers";
 import { maskGraphQLError } from "../errors/graphql-error";
 import { createGraphQLContext, type GraphQLContext } from "./context";
 import persistedOperations from "./persisted-operations.generated.json";
+import mobilePersistedOperations from "./persisted-operations.mobile.generated.json";
 import { useDepthLimit } from "./plugins/depth-limit";
 import { useMaxTokens } from "./plugins/max-tokens";
 import { operationLoggerPlugin } from "./plugins/operation-logger";
 import {
+  mergePersistedOperationManifests,
   type PersistedOperationManifest,
   usePersistedOperationAllowlist,
 } from "./plugins/persisted-operations";
@@ -63,7 +65,10 @@ export const buildYoga = ({
       // First: resolve a persisted documentId to its manifest document (and, in
       // production, reject anything not in the manifest) before parse/validate.
       usePersistedOperationAllowlist(
-        persistedOperations as PersistedOperationManifest,
+        mergePersistedOperationManifests(
+          persistedOperations as PersistedOperationManifest,
+          mobilePersistedOperations as PersistedOperationManifest,
+        ),
         !env.isProduction,
       ),
       useMaxTokens(GRAPHQL_MAX_TOKENS),

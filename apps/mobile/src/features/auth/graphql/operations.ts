@@ -1,7 +1,15 @@
 import { graphql } from "@/graphql";
 
-export const MobileUserFields = graphql(`
-  fragment MobileUserFields on User {
+/**
+ * Naming: persisted documentIds are operation names and must be unique across
+ * the merged dashboard + mobile manifest. Operations whose shape matches the
+ * dashboard document exactly reuse its name (the merge dedupes identical
+ * documents); operations with mobile-specific selections get their own
+ * descriptive names.
+ */
+
+export const SessionUser = graphql(`
+  fragment SessionUser on User {
     id
     email
     firstName
@@ -13,8 +21,8 @@ export const MobileUserFields = graphql(`
   }
 `);
 
-export const MobileWorkspaceMembership = graphql(`
-  fragment MobileWorkspaceMembership on WorkspaceMembership {
+export const SessionWorkspaceMembership = graphql(`
+  fragment SessionWorkspaceMembership on WorkspaceMembership {
     id
     status
     workspace {
@@ -34,44 +42,47 @@ export const MobileWorkspaceMembership = graphql(`
   }
 `);
 
-const MobileAppBootstrapDocument = graphql(
+const SessionBootstrapDocument = graphql(
   `
-  query MobileAppBootstrap {
+  query SessionBootstrap {
     me {
-      ...MobileUserFields
+      ...SessionUser
     }
     myWorkspaces {
-      ...MobileWorkspaceMembership
+      ...SessionWorkspaceMembership
     }
   }
 `,
-  [MobileUserFields, MobileWorkspaceMembership],
+  [SessionUser, SessionWorkspaceMembership],
 );
 
-export const MobileAppBootstrap = graphql.persisted<
-  typeof MobileAppBootstrapDocument
->("MobileAppBootstrap", MobileAppBootstrapDocument);
+export const SessionBootstrap = graphql.persisted<
+  typeof SessionBootstrapDocument
+>("SessionBootstrap", SessionBootstrapDocument);
 
-const MobileRequestPasswordResetDocument = graphql(`
-  mutation MobileRequestPasswordReset($input: RequestPasswordResetInput!) {
+// Same shape as the dashboard's document — same name, deduped in the manifest.
+const RequestPasswordResetDocument = graphql(`
+  mutation RequestPasswordReset($input: RequestPasswordResetInput!) {
     requestPasswordReset(input: $input) {
       success
     }
   }
 `);
 
-export const MobileRequestPasswordReset = graphql.persisted<
-  typeof MobileRequestPasswordResetDocument
->("MobileRequestPasswordReset", MobileRequestPasswordResetDocument);
+export const RequestPasswordReset = graphql.persisted<
+  typeof RequestPasswordResetDocument
+>("RequestPasswordReset", RequestPasswordResetDocument);
 
-const MobileResetPasswordDocument = graphql(`
-  mutation MobileResetPassword($input: ResetPasswordInput!) {
+// Same shape as the dashboard's document — same name, deduped in the manifest.
+const ResetPasswordDocument = graphql(`
+  mutation ResetPassword($input: ResetPasswordInput!) {
     resetPassword(input: $input) {
       success
     }
   }
 `);
 
-export const MobileResetPassword = graphql.persisted<
-  typeof MobileResetPasswordDocument
->("MobileResetPassword", MobileResetPasswordDocument);
+export const ResetPassword = graphql.persisted<typeof ResetPasswordDocument>(
+  "ResetPassword",
+  ResetPasswordDocument,
+);

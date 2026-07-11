@@ -1,0 +1,5 @@
+{
+  "SessionBootstrap": "query SessionBootstrap {\n  me {\n    ...SessionUser\n  }\n  myWorkspaces {\n    ...SessionWorkspaceMembership\n  }\n}\n\nfragment SessionUser on User {\n  id\n  email\n  firstName\n  lastName\n  avatar {\n    id\n    url\n  }\n}\n\nfragment SessionWorkspaceMembership on WorkspaceMembership {\n  id\n  status\n  workspace {\n    id\n    name\n    slug\n    deactivatedAt\n    logo {\n      id\n      url\n    }\n  }\n  role {\n    key\n    name\n  }\n}",
+  "RequestPasswordReset": "mutation RequestPasswordReset($input: RequestPasswordResetInput!) {\n  requestPasswordReset(input: $input) {\n    success\n  }\n}",
+  "ResetPassword": "mutation ResetPassword($input: ResetPasswordInput!) {\n  resetPassword(input: $input) {\n    success\n  }\n}"
+}

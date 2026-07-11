@@ -4,7 +4,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useMutation } from "urql";
 import { useAuth } from "@/auth/auth-provider";
-import { MobileRequestPasswordReset } from "@/features/auth/graphql/operations";
+import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetDialog } from "@/ui/runsheet-dialog";
@@ -33,7 +33,7 @@ export default function AccountScreen() {
   const { workspace, clearActiveWorkspace } = useActiveWorkspace();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [resetRequested, setResetRequested] = useState(false);
-  const [, requestReset] = useMutation(MobileRequestPasswordReset);
+  const [, requestReset] = useMutation(RequestPasswordReset);
 
   const user = state.phase === "authenticated" ? state.user : null;
   const offline =

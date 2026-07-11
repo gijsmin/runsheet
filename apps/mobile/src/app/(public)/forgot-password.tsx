@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { StyleSheet, Text, View } from "react-native";
 import { useMutation } from "urql";
-import { MobileRequestPasswordReset } from "@/features/auth/graphql/operations";
+import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetButton } from "@/ui/runsheet-button";
@@ -21,7 +21,7 @@ export default function ForgotPasswordScreen() {
   const { theme } = useTheme();
   const router = useRouter();
   const [submitted, setSubmitted] = useState(false);
-  const [, requestReset] = useMutation(MobileRequestPasswordReset);
+  const [, requestReset] = useMutation(RequestPasswordReset);
   const {
     control,
     handleSubmit,

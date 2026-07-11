@@ -1,6 +1,11 @@
 import { createSchema, createYoga } from "graphql-yoga";
 import { describe, expect, it } from "vitest";
-import { usePersistedOperationAllowlist } from "./persisted-operations";
+import dashboardManifest from "../persisted-operations.generated.json";
+import mobileManifest from "../persisted-operations.mobile.generated.json";
+import {
+  mergePersistedOperationManifests,
+  usePersistedOperationAllowlist,
+} from "./persisted-operations";
 
 const MANIFEST = { HelloOp: "query HelloOp { hello }" };
 
@@ -73,5 +78,50 @@ describe("usePersistedOperationAllowlist", () => {
       expect(body.errors).toBeUndefined();
       expect(body.data).toEqual({ hello: "hi" });
     });
+  });
+});
+
+describe("mergePersistedOperationManifests", () => {
+  it("merges disjoint manifests deterministically", () => {
+    const merged = mergePersistedOperationManifests(
+      { A: "query A { a }" },
+      { B: "query B { b }" },
+    );
+    expect(merged).toEqual({ A: "query A { a }", B: "query B { b }" });
+  });
+
+  it("tolerates identical duplicates", () => {
+    const merged = mergePersistedOperationManifests(
+      { A: "query A { a }" },
+      { A: "query A { a }" },
+    );
+    expect(merged).toEqual({ A: "query A { a }" });
+  });
+
+  it("throws on a colliding documentId with a different document", () => {
+    expect(() =>
+      mergePersistedOperationManifests(
+        { A: "query A { a }" },
+        { A: "query A { b }" },
+      ),
+    ).toThrow(/collide/i);
+  });
+
+  it("real dashboard and mobile manifests merge without collisions", () => {
+    const dashboard: Record<string, string> = dashboardManifest;
+    const mobile: Record<string, string> = mobileManifest;
+    expect(Object.keys(mobile).length).toBeGreaterThan(0);
+    // Ids shared between the clients must carry byte-identical documents
+    // (deliberate reuse); everything else must be uniquely named.
+    for (const [id, document] of Object.entries(mobile)) {
+      const dashboardDocument = dashboard[id];
+      if (dashboardDocument !== undefined) {
+        expect(dashboardDocument).toBe(document);
+      }
+    }
+    // The exact merge the server performs at boot must not throw.
+    expect(() =>
+      mergePersistedOperationManifests(dashboard, mobile),
+    ).not.toThrow();
   });
 });

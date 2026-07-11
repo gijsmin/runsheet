@@ -17,7 +17,7 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "codegen": "turbo run codegen && pnpm --filter @runsheet/web routes:generate && pnpm --filter @runsheet/external routes:generate",
-    "codegen:check": "turbo run codegen --force && pnpm --filter @runsheet/web routes:generate && pnpm --filter @runsheet/external routes:generate && git diff --exit-code -- apps/api/generated apps/api/src/core/graphql/persisted-operations.generated.json apps/dashboard/graphql-env.d.ts apps/dashboard/src/routeTree.gen.ts apps/web/src/routeTree.gen.ts apps/external/src/routeTree.gen.ts",
+    "codegen:check": "turbo run codegen --force && pnpm --filter @runsheet/web routes:generate && pnpm --filter @runsheet/external routes:generate && git diff --exit-code -- apps/api/generated apps/api/src/core/graphql/persisted-operations.generated.json apps/api/src/core/graphql/persisted-operations.mobile.generated.json apps/dashboard/graphql-env.d.ts apps/mobile/graphql-env.d.ts apps/dashboard/src/routeTree.gen.ts apps/web/src/routeTree.gen.ts apps/external/src/routeTree.gen.ts",
     "test": "pnpm test:unit",
     "test:unit": "turbo run test",
     "test:integration": "turbo run test:integration --concurrency=1",

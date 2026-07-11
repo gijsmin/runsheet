@@ -7,7 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { type MobileMembership, useAuth } from "@/auth/auth-provider";
+import { type AuthMembership, useAuth } from "@/auth/auth-provider";
 import { KV_KEYS, kv } from "@/lib/kv";
 import { resetUrqlClient } from "@/lib/urql-client";
 
@@ -15,7 +15,7 @@ export type ActiveWorkspace = { id: string; slug: string; name: string };
 
 type ActiveWorkspaceContextValue = {
   workspace: ActiveWorkspace | null;
-  memberships: readonly MobileMembership[] | null;
+  memberships: readonly AuthMembership[] | null;
   setActiveWorkspace: (workspace: ActiveWorkspace) => void;
   clearActiveWorkspace: () => void;
 };
@@ -43,11 +43,11 @@ const readPersisted = (): PersistedWorkspace | null => {
   return null;
 };
 
-const isSelectableMembership = (membership: MobileMembership): boolean =>
+const isSelectableMembership = (membership: AuthMembership): boolean =>
   membership.status === "ACTIVE" && membership.workspace.deactivatedAt === null;
 
 export const toSelectableWorkspaces = (
-  memberships: readonly MobileMembership[],
+  memberships: readonly AuthMembership[],
 ): ActiveWorkspace[] =>
   memberships.filter(isSelectableMembership).map((membership) => ({
     id: membership.workspace.id,

@@ -5,7 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { StyleSheet, Text, View } from "react-native";
 import { useMutation } from "urql";
 import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header";
-import { MobileResetPassword } from "@/features/auth/graphql/operations";
+import { ResetPassword } from "@/features/auth/graphql/operations";
 import {
   isExpiredOrInvalidTokenError,
   type ResetPasswordFormValues,
@@ -28,7 +28,7 @@ export default function ResetPasswordScreen() {
   const { token } = useLocalSearchParams<{ token?: string }>();
   const [screenState, setScreenState] = useState<ScreenState>("form");
   const [rootError, setRootError] = useState<string | null>(null);
-  const [, resetPassword] = useMutation(MobileResetPassword);
+  const [, resetPassword] = useMutation(ResetPassword);
   const {
     control,
     handleSubmit,

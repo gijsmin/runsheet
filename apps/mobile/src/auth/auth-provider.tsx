@@ -15,16 +15,16 @@ import {
   logoutSession,
   onAuthLost,
 } from "@/auth/session-store";
-import { MobileAppBootstrap } from "@/features/auth/graphql/operations";
+import { SessionBootstrap } from "@/features/auth/graphql/operations";
 import { fromCombinedError } from "@/lib/app-error";
 import { devLog } from "@/lib/dev-log";
 import { setAuthLostHandler } from "@/lib/urql-client";
 import type { ResultOf } from "@/graphql";
 
-type BootstrapData = ResultOf<typeof MobileAppBootstrap>;
+type BootstrapData = ResultOf<typeof SessionBootstrap>;
 
-export type MobileUser = BootstrapData["me"];
-export type MobileMembership = BootstrapData["myWorkspaces"][number];
+export type AuthUser = BootstrapData["me"];
+export type AuthMembership = BootstrapData["myWorkspaces"][number];
 
 /**
  * `offlineLocal`: a stored session exists but the server is unreachable — the
@@ -39,8 +39,8 @@ export type AuthState =
   | {
       phase: "authenticated";
       connectivity: AuthConnectivity;
-      user: MobileUser | null;
-      memberships: readonly MobileMembership[] | null;
+      user: AuthUser | null;
+      memberships: readonly AuthMembership[] | null;
     };
 
 type AuthContextValue = {
@@ -54,12 +54,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 /** Registered by the local-first layer (phase 6) to hydrate/clear cached account data. */
 export type AccountCacheBridge = {
   load: () => Promise<{
-    user: MobileUser;
-    memberships: readonly MobileMembership[];
+    user: AuthUser;
+    memberships: readonly AuthMembership[];
   } | null>;
   save: (data: {
-    user: MobileUser;
-    memberships: readonly MobileMembership[];
+    user: AuthUser;
+    memberships: readonly AuthMembership[];
   }) => Promise<void>;
 };
 
@@ -77,7 +77,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const aliveRef = useRef(true);
 
   const runBootstrap = useCallback(async () => {
-    const result = await client.query(MobileAppBootstrap, {}).toPromise();
+    const result = await client.query(SessionBootstrap, {}).toPromise();
     if (!aliveRef.current) return;
 
     if (result.data) {
