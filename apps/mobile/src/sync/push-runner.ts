@@ -1,0 +1,227 @@
+import { eq } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { emitInvalidation } from "@/db/invalidation";
+import { attendees } from "@/db/schema";
+import {
+  adoptServerCheckIn,
+  applyAckNode,
+} from "@/features/attendees/repositories/attendee-ack";
+import { recomputeSyncStatusInTx } from "@/features/attendees/repositories/attendee-write-repository";
+import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
+import { fromFetchFailure, isAppError } from "@/lib/app-error";
+import { devLog } from "@/lib/dev-log";
+import { nextAttemptAtIso } from "./backoff";
+import { classifyDispatchError } from "./error-classification";
+import {
+  countOutbox,
+  deleteOperation,
+  listOperationsForEntity,
+  markInflight,
+  markRetry,
+  markTerminal,
+  nextDispatchable,
+  resetStuckInflight,
+  retargetEntity,
+} from "./outbox-repository";
+import type {
+  AttendeeCreatePayload,
+  AttendeeUpdatePayload,
+  CheckInPayload,
+  OutboxRow,
+} from "./outbox-types";
+import { parseBaseline, parsePayload } from "./outbox-types";
+import type { PushTransport } from "./push-transport.types";
+import { updateSyncStatus } from "./sync-status-store";
+
+const serverIdFor = (db: AppDb, operation: OutboxRow): string | null => {
+  if (operation.entityServerId) return operation.entityServerId;
+  const rows = db
+    .select({ serverId: attendees.serverId })
+    .from(attendees)
+    .where(eq(attendees.id, operation.entityLocalId))
+    .all();
+  return rows[0]?.serverId ?? null;
+};
+
+const dispatch = async (
+  db: AppDb,
+  transport: PushTransport,
+  operation: OutboxRow,
+): Promise<SyncAttendeeNode> => {
+  switch (operation.type) {
+    case "ATTENDEE_CREATE":
+      return transport.createAttendee({
+        eventId: operation.eventId,
+        clientOperationId: operation.idempotencyKey,
+        input: parsePayload<AttendeeCreatePayload>(operation),
+      });
+    case "ATTENDEE_UPDATE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.updateAttendee({
+        attendeeServerId: serverId,
+        clientOperationId: operation.idempotencyKey,
+        expectedVersion: parseBaseline(operation)?.baseVersion ?? null,
+        input: parsePayload<AttendeeUpdatePayload>(operation),
+      });
+    }
+    case "CHECK_IN": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.checkIn({
+        attendeeServerId: serverId,
+        clientOperationId: operation.idempotencyKey,
+        eventDateId: parsePayload<CheckInPayload>(operation).eventDateId,
+      });
+    }
+    case "CHECK_IN_UNDO": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.undoCheckIn({
+        attendeeServerId: serverId,
+        clientOperationId: operation.idempotencyKey,
+        eventDateId: parsePayload<CheckInPayload>(operation).eventDateId,
+      });
+    }
+    default:
+      throw new Error(`Unknown outbox operation type: ${operation.type}`);
+  }
+};
+
+const missingServerId = (operation: OutboxRow): Error =>
+  // FIFO ordering guarantees the create is acked first; reaching this means
+  // the invariant broke — surface loudly rather than guessing.
+  new Error(
+    `Outbox operation ${operation.id} has no server id for ${operation.entityLocalId}`,
+  );
+
+const dateSentinelOf = (operation: OutboxRow): string =>
+  parsePayload<CheckInPayload>(operation).eventDateId ?? "";
+
+const acknowledge = (
+  db: AppDb,
+  operation: OutboxRow,
+  node: SyncAttendeeNode | null,
+): void => {
+  db.transaction((tx) => {
+    deleteOperation(tx, operation.id);
+    const remaining = listOperationsForEntity(tx, operation.entityLocalId);
+
+    if (node) {
+      applyAckNode(tx, operation.entityLocalId, node, {
+        adoptFields: remaining.length === 0,
+      });
+      if (operation.type === "ATTENDEE_CREATE") {
+        retargetEntity(tx, operation.entityLocalId, node.id);
+      }
+    }
+    if (operation.type === "CHECK_IN") {
+      adoptServerCheckIn(
+        tx,
+        operation.entityLocalId,
+        dateSentinelOf(operation),
+        node,
+      );
+    }
+    recomputeSyncStatusInTx(tx, operation.entityLocalId);
+  });
+  emitInvalidation(`attendees:${operation.eventId}`, "outbox");
+};
+
+export type PushSummary = {
+  acked: number;
+  paused: boolean;
+};
+
+/**
+ * Drains the outbox strictly FIFO per entity. Never called while offline
+ * (the coordinator gates on connectivity). Stops on auth failure (queue
+ * pauses until the session recovers) and when nothing is due.
+ */
+export const runPush = async (
+  db: AppDb,
+  transport: PushTransport,
+): Promise<PushSummary> => {
+  // Operations stuck inflight from a killed process are safe to resend —
+  // clientOperationId makes the replay idempotent.
+  resetStuckInflight(db);
+  updateSyncStatus({ authPaused: false });
+
+  let acked = 0;
+  for (;;) {
+    const operation = nextDispatchable(db, new Date().toISOString());
+    if (!operation) break;
+
+    markInflight(db, operation.id);
+    try {
+      const node = await dispatch(db, transport, operation);
+      acknowledge(db, operation, node);
+      acked += 1;
+    } catch (cause) {
+      const appError = isAppError(cause) ? cause : fromFetchFailure(cause);
+      const outcome = classifyDispatchError(appError.category, operation.type);
+      devLog("push.dispatch_failed", {
+        operation: operation.type,
+        category: appError.category,
+        outcome,
+      });
+
+      switch (outcome) {
+        case "success_equivalent":
+          acknowledge(db, operation, null);
+          acked += 1;
+          break;
+        case "retryable":
+          markRetry(db, operation.id, {
+            nextAttemptAt: nextAttemptAtIso(operation.attemptCount, new Date()),
+            errorCategory: appError.category,
+            errorMessage: appError.message,
+            countAttempt: true,
+          });
+          break;
+        case "auth":
+          markRetry(db, operation.id, {
+            nextAttemptAt: null,
+            errorCategory: appError.category,
+            errorMessage: appError.message,
+            countAttempt: false,
+          });
+          updateSyncStatus({ authPaused: true });
+          refreshOutboxCounts(db);
+          return { acked, paused: true };
+        case "conflict":
+        case "permanent":
+        case "needs_review": {
+          db.transaction((tx) => {
+            markTerminal(
+              tx,
+              operation.id,
+              outcome === "needs_review" ? "needs_review" : "failed",
+              { category: appError.category, message: appError.message },
+            );
+            recomputeSyncStatusInTx(tx, operation.entityLocalId);
+          });
+          emitInvalidation(`attendees:${operation.eventId}`, "outbox");
+          break;
+        }
+      }
+
+      if (outcome === "retryable") {
+        // The network just failed this send; later ops would fail the same way.
+        break;
+      }
+    }
+  }
+
+  refreshOutboxCounts(db);
+  return { acked, paused: false };
+};
+
+/** Keeps the status store's queue counters current. */
+export const refreshOutboxCounts = (db: AppDb): void => {
+  const counts = countOutbox(db);
+  updateSyncStatus({
+    pendingCount: counts.pending,
+    failedCount: counts.failed + counts.needsReview,
+  });
+};

@@ -6,6 +6,12 @@ import {
   attendeeNameSchema,
 } from "./primitives";
 
+/**
+ * Replay-safe client dedupe key (mutation receipts): a client-generated UUID a
+ * retried request resends unchanged, so the server applies the operation once.
+ */
+export const clientOperationIdSchema = z.uuid();
+
 /** Input for `createAttendee`. Source is always `internal` (never client-supplied). */
 export const createAttendeeInputSchema = z
   .object({
@@ -14,6 +20,7 @@ export const createAttendeeInputSchema = z
     email: attendeeEmailSchema.optional(),
     eventDateIds: attendeeEventDateIdsSchema.optional(),
     customFieldValues: attendeeCustomFieldValuesSchema.default([]),
+    clientOperationId: clientOperationIdSchema.optional(),
   })
   .strict();
 
@@ -42,6 +49,10 @@ export const updateAttendeeInputSchema = z
     guestlistId: z.uuid().optional(),
     eventDateIds: attendeeEventDateIdsSchema.optional(),
     customFieldValues: attendeeCustomFieldValuesSchema.optional(),
+    clientOperationId: clientOperationIdSchema.optional(),
+    // Optimistic concurrency: when present, the attendee's current `version`
+    // must equal it or the update is rejected with CONFLICT.
+    expectedVersion: z.number().int().positive().optional(),
   })
   .strict()
   .refine(

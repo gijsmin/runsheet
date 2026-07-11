@@ -1,10 +1,12 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { useAttendeeDetail } from "@/features/attendees/hooks/use-attendee-detail";
 import { CheckInPanel } from "@/features/attendees/components/check-in-panel";
 import { CustomFieldValuesSection } from "@/features/attendees/components/custom-field-values-section";
 import { rowSyncBadge } from "@/features/attendees/lib/attendee-presentation";
+import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { useTheme } from "@/theme/theme-provider";
+import { RunsheetIconButton } from "@/ui/runsheet-icon-button";
 import { RunsheetListRow } from "@/ui/runsheet-list-row";
 import { RunsheetScreen } from "@/ui/runsheet-screen";
 import { RunsheetSection } from "@/ui/runsheet-section";
@@ -13,8 +15,11 @@ import { RunsheetStatus } from "@/ui/runsheet-status";
 // Expo Router requires default exports for route files.
 export default function AttendeeDetailScreen() {
   const { theme } = useTheme();
+  const router = useRouter();
   const { attendeeId } = useLocalSearchParams<{ attendeeId: string }>();
   const { detail, dates, error } = useAttendeeDetail(attendeeId ?? "");
+  const permissions = useEventPermissions(detail?.eventId ?? null);
+  const canEdit = permissions.includes("attendee.update");
 
   if (error) {
     return (
@@ -52,7 +57,24 @@ export default function AttendeeDetailScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: detail.name }} />
+      <Stack.Screen
+        options={{
+          title: detail.name,
+          ...(canEdit
+            ? {
+                headerRight: () => (
+                  <RunsheetIconButton
+                    accessibilityLabel="Edit attendee"
+                    icon="create-outline"
+                    onPress={() =>
+                      router.push(`/attendees/${detail.localId}/edit`)
+                    }
+                  />
+                ),
+              }
+            : {}),
+        }}
+      />
       <RunsheetScreen scroll>
         <View style={styles.header}>
           <Text

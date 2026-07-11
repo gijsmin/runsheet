@@ -305,6 +305,13 @@ type CheckIn {
 
 input CheckInAttendeeInput {
   """
+  Replay-safe client dedupe key (a client-generated UUID). A retried request that
+  resends the same id replays the recorded check-in instead of raising the
+  already-checked-in CONFLICT.
+  """
+  clientOperationId: String
+
+  """
   Optional event date this check-in is recorded against. When given, it must be
   an event date of the attendee's own event.
   """
@@ -401,6 +408,11 @@ type ConfirmEmailChangePayload {
 }
 
 input CreateAttendeeInput {
+  """
+  Replay-safe client dedupe key (a client-generated UUID). A retried request that
+  resends the same id and payload is applied once and returns the same attendee.
+  """
+  clientOperationId: String
   customFieldValues: [AttendeeCustomFieldValueInput!]
   email: String
 
@@ -1115,9 +1127,10 @@ type Mutation {
 
   """
   Undoes the attendee's active check-in for the given event date (omit for the
-  date-less check-in). Other dates' check-ins are untouched.
+  date-less check-in). Other dates' check-ins are untouched. clientOperationId is
+  a replay-safe client dedupe key (a client-generated UUID).
   """
-  undoAttendeeCheckIn(attendeeId: ID!, eventDateId: ID): Attendee!
+  undoAttendeeCheckIn(attendeeId: ID!, clientOperationId: String, eventDateId: ID): Attendee!
   undoIssueAssignedItem(assignedItemId: ID!): Attendee!
   undoIssueAssignedItems(assignedItemIds: [ID!]!): Attendee!
   updateAttendee(attendeeId: ID!, input: UpdateAttendeeInput!): Attendee!
@@ -1586,6 +1599,11 @@ type TransferWorkspaceOwnershipPayload {
 }
 
 input UpdateAttendeeInput {
+  """
+  Replay-safe client dedupe key (a client-generated UUID). A retried request that
+  resends the same id and payload is applied once and returns the same attendee.
+  """
+  clientOperationId: String
   customFieldValues: [AttendeeCustomFieldValueInput!]
   email: String
 
@@ -1594,6 +1612,13 @@ input UpdateAttendeeInput {
   explicit empty list re-resolves under the same rules as create.
   """
   eventDateIds: [ID!]
+
+  """
+  Optimistic concurrency guard: when present, the update only applies if the
+  attendee's current version equals it; a mismatch returns CONFLICT with
+  details.currentVersion set to the live version.
+  """
+  expectedVersion: Int
   guestlistId: ID
   name: String
 }

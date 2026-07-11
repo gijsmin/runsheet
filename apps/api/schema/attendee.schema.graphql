@@ -194,6 +194,11 @@ input CreateAttendeeInput {
   """
   eventDateIds: [ID!]
   customFieldValues: [AttendeeCustomFieldValueInput!]
+  """
+  Replay-safe client dedupe key (a client-generated UUID). A retried request that
+  resends the same id and payload is applied once and returns the same attendee.
+  """
+  clientOperationId: String
 }
 
 input UpdateAttendeeInput {
@@ -206,6 +211,17 @@ input UpdateAttendeeInput {
   """
   eventDateIds: [ID!]
   customFieldValues: [AttendeeCustomFieldValueInput!]
+  """
+  Replay-safe client dedupe key (a client-generated UUID). A retried request that
+  resends the same id and payload is applied once and returns the same attendee.
+  """
+  clientOperationId: String
+  """
+  Optimistic concurrency guard: when present, the update only applies if the
+  attendee's current version equals it; a mismatch returns CONFLICT with
+  details.currentVersion set to the live version.
+  """
+  expectedVersion: Int
 }
 
 input SetAttendeeCustomFieldValuesInput {
@@ -254,6 +270,12 @@ input CheckInAttendeeInput {
   an event date of the attendee's own event.
   """
   eventDateId: ID
+  """
+  Replay-safe client dedupe key (a client-generated UUID). A retried request that
+  resends the same id replays the recorded check-in instead of raising the
+  already-checked-in CONFLICT.
+  """
+  clientOperationId: String
 }
 
 extend type Event {
@@ -410,9 +432,10 @@ extend type Mutation {
   checkInAttendee(attendeeId: ID!, input: CheckInAttendeeInput!): Attendee!
   """
   Undoes the attendee's active check-in for the given event date (omit for the
-  date-less check-in). Other dates' check-ins are untouched.
+  date-less check-in). Other dates' check-ins are untouched. clientOperationId is
+  a replay-safe client dedupe key (a client-generated UUID).
   """
-  undoAttendeeCheckIn(attendeeId: ID!, eventDateId: ID): Attendee!
+  undoAttendeeCheckIn(attendeeId: ID!, eventDateId: ID, clientOperationId: String): Attendee!
   issueAssignedItem(assignedItemId: ID!): Attendee!
   issueAssignedItems(assignedItemIds: [ID!]!): Attendee!
   undoIssueAssignedItem(assignedItemId: ID!): Attendee!

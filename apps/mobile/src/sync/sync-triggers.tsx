@@ -6,8 +6,11 @@ import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { isDeviceOnline, onConnectivityChange } from "@/lib/connectivity";
 import { getUrqlClient } from "@/lib/urql-client";
+import { runPush } from "./push-runner";
+import { createPushTransport } from "./push-transport";
 import {
   configureSyncCoordinator,
+  registerPushRunner,
   runSync,
   type SyncReason,
 } from "./sync-coordinator";
@@ -55,7 +58,14 @@ export const SyncTriggers = () => {
       db: getDb(),
       transport: createSyncTransport(getUrqlClient),
     });
-    return () => configureSyncCoordinator(null);
+    const pushTransport = createPushTransport(getUrqlClient);
+    registerPushRunner(async (db) => {
+      await runPush(db, pushTransport);
+    });
+    return () => {
+      configureSyncCoordinator(null);
+      registerPushRunner(null);
+    };
   }, []);
 
   // Login (or session restore while online) + workspace/event context changes.

@@ -91,6 +91,10 @@ import {
 } from "./item-guestlists.repo";
 import { createItemsRepository, type ItemsRepository } from "./items.repo";
 import {
+  createMutationReceiptsRepository,
+  type MutationReceiptsRepository,
+} from "./mutation-receipts.repo";
+import {
   createOAuthStatesRepository,
   type OAuthStatesRepository,
 } from "./oauth-states.repo";
@@ -172,6 +176,7 @@ export type Repositories = {
   itemDates: ItemDatesRepository;
   itemGuestlists: ItemGuestlistsRepository;
   items: ItemsRepository;
+  mutationReceipts: MutationReceiptsRepository;
   oauthStates: OAuthStatesRepository;
   partnerContacts: PartnerContactsRepository;
   partners: PartnersRepository;
@@ -219,6 +224,7 @@ export const createRepositories = (db: DbClient): Repositories => ({
   itemDates: createItemDatesRepository(db),
   itemGuestlists: createItemGuestlistsRepository(db),
   items: createItemsRepository(db),
+  mutationReceipts: createMutationReceiptsRepository(db),
   oauthStates: createOAuthStatesRepository(db),
   partnerContacts: createPartnerContactsRepository(db),
   partners: createPartnersRepository(db),

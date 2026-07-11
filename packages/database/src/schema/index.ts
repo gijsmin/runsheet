@@ -143,6 +143,11 @@ export {
   type NewItem,
 } from "./items";
 export {
+  type MutationReceipt,
+  mutationReceipts,
+  type NewMutationReceipt,
+} from "./mutation-receipts";
+export {
   type NewOAuthState,
   type OAuthState,
   oauthStates,

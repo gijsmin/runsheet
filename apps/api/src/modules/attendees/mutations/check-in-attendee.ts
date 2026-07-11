@@ -9,6 +9,12 @@ import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordCheckInPerformed } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
+import {
+  type AttendeeIdempotencyArgs,
+  type AttendeeIdempotencyOutcome,
+  runWithAttendeeIdempotency,
+  withAttendeeIdempotencyRace,
+} from "../helpers/idempotency";
 import { toAttendeeParent } from "../mapper";
 
 /**
@@ -21,6 +27,10 @@ import { toAttendeeParent } from "../mapper";
  * violation, mapped here to `CONFLICT`, never a 500). The optional `event_date_id`
  * must belong to the attendee's own event. The check-in row + `checkin.performed`
  * activity commit in one transaction.
+ *
+ * A replayed `clientOperationId` returns the attendee without a second check-in
+ * row and without the already-checked-in CONFLICT; a genuine duplicate check-in
+ * (different or absent operation id) keeps that CONFLICT.
  */
 export const checkInAttendeeResolver: NonNullable<
   MutationResolvers["checkInAttendee"]
@@ -61,48 +71,65 @@ export const checkInAttendeeResolver: NonNullable<
     }
   }
 
+  const idempotency: AttendeeIdempotencyArgs = {
+    repos: ctx.repos,
+    workspaceId,
+    userId: actorUserId,
+    clientOperationId: parsed.clientOperationId,
+    operationType: "checkInAttendee",
+    payload: { attendeeId, eventDateId },
+  };
+
+  let outcome: AttendeeIdempotencyOutcome;
   try {
-    await ctx.db.transaction(async ({ repos }) => {
-      const locked = await repos.attendees.lockById(attendee.id);
-      if (!locked || locked.deletedAt !== null) {
-        throw new ApiError("NOT_FOUND", "Attendee not found");
-      }
-      if (locked.status !== "approved") {
-        throw new ApiError(
-          "INVALID_INPUT",
-          "Only approved attendees can be checked in",
-          { details: { status: locked.status } },
-        );
-      }
-      const active = await repos.checkIns.findActiveByAttendeeIdAndDate(
-        locked.id,
-        eventDateId,
-      );
-      if (active) {
-        throw new ApiError(
-          "CONFLICT",
-          "Attendee is already checked in for this date",
-        );
-      }
-      const created = await repos.checkIns.create({
-        workspaceId,
-        eventId: event.id,
-        attendeeId: locked.id,
-        eventDateId,
-        checkedInByActorType: "user",
-        checkedInByActorId: actorUserId,
-      });
-      // Child-table write: move the attendee's offline-sync watermark with it.
-      await repos.attendees.touch(locked.id, { updatedBy: actorUserId });
-      await recordCheckInPerformed(repos, {
-        workspaceId,
-        eventId: event.id,
-        actorUserId,
-        attendeeId: locked.id,
-        checkInId: created.id,
-        eventDateId,
-      });
-    });
+    // The idempotency race wrapper sits inside this catch so a lost receipt
+    // race resolves to a replay before the generic unique-violation mapping.
+    outcome = await withAttendeeIdempotencyRace(idempotency, () =>
+      ctx.db.transaction(async ({ repos }) =>
+        runWithAttendeeIdempotency({ ...idempotency, repos }, async () => {
+          const locked = await repos.attendees.lockById(attendee.id);
+          if (!locked || locked.deletedAt !== null) {
+            throw new ApiError("NOT_FOUND", "Attendee not found");
+          }
+          if (locked.status !== "approved") {
+            throw new ApiError(
+              "INVALID_INPUT",
+              "Only approved attendees can be checked in",
+              { details: { status: locked.status } },
+            );
+          }
+          const active = await repos.checkIns.findActiveByAttendeeIdAndDate(
+            locked.id,
+            eventDateId,
+          );
+          if (active) {
+            throw new ApiError(
+              "CONFLICT",
+              "Attendee is already checked in for this date",
+            );
+          }
+          const created = await repos.checkIns.create({
+            workspaceId,
+            eventId: event.id,
+            attendeeId: locked.id,
+            eventDateId,
+            checkedInByActorType: "user",
+            checkedInByActorId: actorUserId,
+          });
+          // Child-table write: move the attendee's offline-sync watermark with it.
+          await repos.attendees.touch(locked.id, { updatedBy: actorUserId });
+          await recordCheckInPerformed(repos, {
+            workspaceId,
+            eventId: event.id,
+            actorUserId,
+            attendeeId: locked.id,
+            checkInId: created.id,
+            eventDateId,
+          });
+          return { attendeeId: locked.id };
+        }),
+      ),
+    );
   } catch (err) {
     // Race backstop: the partial unique index turns a concurrent active insert
     // into a unique violation; surface it as the same named CONFLICT.
@@ -115,13 +142,16 @@ export const checkInAttendeeResolver: NonNullable<
   }
 
   // Best-effort realtime fan-out after the check-in committed (never blocks).
-  publishWorkspaceRealtime(ctx.realtime, {
-    type: "attendee.checked_in",
-    workspaceId,
-    eventId: event.id,
-    attendeeId: attendee.id,
-    actorUserId,
-  });
+  // A replay committed nothing now — the original call already fanned out.
+  if (!outcome.replayed) {
+    publishWorkspaceRealtime(ctx.realtime, {
+      type: "attendee.checked_in",
+      workspaceId,
+      eventId: event.id,
+      attendeeId: attendee.id,
+      actorUserId,
+    });
+  }
 
   return toAttendeeParent(attendee);
 };

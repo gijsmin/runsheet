@@ -15,6 +15,13 @@ import {
  * API's DateTime scalar and sorts lexicographically).
  */
 
+/** Durable write-intent kinds; lives here so the column is typed at the source. */
+export type OutboxOperationType =
+  | "ATTENDEE_CREATE"
+  | "ATTENDEE_UPDATE"
+  | "CHECK_IN"
+  | "CHECK_IN_UNDO";
+
 /** App-level bookkeeping (last_user_id guards cross-account data isolation). */
 export const appMeta = sqliteTable("app_meta", {
   key: text("key").primaryKey(),
@@ -233,7 +240,7 @@ export const outboxOperations = sqliteTable(
   {
     /** Autoincrement id doubles as strict FIFO dispatch order. */
     id: integer("id").primaryKey({ autoIncrement: true }),
-    type: text("type").notNull(),
+    type: text("type").$type<OutboxOperationType>().notNull(),
     accountId: text("account_id").notNull(),
     workspaceId: text("workspace_id").notNull(),
     eventId: text("event_id").notNull(),

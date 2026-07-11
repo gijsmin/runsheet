@@ -1,0 +1,502 @@
+import { and, eq } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import {
+  attendeeCustomFieldValues,
+  attendees,
+  checkIns,
+  guestlists,
+  outboxOperations,
+} from "@/db/schema";
+import {
+  appendOperation,
+  deleteOperation,
+  listOperationsForEntity,
+} from "@/sync/outbox-repository";
+import type {
+  AttendeeCreatePayload,
+  AttendeeUpdatePayload,
+  BaselineSnapshot,
+} from "@/sync/outbox-types";
+import {
+  operationKeyFor,
+  parseBaseline,
+  parsePayload,
+} from "@/sync/outbox-types";
+import { buildSearchText } from "./attendee-row-mappers";
+
+const nowIso = () => new Date().toISOString();
+
+type Tx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
+
+const guestlistNameOf = (tx: Tx, guestlistId: string): string | null => {
+  const rows = tx
+    .select({ name: guestlists.name })
+    .from(guestlists)
+    .where(eq(guestlists.id, guestlistId))
+    .all();
+  return rows[0]?.name ?? null;
+};
+
+const setSyncStatus = (
+  tx: Tx,
+  localId: string,
+  syncStatus: "pending" | "synced" | "failed" | "conflict",
+): void => {
+  tx.update(attendees)
+    .set({ syncStatus, localUpdatedAt: nowIso() })
+    .where(eq(attendees.id, localId))
+    .run();
+};
+
+/**
+ * Offline-capable creation: attendee row + custom field values + a durable
+ * ATTENDEE_CREATE outbox operation, one transaction. The caller supplies the
+ * generated local id and idempotency key so this stays pure and testable.
+ */
+export const createAttendeeLocal = (
+  db: AppDb,
+  args: {
+    localId: string;
+    idempotencyKey: string;
+    accountId: string;
+    workspaceId: string;
+    eventId: string;
+    input: AttendeeCreatePayload;
+  },
+): void => {
+  db.transaction((tx) => {
+    const guestlistName = guestlistNameOf(tx, args.input.guestlistId);
+    tx.insert(attendees)
+      .values({
+        id: args.localId,
+        serverId: null,
+        accountId: args.accountId,
+        workspaceId: args.workspaceId,
+        eventId: args.eventId,
+        guestlistId: args.input.guestlistId,
+        displayNumber: null,
+        displayId: null,
+        name: args.input.name,
+        email: args.input.email ?? null,
+        // Server defaults internal creations to approved.
+        status: "APPROVED",
+        source: "INTERNAL",
+        eventDateIdsJson: JSON.stringify(args.input.eventDateIds),
+        searchText: buildSearchText({
+          name: args.input.name,
+          email: args.input.email ?? null,
+          displayId: null,
+          guestlistName,
+        }),
+        syncStatus: "pending",
+        localUpdatedAt: nowIso(),
+      })
+      .run();
+
+    for (const value of args.input.customFieldValues) {
+      tx.insert(attendeeCustomFieldValues)
+        .values({
+          attendeeId: args.localId,
+          customFieldId: value.customFieldId,
+          workspaceId: args.workspaceId,
+          eventId: args.eventId,
+          valueJson: value.value === null ? null : JSON.stringify(value.value),
+        })
+        .run();
+    }
+
+    appendOperation(tx, {
+      type: "ATTENDEE_CREATE",
+      accountId: args.accountId,
+      workspaceId: args.workspaceId,
+      eventId: args.eventId,
+      entityLocalId: args.localId,
+      entityServerId: null,
+      payload: args.input,
+      baseline: null,
+      idempotencyKey: args.idempotencyKey,
+      operationKey: operationKeyFor("ATTENDEE_CREATE", args.localId),
+    });
+  });
+};
+
+const UPDATABLE_FIELDS = [
+  "name",
+  "email",
+  "guestlistId",
+  "eventDateIds",
+  "customFieldValues",
+] as const;
+
+const baselineFieldsFor = (
+  tx: Tx,
+  row: typeof attendees.$inferSelect,
+  patch: AttendeeUpdatePayload,
+): Partial<AttendeeUpdatePayload> => {
+  const fields: Partial<AttendeeUpdatePayload> = {};
+  if (patch.name !== undefined) fields.name = row.name;
+  if (patch.email !== undefined) fields.email = row.email;
+  if (patch.guestlistId !== undefined) fields.guestlistId = row.guestlistId;
+  if (patch.eventDateIds !== undefined) {
+    fields.eventDateIds = JSON.parse(row.eventDateIdsJson) as string[];
+  }
+  if (patch.customFieldValues !== undefined) {
+    const valueRows = tx
+      .select()
+      .from(attendeeCustomFieldValues)
+      .where(eq(attendeeCustomFieldValues.attendeeId, row.id))
+      .all();
+    fields.customFieldValues = valueRows.map((valueRow) => ({
+      customFieldId: valueRow.customFieldId,
+      value:
+        valueRow.valueJson === null ? null : JSON.parse(valueRow.valueJson),
+    }));
+  }
+  return fields;
+};
+
+const applyPatchToRow = (
+  tx: Tx,
+  row: typeof attendees.$inferSelect,
+  patch: AttendeeUpdatePayload,
+): void => {
+  const guestlistId = patch.guestlistId ?? row.guestlistId;
+  const name = patch.name ?? row.name;
+  const email = patch.email !== undefined ? patch.email : row.email;
+  tx.update(attendees)
+    .set({
+      name,
+      email,
+      guestlistId,
+      ...(patch.eventDateIds !== undefined
+        ? { eventDateIdsJson: JSON.stringify(patch.eventDateIds) }
+        : {}),
+      searchText: buildSearchText({
+        name,
+        email,
+        displayId: row.displayId,
+        guestlistName: guestlistNameOf(tx, guestlistId),
+      }),
+      syncStatus: "pending",
+      localUpdatedAt: nowIso(),
+    })
+    .where(eq(attendees.id, row.id))
+    .run();
+
+  if (patch.customFieldValues !== undefined) {
+    for (const value of patch.customFieldValues) {
+      tx.insert(attendeeCustomFieldValues)
+        .values({
+          attendeeId: row.id,
+          customFieldId: value.customFieldId,
+          workspaceId: row.workspaceId,
+          eventId: row.eventId,
+          valueJson: value.value === null ? null : JSON.stringify(value.value),
+        })
+        .onConflictDoUpdate({
+          target: [
+            attendeeCustomFieldValues.attendeeId,
+            attendeeCustomFieldValues.customFieldId,
+          ],
+          set: {
+            valueJson: sqlValue(value.value),
+          },
+        })
+        .run();
+    }
+  }
+};
+
+const sqlValue = (value: unknown): string | null =>
+  value === null ? null : JSON.stringify(value);
+
+export type UpdateAttendeeLocalResult = "queued" | "coalesced" | "not-found";
+
+/**
+ * Offline-capable edit: applies the patch locally and queues/coalesces the
+ * matching outbox operation in one transaction.
+ * - Pending unsent CREATE → the patch merges into the create payload.
+ * - Pending unsent UPDATE → payloads merge; baselines keep the ORIGINAL
+ *   pre-edit values for already-touched fields; the idempotency key rotates
+ *   because the payload changed.
+ * - Otherwise a new UPDATE op is appended with a fresh baseline.
+ */
+export const updateAttendeeLocal = (
+  db: AppDb,
+  args: {
+    localId: string;
+    patch: AttendeeUpdatePayload;
+    newIdempotencyKey: string;
+  },
+): UpdateAttendeeLocalResult => {
+  return db.transaction((tx) => {
+    const rows = tx
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, args.localId))
+      .all();
+    const row = rows[0];
+    if (!row) return "not-found";
+
+    const operations = listOperationsForEntity(tx, args.localId);
+    const pendingCreate = operations.find(
+      (op) => op.type === "ATTENDEE_CREATE" && op.status === "pending",
+    );
+    const pendingUpdate = operations.find(
+      (op) => op.type === "ATTENDEE_UPDATE" && op.status === "pending",
+    );
+
+    // Baseline must be captured BEFORE the local row changes.
+    const freshBaseline: BaselineSnapshot = {
+      baseVersion: row.serverVersion,
+      fields: baselineFieldsFor(tx, row, args.patch),
+    };
+
+    applyPatchToRow(tx, row, args.patch);
+
+    if (pendingCreate) {
+      const payload = parsePayload<AttendeeCreatePayload>(pendingCreate);
+      const merged: AttendeeCreatePayload = {
+        guestlistId: args.patch.guestlistId ?? payload.guestlistId,
+        name: args.patch.name ?? payload.name,
+        ...(args.patch.email !== undefined
+          ? args.patch.email === null
+            ? {}
+            : { email: args.patch.email }
+          : payload.email !== undefined
+            ? { email: payload.email }
+            : {}),
+        eventDateIds: args.patch.eventDateIds ?? payload.eventDateIds,
+        customFieldValues: mergeCustomFieldValues(
+          payload.customFieldValues,
+          args.patch.customFieldValues,
+        ),
+      };
+      tx.update(outboxOperations)
+        .set({
+          payloadJson: JSON.stringify(merged),
+          idempotencyKey: args.newIdempotencyKey,
+        })
+        .where(eq(outboxOperations.id, pendingCreate.id))
+        .run();
+      return "coalesced";
+    }
+
+    if (pendingUpdate) {
+      const payload = parsePayload<AttendeeUpdatePayload>(pendingUpdate);
+      const existingBaseline = parseBaseline(pendingUpdate);
+      const mergedBaselineFields: Partial<AttendeeUpdatePayload> = {
+        ...freshBaseline.fields,
+      };
+      // Fields the earlier edit already touched keep their ORIGINAL baseline.
+      for (const field of UPDATABLE_FIELDS) {
+        if (
+          existingBaseline &&
+          field in existingBaseline.fields &&
+          payload[field] !== undefined
+        ) {
+          (mergedBaselineFields as Record<string, unknown>)[field] =
+            existingBaseline.fields[field];
+        }
+      }
+      tx.update(outboxOperations)
+        .set({
+          payloadJson: JSON.stringify({
+            ...payload,
+            ...args.patch,
+            ...(payload.customFieldValues !== undefined ||
+            args.patch.customFieldValues !== undefined
+              ? {
+                  customFieldValues: mergeCustomFieldValues(
+                    payload.customFieldValues ?? [],
+                    args.patch.customFieldValues,
+                  ),
+                }
+              : {}),
+          }),
+          baselineJson: JSON.stringify({
+            baseVersion: existingBaseline?.baseVersion ?? row.serverVersion,
+            fields: mergedBaselineFields,
+          } satisfies BaselineSnapshot),
+          idempotencyKey: args.newIdempotencyKey,
+        })
+        .where(eq(outboxOperations.id, pendingUpdate.id))
+        .run();
+      return "coalesced";
+    }
+
+    appendOperation(tx, {
+      type: "ATTENDEE_UPDATE",
+      accountId: row.accountId,
+      workspaceId: row.workspaceId,
+      eventId: row.eventId,
+      entityLocalId: row.id,
+      entityServerId: row.serverId,
+      payload: args.patch,
+      baseline: freshBaseline,
+      idempotencyKey: args.newIdempotencyKey,
+      operationKey: operationKeyFor("ATTENDEE_UPDATE", row.id),
+    });
+    return "queued";
+  });
+};
+
+const mergeCustomFieldValues = (
+  existing: readonly { customFieldId: string; value: unknown }[],
+  incoming: readonly { customFieldId: string; value: unknown }[] | undefined,
+): { customFieldId: string; value: unknown }[] => {
+  if (!incoming) return [...existing];
+  const byId = new Map(existing.map((value) => [value.customFieldId, value]));
+  for (const value of incoming) byId.set(value.customFieldId, value);
+  return [...byId.values()];
+};
+
+export type CheckInLocalResult = "applied" | "already-checked-in" | "not-found";
+
+/** Immediate local check-in + durable CHECK_IN operation, one transaction. */
+export const checkInLocal = (
+  db: AppDb,
+  args: {
+    localId: string;
+    eventDateId: string | null;
+    checkInLocalId: string;
+    idempotencyKey: string;
+    checkedInByName: string | null;
+  },
+): CheckInLocalResult => {
+  return db.transaction((tx) => {
+    const rows = tx
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, args.localId))
+      .all();
+    const row = rows[0];
+    if (!row) return "not-found";
+
+    const sentinel = args.eventDateId ?? "";
+    const existing = tx
+      .select({ id: checkIns.id })
+      .from(checkIns)
+      .where(
+        and(
+          eq(checkIns.attendeeId, args.localId),
+          eq(checkIns.eventDateId, sentinel),
+        ),
+      )
+      .all();
+    if (existing.length > 0) return "already-checked-in";
+
+    tx.insert(checkIns)
+      .values({
+        id: args.checkInLocalId,
+        attendeeId: args.localId,
+        workspaceId: row.workspaceId,
+        eventId: row.eventId,
+        eventDateId: sentinel,
+        checkedInAt: nowIso(),
+        checkedInByName: args.checkedInByName,
+        pending: 1,
+      })
+      .run();
+
+    appendOperation(tx, {
+      type: "CHECK_IN",
+      accountId: row.accountId,
+      workspaceId: row.workspaceId,
+      eventId: row.eventId,
+      entityLocalId: row.id,
+      entityServerId: row.serverId,
+      payload: { eventDateId: args.eventDateId },
+      baseline: null,
+      idempotencyKey: args.idempotencyKey,
+      operationKey: operationKeyFor("CHECK_IN", row.id, sentinel),
+    });
+    setSyncStatus(tx, row.id, "pending");
+    return "applied";
+  });
+};
+
+export type UndoCheckInLocalResult =
+  | "cancelled-unsent"
+  | "queued"
+  | "not-checked-in"
+  | "not-found";
+
+/**
+ * Undo: cancels a never-sent local check-in entirely (no network round trip),
+ * otherwise removes the active row and queues a CHECK_IN_UNDO targeting the
+ * specific event date — never a blind toggle.
+ */
+export const undoCheckInLocal = (
+  db: AppDb,
+  args: { localId: string; eventDateId: string | null; idempotencyKey: string },
+): UndoCheckInLocalResult => {
+  return db.transaction((tx) => {
+    const rows = tx
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, args.localId))
+      .all();
+    const row = rows[0];
+    if (!row) return "not-found";
+
+    const sentinel = args.eventDateId ?? "";
+    const existing = tx
+      .select()
+      .from(checkIns)
+      .where(
+        and(
+          eq(checkIns.attendeeId, args.localId),
+          eq(checkIns.eventDateId, sentinel),
+        ),
+      )
+      .all();
+    const activeRow = existing[0];
+    if (!activeRow) return "not-checked-in";
+
+    const operations = listOperationsForEntity(tx, args.localId);
+    const unsentCheckIn = operations.find(
+      (op) =>
+        op.type === "CHECK_IN" &&
+        op.status === "pending" &&
+        op.operationKey === operationKeyFor("CHECK_IN", args.localId, sentinel),
+    );
+
+    tx.delete(checkIns).where(eq(checkIns.id, activeRow.id)).run();
+
+    if (unsentCheckIn) {
+      deleteOperation(tx, unsentCheckIn.id);
+      recomputeSyncStatusInTx(tx, args.localId);
+      return "cancelled-unsent";
+    }
+
+    appendOperation(tx, {
+      type: "CHECK_IN_UNDO",
+      accountId: row.accountId,
+      workspaceId: row.workspaceId,
+      eventId: row.eventId,
+      entityLocalId: row.id,
+      entityServerId: row.serverId,
+      payload: { eventDateId: args.eventDateId },
+      baseline: null,
+      idempotencyKey: args.idempotencyKey,
+      operationKey: operationKeyFor("CHECK_IN_UNDO", row.id, sentinel),
+    });
+    setSyncStatus(tx, row.id, "pending");
+    return "queued";
+  });
+};
+
+/** synced ← no ops; pending ← active ops; failed ← terminal ops present. */
+export const recomputeSyncStatusInTx = (tx: Tx, localId: string): void => {
+  const operations = listOperationsForEntity(tx, localId);
+  const status =
+    operations.length === 0
+      ? "synced"
+      : operations.some(
+            (op) => op.status === "failed" || op.status === "needs_review",
+          )
+        ? "failed"
+        : "pending";
+  setSyncStatus(tx, localId, status);
+};

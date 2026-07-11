@@ -1,10 +1,17 @@
 import type { MutationResolvers } from "@generated/resolvers";
+import { undoAttendeeCheckInArgsSchema } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
+import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordCheckInUndone } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
+import {
+  type AttendeeIdempotencyArgs,
+  runWithAttendeeIdempotency,
+  withAttendeeIdempotencyRace,
+} from "../helpers/idempotency";
 import { toAttendeeParent } from "../mapper";
 
 /**
@@ -14,11 +21,13 @@ import { toAttendeeParent } from "../mapper";
  * record). Each date is undone independently. Idempotent — a double-undo / no
  * matching active record is a no-op with no duplicate activity. Never clears any
  * `issued_*` state (check-in and issuing are independent). The attendee is
- * row-locked so the undo is consistent with a concurrent check-in.
+ * row-locked so the undo is consistent with a concurrent check-in. A
+ * `clientOperationId` records a replay receipt — undo is already idempotent, the
+ * receipt just makes the replay explicit.
  */
 export const undoAttendeeCheckInResolver: NonNullable<
   MutationResolvers["undoAttendeeCheckIn"]
-> = async (_parent, { attendeeId, eventDateId }, ctx) => {
+> = async (_parent, { attendeeId, eventDateId, clientOperationId }, ctx) => {
   requireAuth(ctx);
   const { attendee, event, workspaceId } = await requireAttendeeForMutation(
     ctx,
@@ -53,31 +62,47 @@ export const undoAttendeeCheckInResolver: NonNullable<
   }
 
   const actorUserId = ctx.user.id;
-
-  await ctx.db.transaction(async ({ repos }) => {
-    const locked = await repos.attendees.lockById(attendee.id);
-    if (!locked || locked.deletedAt !== null) {
-      throw new ApiError("NOT_FOUND", "Attendee not found");
-    }
-    const undone = await repos.checkIns.undoActiveByAttendeeIdAndDate({
-      attendeeId: locked.id,
-      eventDateId: eventDateId ?? null,
-      undoneByActorType: "user",
-      undoneByActorId: actorUserId,
-    });
-    if (undone) {
-      // Only a real undo moves the offline-sync watermark; the idempotent
-      // no-op path stays silent (no version bump, no activity).
-      await repos.attendees.touch(locked.id, { updatedBy: actorUserId });
-      await recordCheckInUndone(repos, {
-        workspaceId,
-        eventId: event.id,
-        actorUserId,
-        attendeeId: locked.id,
-        checkInId: undone.id,
-      });
-    }
+  const parsedArgs = parseInput(undoAttendeeCheckInArgsSchema, {
+    clientOperationId,
   });
+  const idempotency: AttendeeIdempotencyArgs = {
+    repos: ctx.repos,
+    workspaceId,
+    userId: actorUserId,
+    clientOperationId: parsedArgs.clientOperationId,
+    operationType: "undoAttendeeCheckIn",
+    payload: { attendeeId, eventDateId: eventDateId ?? null },
+  };
+
+  await withAttendeeIdempotencyRace(idempotency, () =>
+    ctx.db.transaction(async ({ repos }) =>
+      runWithAttendeeIdempotency({ ...idempotency, repos }, async () => {
+        const locked = await repos.attendees.lockById(attendee.id);
+        if (!locked || locked.deletedAt !== null) {
+          throw new ApiError("NOT_FOUND", "Attendee not found");
+        }
+        const undone = await repos.checkIns.undoActiveByAttendeeIdAndDate({
+          attendeeId: locked.id,
+          eventDateId: eventDateId ?? null,
+          undoneByActorType: "user",
+          undoneByActorId: actorUserId,
+        });
+        if (undone) {
+          // Only a real undo moves the offline-sync watermark; the idempotent
+          // no-op path stays silent (no version bump, no activity).
+          await repos.attendees.touch(locked.id, { updatedBy: actorUserId });
+          await recordCheckInUndone(repos, {
+            workspaceId,
+            eventId: event.id,
+            actorUserId,
+            attendeeId: locked.id,
+            checkInId: undone.id,
+          });
+        }
+        return { attendeeId: locked.id };
+      }),
+    ),
+  );
 
   return toAttendeeParent(attendee);
 };

@@ -95,7 +95,7 @@ describe("schema constraints", () => {
   it("blocks duplicate ACTIVE outbox operation keys but allows re-queue after failure", () => {
     const db = makeTestDb();
     const base = {
-      type: "CHECK_IN",
+      type: "CHECK_IN" as const,
       accountId: "user-1",
       workspaceId: "ws-1",
       eventId: "ev-1",

@@ -14,6 +14,8 @@ export {
 export {
   type CheckInAttendeeInput,
   checkInAttendeeInputSchema,
+  type UndoAttendeeCheckInArgs,
+  undoAttendeeCheckInArgsSchema,
 } from "./attendees/check-in";
 export {
   type AttendeeCustomFieldValueEntry,
@@ -44,6 +46,7 @@ export {
   updateAttendeeRemarkInputSchema,
 } from "./attendees/remarks";
 export {
+  clientOperationIdSchema,
   type CreateAttendeeInput,
   createAttendeeInputSchema,
   type UpdateAttendeeInput,

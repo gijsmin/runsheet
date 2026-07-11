@@ -23,6 +23,11 @@ import {
   resolveAttendeeEventDateIds,
   sameEventDateIdSet,
 } from "../helpers/attendee-dates";
+import {
+  type AttendeeIdempotencyArgs,
+  runWithAttendeeIdempotency,
+  withAttendeeIdempotencyRace,
+} from "../helpers/idempotency";
 import { applyGuestlistMove } from "../helpers/move-guestlist";
 import { applySetCustomFieldValues } from "../helpers/set-values";
 import { toAttendeeParent } from "../mapper";
@@ -44,6 +49,11 @@ type AttendeeCorePatch = Pick<
  *   `attendee.custom_field_value_updated` per changed field).
  *
  * A true no-op (nothing actually changes) writes no row update and no activity.
+ *
+ * `expectedVersion` is an optimistic concurrency guard: a mismatch with the
+ * attendee's current `version` rejects with CONFLICT (details.currentVersion). A
+ * replayed `clientOperationId` returns the attendee without re-applying anything
+ * — checked before the version guard, so retrying an applied update succeeds.
  */
 export const updateAttendeeResolver: NonNullable<
   MutationResolvers["updateAttendee"]
@@ -63,6 +73,9 @@ export const updateAttendeeResolver: NonNullable<
 
   const parsed = parseInput(updateAttendeeInputSchema, input);
   const actorUserId = ctx.user.id;
+  // The replay payload is the operation identity minus the dedupe key and the
+  // concurrency guard, so a retry after conflict resolution hashes byte-stable.
+  const { clientOperationId, expectedVersion, ...updateInput } = parsed;
 
   // Build the core (name/email) patch + its before/after metadata, skipping
   // unchanged fields so a resubmitted value is a no-op.
@@ -94,72 +107,115 @@ export const updateAttendeeResolver: NonNullable<
   // a set request resolved + diffed inside the transaction.
   const wantsDates = parsed.eventDateIds !== undefined;
 
-  if (!hasCorePatch && !wantsMove && !wantsValues && !wantsDates) {
+  const hasChanges = hasCorePatch || wantsMove || wantsValues || wantsDates;
+  // Plain no-op (no dedupe key, no version guard): legacy behavior — no
+  // transaction, no receipt, no activity.
+  if (
+    !hasChanges &&
+    clientOperationId === undefined &&
+    expectedVersion === undefined
+  ) {
     return toAttendeeParent(attendee);
   }
 
-  const updated = await ctx.db.transaction(async ({ repos }) => {
-    let current = attendee;
-
-    if (hasCorePatch) {
-      current = await repos.attendees.update(current.id, {
-        ...corePatch,
-        updatedBy: actorUserId,
-      });
-      await recordAttendeeUpdated(repos, {
-        workspaceId,
-        eventId: event.id,
-        actorUserId,
-        attendeeId: current.id,
-        metadata: updatedMetadata,
-      });
-    }
-
-    if (wantsMove && parsed.guestlistId !== undefined) {
-      const moveResult = await applyGuestlistMove({
-        repos,
-        attendee: current,
-        workspaceId,
-        targetGuestlistId: parsed.guestlistId,
-        actorUserId,
-      });
-      current = moveResult.attendee;
-    }
-
-    if (wantsValues && parsed.customFieldValues !== undefined) {
-      await applySetCustomFieldValues({
-        repos,
-        attendee: current,
-        workspaceId,
-        inputValues: parsed.customFieldValues,
-        actorUserId,
-      });
-    }
-
-    if (wantsDates) {
-      await applyAttendeeDateChange({
-        repos,
-        attendee: current,
-        workspaceId,
-        eventId: event.id,
-        inputEventDateIds: parsed.eventDateIds,
-        actorUserId,
-      });
-    }
-
-    return current;
-  });
-
-  // Best-effort realtime fan-out after the edit committed (never blocks).
-  publishWorkspaceRealtime(ctx.realtime, {
-    type: "attendee.updated",
+  const idempotency: AttendeeIdempotencyArgs = {
+    repos: ctx.repos,
     workspaceId,
-    eventId: event.id,
-    attendeeId: updated.id,
-    actorUserId,
-  });
+    userId: actorUserId,
+    clientOperationId,
+    operationType: "updateAttendee",
+    payload: { attendeeId, input: updateInput },
+  };
 
-  return toAttendeeParent(updated);
+  // Ref object (not a plain `let`): TS does not track assignments made inside
+  // the transaction closure, so a captured local would stay narrowed to null.
+  const applied: { current: Attendee | null } = { current: null };
+  const outcome = await withAttendeeIdempotencyRace(idempotency, () =>
+    ctx.db.transaction(async ({ repos }) =>
+      runWithAttendeeIdempotency({ ...idempotency, repos }, async () => {
+        // Optimistic concurrency: reject a stale client before applying any
+        // change. This runs only when no receipt matched, so a replay of an
+        // already-applied update (whose version advanced) still succeeds.
+        if (
+          expectedVersion !== undefined &&
+          attendee.version !== expectedVersion
+        ) {
+          throw new ApiError("CONFLICT", "Attendee was changed elsewhere", {
+            exposeDetails: true,
+            details: { currentVersion: attendee.version },
+          });
+        }
+        // A no-op with a dedupe key still records its receipt (after this
+        // return), so a replayed no-op behaves identically.
+        if (!hasChanges) return { attendeeId: attendee.id };
+
+        let current = attendee;
+
+        if (hasCorePatch) {
+          current = await repos.attendees.update(current.id, {
+            ...corePatch,
+            updatedBy: actorUserId,
+          });
+          await recordAttendeeUpdated(repos, {
+            workspaceId,
+            eventId: event.id,
+            actorUserId,
+            attendeeId: current.id,
+            metadata: updatedMetadata,
+          });
+        }
+
+        if (wantsMove && parsed.guestlistId !== undefined) {
+          const moveResult = await applyGuestlistMove({
+            repos,
+            attendee: current,
+            workspaceId,
+            targetGuestlistId: parsed.guestlistId,
+            actorUserId,
+          });
+          current = moveResult.attendee;
+        }
+
+        if (wantsValues && parsed.customFieldValues !== undefined) {
+          await applySetCustomFieldValues({
+            repos,
+            attendee: current,
+            workspaceId,
+            inputValues: parsed.customFieldValues,
+            actorUserId,
+          });
+        }
+
+        if (wantsDates) {
+          await applyAttendeeDateChange({
+            repos,
+            attendee: current,
+            workspaceId,
+            eventId: event.id,
+            inputEventDateIds: parsed.eventDateIds,
+            actorUserId,
+          });
+        }
+
+        applied.current = current;
+        return { attendeeId: current.id };
+      }),
+    ),
+  );
+
+  // Best-effort realtime fan-out after the edit committed (never blocks). A
+  // replayed or no-op call changed nothing now, so there is nothing to fan out.
+  if (!outcome.replayed && applied.current !== null) {
+    publishWorkspaceRealtime(ctx.realtime, {
+      type: "attendee.updated",
+      workspaceId,
+      eventId: event.id,
+      attendeeId: applied.current.id,
+      actorUserId,
+    });
+  }
+
+  return toAttendeeParent(applied.current ?? attendee);
 };
 
 /**

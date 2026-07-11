@@ -1,6 +1,7 @@
 import type { AppDb } from "@/db/client";
 import { saveEventSyncMeta } from "@/features/events/repositories/event-repository";
 import { fromFetchFailure, isAppError } from "@/lib/app-error";
+import { isDeviceOnline } from "@/lib/connectivity";
 import { devLog } from "@/lib/dev-log";
 import { runPull, runWorkspacePull } from "./pull-runner";
 import { getSyncStatus, updateSyncStatus } from "./sync-status-store";
@@ -87,6 +88,12 @@ export const runSync = (
 const executeSync = async (scope: SyncScope): Promise<void> => {
   if (!deps) return;
   const { db, transport } = deps;
+
+  // Nothing dispatches while the interface is down — non-idempotent-looking
+  // sends never race a dead network, and the banner flips to Offline.
+  const online = await isDeviceOnline();
+  updateSyncStatus({ deviceOnline: online });
+  if (!online) return;
 
   try {
     if (pushRunner) {

@@ -330,6 +330,12 @@ export type CheckIn = {
 
 export type CheckInAttendeeInput = {
   /**
+   * Replay-safe client dedupe key (a client-generated UUID). A retried request that
+   * resends the same id replays the recorded check-in instead of raising the
+   * already-checked-in CONFLICT.
+   */
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
+  /**
    * Optional event date this check-in is recorded against. When given, it must be
    * an event date of the attendee's own event.
    */
@@ -417,6 +423,11 @@ export type ConfirmEmailChangePayload = {
 };
 
 export type CreateAttendeeInput = {
+  /**
+   * Replay-safe client dedupe key (a client-generated UUID). A retried request that
+   * resends the same id and payload is applied once and returns the same attendee.
+   */
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
   customFieldValues?: InputMaybe<Array<AttendeeCustomFieldValueInput>>;
   email?: InputMaybe<Scalars['String']['input']>;
   /**
@@ -1150,7 +1161,8 @@ export type Mutation = {
   transferWorkspaceOwnership: TransferWorkspaceOwnershipPayload;
   /**
    * Undoes the attendee's active check-in for the given event date (omit for the
-   * date-less check-in). Other dates' check-ins are untouched.
+   * date-less check-in). Other dates' check-ins are untouched. clientOperationId is
+   * a replay-safe client dedupe key (a client-generated UUID).
    */
   undoAttendeeCheckIn: Attendee;
   undoIssueAssignedItem: Attendee;
@@ -1645,6 +1657,7 @@ export type MutationTransferWorkspaceOwnershipArgs = {
 
 export type MutationUndoAttendeeCheckInArgs = {
   attendeeId: Scalars['ID']['input'];
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
   eventDateId?: InputMaybe<Scalars['ID']['input']>;
 };
 
@@ -2425,6 +2438,11 @@ export type TransferWorkspaceOwnershipPayload = {
 };
 
 export type UpdateAttendeeInput = {
+  /**
+   * Replay-safe client dedupe key (a client-generated UUID). A retried request that
+   * resends the same id and payload is applied once and returns the same attendee.
+   */
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
   customFieldValues?: InputMaybe<Array<AttendeeCustomFieldValueInput>>;
   email?: InputMaybe<Scalars['String']['input']>;
   /**
@@ -2432,6 +2450,12 @@ export type UpdateAttendeeInput = {
    * explicit empty list re-resolves under the same rules as create.
    */
   eventDateIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /**
+   * Optimistic concurrency guard: when present, the update only applies if the
+   * attendee's current version equals it; a mismatch returns CONFLICT with
+   * details.currentVersion set to the live version.
+   */
+  expectedVersion?: InputMaybe<Scalars['Int']['input']>;
   guestlistId?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
 };
