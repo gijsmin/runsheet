@@ -137,13 +137,6 @@ export const hasUnauthenticatedGraphQLError = (error: CombinedError): boolean =>
 export const localDbFailure = (message: string, cause?: unknown): AppError =>
   new AppError({ category: "localDbFailure", message, cause });
 
-export const migrationFailure = (cause: unknown): AppError =>
-  new AppError({
-    category: "migrationFailure",
-    message: "The local database could not be upgraded",
-    cause,
-  });
-
 /** Short, user-readable copy per category. Codes with dedicated copy come first. */
 export const userMessage = (error: AppError): string => {
   if (error.code === "INVALID_CREDENTIALS") return "Invalid email or password";

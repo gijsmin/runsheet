@@ -7,12 +7,12 @@
 
 export type AttendeeStatusValue = "PENDING" | "APPROVED" | "DECLINED";
 
-export type SyncCustomFieldValueNode = {
+type SyncCustomFieldValueNode = {
   customField: { id: string };
   value: unknown;
 };
 
-export type SyncAssignedItemNode = {
+type SyncAssignedItemNode = {
   id: string;
   status: string;
   issuedAt: string | null;
@@ -20,7 +20,7 @@ export type SyncAssignedItemNode = {
   item: { id: string; name: string; category: string };
 };
 
-export type SyncCheckInNode = {
+type SyncCheckInNode = {
   id: string;
   checkedInAt: string;
   eventDate: { id: string } | null;

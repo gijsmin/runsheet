@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { AppErrorCategory } from "@/lib/app-error";
 
-export type SyncPhase = "idle" | "pushing" | "pulling";
+type SyncPhase = "idle" | "pushing" | "pulling";
 
 export type SyncStatus = {
   phase: SyncPhase;
@@ -40,11 +40,6 @@ export const getSyncStatus = (): SyncStatus => status;
 
 export const updateSyncStatus = (patch: Partial<SyncStatus>): void => {
   status = { ...status, ...patch };
-  for (const listener of listeners) listener();
-};
-
-export const resetSyncStatus = (): void => {
-  status = initialStatus;
   for (const listener of listeners) listener();
 };
 

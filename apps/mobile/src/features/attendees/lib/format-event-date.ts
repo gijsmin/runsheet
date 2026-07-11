@@ -22,11 +22,3 @@ export const formatEventDate = (
   }
 };
 
-export const formatEventDateTime = (iso: string, timezone: string): string =>
-  formatEventDate(iso, timezone, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });

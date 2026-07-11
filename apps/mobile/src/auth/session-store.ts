@@ -15,7 +15,7 @@ const SESSION_KEY = "runsheet.session.v1";
 const ACCESS_EXPIRY_SKEW_MS = 30_000;
 const REQUEST_TIMEOUT_MS = 15_000;
 
-export type StoredSession = {
+type StoredSession = {
   accessToken: string;
   accessTokenExpiresAt: string;
   refreshToken: string;
@@ -56,8 +56,6 @@ export const restoreSession = async (): Promise<void> => {
 export const hasSession = (): boolean => current !== null;
 
 export const getAccessToken = (): string | null => current?.accessToken ?? null;
-
-export const getSessionId = (): string | null => current?.sessionId ?? null;
 
 export const isAccessTokenExpired = (): boolean => {
   if (!current) return true;

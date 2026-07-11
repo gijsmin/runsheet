@@ -1,0 +1,119 @@
+# @runsheet/mobile
+
+Operational companion app for event-floor staff (check-in desks, entrances,
+backstage, accreditation): attendee lookup, creation, editing, and check-in
+that keep working on poor or absent network. Expo (managed workflow, dev
+builds) + Expo Router; SQLite is the on-device source of truth, GraphQL is
+the sync transport.
+
+Architecture details: [`docs/architecture/mobile-app.md`](../../docs/architecture/mobile-app.md).
+Scope/spec: [`docs/specs/0040-mobile-companion-app.md`](../../docs/specs/0040-mobile-companion-app.md).
+
+## Prerequisites
+
+- Node ≥ 24, pnpm 11 (repo root `pnpm install`)
+- Xcode (iOS) and/or Android Studio (Android) for development builds
+- A running local API: `pnpm dev:api` (port 3000) with a migrated + seeded
+  database (`pnpm db:migrate && pnpm db:seed`)
+
+## Environment
+
+| Variable | Purpose |
+|---|---|
+| `EXPO_PUBLIC_API_URL` | Base origin of the Runsheet API (no path). Inlined into the client bundle — never put secrets in `EXPO_PUBLIC_*`. |
+
+Copy `.env.example` to `.env` to override. When unset in development the app
+derives the API host from the Metro connection (`hostUri`), so a physical
+device reaches the API on your machine without configuration — `localhost`
+on the phone is never assumed to be your computer.
+
+## Local development
+
+The app uses native modules (SQLite, SecureStore), so Expo Go does not work —
+build a development client once, then iterate with Metro:
+
+```sh
+pnpm --filter @runsheet/mobile ios       # build + run on iOS simulator/device
+pnpm --filter @runsheet/mobile android   # build + run on Android
+pnpm dev:mobile                          # start Metro for an installed dev build
+```
+
+EAS profiles (`eas.json`): `development` (dev client, internal),
+`preview` (dev API), `production` (production API, auto-increment).
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `dev` / `start` | Start Metro |
+| `ios` / `android` | Compile + launch the development build |
+| `typecheck` | `gql.tada check` + strict `tsc` |
+| `lint` / `format` | Biome |
+| `test` / `test:watch` | Vitest (pure logic + better-sqlite3-backed repository tests) |
+| `codegen` | Regenerates `graphql-env.d.ts` + the mobile persisted-operations manifest |
+| `db:generate` | drizzle-kit migration from `src/db/schema.ts` |
+| `run doctor` | `expo-doctor` (note: `pnpm --filter @runsheet/mobile run doctor` — `run` is required because pnpm has a built-in `doctor`) |
+| `build` / `export` | `expo export` for both platforms (CI bundling gate) |
+
+## GraphQL codegen
+
+Operations are gql.tada documents under `src/features/*/graphql/`, wrapped
+`graphql.persisted("Name", Doc)`. `pnpm --filter @runsheet/mobile codegen`
+writes:
+
+- `graphql-env.d.ts` (committed; introspection types from
+  `apps/api/generated/schema.graphql`)
+- `apps/api/src/core/graphql/persisted-operations.mobile.generated.json`
+  (committed; merged with the dashboard manifest at API boot — production
+  only executes allowlisted documents)
+
+Root `pnpm codegen:check` gates drift on both. Never hand-edit generated
+files.
+
+## SQLite migrations
+
+`src/db/schema.ts` → `pnpm --filter @runsheet/mobile db:generate` →
+`src/db/migrations/*.sql` (inlined via babel, applied at boot by
+`DbProvider`/`useMigrations`, behind the splash screen). Tests run the same
+migrations on better-sqlite3. Never hand-edit migration files.
+
+## Local-first data flow
+
+```text
+Screen → Runsheet UI wrapper → feature hook → local repository
+      → SQLite transaction (+ outbox append) → sync coordinator
+      → persisted GraphQL → API → Postgres
+```
+
+- Screens render exclusively from SQLite (`useLocalQuery` + scoped
+  invalidation bus). Server responses become screen state only by being
+  merged into SQLite.
+- Every write is one transaction: validate → local rows → outbox operation.
+  Kill the app after commit and nothing is lost.
+- The outbox drains strictly FIFO per entity; every mutation carries a
+  `clientOperationId`, and the server's receipt table makes replays return
+  the original result — ambiguous network failures are safely retried for
+  all operation types, including creation.
+- Sync triggers: login, workspace/event change, app foreground, connectivity
+  restoration, pull-to-refresh, every outbox append, manual retry. Single
+  flight per (workspace, event) with a trailing rerun; no background-OS sync
+  is promised.
+- Pull = draining the event-scoped change feed (`mobileEventChanges`,
+  keyset over the server's complete version watermark): first drain is the
+  full download, later drains are incremental; tombstones arrive as
+  `deletedAt` nodes. The cursor persists per page, so interrupted downloads
+  resume.
+- Conflicts: field-baseline comparison anchored on the attendee `version`.
+  Server-moved untouched fields flow in; same-field changes surface as an
+  explicit Keep-local / Use-server choice; a version bump that didn't touch
+  local edits rebases the queued update instead of failing it.
+
+## Known limitations
+
+- Assigned items are a read-only summary (issuing stays in the dashboard).
+- Password-reset emails link to the dashboard origin; the app handles
+  `runsheet://reset-password?token=…` — universal links (AASA / App Links)
+  and a dashboard "Open in Runsheet" hand-off are follow-ups.
+- Receipt pruning for `mutation_receipts` is a documented backend follow-up.
+- On-device performance numbers must be captured with the dev seeder
+  (Account → Seed performance dataset); none are claimed in docs.

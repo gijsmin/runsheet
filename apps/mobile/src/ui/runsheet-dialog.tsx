@@ -2,7 +2,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetButton } from "./runsheet-button";
 
-export type RunsheetDialogAction = {
+type RunsheetDialogAction = {
   label: string;
   onPress: () => void;
   variant?: "primary" | "secondary" | "destructive" | "ghost";

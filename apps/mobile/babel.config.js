@@ -4,7 +4,7 @@ module.exports = (api) => {
     presets: ["babel-preset-expo"],
     plugins: [
       // Inlines drizzle-kit's generated .sql migration files as strings.
-      ["inline-import", { extensions: [".sql"] }],
+      ["babel-plugin-inline-import", { extensions: [".sql"] }],
     ],
   };
 };

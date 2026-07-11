@@ -60,13 +60,3 @@ export const serverNodeToRowValues = (
   localUpdatedAt: scope.nowIso,
 });
 
-/** Sorted-set comparison for event date ids (order carries no meaning). */
-export const sameEventDateIds = (
-  a: readonly string[],
-  b: readonly string[],
-): boolean => {
-  if (a.length !== b.length) return false;
-  const sortedA = [...a].sort();
-  const sortedB = [...b].sort();
-  return sortedA.every((value, index) => value === sortedB[index]);
-};

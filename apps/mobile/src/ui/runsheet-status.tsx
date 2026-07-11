@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 
-export type RunsheetStatusKind =
+type RunsheetStatusKind =
   | "neutral"
   | "success"
   | "pending"

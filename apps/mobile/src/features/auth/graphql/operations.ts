@@ -8,7 +8,7 @@ import { graphql } from "@/graphql";
  * descriptive names.
  */
 
-export const SessionUser = graphql(`
+const SessionUser = graphql(`
   fragment SessionUser on User {
     id
     email
@@ -21,7 +21,7 @@ export const SessionUser = graphql(`
   }
 `);
 
-export const SessionWorkspaceMembership = graphql(`
+const SessionWorkspaceMembership = graphql(`
   fragment SessionWorkspaceMembership on WorkspaceMembership {
     id
     status

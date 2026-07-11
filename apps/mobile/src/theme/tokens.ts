@@ -83,7 +83,7 @@ export const darkColors: ColorTokens = {
 };
 
 /** Scheme-independent dimensions. Sizes scale with the OS font settings. */
-export const dimensions = {
+const dimensions = {
   spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 },
   radius: { sm: 6, md: 8, lg: 12 },
   fontSize: { small: 12, caption: 13, body: 15, heading: 17, title: 22 },

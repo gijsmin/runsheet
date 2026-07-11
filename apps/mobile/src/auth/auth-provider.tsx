@@ -31,7 +31,7 @@ export type AuthMembership = BootstrapData["myWorkspaces"][number];
  * user keeps access to locally synchronized data and is never logged out for
  * an expired access token while offline.
  */
-export type AuthConnectivity = "online" | "offlineLocal";
+type AuthConnectivity = "online" | "offlineLocal";
 
 export type AuthState =
   | { phase: "loading" }

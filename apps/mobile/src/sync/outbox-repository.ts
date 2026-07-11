@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { outboxOperations } from "@/db/schema";
 import type {
@@ -215,16 +215,3 @@ export const resetStuckInflight = (db: DbLike): void => {
     .where(eq(outboxOperations.status, "inflight"))
     .run();
 };
-
-/** Stale-backoff sweep helper for tests and the sync screen. */
-export const listDue = (db: DbLike, now: string): OutboxRow[] =>
-  db
-    .select()
-    .from(outboxOperations)
-    .where(
-      and(
-        eq(outboxOperations.status, "pending"),
-        lt(outboxOperations.nextAttemptAt, now),
-      ),
-    )
-    .all();

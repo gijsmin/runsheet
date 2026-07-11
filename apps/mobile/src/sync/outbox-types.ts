@@ -2,7 +2,7 @@ import type { OutboxOperationType, outboxOperations } from "@/db/schema";
 
 export type { OutboxOperationType } from "@/db/schema";
 
-export type OutboxStatus = "pending" | "inflight" | "needs_review" | "failed";
+
 
 /** Payload of ATTENDEE_CREATE — mirrors CreateAttendeeInput minus server-only fields. */
 export type AttendeeCreatePayload = {
