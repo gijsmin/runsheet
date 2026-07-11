@@ -6,6 +6,8 @@ import { AuthProvider, useAuth } from "@/auth/auth-provider";
 import { restoreSession } from "@/auth/session-store";
 import { ActiveWorkspaceProvider } from "@/features/workspaces/active-workspace-provider";
 import { getUrqlClient, onUrqlClientReset } from "@/lib/urql-client";
+import { NavigationThemeBridge } from "@/theme/navigation-theme";
+import { ThemeProvider } from "@/theme/theme-provider";
 
 // Keep the native splash visible until session restoration and the auth
 // bootstrap have settled — protected content must never flash beforehand.
@@ -37,18 +39,22 @@ export default function RootLayout() {
   if (!sessionRestored) return null;
 
   return (
-    <UrqlProvider value={client}>
-      <AuthProvider>
-        <ActiveWorkspaceProvider>
-          <SplashGate>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(public)" />
-              <Stack.Screen name="(protected)" />
-            </Stack>
-          </SplashGate>
-        </ActiveWorkspaceProvider>
-      </AuthProvider>
-    </UrqlProvider>
+    <ThemeProvider>
+      <NavigationThemeBridge>
+        <UrqlProvider value={client}>
+          <AuthProvider>
+            <ActiveWorkspaceProvider>
+              <SplashGate>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="index" />
+                  <Stack.Screen name="(public)" />
+                  <Stack.Screen name="(protected)" />
+                </Stack>
+              </SplashGate>
+            </ActiveWorkspaceProvider>
+          </AuthProvider>
+        </UrqlProvider>
+      </NavigationThemeBridge>
+    </ThemeProvider>
   );
 }

@@ -1,99 +1,121 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { type LoginInput, loginInputSchema } from "@runsheet/validation";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Controller, useForm } from "react-hook-form";
+import { StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { loginWithPassword } from "@/auth/session-store";
-import { deviceLabel } from "@/lib/device-label";
+import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header";
 import { isAppError, userMessage } from "@/lib/app-error";
+import { deviceLabel } from "@/lib/device-label";
+import { useTheme } from "@/theme/theme-provider";
+import { RunsheetButton } from "@/ui/runsheet-button";
+import { RunsheetFormField } from "@/ui/runsheet-form-field";
+import { RunsheetScreen } from "@/ui/runsheet-screen";
+import { RunsheetSecureField } from "@/ui/runsheet-secure-field";
+import { RunsheetTextField } from "@/ui/runsheet-text-field";
 
-// Minimal functional screen — restyled with the Runsheet UI layer in phase 4.
 // Expo Router requires default exports for route files.
 export default function LoginScreen() {
+  const { theme } = useTheme();
   const { refetchBootstrap } = useAuth();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [rootError, setRootError] = useState<string | null>(null);
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting, isValid },
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginInputSchema),
+    mode: "onTouched",
+    defaultValues: { email: "", password: "" },
+  });
 
-  const canSubmit = email.trim().length > 3 && password.length > 0;
-
-  const submit = async () => {
-    if (!canSubmit || submitting) return;
-    setSubmitting(true);
-    setError(null);
+  const submit = handleSubmit(async (input) => {
+    setRootError(null);
+    const label = deviceLabel();
     try {
       await loginWithPassword({
-        email: email.trim(),
-        password,
-        ...(deviceLabel() ? { deviceName: deviceLabel() as string } : {}),
+        email: input.email,
+        password: input.password,
+        ...(label ? { deviceName: label } : {}),
       });
       await refetchBootstrap();
     } catch (cause) {
-      setError(isAppError(cause) ? userMessage(cause) : "Something went wrong");
-    } finally {
-      setSubmitting(false);
+      setRootError(
+        isAppError(cause) ? userMessage(cause) : "Something went wrong",
+      );
     }
-  };
+  });
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Runsheet</Text>
-      <TextInput
-        accessibilityLabel="Email"
-        autoCapitalize="none"
-        autoComplete="email"
-        keyboardType="email-address"
-        onChangeText={setEmail}
-        placeholder="Email"
-        style={styles.input}
-        value={email}
+    <RunsheetScreen form scroll>
+      <View style={styles.spacer} />
+      <AuthScreenHeader title="Sign in to Runsheet" />
+      <Controller
+        control={control}
+        name="email"
+        render={({ field }) => (
+          <RunsheetFormField error={errors.email?.message} label="Email">
+            <RunsheetTextField
+              accessibilityLabel="Email"
+              autoCapitalize="none"
+              autoComplete="email"
+              autoCorrect={false}
+              invalid={Boolean(errors.email)}
+              keyboardType="email-address"
+              onBlur={field.onBlur}
+              onChangeText={field.onChange}
+              returnKeyType="next"
+              value={field.value}
+            />
+          </RunsheetFormField>
+        )}
       />
-      <TextInput
-        accessibilityLabel="Password"
-        autoComplete="current-password"
-        onChangeText={setPassword}
-        placeholder="Password"
-        secureTextEntry
-        style={styles.input}
-        value={password}
+      <Controller
+        control={control}
+        name="password"
+        render={({ field }) => (
+          <RunsheetFormField error={errors.password?.message} label="Password">
+            <RunsheetSecureField
+              accessibilityLabel="Password"
+              autoComplete="current-password"
+              invalid={Boolean(errors.password)}
+              onBlur={field.onBlur}
+              onChangeText={field.onChange}
+              onSubmitEditing={submit}
+              returnKeyType="go"
+              value={field.value}
+            />
+          </RunsheetFormField>
+        )}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable
-        accessibilityRole="button"
-        disabled={!canSubmit || submitting}
-        onPress={submit}
-        style={styles.button}
-      >
-        <Text style={styles.buttonLabel}>
-          {submitting ? "Signing in…" : "Sign in"}
+      {rootError ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.rootError, { color: theme.colors.destructive }]}
+        >
+          {rootError}
         </Text>
-      </Pressable>
-      <Link href="/forgot-password" style={styles.link}>
+      ) : null}
+      <RunsheetButton
+        disabled={!isValid}
+        label="Sign in"
+        loading={isSubmitting}
+        onPress={() => void submit()}
+      />
+      <Link
+        href="/forgot-password"
+        style={[styles.link, { color: theme.colors.accent }]}
+      >
         Forgot password?
       </Link>
-    </View>
+    </RunsheetScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  button: {
-    alignItems: "center",
-    backgroundColor: "#4f5bc4",
-    borderRadius: 8,
-    minHeight: 44,
-    justifyContent: "center",
-    marginTop: 8,
-  },
-  buttonLabel: { color: "#ffffff", fontWeight: "600" },
-  container: { flex: 1, gap: 12, justifyContent: "center", padding: 24 },
-  error: { color: "#c2362f" },
-  input: {
-    borderColor: "rgba(0,0,0,0.14)",
-    borderRadius: 8,
-    borderWidth: 1,
-    minHeight: 44,
-    paddingHorizontal: 12,
-  },
-  link: { color: "#4f5bc4", marginTop: 12, textAlign: "center" },
-  title: { fontSize: 22, fontWeight: "700", marginBottom: 12 },
+  link: { marginTop: 20, textAlign: "center" },
+  rootError: { marginBottom: 12 },
+  spacer: { height: 48 },
 });

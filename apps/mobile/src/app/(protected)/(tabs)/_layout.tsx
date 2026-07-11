@@ -1,10 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { useTheme } from "@/theme/theme-provider";
 
 // Expo Router requires default exports for route files.
 export default function TabsLayout() {
+  const { theme } = useTheme();
   return (
-    <Tabs screenOptions={{ headerShown: false }}>
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.colors.accent,
+        tabBarInactiveTintColor: theme.colors.mutedText,
+      }}
+    >
       <Tabs.Screen
         name="attendees"
         options={{

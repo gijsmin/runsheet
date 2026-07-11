@@ -1,0 +1,106 @@
+/**
+ * Semantic design tokens ported from the dashboard design system
+ * (packages/ui/src/styles.css — light `:root` and `.dark` blocks). Values are
+ * the brand palette's intent, not browser CSS. All colors flow through these
+ * tokens; components never hardcode hex values.
+ */
+
+export type ThemeScheme = "light" | "dark";
+
+export type ColorTokens = {
+  background: string;
+  surface: string;
+  elevatedSurface: string;
+  subtleSurface: string;
+  text: string;
+  secondaryText: string;
+  mutedText: string;
+  border: string;
+  strongBorder: string;
+  accent: string;
+  accentPressed: string;
+  accentSubtle: string;
+  onAccent: string;
+  destructive: string;
+  success: string;
+  warning: string;
+  inputBackground: string;
+  selectedRow: string;
+  pressedRow: string;
+  pendingSync: string;
+  conflict: string;
+  offline: string;
+};
+
+export const lightColors: ColorTokens = {
+  background: "#fcfcfd",
+  surface: "#ffffff",
+  elevatedSurface: "#ffffff",
+  subtleSurface: "#f7f7f8",
+  text: "#1c1c1d",
+  secondaryText: "#5e5e5e",
+  mutedText: "#6f6f6f",
+  border: "rgba(0,0,0,0.09)",
+  strongBorder: "rgba(0,0,0,0.14)",
+  accent: "#4f5bc4",
+  accentPressed: "#4348a8",
+  accentSubtle: "#ebecfb",
+  onAccent: "#ffffff",
+  destructive: "#c2362f",
+  success: "#00b86c",
+  warning: "#f2c94c",
+  inputBackground: "#ffffff",
+  selectedRow: "#ebecfb",
+  pressedRow: "rgba(0,0,0,0.04)",
+  pendingSync: "#f2994a",
+  conflict: "#eb5757",
+  offline: "#95a2b3",
+};
+
+export const darkColors: ColorTokens = {
+  background: "#0f0f10",
+  surface: "#16181f",
+  elevatedSurface: "#16181f",
+  subtleSurface: "#08090c",
+  text: "#f7f8f8",
+  secondaryText: "#d0d6e0",
+  mutedText: "#8a8f98",
+  border: "#23252a",
+  strongBorder: "#2d2f34",
+  accent: "#5e6ad2",
+  accentPressed: "#828fff",
+  accentSubtle: "rgba(94,106,210,0.18)",
+  onAccent: "#ffffff",
+  destructive: "#eb5757",
+  success: "#00b86c",
+  warning: "#f2c94c",
+  inputBackground: "#16181f",
+  selectedRow: "rgba(94,106,210,0.18)",
+  pressedRow: "rgba(255,255,255,0.06)",
+  pendingSync: "#f2994a",
+  conflict: "#eb5757",
+  offline: "#62666d",
+};
+
+/** Scheme-independent dimensions. Sizes scale with the OS font settings. */
+export const dimensions = {
+  spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 },
+  radius: { sm: 6, md: 8, lg: 12 },
+  fontSize: { small: 12, caption: 13, body: 15, heading: 17, title: 22 },
+  controlHeight: { sm: 36, md: 44 },
+  listRowMinHeight: 56,
+  iconSize: { sm: 16, md: 20, lg: 24 },
+  /** Minimum practical touch target for operational actions. */
+  touchTarget: 44,
+} as const;
+
+export type ThemeTokens = {
+  scheme: ThemeScheme;
+  colors: ColorTokens;
+} & typeof dimensions;
+
+export const themeForScheme = (scheme: ThemeScheme): ThemeTokens => ({
+  scheme,
+  colors: scheme === "dark" ? darkColors : lightColors,
+  ...dimensions,
+});

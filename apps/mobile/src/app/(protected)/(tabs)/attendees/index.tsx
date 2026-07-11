@@ -1,15 +1,20 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Stack } from "expo-router";
+import { Text } from "react-native";
+import { useTheme } from "@/theme/theme-provider";
+import { RunsheetScreen } from "@/ui/runsheet-screen";
 
 // Placeholder — the SQLite-backed list lands in phase 7.
 // Expo Router requires default exports for route files.
 export default function AttendeesScreen() {
+  const { theme } = useTheme();
   return (
-    <View style={styles.container}>
-      <Text>Attendees</Text>
-    </View>
+    <>
+      <Stack.Screen options={{ title: "Attendees" }} />
+      <RunsheetScreen>
+        <Text style={{ color: theme.colors.secondaryText }}>
+          Attendee data arrives with the sync layer.
+        </Text>
+      </RunsheetScreen>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { alignItems: "center", flex: 1, justifyContent: "center" },
-});
