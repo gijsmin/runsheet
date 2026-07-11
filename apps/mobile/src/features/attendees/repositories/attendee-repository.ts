@@ -6,7 +6,13 @@ import {
   attendees,
   checkIns,
   guestlists,
+  outboxOperations,
 } from "@/db/schema";
+import { recordConflict } from "@/sync/conflict-repository";
+import { planDirtyRowMerge } from "@/sync/merge";
+import { listOperationsForEntity } from "@/sync/outbox-repository";
+import type { AttendeeUpdatePayload } from "@/sync/outbox-types";
+import { parseBaseline, parsePayload } from "@/sync/outbox-types";
 import type {
   AttendeeListRowModel,
   AttendeeStatusValue,
@@ -219,22 +225,17 @@ export const applyPulledAttendees = (
   db.transaction((tx) => {
     for (const node of nodes) {
       const existingRows = tx
-        .select({
-          id: attendees.id,
-          syncStatus: attendees.syncStatus,
-        })
+        .select()
         .from(attendees)
         .where(eq(attendees.serverId, node.id))
         .all();
       const existing = existingRows[0] ?? null;
 
       if (existing && existing.syncStatus !== "synced") {
-        // Never overwrite pending local work from a background pull; still
-        // bump the generation so the sweep doesn't treat it as vanished.
-        tx.update(attendees)
-          .set({ syncGeneration: scope.syncGeneration })
-          .where(eq(attendees.id, existing.id))
-          .run();
+        // Local pending work: reconcile via the baseline merge rules — local
+        // values are never silently overwritten; the generation bump keeps
+        // the sweep from treating the row as vanished.
+        mergeDirtyRow(tx, scope, existing, node);
         continue;
       }
 
@@ -264,6 +265,125 @@ export const applyPulledAttendees = (
 };
 
 type Tx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
+
+/**
+ * Reconciles a pulled node with a row that has pending local work:
+ * - tombstone → flag deletedRemotely + record a __deleted__ conflict
+ * - fields conflict per the baseline rules → record + mark conflict
+ * - otherwise → rebase the queued update's baseVersion onto the server's
+ *   version and adopt server values for untouched fields
+ */
+const mergeDirtyRow = (
+  tx: Tx,
+  scope: {
+    accountId: string;
+    workspaceId: string;
+    eventId: string;
+    syncGeneration: number;
+  },
+  row: typeof attendees.$inferSelect,
+  node: SyncAttendeeNode,
+): void => {
+  tx.update(attendees)
+    .set({
+      syncGeneration: scope.syncGeneration,
+      serverVersion: node.version,
+      serverUpdatedAt: node.updatedAt,
+    })
+    .where(eq(attendees.id, row.id))
+    .run();
+
+  const operations = listOperationsForEntity(tx, row.id);
+
+  if (node.deletedAt !== null) {
+    recordConflict(tx, {
+      accountId: scope.accountId,
+      workspaceId: scope.workspaceId,
+      eventId: scope.eventId,
+      entityLocalId: row.id,
+      fields: ["__deleted__"],
+      serverSnapshot: { deletedAt: node.deletedAt },
+      localSnapshot: { name: row.name, email: row.email },
+      outboxOperationIds: operations.map((op) => op.id),
+    });
+    tx.update(attendees)
+      .set({ deletedRemotely: 1, syncStatus: "conflict" })
+      .where(eq(attendees.id, row.id))
+      .run();
+    return;
+  }
+
+  const updateOp = operations.find(
+    (op) =>
+      op.type === "ATTENDEE_UPDATE" &&
+      (op.status === "pending" || op.status === "failed"),
+  );
+  const plan = planDirtyRowMerge({
+    node,
+    baseline: updateOp ? parseBaseline(updateOp) : null,
+    localPatch: updateOp ? parsePayload<AttendeeUpdatePayload>(updateOp) : {},
+    localRow: {
+      name: row.name,
+      email: row.email,
+      guestlistId: row.guestlistId,
+      eventDateIds: JSON.parse(row.eventDateIdsJson) as string[],
+    },
+  });
+
+  if (plan.action === "conflict") {
+    recordConflict(tx, {
+      accountId: scope.accountId,
+      workspaceId: scope.workspaceId,
+      eventId: scope.eventId,
+      entityLocalId: row.id,
+      fields: plan.conflictFields,
+      serverSnapshot: plan.serverSnapshot,
+      localSnapshot: plan.localSnapshot,
+      outboxOperationIds: operations.map((op) => op.id),
+    });
+    tx.update(attendees)
+      .set({ syncStatus: "conflict" })
+      .where(eq(attendees.id, row.id))
+      .run();
+    return;
+  }
+
+  if (plan.action === "rebase" && updateOp) {
+    const baseline = parseBaseline(updateOp);
+    tx.update(outboxOperations)
+      .set({
+        baselineJson: JSON.stringify({
+          baseVersion: plan.newBaseVersion,
+          fields: baseline?.fields ?? {},
+        }),
+        // A failed version-conflict retry becomes sendable again after rebase.
+        ...(updateOp.status === "failed"
+          ? { status: "pending", nextAttemptAt: null }
+          : {}),
+      })
+      .where(eq(outboxOperations.id, updateOp.id))
+      .run();
+    const touched = new Set(Object.keys(baseline?.fields ?? {}));
+    tx.update(attendees)
+      .set({
+        ...(touched.has("name") ? {} : { name: plan.serverFields.name }),
+        ...(touched.has("email") ? {} : { email: plan.serverFields.email }),
+        ...(touched.has("guestlistId")
+          ? {}
+          : { guestlistId: plan.serverFields.guestlistId }),
+        ...(touched.has("eventDateIds")
+          ? {}
+          : {
+              eventDateIdsJson: JSON.stringify(
+                plan.serverFields.eventDateIds ?? [],
+              ),
+            }),
+        ...(updateOp.status === "failed" ? { syncStatus: "pending" } : {}),
+      })
+      .where(eq(attendees.id, row.id))
+      .run();
+  }
+};
 
 const removeAttendeeRow = (tx: Tx, localId: string): void => {
   tx.delete(attendeeCustomFieldValues)

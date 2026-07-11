@@ -4,8 +4,17 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useMutation } from "urql";
 import { useAuth } from "@/auth/auth-provider";
+import { getDb } from "@/db/client";
+import { wipeAllLocalData } from "@/db/maintenance";
+import { useLocalQuery } from "@/db/use-local-query";
+import { seedLocalAttendees } from "@/dev/seed-local-attendees";
+import { describeLogoutRisk } from "@/features/account/lib/logout-guard";
+import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
 import { RequestPasswordReset } from "@/features/auth/graphql/operations";
+import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
+import { clearBackoffs, countOutbox } from "@/sync/outbox-repository";
+import { runSync } from "@/sync/sync-coordinator";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetDialog } from "@/ui/runsheet-dialog";
 import { RunsheetIcon } from "@/ui/runsheet-icon";
@@ -46,11 +55,83 @@ export default function AccountScreen() {
     setResetRequested(true);
   };
 
-  const performLogout = () => {
+  const outboxCounts = useLocalQuery((db) => countOutbox(db), [], ["outbox"]);
+  const logoutRisk = describeLogoutRisk({
+    pending: outboxCounts.data?.pending ?? 0,
+    failed:
+      (outboxCounts.data?.failed ?? 0) + (outboxCounts.data?.needsReview ?? 0),
+  });
+
+  const performLogout = (discardLocalData: boolean) => {
     setConfirmLogout(false);
+    if (discardLocalData) wipeAllLocalData(getDb());
     clearActiveWorkspace();
     void logout();
   };
+
+  const { activeEvent } = useActiveEvent();
+  const devGuestlists = useEventGuestlists(
+    __DEV__ ? (activeEvent?.id ?? null) : null,
+  );
+  const seedPerformanceDataset = () => {
+    const guestlist = devGuestlists[0];
+    if (!user || !workspace || !activeEvent || !guestlist) return;
+    seedLocalAttendees({
+      accountId: user.id,
+      workspaceId: workspace.id,
+      eventId: activeEvent.id,
+      guestlistId: guestlist.id,
+      guestlistName: guestlist.name,
+      count: 5_000,
+    });
+  };
+
+  const syncNow = () => {
+    setConfirmLogout(false);
+    if (!workspace || !user) return;
+    clearBackoffs(getDb());
+    void runSync(
+      {
+        accountId: user.id,
+        workspaceId: workspace.id,
+        workspaceSlug: workspace.slug,
+        eventId: null,
+      },
+      "manual",
+    );
+  };
+
+  const logoutActions = logoutRisk.requiresChoice
+    ? ([
+        { label: "Sync now", onPress: syncNow, variant: "primary" },
+        {
+          label: "Log out and keep local changes",
+          onPress: () => performLogout(false),
+          variant: "secondary",
+        },
+        {
+          label: "Discard pending changes and log out",
+          onPress: () => performLogout(true),
+          variant: "destructive",
+        },
+        {
+          label: "Cancel",
+          onPress: () => setConfirmLogout(false),
+          variant: "ghost",
+        },
+      ] as const)
+    : ([
+        {
+          label: "Log out",
+          onPress: () => performLogout(false),
+          variant: "destructive",
+        },
+        {
+          label: "Cancel",
+          onPress: () => setConfirmLogout(false),
+          variant: "secondary",
+        },
+      ] as const);
 
   return (
     <>
@@ -109,7 +190,19 @@ export default function AccountScreen() {
             left={<RunsheetIcon name="contrast-outline" />}
             onPress={() => router.push("/account/appearance")}
             right={<RunsheetIcon name="chevron-forward" size="sm" />}
+            separator
             title="Appearance"
+          />
+          <RunsheetListRow
+            left={<RunsheetIcon name="sync-outline" />}
+            onPress={() => router.push("/account/sync")}
+            right={<RunsheetIcon name="chevron-forward" size="sm" />}
+            subtitle={
+              (outboxCounts.data?.pending ?? 0) > 0
+                ? `${outboxCounts.data?.pending} pending`
+                : "Status and local data"
+            }
+            title="Sync"
           />
         </RunsheetSection>
 
@@ -140,11 +233,20 @@ export default function AccountScreen() {
             title="Log out"
           />
           {__DEV__ ? (
-            <RunsheetListRow
-              left={<RunsheetIcon name="color-palette-outline" />}
-              onPress={() => router.push("/account/gallery")}
-              title="Component gallery (dev)"
-            />
+            <>
+              <RunsheetListRow
+                left={<RunsheetIcon name="color-palette-outline" />}
+                onPress={() => router.push("/account/gallery")}
+                separator
+                title="Component gallery (dev)"
+              />
+              <RunsheetListRow
+                left={<RunsheetIcon name="flask-outline" />}
+                onPress={seedPerformanceDataset}
+                subtitle="Adds 5,000 synthetic attendees to the active event"
+                title="Seed performance dataset (dev)"
+              />
+            </>
           ) : null}
         </RunsheetSection>
 
@@ -160,19 +262,12 @@ export default function AccountScreen() {
       </RunsheetScreen>
 
       <RunsheetDialog
-        actions={[
-          {
-            label: "Log out",
-            onPress: performLogout,
-            variant: "destructive",
-          },
-          {
-            label: "Cancel",
-            onPress: () => setConfirmLogout(false),
-            variant: "secondary",
-          },
-        ]}
-        message="You can sign back in at any time."
+        actions={logoutActions}
+        message={
+          logoutRisk.requiresChoice
+            ? logoutRisk.message
+            : "You can sign back in at any time."
+        }
         onDismiss={() => setConfirmLogout(false)}
         title="Log out of Runsheet?"
         visible={confirmLogout}

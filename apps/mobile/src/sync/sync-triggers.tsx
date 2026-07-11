@@ -6,6 +6,7 @@ import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { isDeviceOnline, onConnectivityChange } from "@/lib/connectivity";
 import { getUrqlClient } from "@/lib/urql-client";
+import { clearBackoffs } from "./outbox-repository";
 import { runPush } from "./push-runner";
 import { createPushTransport } from "./push-transport";
 import {
@@ -90,7 +91,12 @@ export const SyncTriggers = () => {
     );
     return onConnectivityChange((connected) => {
       updateSyncStatus({ deviceOnline: connected });
-      if (connected) triggerRef.current("connectivity-restored");
+      if (connected) {
+        // Scheduled backoffs are network-shaped waits; a fresh connection
+        // makes everything due immediately.
+        clearBackoffs(getDb());
+        triggerRef.current("connectivity-restored");
+      }
     });
   }, []);
 

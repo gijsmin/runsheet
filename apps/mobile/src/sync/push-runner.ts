@@ -11,6 +11,7 @@ import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import { fromFetchFailure, isAppError } from "@/lib/app-error";
 import { devLog } from "@/lib/dev-log";
 import { nextAttemptAtIso } from "./backoff";
+import { countUnresolvedConflicts } from "./conflict-repository";
 import { classifyDispatchError } from "./error-classification";
 import {
   countOutbox,
@@ -217,11 +218,12 @@ export const runPush = async (
   return { acked, paused: false };
 };
 
-/** Keeps the status store's queue counters current. */
+/** Keeps the status store's queue and conflict counters current. */
 export const refreshOutboxCounts = (db: AppDb): void => {
   const counts = countOutbox(db);
   updateSyncStatus({
     pendingCount: counts.pending,
     failedCount: counts.failed + counts.needsReview,
+    conflictCount: countUnresolvedConflicts(db),
   });
 };

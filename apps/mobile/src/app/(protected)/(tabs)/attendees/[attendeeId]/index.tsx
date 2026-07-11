@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { useAttendeeDetail } from "@/features/attendees/hooks/use-attendee-detail";
+import { AttendeeSyncIssuesCard } from "@/features/attendees/components/attendee-sync-issues";
 import { CheckInPanel } from "@/features/attendees/components/check-in-panel";
 import { CustomFieldValuesSection } from "@/features/attendees/components/custom-field-values-section";
 import { rowSyncBadge } from "@/features/attendees/lib/attendee-presentation";
@@ -117,6 +118,12 @@ export default function AttendeeDetailScreen() {
             ) : null}
           </View>
         </View>
+
+        <AttendeeSyncIssuesCard
+          eventId={detail.eventId}
+          localId={detail.localId}
+          onChanged={() => {}}
+        />
 
         <CheckInPanel dates={dates} detail={detail} />
 

@@ -1,0 +1,157 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import {
+  attendees,
+  guestlists,
+  outboxOperations,
+  syncConflicts,
+} from "@/db/schema";
+import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
+import {
+  resolveConflictKeepLocal,
+  resolveConflictTakeServer,
+} from "@/features/attendees/repositories/attendee-conflict-actions";
+import {
+  applyPulledAttendees,
+  getAttendeeDetail,
+} from "@/features/attendees/repositories/attendee-repository";
+import { updateAttendeeLocal } from "@/features/attendees/repositories/attendee-write-repository";
+import { makeTestDb } from "@/test/sqlite";
+import { unresolvedConflictForEntity } from "./conflict-repository";
+import { parseBaseline } from "./outbox-types";
+
+const scope = (generation: number) => ({
+  accountId: "user-1",
+  workspaceId: "ws-1",
+  eventId: "ev-1",
+  syncGeneration: generation,
+  guestlistNamesById: new Map([["gl-1", "VIP"]]),
+});
+
+const node = (overrides: Partial<SyncAttendeeNode> = {}): SyncAttendeeNode => ({
+  id: "srv-1",
+  version: 1,
+  deletedAt: null,
+  displayNumber: 1,
+  displayId: "VIP-1",
+  name: "Original",
+  email: null,
+  status: "APPROVED",
+  source: "INTERNAL",
+  createdAt: "2026-07-01T00:00:00.000Z",
+  updatedAt: "2026-07-01T00:00:00.000Z",
+  guestlist: { id: "gl-1" },
+  eventDates: [],
+  customFieldValues: [],
+  assignedItems: [],
+  checkIns: [],
+  ...overrides,
+});
+
+const setup = () => {
+  const db = makeTestDb();
+  db.insert(guestlists)
+    .values({
+      id: "gl-1",
+      workspaceId: "ws-1",
+      eventId: "ev-1",
+      name: "VIP",
+      slug: "vip",
+      codePrefix: "VIP",
+      status: "ACTIVE",
+    })
+    .run();
+  applyPulledAttendees(db, scope(1), [node()]);
+  // Local edit while offline.
+  updateAttendeeLocal(db, {
+    localId: "srv-1",
+    patch: { name: "Local Rename" },
+    newIdempotencyKey: "idem-1",
+  });
+  return db;
+};
+
+describe("pull-time conflict handling on dirty rows", () => {
+  it("records a conflict when the server changed the same field", () => {
+    const db = setup();
+    // Server renamed too (version bumped).
+    applyPulledAttendees(db, scope(2), [
+      node({ name: "Server Rename", version: 2 }),
+    ]);
+
+    const conflict = unresolvedConflictForEntity(db, "srv-1");
+    expect(conflict).not.toBeNull();
+    expect(JSON.parse(conflict?.fieldsJson ?? "[]")).toEqual(["name"]);
+    const detail = getAttendeeDetail(db, "srv-1");
+    // Local value preserved, never silently overwritten.
+    expect(detail?.name).toBe("Local Rename");
+    expect(detail?.syncStatus).toBe("conflict");
+  });
+
+  it("rebases the queued edit when the server bumped version without touching it", () => {
+    const db = setup();
+    // A concurrent check-in bumps version, fields untouched.
+    applyPulledAttendees(db, scope(2), [node({ version: 3 })]);
+
+    expect(unresolvedConflictForEntity(db, "srv-1")).toBeNull();
+    const [op] = db.select().from(outboxOperations).all();
+    expect(op).toBeDefined();
+    if (!op) throw new Error("expected op");
+    expect(parseBaseline(op)?.baseVersion).toBe(3);
+    const detail = getAttendeeDetail(db, "srv-1");
+    expect(detail?.name).toBe("Local Rename");
+    expect(detail?.serverVersion).toBe(3);
+  });
+
+  it("keep-local rebases and requeues; take-server adopts and drops the edit", () => {
+    const db = setup();
+    applyPulledAttendees(db, scope(2), [
+      node({ name: "Server Rename", version: 2 }),
+    ]);
+    const conflict = unresolvedConflictForEntity(db, "srv-1");
+    if (!conflict) throw new Error("expected conflict");
+
+    // Keep local: edit survives, baseline rebased to the server version.
+    resolveConflictKeepLocal(db, conflict);
+    expect(unresolvedConflictForEntity(db, "srv-1")).toBeNull();
+    const [op] = db.select().from(outboxOperations).all();
+    if (!op) throw new Error("expected op");
+    expect(op.status).toBe("pending");
+    expect(parseBaseline(op)?.baseVersion).toBe(2);
+    expect(getAttendeeDetail(db, "srv-1")?.syncStatus).toBe("pending");
+
+    // Now produce a second conflict and take the server side.
+    applyPulledAttendees(db, scope(3), [
+      node({ name: "Server Rename 2", version: 4 }),
+    ]);
+    const second = unresolvedConflictForEntity(db, "srv-1");
+    if (!second) throw new Error("expected second conflict");
+    resolveConflictTakeServer(db, second);
+
+    expect(getAttendeeDetail(db, "srv-1")?.name).toBe("Server Rename 2");
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+    expect(getAttendeeDetail(db, "srv-1")?.syncStatus).toBe("synced");
+    const conflictRows = db.select().from(syncConflicts).all();
+    expect(conflictRows.every((row) => row.resolvedAt !== null)).toBe(true);
+  });
+
+  it("flags a remote deletion under pending work as a __deleted__ conflict", () => {
+    const db = setup();
+    applyPulledAttendees(db, scope(2), [
+      node({ deletedAt: "2026-07-03T00:00:00.000Z", version: 2 }),
+    ]);
+    const conflict = unresolvedConflictForEntity(db, "srv-1");
+    expect(JSON.parse(conflict?.fieldsJson ?? "[]")).toEqual(["__deleted__"]);
+    const [row] = db
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, "srv-1"))
+      .all();
+    expect(row?.deletedRemotely).toBe(1);
+
+    // Taking the server side removes the row entirely.
+    if (!conflict) throw new Error("expected conflict");
+    resolveConflictTakeServer(db, conflict);
+    expect(getAttendeeDetail(db, "srv-1")).toBeNull();
+  });
+});

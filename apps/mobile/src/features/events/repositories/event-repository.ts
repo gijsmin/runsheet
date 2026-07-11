@@ -1,6 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
+  assignedItems,
+  attendeeCustomFieldValues,
+  attendees,
+  checkIns,
   eventDates,
   events,
   guestlists,
@@ -266,4 +270,33 @@ export const saveEventSyncMeta = (
       set: meta,
     })
     .run();
+};
+
+/** Forces the next sync of this event to be a full from-scratch download. */
+export const resetEventSyncCursor = (
+  db: AppDb,
+  workspaceId: string,
+  eventId: string,
+): void => {
+  saveEventSyncMeta(db, workspaceId, eventId, { changesCursor: null });
+};
+
+/**
+ * Removes an event's downloaded data. Callers must verify the event has no
+ * pending outbox work first — this never deletes queued intent.
+ */
+export const removeLocalEventData = (db: AppDb, eventId: string): void => {
+  db.transaction((tx) => {
+    tx.delete(attendeeCustomFieldValues)
+      .where(eq(attendeeCustomFieldValues.eventId, eventId))
+      .run();
+    tx.delete(assignedItems).where(eq(assignedItems.eventId, eventId)).run();
+    tx.delete(checkIns).where(eq(checkIns.eventId, eventId)).run();
+    tx.delete(attendees).where(eq(attendees.eventId, eventId)).run();
+    tx.delete(guestlists).where(eq(guestlists.eventId, eventId)).run();
+    tx.delete(eventDates).where(eq(eventDates.eventId, eventId)).run();
+    tx.delete(workspaceSyncState)
+      .where(eq(workspaceSyncState.eventId, eventId))
+      .run();
+  });
 };
