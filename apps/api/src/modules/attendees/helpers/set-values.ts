@@ -102,6 +102,10 @@ export const applySetCustomFieldValues = async (args: {
       customFieldIds: toClear,
     });
   }
+  if (changedFieldIds.length > 0) {
+    // Child-table write: move the attendee's offline-sync watermark with it.
+    await repos.attendees.touch(attendee.id, { updatedBy: actorUserId });
+  }
 
   for (const change of changes) {
     const built = buildCustomFieldAuditMetadata({

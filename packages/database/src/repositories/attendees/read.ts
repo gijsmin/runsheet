@@ -1,4 +1,17 @@
-import { and, asc, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { AttendeeStatus } from "../../enums";
 import { type Attendee, attendees, events, guestlists } from "../../schema";
 import type { DbClient } from "../../types";
@@ -17,6 +30,31 @@ import type {
   LargestEventAttendeeCount,
   ListAttendeesFilter,
 } from "./types";
+
+/**
+ * Raw, microsecond-precision UTC text for `updated_at`, mirroring the activity
+ * feed's cursor technique: postgres.js truncates `timestamptz` to millisecond
+ * `Date`s, so the keyset cursor carries this lossless text instead and no rows
+ * sharing a millisecond are skipped.
+ */
+const changeCursorUpdatedAtSql = sql<string>`to_char(${attendees.updatedAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+
+/**
+ * Keyset condition resuming strictly after `(updatedAt, id)` under
+ * `ORDER BY updated_at ASC, id ASC`, comparing `updated_at` at full
+ * microsecond precision (the cursor carries a `timestamptz` literal).
+ */
+const buildChangeKeysetCondition = (after: {
+  updatedAtIso: string;
+  id: string;
+}): SQL =>
+  or(
+    sql`${attendees.updatedAt} > ${after.updatedAtIso}::timestamptz`,
+    and(
+      sql`${attendees.updatedAt} = ${after.updatedAtIso}::timestamptz`,
+      gt(attendees.id, after.id),
+    ),
+  ) as SQL;
 
 /** Repository fragment for attendee read models, connections, and counts. */
 export const createAttendeesReadRepository = (db: DbClient) => ({
@@ -261,6 +299,44 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
       eventId: row?.eventId ?? null,
       eventName: row?.eventName ?? null,
       count: Number(row?.value ?? 0),
+    };
+  },
+
+  /**
+   * Incremental change feed for the mobile offline sync: every attendee of the
+   * event whose `(updated_at, id)` is strictly after the cursor, in ascending
+   * order. Soft-deleted rows are INCLUDED — they are the delete tombstones the
+   * client applies. Returns per-row microsecond-precision `updated_at` text so
+   * the API layer can build lossless cursors, and fetches limit+1 for
+   * hasNextPage.
+   */
+  listChangedForEvent: async (args: {
+    eventId: string;
+    after: { updatedAtIso: string; id: string } | null;
+    limit: number;
+  }): Promise<{
+    rows: Attendee[];
+    cursorUpdatedAts: string[];
+    hasNextPage: boolean;
+  }> => {
+    const filters: SQL[] = [eq(attendees.eventId, args.eventId)];
+    if (args.after) filters.push(buildChangeKeysetCondition(args.after));
+
+    const rows = await db
+      .select({
+        attendee: attendees,
+        cursorUpdatedAt: changeCursorUpdatedAtSql,
+      })
+      .from(attendees)
+      .where(and(...filters))
+      .orderBy(asc(attendees.updatedAt), asc(attendees.id))
+      .limit(args.limit + 1);
+
+    const page = rows.slice(0, args.limit);
+    return {
+      rows: page.map((row) => row.attendee),
+      cursorUpdatedAts: page.map((row) => row.cursorUpdatedAt),
+      hasNextPage: rows.length > args.limit,
     };
   },
 

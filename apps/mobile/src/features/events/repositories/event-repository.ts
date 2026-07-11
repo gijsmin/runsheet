@@ -1,0 +1,269 @@
+import { and, eq } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import {
+  eventDates,
+  events,
+  guestlists,
+  workspaceSyncState,
+} from "@/db/schema";
+import type {
+  SyncEventNode,
+  SyncGuestlistNode,
+} from "@/features/attendees/attendee.types";
+import type { LocalEvent } from "../event.types";
+
+const nowIso = () => new Date().toISOString();
+
+const parsePermissions = (json: string): readonly string[] => {
+  try {
+    return JSON.parse(json) as string[];
+  } catch {
+    return [];
+  }
+};
+
+/** Upserts the events overview page for a workspace. */
+export const upsertEventsOverview = (
+  db: AppDb,
+  scope: { accountId: string; workspaceId: string },
+  nodes: readonly {
+    id: string;
+    slug: string;
+    name: string;
+    timezone: string;
+    status: string;
+    scheduleState: string | null;
+    firstStartsAt: string | null;
+    updatedAt: string;
+  }[],
+): void => {
+  db.transaction((tx) => {
+    for (const node of nodes) {
+      tx.insert(events)
+        .values({
+          id: node.id,
+          accountId: scope.accountId,
+          workspaceId: scope.workspaceId,
+          slug: node.slug,
+          name: node.name,
+          timezone: node.timezone,
+          status: node.status,
+          scheduleState: node.scheduleState,
+          firstStartsAt: node.firstStartsAt,
+          serverUpdatedAt: node.updatedAt,
+        })
+        .onConflictDoUpdate({
+          target: events.id,
+          set: {
+            slug: node.slug,
+            name: node.name,
+            timezone: node.timezone,
+            status: node.status,
+            scheduleState: node.scheduleState,
+            firstStartsAt: node.firstStartsAt,
+            serverUpdatedAt: node.updatedAt,
+          },
+        })
+        .run();
+    }
+  });
+};
+
+/** Upserts one event's sync scope: event row, dates, guestlists (+ field defs). */
+export const upsertEventScope = (
+  db: AppDb,
+  scope: { accountId: string; workspaceId: string },
+  event: SyncEventNode,
+  eventGuestlists: readonly SyncGuestlistNode[],
+): void => {
+  const firstStartsAt =
+    [...event.dates].sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0]
+      ?.startsAt ?? null;
+
+  db.transaction((tx) => {
+    tx.insert(events)
+      .values({
+        id: event.id,
+        accountId: scope.accountId,
+        workspaceId: scope.workspaceId,
+        slug: event.slug,
+        name: event.name,
+        timezone: event.timezone,
+        status: event.status,
+        scheduleState: event.scheduleState,
+        firstStartsAt,
+        permissionsJson: JSON.stringify(event.permissions),
+        serverUpdatedAt: event.updatedAt,
+        syncedAt: nowIso(),
+      })
+      .onConflictDoUpdate({
+        target: events.id,
+        set: {
+          slug: event.slug,
+          name: event.name,
+          timezone: event.timezone,
+          status: event.status,
+          scheduleState: event.scheduleState,
+          firstStartsAt,
+          permissionsJson: JSON.stringify(event.permissions),
+          serverUpdatedAt: event.updatedAt,
+          syncedAt: nowIso(),
+        },
+      })
+      .run();
+
+    // Dates and guestlists are wholly server-owned: replace-by-event.
+    tx.delete(eventDates).where(eq(eventDates.eventId, event.id)).run();
+    for (const date of event.dates) {
+      tx.insert(eventDates)
+        .values({
+          id: date.id,
+          workspaceId: scope.workspaceId,
+          eventId: event.id,
+          startsAt: date.startsAt,
+          endsAt: date.endsAt,
+          name: date.name,
+          isShowDay: date.isShowDay ? 1 : 0,
+        })
+        .run();
+    }
+
+    tx.delete(guestlists).where(eq(guestlists.eventId, event.id)).run();
+    for (const guestlist of eventGuestlists) {
+      tx.insert(guestlists)
+        .values({
+          id: guestlist.id,
+          workspaceId: scope.workspaceId,
+          eventId: event.id,
+          name: guestlist.name,
+          slug: guestlist.slug,
+          codePrefix: guestlist.codePrefix,
+          color: guestlist.color,
+          status: guestlist.status,
+          sortOrder: guestlist.sortOrder,
+          customFieldsJson: JSON.stringify(guestlist.customFields),
+        })
+        .run();
+    }
+  });
+};
+
+/** Locally known events for a workspace, joined with their sync freshness. */
+export const listLocalEvents = (
+  db: AppDb,
+  workspaceId: string,
+): LocalEvent[] => {
+  const rows = db
+    .select({
+      id: events.id,
+      workspaceId: events.workspaceId,
+      slug: events.slug,
+      name: events.name,
+      timezone: events.timezone,
+      status: events.status,
+      scheduleState: events.scheduleState,
+      firstStartsAt: events.firstStartsAt,
+      permissionsJson: events.permissionsJson,
+      lastSyncAt: workspaceSyncState.lastSyncAt,
+    })
+    .from(events)
+    .leftJoin(
+      workspaceSyncState,
+      and(
+        eq(workspaceSyncState.workspaceId, events.workspaceId),
+        eq(workspaceSyncState.eventId, events.id),
+      ),
+    )
+    .where(eq(events.workspaceId, workspaceId))
+    .all();
+
+  return rows.map((row) => ({
+    id: row.id,
+    workspaceId: row.workspaceId,
+    slug: row.slug,
+    name: row.name,
+    timezone: row.timezone,
+    status: row.status,
+    scheduleState: row.scheduleState,
+    firstStartsAt: row.firstStartsAt,
+    permissions: parsePermissions(row.permissionsJson),
+    lastSyncAt: row.lastSyncAt,
+  }));
+};
+
+const workspaceRowKey = (workspaceId: string) =>
+  and(
+    eq(workspaceSyncState.workspaceId, workspaceId),
+    eq(workspaceSyncState.eventId, ""),
+  );
+
+export const getSelectedEventId = (
+  db: AppDb,
+  workspaceId: string,
+): string | null => {
+  const rows = db
+    .select({ selectedEventId: workspaceSyncState.selectedEventId })
+    .from(workspaceSyncState)
+    .where(workspaceRowKey(workspaceId))
+    .all();
+  return rows[0]?.selectedEventId ?? null;
+};
+
+export const setSelectedEventId = (
+  db: AppDb,
+  workspaceId: string,
+  eventId: string | null,
+): void => {
+  db.insert(workspaceSyncState)
+    .values({ workspaceId, eventId: "", selectedEventId: eventId })
+    .onConflictDoUpdate({
+      target: [workspaceSyncState.workspaceId, workspaceSyncState.eventId],
+      set: { selectedEventId: eventId },
+    })
+    .run();
+};
+
+export type EventSyncMeta = {
+  lastSyncAt: string | null;
+  changesCursor: string | null;
+  syncGeneration: number;
+};
+
+export const getEventSyncMeta = (
+  db: AppDb,
+  workspaceId: string,
+  eventId: string,
+): EventSyncMeta => {
+  const rows = db
+    .select({
+      lastSyncAt: workspaceSyncState.lastSyncAt,
+      changesCursor: workspaceSyncState.changesCursor,
+      syncGeneration: workspaceSyncState.syncGeneration,
+    })
+    .from(workspaceSyncState)
+    .where(
+      and(
+        eq(workspaceSyncState.workspaceId, workspaceId),
+        eq(workspaceSyncState.eventId, eventId),
+      ),
+    )
+    .all();
+  return (
+    rows[0] ?? { lastSyncAt: null, changesCursor: null, syncGeneration: 0 }
+  );
+};
+
+export const saveEventSyncMeta = (
+  db: AppDb,
+  workspaceId: string,
+  eventId: string,
+  meta: Partial<EventSyncMeta> & { lastSyncErrorJson?: string | null },
+): void => {
+  db.insert(workspaceSyncState)
+    .values({ workspaceId, eventId, ...meta })
+    .onConflictDoUpdate({
+      target: [workspaceSyncState.workspaceId, workspaceSyncState.eventId],
+      set: meta,
+    })
+    .run();
+};

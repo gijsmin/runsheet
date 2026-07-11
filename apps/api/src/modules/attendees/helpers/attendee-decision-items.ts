@@ -201,6 +201,13 @@ export const applyAttendeeDecision = async (
         actorUserId: ctx.user.id,
         attendeeId: attendee.id,
       });
+      // Already-at-target + pending items: only child rows changed, so move
+      // the offline-sync watermark here (the status branch bumps via update).
+      if (attendee.status === args.target) {
+        row = await repos.attendees.touch(attendee.id, {
+          updatedBy: ctx.user.id,
+        });
+      }
     }
     return row;
   });

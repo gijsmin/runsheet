@@ -7,6 +7,7 @@ import { restoreSession } from "@/auth/session-store";
 import { DbProvider } from "@/db/provider";
 import { ActiveWorkspaceProvider } from "@/features/workspaces/active-workspace-provider";
 import { getUrqlClient, onUrqlClientReset } from "@/lib/urql-client";
+import { SyncTriggers } from "@/sync/sync-triggers";
 import { NavigationThemeBridge } from "@/theme/navigation-theme";
 import { ThemeProvider } from "@/theme/theme-provider";
 
@@ -46,6 +47,7 @@ export default function RootLayout() {
           <UrqlProvider value={client}>
             <AuthProvider>
               <ActiveWorkspaceProvider>
+                <SyncTriggers />
                 <SplashGate>
                   <Stack screenOptions={{ headerShown: false }}>
                     <Stack.Screen name="index" />

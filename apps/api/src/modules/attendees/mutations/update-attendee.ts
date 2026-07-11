@@ -197,6 +197,8 @@ async function applyAttendeeDateChange(args: {
     attendeeId: attendee.id,
     eventDateIds: target,
   });
+  // Child-table write: move the attendee's offline-sync watermark with it.
+  await repos.attendees.touch(attendee.id, { updatedBy: args.actorUserId });
   await recordAttendeeDatesUpdated(repos, {
     workspaceId: args.workspaceId,
     eventId: args.eventId,

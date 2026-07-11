@@ -123,6 +123,8 @@ export const applyAssignedItemsStatus = async (
 
   await ctx.db.transaction(async ({ repos }) => {
     await repos.assignedItems.updateStatusByIds({ ids, status: target });
+    // Child-table write: move the attendee's offline-sync watermark with it.
+    await repos.attendees.touch(attendee.id, { updatedBy: actorUserId });
     for (const item of toUpdate) {
       await args.record(repos, {
         workspaceId,

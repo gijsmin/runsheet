@@ -87,6 +87,18 @@ type Attendee {
   item read.
   """
   lifecycleStage: AttendeeLifecycleStage!
+  """
+  Monotonic per-attendee change counter: bumped (with updatedAt) by every
+  attendee-affecting mutation, including child-table changes (check-ins,
+  custom-field values, dates, assigned items). Drives offline-sync conflict
+  detection.
+  """
+  version: Int!
+  """
+  Soft-delete timestamp; non-null rows are delete tombstones surfaced to viewers
+  (e.g. through mobileEventChanges) so cached rosters can drop the attendee.
+  """
+  deletedAt: DateTime
   createdAt: DateTime!
   updatedAt: DateTime!
 }
@@ -338,10 +350,32 @@ extend type Event {
   ): CheckInRosterConnection!
 }
 
+type MobileEventChangeEdge {
+  node: Attendee!
+  cursor: String!
+}
+
+"""
+One page of the event-scoped incremental attendee change feed (mobile offline
+sync). Rows are keyset-ordered by (updatedAt, id) ascending and INCLUDE
+soft-deleted attendees as tombstones (non-null node.deletedAt). serverTime is
+the API clock at read time, for client staleness display.
+"""
+type MobileEventChangeConnection {
+  edges: [MobileEventChangeEdge!]!
+  pageInfo: PageInfo!
+  serverTime: DateTime!
+}
+
 extend type Query {
   attendee(id: ID!): Attendee
   attendeeByDisplayNumber(eventId: ID!, displayNumber: Int!): Attendee
   attendeeActivity(attendeeId: ID!, first: Int, after: String): ActivityConnection!
+  """
+  Attendees of the event changed since the opaque after-cursor (all of them
+  when omitted), oldest change first. Requires attendee.view on the event.
+  """
+  mobileEventChanges(eventId: ID!, after: String, first: Int!): MobileEventChangeConnection!
 }
 
 extend type Mutation {

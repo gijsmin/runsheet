@@ -105,6 +105,8 @@ export const assignItemResolver: NonNullable<
     const created = await repos.assignedItems.createMany(
       Array.from({ length: parsed.quantity }, () => row),
     );
+    // Child-table write: move the attendee's offline-sync watermark with it.
+    await repos.attendees.touch(locked.id, { updatedBy: actorUserId });
 
     // One group id for the whole quantity-N assign, plus the item/date snapshot,
     // so the per-unit `created` rows collapse to one grouped Activity row.

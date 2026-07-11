@@ -66,6 +66,9 @@ export const undoAttendeeCheckInResolver: NonNullable<
       undoneByActorId: actorUserId,
     });
     if (undone) {
+      // Only a real undo moves the offline-sync watermark; the idempotent
+      // no-op path stays silent (no version bump, no activity).
+      await repos.attendees.touch(locked.id, { updatedBy: actorUserId });
       await recordCheckInUndone(repos, {
         workspaceId,
         eventId: event.id,

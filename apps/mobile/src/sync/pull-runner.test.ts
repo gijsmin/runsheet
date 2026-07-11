@@ -1,0 +1,206 @@
+import { describe, expect, it, vi } from "vitest";
+import { attendees } from "@/db/schema";
+import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
+import { getAttendeeDetail } from "@/features/attendees/repositories/attendee-repository";
+import { getEventSyncMeta } from "@/features/events/repositories/event-repository";
+import { makeTestDb } from "@/test/sqlite";
+import { runPull } from "./pull-runner";
+import type {
+  ChangesPage,
+  EventScopePayload,
+  SyncTransport,
+} from "./sync-transport.types";
+
+const scopePayload: EventScopePayload = {
+  event: {
+    id: "ev-1",
+    slug: "launch",
+    name: "Launch Night",
+    timezone: "Europe/Amsterdam",
+    status: "ACTIVE",
+    scheduleState: "CURRENT",
+    permissions: ["attendee.view", "checkin.perform"],
+    updatedAt: "2026-07-01T00:00:00.000Z",
+    dates: [
+      {
+        id: "d-1",
+        startsAt: "2026-07-12T18:00:00.000Z",
+        endsAt: "2026-07-13T02:00:00.000Z",
+        name: null,
+        isShowDay: true,
+      },
+    ],
+  },
+  guestlists: [
+    {
+      id: "gl-1",
+      name: "VIP",
+      slug: "vip",
+      codePrefix: "VIP",
+      color: "#111111",
+      status: "ACTIVE",
+      sortOrder: 0,
+      customFields: [],
+    },
+  ],
+  attendeeCount: 3,
+};
+
+const attendeeNode = (
+  id: string,
+  overrides: Partial<SyncAttendeeNode> = {},
+): SyncAttendeeNode => ({
+  id,
+  version: 1,
+  deletedAt: null,
+  displayNumber: 1,
+  displayId: `VIP-${id}`,
+  name: `Attendee ${id}`,
+  email: null,
+  status: "APPROVED",
+  source: "INTERNAL",
+  createdAt: "2026-07-01T00:00:00.000Z",
+  updatedAt: "2026-07-01T00:00:00.000Z",
+  guestlist: { id: "gl-1" },
+  eventDates: [],
+  customFieldValues: [],
+  assignedItems: [],
+  checkIns: [],
+  ...overrides,
+});
+
+const pagedTransport = (pages: ChangesPage[]): SyncTransport => {
+  let call = 0;
+  return {
+    fetchEventsOverview: vi.fn(async () => []),
+    fetchEventScope: vi.fn(async () => scopePayload),
+    fetchEventChanges: vi.fn(async () => {
+      const page = pages[call];
+      call += 1;
+      if (!page) throw new Error("no more pages");
+      return page;
+    }),
+    fetchWorkspacePermissions: vi.fn(async () => null),
+  };
+};
+
+const pullScope = {
+  accountId: "user-1",
+  workspaceId: "ws-1",
+  eventId: "ev-1",
+};
+
+describe("runPull", () => {
+  it("drains all pages, persists the cursor per page, and reports progress", async () => {
+    const db = makeTestDb();
+    const transport = pagedTransport([
+      {
+        nodes: [attendeeNode("a1"), attendeeNode("a2")],
+        endCursor: "c-1",
+        hasNextPage: true,
+      },
+      { nodes: [attendeeNode("a3")], endCursor: "c-2", hasNextPage: false },
+    ]);
+    const progress: number[] = [];
+
+    await runPull(db, transport, pullScope, (p) => progress.push(p.page));
+
+    expect(db.select().from(attendees).all()).toHaveLength(3);
+    expect(getEventSyncMeta(db, "ws-1", "ev-1")).toMatchObject({
+      changesCursor: "c-2",
+      syncGeneration: 1,
+    });
+    expect(progress).toEqual([1, 2]);
+    expect(transport.fetchEventChanges).toHaveBeenNthCalledWith(
+      1,
+      "ev-1",
+      null,
+      100,
+    );
+    expect(transport.fetchEventChanges).toHaveBeenNthCalledWith(
+      2,
+      "ev-1",
+      "c-1",
+      100,
+    );
+  });
+
+  it("resumes an interrupted drain from the stored cursor", async () => {
+    const db = makeTestDb();
+    const failing = pagedTransport([
+      {
+        nodes: [attendeeNode("a1")],
+        endCursor: "c-1",
+        hasNextPage: true,
+      },
+    ]);
+    // Second page throws ("no more pages") — simulating a dropped connection.
+    await expect(runPull(db, failing, pullScope)).rejects.toThrow();
+    expect(getEventSyncMeta(db, "ws-1", "ev-1").changesCursor).toBe("c-1");
+
+    const resumed = pagedTransport([
+      { nodes: [attendeeNode("a2")], endCursor: "c-2", hasNextPage: false },
+    ]);
+    await runPull(db, resumed, pullScope);
+    expect(resumed.fetchEventChanges).toHaveBeenCalledWith("ev-1", "c-1", 100);
+    expect(db.select().from(attendees).all()).toHaveLength(2);
+  });
+
+  it("sweeps vanished rows only on a from-scratch drain", async () => {
+    const db = makeTestDb();
+    await runPull(
+      db,
+      pagedTransport([
+        {
+          nodes: [attendeeNode("a1"), attendeeNode("a2")],
+          endCursor: "c-1",
+          hasNextPage: false,
+        },
+      ]),
+      pullScope,
+    );
+    expect(db.select().from(attendees).all()).toHaveLength(2);
+
+    // Incremental drain returning only a1: a2 must NOT be swept.
+    await runPull(
+      db,
+      pagedTransport([
+        { nodes: [attendeeNode("a1")], endCursor: "c-2", hasNextPage: false },
+      ]),
+      pullScope,
+    );
+    expect(db.select().from(attendees).all()).toHaveLength(2);
+  });
+
+  it("applies tombstones from the incremental feed", async () => {
+    const db = makeTestDb();
+    await runPull(
+      db,
+      pagedTransport([
+        {
+          nodes: [attendeeNode("a1"), attendeeNode("a2")],
+          endCursor: "c-1",
+          hasNextPage: false,
+        },
+      ]),
+      pullScope,
+    );
+
+    await runPull(
+      db,
+      pagedTransport([
+        {
+          nodes: [
+            attendeeNode("a2", { deletedAt: "2026-07-02T00:00:00.000Z" }),
+          ],
+          endCursor: "c-2",
+          hasNextPage: false,
+        },
+      ]),
+      pullScope,
+    );
+
+    expect(getAttendeeDetail(db, "a2")).toBeNull();
+    expect(getAttendeeDetail(db, "a1")).not.toBeNull();
+  });
+});

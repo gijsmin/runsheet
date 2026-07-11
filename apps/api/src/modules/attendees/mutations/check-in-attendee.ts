@@ -92,6 +92,8 @@ export const checkInAttendeeResolver: NonNullable<
         checkedInByActorType: "user",
         checkedInByActorId: actorUserId,
       });
+      // Child-table write: move the attendee's offline-sync watermark with it.
+      await repos.attendees.touch(locked.id, { updatedBy: actorUserId });
       await recordCheckInPerformed(repos, {
         workspaceId,
         eventId: event.id,

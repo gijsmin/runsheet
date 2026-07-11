@@ -61,6 +61,10 @@ export const applyIssueAssignedItems = async (
       issuedByActorId: actorUserId,
       issueSource: "internal",
     });
+    if (issued.length > 0) {
+      // Child-table write: move the attendee's offline-sync watermark with it.
+      await repos.attendees.touch(attendee.id, { updatedBy: actorUserId });
+    }
     const issuedIds = new Set(issued.map((row) => row.id));
     for (const row of eligible) {
       if (!issuedIds.has(row.id)) continue;
@@ -125,6 +129,10 @@ export const applyUndoIssueAssignedItems = async (
     const reverted = await repos.assignedItems.undoIssueByIds({
       ids: undoable.map((row) => row.id),
     });
+    if (reverted.length > 0) {
+      // Child-table write: move the attendee's offline-sync watermark with it.
+      await repos.attendees.touch(attendee.id, { updatedBy: actorUserId });
+    }
     const revertedIds = new Set(reverted.map((row) => row.id));
     for (const row of undoable) {
       if (!revertedIds.has(row.id)) continue;

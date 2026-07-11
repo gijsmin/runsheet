@@ -57,6 +57,10 @@ export const attendees = pgTable(
       .$defaultFn(() => generateAccessKey()),
     accessedAt: timestamp("accessed_at", { withTimezone: true }),
     accessCount: integer("access_count").notNull().default(0),
+    // Monotonic per-row change counter for offline sync: every attendee-affecting
+    // write (core row or child tables, via `update`/`touch`) bumps it together
+    // with `updated_at`, so `(updated_at, id)` is a complete change watermark.
+    version: integer("version").notNull().default(1),
     createdBy: uuid("created_by").references((): AnyPgColumn => users.id, {
       onDelete: "set null",
     }),

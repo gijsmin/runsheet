@@ -162,6 +162,11 @@ export type Attendee = {
   createdAt: Scalars['DateTime']['output'];
   customFieldValues: Array<AttendeeCustomFieldValue>;
   /**
+   * Soft-delete timestamp; non-null rows are delete tombstones surfaced to viewers
+   * (e.g. through mobileEventChanges) so cached rosters can drop the attendee.
+   */
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  /**
    * Rendered display ID (code_prefix-displayNumber, e.g. CRW-42). Resolver-derived
    * from the attendee's current guestlist prefix and never stored.
    */
@@ -188,6 +193,13 @@ export type Attendee = {
   source: AttendeeSource;
   status: AttendeeStatus;
   updatedAt: Scalars['DateTime']['output'];
+  /**
+   * Monotonic per-attendee change counter: bumped (with updatedAt) by every
+   * attendee-affecting mutation, including child-table changes (check-ins,
+   * custom-field values, dates, assigned items). Drives offline-sync conflict
+   * detection.
+   */
+  version: Scalars['Int']['output'];
 };
 
 export type AttendeeConnection = {
@@ -993,6 +1005,25 @@ export type Language =
 export type LoginInput = {
   email: Scalars['String']['input'];
   password: Scalars['String']['input'];
+};
+
+/**
+ * One page of the event-scoped incremental attendee change feed (mobile offline
+ * sync). Rows are keyset-ordered by (updatedAt, id) ascending and INCLUDE
+ * soft-deleted attendees as tombstones (non-null node.deletedAt). serverTime is
+ * the API clock at read time, for client staleness display.
+ */
+export type MobileEventChangeConnection = {
+  __typename?: 'MobileEventChangeConnection';
+  edges: Array<MobileEventChangeEdge>;
+  pageInfo: PageInfo;
+  serverTime: Scalars['DateTime']['output'];
+};
+
+export type MobileEventChangeEdge = {
+  __typename?: 'MobileEventChangeEdge';
+  cursor: Scalars['String']['output'];
+  node: Attendee;
 };
 
 export type Mutation = {
@@ -1908,6 +1939,11 @@ export type Query = {
   invitationByToken?: Maybe<WorkspaceInvitationPreview>;
   item?: Maybe<Item>;
   me: User;
+  /**
+   * Attendees of the event changed since the opaque after-cursor (all of them
+   * when omitted), oldest change first. Requires attendee.view on the event.
+   */
+  mobileEventChanges: MobileEventChangeConnection;
   myActiveSessions: Array<AuthSessionInfo>;
   myEmailPreferences: Array<EmailPreference>;
   myWorkspaces: Array<WorkspaceMembership>;
@@ -2019,6 +2055,13 @@ export type QueryInvitationByTokenArgs = {
 
 export type QueryItemArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryMobileEventChangesArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  eventId: Scalars['ID']['input'];
+  first: Scalars['Int']['input'];
 };
 
 
@@ -2907,6 +2950,8 @@ export type ResolversTypes = {
   JSON: ResolverTypeWrapper<Scalars['JSON']['output']>;
   Language: Language;
   LoginInput: LoginInput;
+  MobileEventChangeConnection: ResolverTypeWrapper<Omit<MobileEventChangeConnection, 'edges'> & { edges: Array<ResolversTypes['MobileEventChangeEdge']> }>;
+  MobileEventChangeEdge: ResolverTypeWrapper<Omit<MobileEventChangeEdge, 'node'> & { node: ResolversTypes['Attendee'] }>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
   PageInfo: ResolverTypeWrapper<PageInfo>;
   Partner: ResolverTypeWrapper<PartnerParent>;
@@ -3081,6 +3126,8 @@ export type ResolversParentTypes = {
   ItemsFilter: ItemsFilter;
   JSON: Scalars['JSON']['output'];
   LoginInput: LoginInput;
+  MobileEventChangeConnection: Omit<MobileEventChangeConnection, 'edges'> & { edges: Array<ResolversParentTypes['MobileEventChangeEdge']> };
+  MobileEventChangeEdge: Omit<MobileEventChangeEdge, 'node'> & { node: ResolversParentTypes['Attendee'] };
   Mutation: Record<PropertyKey, never>;
   PageInfo: PageInfo;
   Partner: PartnerParent;
@@ -3200,6 +3247,7 @@ export type AttendeeResolvers<ContextType = GraphQLContext, ParentType extends R
   checkIns?: Resolver<Array<ResolversTypes['CheckIn']>, ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
   customFieldValues?: Resolver<Array<ResolversTypes['AttendeeCustomFieldValue']>, ParentType, ContextType>;
+  deletedAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
   displayId?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   displayNumber?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   email?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -3214,6 +3262,7 @@ export type AttendeeResolvers<ContextType = GraphQLContext, ParentType extends R
   source?: Resolver<ResolversTypes['AttendeeSource'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['AttendeeStatus'], ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  version?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
 };
 
 export type AttendeeConnectionResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['AttendeeConnection'] = ResolversParentTypes['AttendeeConnection']> = {
@@ -3552,6 +3601,17 @@ export interface JsonScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes
   name: 'JSON';
 }
 
+export type MobileEventChangeConnectionResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['MobileEventChangeConnection'] = ResolversParentTypes['MobileEventChangeConnection']> = {
+  edges?: Resolver<Array<ResolversTypes['MobileEventChangeEdge']>, ParentType, ContextType>;
+  pageInfo?: Resolver<ResolversTypes['PageInfo'], ParentType, ContextType>;
+  serverTime?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+};
+
+export type MobileEventChangeEdgeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['MobileEventChangeEdge'] = ResolversParentTypes['MobileEventChangeEdge']> = {
+  cursor?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  node?: Resolver<ResolversTypes['Attendee'], ParentType, ContextType>;
+};
+
 export type MutationResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
   acceptWorkspaceInvitation?: Resolver<ResolversTypes['WorkspaceMembership'], ParentType, ContextType, RequireFields<MutationAcceptWorkspaceInvitationArgs, 'input'>>;
   activateEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationActivateEventArgs, 'eventId'>>;
@@ -3794,6 +3854,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   invitationByToken?: Resolver<Maybe<ResolversTypes['WorkspaceInvitationPreview']>, ParentType, ContextType, RequireFields<QueryInvitationByTokenArgs, 'token'>>;
   item?: Resolver<Maybe<ResolversTypes['Item']>, ParentType, ContextType, RequireFields<QueryItemArgs, 'id'>>;
   me?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
+  mobileEventChanges?: Resolver<ResolversTypes['MobileEventChangeConnection'], ParentType, ContextType, RequireFields<QueryMobileEventChangesArgs, 'eventId' | 'first'>>;
   myActiveSessions?: Resolver<Array<ResolversTypes['AuthSessionInfo']>, ParentType, ContextType>;
   myEmailPreferences?: Resolver<Array<ResolversTypes['EmailPreference']>, ParentType, ContextType>;
   myWorkspaces?: Resolver<Array<ResolversTypes['WorkspaceMembership']>, ParentType, ContextType>;
@@ -4117,6 +4178,8 @@ export type Resolvers<ContextType = GraphQLContext> = {
   Item?: ItemResolvers<ContextType>;
   ItemDateLimit?: ItemDateLimitResolvers<ContextType>;
   JSON?: GraphQLScalarType;
+  MobileEventChangeConnection?: MobileEventChangeConnectionResolvers<ContextType>;
+  MobileEventChangeEdge?: MobileEventChangeEdgeResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
   PageInfo?: PageInfoResolvers<ContextType>;
   Partner?: PartnerResolvers<ContextType>;

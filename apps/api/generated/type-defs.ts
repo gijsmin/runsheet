@@ -134,6 +134,12 @@ type Attendee {
   customFieldValues: [AttendeeCustomFieldValue!]!
 
   """
+  Soft-delete timestamp; non-null rows are delete tombstones surfaced to viewers
+  (e.g. through mobileEventChanges) so cached rosters can drop the attendee.
+  """
+  deletedAt: DateTime
+
+  """
   Rendered display ID (code_prefix-displayNumber, e.g. CRW-42). Resolver-derived
   from the attendee's current guestlist prefix and never stored.
   """
@@ -162,6 +168,14 @@ type Attendee {
   source: AttendeeSource!
   status: AttendeeStatus!
   updatedAt: DateTime!
+
+  """
+  Monotonic per-attendee change counter: bumped (with updatedAt) by every
+  attendee-affecting mutation, including child-table changes (check-ins,
+  custom-field values, dates, assigned items). Drives offline-sync conflict
+  detection.
+  """
+  version: Int!
 }
 
 type AttendeeConnection {
@@ -950,6 +964,23 @@ input LoginInput {
   password: String!
 }
 
+"""
+One page of the event-scoped incremental attendee change feed (mobile offline
+sync). Rows are keyset-ordered by (updatedAt, id) ascending and INCLUDE
+soft-deleted attendees as tombstones (non-null node.deletedAt). serverTime is
+the API clock at read time, for client staleness display.
+"""
+type MobileEventChangeConnection {
+  edges: [MobileEventChangeEdge!]!
+  pageInfo: PageInfo!
+  serverTime: DateTime!
+}
+
+type MobileEventChangeEdge {
+  cursor: String!
+  node: Attendee!
+}
+
 type Mutation {
   acceptWorkspaceInvitation(input: AcceptWorkspaceInvitationInput!): WorkspaceMembership!
   activateEvent(eventId: ID!): Event!
@@ -1281,6 +1312,12 @@ type Query {
   invitationByToken(token: String!): WorkspaceInvitationPreview
   item(id: ID!): Item
   me: User!
+
+  """
+  Attendees of the event changed since the opaque after-cursor (all of them
+  when omitted), oldest change first. Requires attendee.view on the event.
+  """
+  mobileEventChanges(after: String, eventId: ID!, first: Int!): MobileEventChangeConnection!
   myActiveSessions: [AuthSessionInfo!]!
   myEmailPreferences: [EmailPreference!]!
   myWorkspaces: [WorkspaceMembership!]!

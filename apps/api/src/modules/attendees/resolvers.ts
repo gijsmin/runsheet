@@ -41,11 +41,13 @@ import { updateAttendeeRemarkResolver } from "./mutations/update-attendee-remark
 import { attendeeResolver } from "./queries/attendee";
 import { attendeeActivityResolver } from "./queries/attendee-activity";
 import { attendeeByDisplayNumberResolver } from "./queries/attendee-by-display-number";
+import { mobileEventChangesResolver } from "./queries/mobile-event-changes";
 
 type AttendeeQueryKey =
   | "attendee"
   | "attendeeByDisplayNumber"
-  | "attendeeActivity";
+  | "attendeeActivity"
+  | "mobileEventChanges";
 
 type AttendeeMutationKey =
   | "createAttendee"
@@ -88,6 +90,7 @@ export const attendeeQueryResolvers = {
   attendee: attendeeResolver,
   attendeeByDisplayNumber: attendeeByDisplayNumberResolver,
   attendeeActivity: attendeeActivityResolver,
+  mobileEventChanges: mobileEventChangesResolver,
 } satisfies Pick<QueryResolvers, AttendeeQueryKey>;
 
 export const attendeeMutationResolvers = {

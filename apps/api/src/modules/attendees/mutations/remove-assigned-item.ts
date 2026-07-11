@@ -40,6 +40,8 @@ export const removeAssignedItemResolver: NonNullable<
 
   await ctx.db.transaction(async ({ repos }) => {
     await repos.assignedItems.softDelete({ id: assignedItem.id });
+    // Child-table write: move the attendee's offline-sync watermark with it.
+    await repos.attendees.touch(attendee.id, { updatedBy: ctx.user.id });
     await recordAssignedItemRemoved(repos, {
       workspaceId,
       eventId: event.id,

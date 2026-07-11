@@ -4,6 +4,12 @@ import { type Attendee, attendees, type NewAttendee } from "../../schema";
 import type { DbClient } from "../../types";
 import type { CreateAttendeeInput, UpdateAttendeeInput } from "./types";
 
+/**
+ * Offline-sync change counter (see schema): every write that bumps `updated_at`
+ * bumps `version` with it, so `(updated_at, id)` stays a complete watermark.
+ */
+const bumpVersion = sql`${attendees.version} + 1`;
+
 /** Repository fragment for attendee creation and lifecycle writes. */
 export const createAttendeesWriteRepository = (db: DbClient) => ({
   create: (input: CreateAttendeeInput): Promise<Attendee> =>
@@ -33,7 +39,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
     }
     return db
       .update(attendees)
-      .set(patch)
+      .set({ ...patch, version: bumpVersion })
       .where(eq(attendees.id, id))
       .returning()
       .then(([row]) => {
@@ -48,6 +54,33 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
       });
   },
 
+  /**
+   * Bumps `version` + `updated_at` (+ `updated_by`) without changing any other
+   * column. Called inside the mutation's transaction by attendee-affecting
+   * writes that only touch child tables (check-ins, custom-field values, dates,
+   * assigned items), so the offline-sync watermark still moves.
+   */
+  touch: (id: string, args: { updatedBy: string | null }): Promise<Attendee> =>
+    db
+      .update(attendees)
+      .set({
+        version: bumpVersion,
+        updatedAt: new Date(),
+        updatedBy: args.updatedBy,
+      })
+      .where(eq(attendees.id, id))
+      .returning()
+      .then(([row]) => {
+        if (!row) {
+          return throwRepoInvariant(
+            "attendees",
+            "touch",
+            "update returned no rows",
+          );
+        }
+        return row;
+      }),
+
   softDelete: (args: {
     id: string;
     deletedAt?: Date;
@@ -58,6 +91,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
       .set({
         deletedAt: args.deletedAt ?? new Date(),
         updatedAt: new Date(),
+        version: bumpVersion,
         ...(args.updatedBy !== undefined ? { updatedBy: args.updatedBy } : {}),
       })
       .where(eq(attendees.id, args.id))
@@ -82,6 +116,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
       .set({
         deletedAt: null,
         updatedAt: new Date(),
+        version: bumpVersion,
         ...(args.updatedBy !== undefined ? { updatedBy: args.updatedBy } : {}),
       })
       .where(eq(attendees.id, args.id))
@@ -122,7 +157,11 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
   setAccessKey: (args: { id: string; accessKey: string }): Promise<Attendee> =>
     db
       .update(attendees)
-      .set({ accessKey: args.accessKey, updatedAt: new Date() })
+      .set({
+        accessKey: args.accessKey,
+        updatedAt: new Date(),
+        version: bumpVersion,
+      })
       .where(eq(attendees.id, args.id))
       .returning()
       .then(([row]) => {

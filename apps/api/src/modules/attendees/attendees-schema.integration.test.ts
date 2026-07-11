@@ -92,8 +92,10 @@ describeWithTestApp("attendee schema (negative guarantees)", (getTestApp) => {
     // The external access key is a bearer secret: it is never exposed in the SDL
     // (no accessKey / access_key output field anywhere), per spec 0037.
     expect(sdl).not.toMatch(/access_?key/i);
-    // Internal delete/order markers are not exposed either.
-    expect(sdl).not.toContain("deletedAt");
+    // deletedAt IS deliberately exposed (with version) as the soft-delete
+    // tombstone for the mobile offline sync; order linkage stays out of scope.
+    expect(sdl).toContain("deletedAt: DateTime");
+    expect(sdl).toContain("version: Int!");
     expect(sdl.toLowerCase()).not.toContain("orderid");
   });
 

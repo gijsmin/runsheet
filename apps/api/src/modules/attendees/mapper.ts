@@ -26,9 +26,9 @@ import {
  * Parent shape passed from attendee resolvers to the `Attendee` field
  * resolvers. Scalars are already in GraphQL form; relations (`event`,
  * `guestlist`, child collections) are hydrated by the field resolvers from the
- * ids carried here. The soft-delete marker is intentionally absent from the
- * exposed fields but retained on the parent so field resolvers can re-check
- * ownership and the `attendee(id)` restore/audit path can surface it.
+ * ids carried here. `deletedAt` is exposed (default field resolver): viewers
+ * with attendee.view use it as the delete tombstone in the mobile change feed
+ * and the restore/audit path.
  */
 export type AttendeeParent = {
   id: string;
@@ -41,6 +41,8 @@ export type AttendeeParent = {
   email: string | null;
   status: AttendeeStatus;
   source: AttendeeSource;
+  version: number;
+  deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -57,6 +59,8 @@ export const toAttendeeParent = (row: Attendee): AttendeeParent => ({
   email: row.email,
   status: toGqlAttendeeStatus(row.status),
   source: toGqlAttendeeSource(row.source),
+  version: row.version,
+  deletedAt: row.deletedAt,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
