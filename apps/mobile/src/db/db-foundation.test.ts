@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import { makeTestDb } from "@/test/sqlite";
+import {
+  loadAccountCache,
+  loadWorkspacePermissions,
+  saveAccountCache,
+  saveWorkspacePermissions,
+} from "./account-cache";
+import { ensureAccountIsolation, wipeAllLocalData } from "./maintenance";
+import { attendees, checkIns, outboxOperations } from "./schema";
+
+const now = new Date("2026-07-11T10:00:00.000Z").toISOString();
+
+const attendeeRow = (id: string, overrides: Record<string, unknown> = {}) => ({
+  id,
+  accountId: "user-1",
+  workspaceId: "ws-1",
+  eventId: "ev-1",
+  guestlistId: "gl-1",
+  name: "Ada Lovelace",
+  status: "APPROVED",
+  searchText: "ada lovelace",
+  localUpdatedAt: now,
+  ...overrides,
+});
+
+const userFixture = {
+  id: "user-1",
+  email: "a@b.co",
+  firstName: "Ada",
+  lastName: "Lovelace",
+  avatar: null,
+} as never;
+
+const membershipFixture = [
+  {
+    id: "mem-1",
+    status: "ACTIVE",
+    workspace: {
+      id: "ws-1",
+      name: "Main",
+      slug: "main",
+      deactivatedAt: null,
+      logo: null,
+    },
+    role: { key: "owner", name: "Owner" },
+  },
+] as never;
+
+describe("migrations", () => {
+  it("apply cleanly to a fresh database", () => {
+    const db = makeTestDb();
+    expect(db.select().from(attendees).all()).toEqual([]);
+  });
+});
+
+describe("schema constraints", () => {
+  it("enforces a unique server id on attendees", () => {
+    const db = makeTestDb();
+    db.insert(attendees)
+      .values(attendeeRow("a-1", { serverId: "srv-1" }))
+      .run();
+    expect(() =>
+      db
+        .insert(attendees)
+        .values(attendeeRow("a-2", { serverId: "srv-1" }))
+        .run(),
+    ).toThrow();
+  });
+
+  it("allows one active check-in per attendee/date, '' sentinel included", () => {
+    const db = makeTestDb();
+    const base = {
+      attendeeId: "a-1",
+      workspaceId: "ws-1",
+      eventId: "ev-1",
+      checkedInAt: now,
+    };
+    db.insert(checkIns)
+      .values({ ...base, id: "c-1", eventDateId: "" })
+      .run();
+    expect(() =>
+      db
+        .insert(checkIns)
+        .values({ ...base, id: "c-2", eventDateId: "" })
+        .run(),
+    ).toThrow();
+    // A different date is independent.
+    db.insert(checkIns)
+      .values({ ...base, id: "c-3", eventDateId: "d1" })
+      .run();
+    expect(db.select().from(checkIns).all()).toHaveLength(2);
+  });
+
+  it("blocks duplicate ACTIVE outbox operation keys but allows re-queue after failure", () => {
+    const db = makeTestDb();
+    const base = {
+      type: "CHECK_IN",
+      accountId: "user-1",
+      workspaceId: "ws-1",
+      eventId: "ev-1",
+      entityLocalId: "a-1",
+      payloadJson: "{}",
+      idempotencyKey: "k-1",
+      operationKey: "CHECK_IN:a-1:",
+      createdAt: now,
+    };
+    db.insert(outboxOperations)
+      .values({ ...base, status: "pending" })
+      .run();
+    // Double-tap guard: same logical action while one is pending/inflight.
+    expect(() =>
+      db
+        .insert(outboxOperations)
+        .values({ ...base, idempotencyKey: "k-2", status: "pending" })
+        .run(),
+    ).toThrow();
+    // After the first attempt fails permanently, a fresh action may queue.
+    db.update(outboxOperations).set({ status: "failed" }).run();
+    db.insert(outboxOperations)
+      .values({ ...base, idempotencyKey: "k-3", status: "pending" })
+      .run();
+    expect(db.select().from(outboxOperations).all()).toHaveLength(2);
+  });
+});
+
+describe("account cache", () => {
+  it("round-trips the bootstrap payload and workspace permissions", () => {
+    const db = makeTestDb();
+    saveAccountCache(db, { user: userFixture, memberships: membershipFixture });
+    const cached = loadAccountCache(db);
+    expect(cached?.user).toEqual(userFixture);
+    expect(cached?.memberships).toEqual(membershipFixture);
+
+    saveWorkspacePermissions(db, "ws-1", ["attendee.view", "checkin.perform"]);
+    expect(loadWorkspacePermissions(db, "ws-1")).toEqual([
+      "attendee.view",
+      "checkin.perform",
+    ]);
+    expect(loadWorkspacePermissions(db, "ws-unknown")).toEqual([]);
+  });
+});
+
+describe("account isolation", () => {
+  it("keeps data for the same user and wipes it for a different user", () => {
+    const db = makeTestDb();
+    expect(ensureAccountIsolation(db, "user-1")).toBe(false);
+    db.insert(attendees).values(attendeeRow("a-1")).run();
+    saveAccountCache(db, { user: userFixture, memberships: membershipFixture });
+
+    // Same user again: nothing is lost.
+    expect(ensureAccountIsolation(db, "user-1")).toBe(false);
+    expect(db.select().from(attendees).all()).toHaveLength(1);
+
+    // Different user: everything account-scoped is gone.
+    expect(ensureAccountIsolation(db, "user-2")).toBe(true);
+    expect(db.select().from(attendees).all()).toEqual([]);
+    expect(loadAccountCache(db)).toBeNull();
+  });
+
+  it("wipeAllLocalData clears operational tables", () => {
+    const db = makeTestDb();
+    db.insert(attendees).values(attendeeRow("a-1")).run();
+    wipeAllLocalData(db);
+    expect(db.select().from(attendees).all()).toEqual([]);
+  });
+});

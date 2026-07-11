@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Provider as UrqlProvider } from "urql";
 import { AuthProvider, useAuth } from "@/auth/auth-provider";
 import { restoreSession } from "@/auth/session-store";
+import { DbProvider } from "@/db/provider";
 import { ActiveWorkspaceProvider } from "@/features/workspaces/active-workspace-provider";
 import { getUrqlClient, onUrqlClientReset } from "@/lib/urql-client";
 import { NavigationThemeBridge } from "@/theme/navigation-theme";
@@ -41,19 +42,21 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <NavigationThemeBridge>
-        <UrqlProvider value={client}>
-          <AuthProvider>
-            <ActiveWorkspaceProvider>
-              <SplashGate>
-                <Stack screenOptions={{ headerShown: false }}>
-                  <Stack.Screen name="index" />
-                  <Stack.Screen name="(public)" />
-                  <Stack.Screen name="(protected)" />
-                </Stack>
-              </SplashGate>
-            </ActiveWorkspaceProvider>
-          </AuthProvider>
-        </UrqlProvider>
+        <DbProvider>
+          <UrqlProvider value={client}>
+            <AuthProvider>
+              <ActiveWorkspaceProvider>
+                <SplashGate>
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name="index" />
+                    <Stack.Screen name="(public)" />
+                    <Stack.Screen name="(protected)" />
+                  </Stack>
+                </SplashGate>
+              </ActiveWorkspaceProvider>
+            </AuthProvider>
+          </UrqlProvider>
+        </DbProvider>
       </NavigationThemeBridge>
     </ThemeProvider>
   );
