@@ -15,7 +15,7 @@
     "codegen": "gql.tada generate-output && gql.tada generate-persisted --fail-on-warn --output ../api/src/core/graphql/persisted-operations.mobile.generated.json",
     "db:generate": "drizzle-kit generate",
     "doctor": "expo-doctor",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests --exclude src/performance/mobile-performance.benchmark.test.ts",
     "test:watch": "vitest",
     "benchmark": "vitest run src/performance/mobile-performance.benchmark.test.ts --reporter=verbose",
     "lint": "biome lint .",

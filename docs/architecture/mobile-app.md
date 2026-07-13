@@ -135,6 +135,11 @@ existing attendees once, bulk-replaces children for clean rows, and uses
 per-field reconciliation only for dirty/conflicted rows. Later drains are
 incremental — no full re-download per foreground.
 
+An event pull pauses while that event has an active local attendee create. The
+create's original idempotency key must replay and receive its server id first;
+otherwise a committed response lost in transit could be pulled as a second
+local row before the offline row is acknowledged.
+
 ## Conflict handling
 
 No CRDT. Rows with pending local work are reconciled by field-baseline

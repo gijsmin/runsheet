@@ -102,7 +102,9 @@ Screen → Runsheet UI wrapper → feature hook → local repository
   keyset over the server's complete version watermark): first drain is the
   full download, later drains are incremental; tombstones arrive as
   `deletedAt` nodes. The cursor persists per page, so interrupted downloads
-  resume.
+  resume. Event pulls pause behind active local creates until their
+  idempotent replay supplies the server id, preventing duplicate local rows
+  after an ambiguous response.
 - Conflicts: field-baseline comparison anchored on the attendee `version`.
   Server-moved untouched fields flow in; same-field changes surface as an
   explicit Keep-local / Use-server choice; a version bump that didn't touch
