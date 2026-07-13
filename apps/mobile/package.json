@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "expo start",
     "start": "expo start",
-    "ios": "expo run:ios",
-    "android": "expo run:android",
+    "ios": "SENTRY_DISABLE_AUTO_UPLOAD=true expo run:ios",
+    "android": "SENTRY_DISABLE_AUTO_UPLOAD=true expo run:android",
     "build": "pnpm check:gql && pnpm export",
     "export": "expo export --platform ios --platform android",
     "typecheck": "pnpm check:gql && tsc -p tsconfig.json --noEmit",
