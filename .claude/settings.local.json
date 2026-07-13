@@ -10,9 +10,15 @@
       "Bash(gh pr *)",
       "Bash(docker exec *)",
       "Bash(echo \"EXIT: $?\")",
-      "Bash(git *)"
+      "Bash(git *)",
+      "Bash(pnpm --filter @runsheet/mobile run type-coverage)",
+      "Bash(pnpm remove *)"
     ]
   },
   "enableAllProjectMcpServers": true,
-  "enabledMcpjsonServers": ["storybook", "playwright", "ado-storybook-mcp"]
+  "enabledMcpjsonServers": [
+    "storybook",
+    "playwright",
+    "ado-storybook-mcp"
+  ]
 }
