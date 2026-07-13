@@ -1,26 +1,26 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 
-type RunsheetButtonVariant = "primary" | "secondary" | "destructive" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "destructive" | "ghost";
 
-type RunsheetButtonProps = {
+type ButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: RunsheetButtonVariant;
+  variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
   accessibilityLabel?: string;
 };
 
 /** Standard action button. Loading state disables presses and announces busy. */
-export const RunsheetButton = ({
+export const Button = ({
   label,
   onPress,
   variant = "primary",
   disabled = false,
   loading = false,
   accessibilityLabel,
-}: RunsheetButtonProps) => {
+}: ButtonProps) => {
   const { theme } = useTheme();
   const blocked = disabled || loading;
 

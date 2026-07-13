@@ -18,10 +18,10 @@ import { SyncBanner } from "@/sync/sync-banner";
 import { runSync } from "@/sync/sync-coordinator";
 import { useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetButton } from "@/ui/runsheet-button";
-import { RunsheetIconButton } from "@/ui/runsheet-icon-button";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
-import { RunsheetSearchField } from "@/ui/runsheet-search-field";
+import { Button } from "@/ui/button";
+import { IconButton } from "@/ui/icon-button";
+import { Screen } from "@/ui/screen";
+import { SearchField } from "@/ui/search-field";
 
 // Expo Router requires default exports for route files.
 export default function AttendeesScreen() {
@@ -104,7 +104,7 @@ export default function AttendeesScreen() {
           ...(canCreate
             ? {
                 headerRight: () => (
-                  <RunsheetIconButton
+                  <IconButton
                     accessibilityLabel="Add attendee"
                     icon="add"
                     onPress={() => router.push("/attendees/create")}
@@ -114,7 +114,7 @@ export default function AttendeesScreen() {
             : {}),
         }}
       />
-      <RunsheetScreen padded={false}>
+      <Screen padded={false}>
         <SyncBanner />
         {notice ? (
           <View
@@ -136,7 +136,7 @@ export default function AttendeesScreen() {
             onSelect={selectEvent}
             refreshing={syncStatus.phase !== "idle"}
           />
-          <RunsheetSearchField
+          <SearchField
             accessibilityLabel="Search attendees"
             onChangeText={list.setSearch}
             placeholder="Search name, email, ID"
@@ -158,7 +158,7 @@ export default function AttendeesScreen() {
               {userMessage(list.error)}
             </Text>
             <View style={styles.retry}>
-              <RunsheetButton
+              <Button
                 label="Try again"
                 onPress={() => void refresh()}
                 variant="secondary"
@@ -203,7 +203,7 @@ export default function AttendeesScreen() {
             renderItem={renderRow}
           />
         )}
-      </RunsheetScreen>
+      </Screen>
     </>
   );
 }

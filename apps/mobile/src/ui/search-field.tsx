@@ -1,9 +1,9 @@
 import { StyleSheet, TextInput, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetIcon } from "./runsheet-icon";
-import { RunsheetIconButton } from "./runsheet-icon-button";
+import { Icon } from "./icon";
+import { IconButton } from "./icon-button";
 
-type RunsheetSearchFieldProps = {
+type SearchFieldProps = {
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
@@ -11,12 +11,12 @@ type RunsheetSearchFieldProps = {
 };
 
 /** Search input with icon and clear action. The input updates immediately; debounce queries, not typing. */
-export const RunsheetSearchField = ({
+export const SearchField = ({
   value,
   onChangeText,
   placeholder = "Search",
   accessibilityLabel = "Search",
-}: RunsheetSearchFieldProps) => {
+}: SearchFieldProps) => {
   const { theme } = useTheme();
   return (
     <View
@@ -30,7 +30,7 @@ export const RunsheetSearchField = ({
         },
       ]}
     >
-      <RunsheetIcon color={theme.colors.mutedText} name="search" size="sm" />
+      <Icon color={theme.colors.mutedText} name="search" size="sm" />
       <TextInput
         accessibilityLabel={accessibilityLabel}
         autoCapitalize="none"
@@ -45,7 +45,7 @@ export const RunsheetSearchField = ({
         value={value}
       />
       {value.length > 0 ? (
-        <RunsheetIconButton
+        <IconButton
           accessibilityLabel="Clear search"
           icon="close-circle"
           onPress={() => onChangeText("")}

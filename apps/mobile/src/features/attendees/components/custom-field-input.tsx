@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetFormField } from "@/ui/runsheet-form-field";
-import { RunsheetTextField } from "@/ui/runsheet-text-field";
+import { FormField } from "@/ui/form-field";
+import { TextField } from "@/ui/text-field";
 import type { StoredCustomField } from "../attendee.types";
 import { customFieldOptions } from "../lib/attendee-form-model";
 
@@ -77,7 +77,7 @@ export const CustomFieldInput = ({
           ? [value]
           : [];
     return (
-      <RunsheetFormField error={error} label={label}>
+      <FormField error={error} label={label}>
         <View style={styles.chips}>
           {options.map((option) => {
             const selected = selectedValues.includes(option.value);
@@ -104,14 +104,14 @@ export const CustomFieldInput = ({
             );
           })}
         </View>
-      </RunsheetFormField>
+      </FormField>
     );
   }
 
   if (type === "CHECKBOX") {
     const checked = value === true;
     return (
-      <RunsheetFormField error={error} label={label}>
+      <FormField error={error} label={label}>
         <Switch
           accessibilityLabel={definition.label}
           accessibilityRole="switch"
@@ -120,7 +120,7 @@ export const CustomFieldInput = ({
           trackColor={{ true: theme.colors.accent }}
           value={checked}
         />
-      </RunsheetFormField>
+      </FormField>
     );
   }
 
@@ -134,8 +134,8 @@ export const CustomFieldInput = ({
           : "default";
 
   return (
-    <RunsheetFormField error={error} label={label}>
-      <RunsheetTextField
+    <FormField error={error} label={label}>
+      <TextField
         accessibilityLabel={definition.label}
         autoCapitalize={type === "EMAIL" ? "none" : "sentences"}
         invalid={Boolean(error)}
@@ -157,7 +157,7 @@ export const CustomFieldInput = ({
         placeholder={type === "DATE" ? "YYYY-MM-DD" : undefined}
         value={value === undefined || value === null ? "" : String(value)}
       />
-    </RunsheetFormField>
+    </FormField>
   );
 };
 

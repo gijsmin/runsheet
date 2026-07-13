@@ -8,9 +8,9 @@ import {
   View,
 } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetButton } from "@/ui/runsheet-button";
-import { RunsheetFormField } from "@/ui/runsheet-form-field";
-import { RunsheetTextField } from "@/ui/runsheet-text-field";
+import { Button } from "@/ui/button";
+import { FormField } from "@/ui/form-field";
+import { TextField } from "@/ui/text-field";
 import type { StoredCustomField } from "../attendee.types";
 import type { EventDateRow } from "../hooks/use-attendee-detail";
 import {
@@ -141,8 +141,8 @@ export const AttendeeForm = ({
 
   return (
     <View>
-      <RunsheetFormField error={errors.name} label="Name *">
-        <RunsheetTextField
+      <FormField error={errors.name} label="Name *">
+        <TextField
           ref={nameRef}
           accessibilityLabel="Name"
           autoFocus
@@ -152,10 +152,10 @@ export const AttendeeForm = ({
           returnKeyType="next"
           value={values.name}
         />
-      </RunsheetFormField>
+      </FormField>
 
-      <RunsheetFormField error={errors.email} label="Email">
-        <RunsheetTextField
+      <FormField error={errors.email} label="Email">
+        <TextField
           ref={emailRef}
           accessibilityLabel="Email"
           autoCapitalize="none"
@@ -166,9 +166,9 @@ export const AttendeeForm = ({
           returnKeyType="done"
           value={values.email}
         />
-      </RunsheetFormField>
+      </FormField>
 
-      <RunsheetFormField error={errors.guestlistId} label="Guestlist *">
+      <FormField error={errors.guestlistId} label="Guestlist *">
         <View style={styles.chips}>
           {guestlists.map((guestlist) => (
             <SelectableChip
@@ -182,10 +182,10 @@ export const AttendeeForm = ({
             />
           ))}
         </View>
-      </RunsheetFormField>
+      </FormField>
 
       {dates.length > 1 ? (
-        <RunsheetFormField error={errors.eventDateIds} label="Event dates *">
+        <FormField error={errors.eventDateIds} label="Event dates *">
           <View style={styles.chips}>
             {dates.map((date) => {
               const selected = values.eventDateIds.includes(date.id);
@@ -207,7 +207,7 @@ export const AttendeeForm = ({
               );
             })}
           </View>
-        </RunsheetFormField>
+        </FormField>
       ) : null}
 
       {customFields
@@ -231,7 +231,7 @@ export const AttendeeForm = ({
           />
         ))}
 
-      <RunsheetButton label={submitLabel} onPress={submit} />
+      <Button label={submitLabel} onPress={submit} />
     </View>
   );
 };

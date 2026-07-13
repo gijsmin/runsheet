@@ -9,8 +9,8 @@ import type { OutboxRow } from "@/sync/outbox-types";
 import { refreshOutboxCounts } from "@/sync/push-runner";
 import { runSync } from "@/sync/sync-coordinator";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetButton } from "@/ui/runsheet-button";
-import { RunsheetSection } from "@/ui/runsheet-section";
+import { Button } from "@/ui/button";
+import { Section } from "@/ui/section";
 import { useAttendeeSyncIssues } from "../hooks/use-attendee-sync-issues";
 import {
   discardFailedOperation,
@@ -90,7 +90,7 @@ export const AttendeeSyncIssuesCard = ({
   const deletedRemotely = conflictFields.includes("__deleted__");
 
   return (
-    <RunsheetSection title="Sync issues">
+    <Section title="Sync issues">
       {conflict ? (
         <View style={styles.card}>
           <Text
@@ -115,13 +115,13 @@ export const AttendeeSyncIssuesCard = ({
           </Text>
           <View style={styles.actions}>
             {!parsedConflict ? (
-              <RunsheetButton
+              <Button
                 label="Open sync settings"
                 onPress={() => router.push("/account/sync")}
                 variant="secondary"
               />
             ) : !deletedRemotely ? (
-              <RunsheetButton
+              <Button
                 accessibilityLabel="Keep my local attendee changes and retry sync"
                 label="Keep my version"
                 onPress={() => {
@@ -132,7 +132,7 @@ export const AttendeeSyncIssuesCard = ({
               />
             ) : null}
             {parsedConflict ? (
-              <RunsheetButton
+              <Button
                 accessibilityLabel={
                   deletedRemotely
                     ? "Discard local edit and accept server deletion"
@@ -166,7 +166,7 @@ export const AttendeeSyncIssuesCard = ({
             {failureCopy(operation)}
           </Text>
           <View style={styles.actions}>
-            <RunsheetButton
+            <Button
               label="Retry"
               onPress={() => {
                 retryFailedOperation(getDb(), operation.id);
@@ -174,7 +174,7 @@ export const AttendeeSyncIssuesCard = ({
               }}
               variant="secondary"
             />
-            <RunsheetButton
+            <Button
               label={
                 operation.type === "ATTENDEE_CREATE"
                   ? "Discard attendee"
@@ -189,7 +189,7 @@ export const AttendeeSyncIssuesCard = ({
           </View>
         </View>
       ))}
-    </RunsheetSection>
+    </Section>
   );
 };
 

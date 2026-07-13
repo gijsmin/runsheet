@@ -19,8 +19,8 @@ import { useUnsavedNavigation } from "@/lib/use-unsaved-navigation";
 import { refreshOutboxCounts } from "@/sync/push-runner";
 import { runSync } from "@/sync/sync-coordinator";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetDialog } from "@/ui/runsheet-dialog";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
+import { Dialog } from "@/ui/dialog";
+import { Screen } from "@/ui/screen";
 
 // Expo Router requires default exports for route files.
 export default function CreateAttendeeScreen() {
@@ -51,14 +51,14 @@ export default function CreateAttendeeScreen() {
 
   if (!activeEvent || !workspace || !accountId) {
     return (
-      <RunsheetScreen>
+      <Screen>
         <Stack.Screen options={{ title: "New attendee" }} />
         <View style={styles.empty}>
           <Text style={{ color: theme.colors.secondaryText }}>
             Choose an event before adding attendees.
           </Text>
         </View>
-      </RunsheetScreen>
+      </Screen>
     );
   }
 
@@ -67,7 +67,7 @@ export default function CreateAttendeeScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "New attendee" }} />
-      <RunsheetScreen form scroll>
+      <Screen form scroll>
         <AttendeeForm
           dates={dates}
           guestlists={guestlists}
@@ -108,8 +108,8 @@ export default function CreateAttendeeScreen() {
           submitLabel="Add attendee"
           timezone={activeEvent.timezone}
         />
-      </RunsheetScreen>
-      <RunsheetDialog
+      </Screen>
+      <Dialog
         actions={[
           {
             label: "Discard changes",

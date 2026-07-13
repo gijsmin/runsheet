@@ -17,12 +17,12 @@ import { clearBackoffs, countOutbox } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
 import { useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetDialog } from "@/ui/runsheet-dialog";
-import { RunsheetIcon } from "@/ui/runsheet-icon";
-import { RunsheetListRow } from "@/ui/runsheet-list-row";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
-import { RunsheetSection } from "@/ui/runsheet-section";
-import { RunsheetStatus } from "@/ui/runsheet-status";
+import { Dialog } from "@/ui/dialog";
+import { Icon } from "@/ui/icon";
+import { ListRow } from "@/ui/list-row";
+import { Screen } from "@/ui/screen";
+import { Section } from "@/ui/section";
+import { Status } from "@/ui/status";
 
 const initialsOf = (
   firstName: string | null,
@@ -152,7 +152,7 @@ export default function AccountScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Account" }} />
-      <RunsheetScreen scroll>
+      <Screen scroll>
         <View style={styles.identity}>
           <View
             style={[
@@ -189,27 +189,27 @@ export default function AccountScreen() {
               {user.email}
             </Text>
           ) : null}
-          {offline ? <RunsheetStatus kind="offline" label="Offline" /> : null}
+          {offline ? <Status kind="offline" label="Offline" /> : null}
         </View>
 
-        <RunsheetSection title="Workspace">
-          <RunsheetListRow
+        <Section title="Workspace">
+          <ListRow
             onPress={() => router.push("/account/workspace")}
-            right={<RunsheetIcon name="chevron-forward" size="sm" />}
+            right={<Icon name="chevron-forward" size="sm" />}
             subtitle="Switch the active workspace"
             title={workspace?.name ?? "No workspace selected"}
           />
-          <RunsheetListRow
+          <ListRow
             separator
             subtitle={activeMembership?.role.name ?? "Unavailable offline"}
             title="Role"
           />
-          <RunsheetListRow
+          <ListRow
             separator
             subtitle={activeEvent?.name ?? "None selected"}
             title="Selected event"
           />
-          <RunsheetListRow
+          <ListRow
             subtitle={
               syncStatus.lastSyncAt
                 ? new Date(syncStatus.lastSyncAt).toLocaleString()
@@ -217,29 +217,29 @@ export default function AccountScreen() {
             }
             title="Last sync"
           />
-        </RunsheetSection>
+        </Section>
 
-        <RunsheetSection title="Preferences">
-          <RunsheetListRow
-            left={<RunsheetIcon name="contrast-outline" />}
+        <Section title="Preferences">
+          <ListRow
+            left={<Icon name="contrast-outline" />}
             onPress={() => router.push("/account/appearance")}
-            right={<RunsheetIcon name="chevron-forward" size="sm" />}
+            right={<Icon name="chevron-forward" size="sm" />}
             separator
             title="Appearance"
           />
-          <RunsheetListRow
-            left={<RunsheetIcon name="sync-outline" />}
+          <ListRow
+            left={<Icon name="sync-outline" />}
             onPress={() => router.push("/account/sync")}
-            right={<RunsheetIcon name="chevron-forward" size="sm" />}
+            right={<Icon name="chevron-forward" size="sm" />}
             subtitle={`${outboxCounts.data?.pending ?? 0} pending · ${(outboxCounts.data?.failed ?? 0) + (outboxCounts.data?.needsReview ?? 0)} failed`}
             title="Sync"
           />
-        </RunsheetSection>
+        </Section>
 
-        <RunsheetSection title="Security">
-          <RunsheetListRow
+        <Section title="Security">
+          <ListRow
             disabled={!user || resetRequested}
-            left={<RunsheetIcon name="key-outline" />}
+            left={<Icon name="key-outline" />}
             onPress={() => void requestPasswordReset()}
             subtitle={
               resetRequested
@@ -248,37 +248,34 @@ export default function AccountScreen() {
             }
             title="Reset password"
           />
-        </RunsheetSection>
+        </Section>
 
-        <RunsheetSection>
-          <RunsheetListRow
+        <Section>
+          <ListRow
             destructive
             left={
-              <RunsheetIcon
-                color={theme.colors.destructive}
-                name="log-out-outline"
-              />
+              <Icon color={theme.colors.destructive} name="log-out-outline" />
             }
             onPress={() => setConfirmLogout(true)}
             title="Log out"
           />
           {__DEV__ ? (
             <>
-              <RunsheetListRow
-                left={<RunsheetIcon name="color-palette-outline" />}
+              <ListRow
+                left={<Icon name="color-palette-outline" />}
                 onPress={() => router.push("/account/gallery")}
                 separator
                 title="Component gallery (dev)"
               />
-              <RunsheetListRow
-                left={<RunsheetIcon name="flask-outline" />}
+              <ListRow
+                left={<Icon name="flask-outline" />}
                 onPress={seedPerformanceDataset}
                 subtitle="Adds 5,000 synthetic attendees to the active event"
                 title="Seed performance dataset (dev)"
               />
             </>
           ) : null}
-        </RunsheetSection>
+        </Section>
 
         <Text
           style={{
@@ -289,9 +286,9 @@ export default function AccountScreen() {
         >
           Runsheet {appVersion}
         </Text>
-      </RunsheetScreen>
+      </Screen>
 
-      <RunsheetDialog
+      <Dialog
         actions={logoutActions}
         message={
           logoutRisk.requiresChoice

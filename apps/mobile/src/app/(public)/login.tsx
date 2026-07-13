@@ -11,11 +11,11 @@ import { isAppError, userMessage } from "@/lib/app-error";
 import { deviceLabel } from "@/lib/device-label";
 import { resetUrqlClient } from "@/lib/urql-client";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetButton } from "@/ui/runsheet-button";
-import { RunsheetFormField } from "@/ui/runsheet-form-field";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
-import { RunsheetSecureField } from "@/ui/runsheet-secure-field";
-import { RunsheetTextField } from "@/ui/runsheet-text-field";
+import { Button } from "@/ui/button";
+import { FormField } from "@/ui/form-field";
+import { Screen } from "@/ui/screen";
+import { SecureField } from "@/ui/secure-field";
+import { TextField } from "@/ui/text-field";
 
 // Expo Router requires default exports for route files.
 export default function LoginScreen() {
@@ -51,15 +51,15 @@ export default function LoginScreen() {
   });
 
   return (
-    <RunsheetScreen form scroll>
+    <Screen form scroll>
       <View style={styles.spacer} />
       <AuthScreenHeader title="Sign in to Runsheet" />
       <Controller
         control={control}
         name="email"
         render={({ field }) => (
-          <RunsheetFormField error={errors.email?.message} label="Email">
-            <RunsheetTextField
+          <FormField error={errors.email?.message} label="Email">
+            <TextField
               accessibilityLabel="Email"
               autoCapitalize="none"
               autoComplete="email"
@@ -71,15 +71,15 @@ export default function LoginScreen() {
               returnKeyType="next"
               value={field.value}
             />
-          </RunsheetFormField>
+          </FormField>
         )}
       />
       <Controller
         control={control}
         name="password"
         render={({ field }) => (
-          <RunsheetFormField error={errors.password?.message} label="Password">
-            <RunsheetSecureField
+          <FormField error={errors.password?.message} label="Password">
+            <SecureField
               accessibilityLabel="Password"
               autoComplete="current-password"
               invalid={Boolean(errors.password)}
@@ -89,7 +89,7 @@ export default function LoginScreen() {
               returnKeyType="go"
               value={field.value}
             />
-          </RunsheetFormField>
+          </FormField>
         )}
       />
       {rootError ? (
@@ -100,7 +100,7 @@ export default function LoginScreen() {
           {rootError}
         </Text>
       ) : null}
-      <RunsheetButton
+      <Button
         disabled={!isValid}
         label="Sign in"
         loading={isSubmitting}
@@ -112,7 +112,7 @@ export default function LoginScreen() {
       >
         Forgot password?
       </Link>
-    </RunsheetScreen>
+    </Screen>
   );
 }
 

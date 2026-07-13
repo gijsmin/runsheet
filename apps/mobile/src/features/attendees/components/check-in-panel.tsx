@@ -1,9 +1,9 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetButton } from "@/ui/runsheet-button";
-import { RunsheetSection } from "@/ui/runsheet-section";
-import { RunsheetStatus } from "@/ui/runsheet-status";
+import { Button } from "@/ui/button";
+import { Section } from "@/ui/section";
+import { Status } from "@/ui/status";
 import type { EventDateRow } from "../hooks/use-attendee-detail";
 import { useCheckInAction } from "../hooks/use-check-in-action";
 import { formatEventDate } from "../lib/format-event-date";
@@ -47,7 +47,7 @@ export const CheckInPanel = ({
       : [{ id: "", startsAt: "", endsAt: "", name: null } as EventDateRow];
 
   return (
-    <RunsheetSection title="Check-in">
+    <Section title="Check-in">
       {!checkInAllowed ? (
         <Text
           style={[
@@ -85,7 +85,7 @@ export const CheckInPanel = ({
               </Text>
               {activeCheckIn ? (
                 <>
-                  <RunsheetStatus
+                  <Status
                     kind={activeCheckIn.pending ? "pending" : "success"}
                     label={
                       activeCheckIn.pending
@@ -107,19 +107,19 @@ export const CheckInPanel = ({
                   </Text>
                 </>
               ) : (
-                <RunsheetStatus kind="neutral" label="Not checked in" />
+                <Status kind="neutral" label="Not checked in" />
               )}
             </View>
             {activeCheckIn
               ? canUndo && (
-                  <RunsheetButton
+                  <Button
                     label="Undo"
                     onPress={() => undo(dateId)}
                     variant="secondary"
                   />
                 )
               : canPerform && (
-                  <RunsheetButton
+                  <Button
                     disabled={!checkInAllowed}
                     label="Check in"
                     onPress={() => checkIn(dateId)}
@@ -128,7 +128,7 @@ export const CheckInPanel = ({
           </View>
         );
       })}
-    </RunsheetSection>
+    </Section>
   );
 };
 

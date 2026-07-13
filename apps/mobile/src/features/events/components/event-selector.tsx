@@ -11,10 +11,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetButton } from "@/ui/runsheet-button";
-import { RunsheetIcon } from "@/ui/runsheet-icon";
-import { RunsheetListRow } from "@/ui/runsheet-list-row";
-import { RunsheetSection } from "@/ui/runsheet-section";
+import { Button } from "@/ui/button";
+import { Icon } from "@/ui/icon";
+import { ListRow } from "@/ui/list-row";
+import { Section } from "@/ui/section";
 import type { LocalEvent } from "../event.types";
 
 type EventSelectorProps = {
@@ -82,7 +82,7 @@ export const EventSelector = ({
           },
         ]}
       >
-        <RunsheetIcon name="calendar-outline" size="sm" />
+        <Icon name="calendar-outline" size="sm" />
         <Text
           numberOfLines={1}
           style={[
@@ -92,7 +92,7 @@ export const EventSelector = ({
         >
           {activeEvent?.name ?? "Choose an event"}
         </Text>
-        <RunsheetIcon name="chevron-down" size="sm" />
+        <Icon name="chevron-down" size="sm" />
       </Pressable>
 
       <Modal
@@ -124,10 +124,10 @@ export const EventSelector = ({
               hitSlop={8}
               onPress={close}
             >
-              <RunsheetIcon name="close" />
+              <Icon name="close" />
             </Pressable>
           </View>
-          <RunsheetButton
+          <Button
             label={refreshing ? "Syncing events…" : "Refresh and sync"}
             loading={refreshing}
             onPress={onRefresh}
@@ -142,9 +142,9 @@ export const EventSelector = ({
                 No events available yet — sync runs after selecting a workspace.
               </Text>
             ) : (
-              <RunsheetSection>
+              <Section>
                 {events.map((event, index) => (
-                  <RunsheetListRow
+                  <ListRow
                     key={event.id}
                     onPress={() => {
                       onSelect(event.id);
@@ -152,7 +152,7 @@ export const EventSelector = ({
                     }}
                     right={
                       event.id === activeEvent?.id ? (
-                        <RunsheetIcon
+                        <Icon
                           color={theme.colors.accentText}
                           name="checkmark"
                         />
@@ -167,7 +167,7 @@ export const EventSelector = ({
                     title={event.name}
                   />
                 ))}
-              </RunsheetSection>
+              </Section>
             )}
           </ScrollView>
         </SafeAreaView>

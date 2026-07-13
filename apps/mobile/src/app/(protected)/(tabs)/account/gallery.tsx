@@ -2,18 +2,18 @@ import { Stack } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetButton } from "@/ui/runsheet-button";
-import { RunsheetDialog } from "@/ui/runsheet-dialog";
-import { RunsheetFormField } from "@/ui/runsheet-form-field";
-import { RunsheetIcon } from "@/ui/runsheet-icon";
-import { RunsheetListRow } from "@/ui/runsheet-list-row";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
-import { RunsheetSearchField } from "@/ui/runsheet-search-field";
-import { RunsheetSection } from "@/ui/runsheet-section";
-import { RunsheetSecureField } from "@/ui/runsheet-secure-field";
-import { RunsheetSegmentedControl } from "@/ui/runsheet-segmented-control";
-import { RunsheetStatus } from "@/ui/runsheet-status";
-import { RunsheetTextField } from "@/ui/runsheet-text-field";
+import { Button } from "@/ui/button";
+import { Dialog } from "@/ui/dialog";
+import { FormField } from "@/ui/form-field";
+import { Icon } from "@/ui/icon";
+import { ListRow } from "@/ui/list-row";
+import { Screen } from "@/ui/screen";
+import { SearchField } from "@/ui/search-field";
+import { Section } from "@/ui/section";
+import { SecureField } from "@/ui/secure-field";
+import { SegmentedControl } from "@/ui/segmented-control";
+import { Status } from "@/ui/status";
+import { TextField } from "@/ui/text-field";
 
 /**
  * Dev-only wrapper gallery: the post-Expo-upgrade compatibility check. Every
@@ -34,48 +34,44 @@ export default function GalleryScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Gallery" }} />
-      <RunsheetScreen scroll>
-        <RunsheetSection title="Buttons">
+      <Screen scroll>
+        <Section title="Buttons">
           <View style={styles.pad}>
-            <RunsheetButton label="Primary" onPress={() => {}} />
-            <RunsheetButton
-              label="Secondary"
-              onPress={() => {}}
-              variant="secondary"
-            />
-            <RunsheetButton
+            <Button label="Primary" onPress={() => {}} />
+            <Button label="Secondary" onPress={() => {}} variant="secondary" />
+            <Button
               label="Destructive"
               onPress={() => {}}
               variant="destructive"
             />
-            <RunsheetButton label="Ghost" onPress={() => {}} variant="ghost" />
-            <RunsheetButton label="Loading" loading onPress={() => {}} />
-            <RunsheetButton disabled label="Disabled" onPress={() => {}} />
+            <Button label="Ghost" onPress={() => {}} variant="ghost" />
+            <Button label="Loading" loading onPress={() => {}} />
+            <Button disabled label="Disabled" onPress={() => {}} />
           </View>
-        </RunsheetSection>
+        </Section>
 
-        <RunsheetSection title="Fields">
+        <Section title="Fields">
           <View style={styles.pad}>
-            <RunsheetFormField label="Text field">
-              <RunsheetTextField
+            <FormField label="Text field">
+              <TextField
                 onChangeText={setText}
                 placeholder="Type here"
                 value={text}
               />
-            </RunsheetFormField>
-            <RunsheetFormField error="Something is wrong" label="Invalid field">
-              <RunsheetTextField invalid onChangeText={() => {}} value="Oops" />
-            </RunsheetFormField>
-            <RunsheetFormField label="Secure field">
-              <RunsheetSecureField onChangeText={setSecret} value={secret} />
-            </RunsheetFormField>
-            <RunsheetSearchField onChangeText={setSearch} value={search} />
+            </FormField>
+            <FormField error="Something is wrong" label="Invalid field">
+              <TextField invalid onChangeText={() => {}} value="Oops" />
+            </FormField>
+            <FormField label="Secure field">
+              <SecureField onChangeText={setSecret} value={secret} />
+            </FormField>
+            <SearchField onChangeText={setSearch} value={search} />
           </View>
-        </RunsheetSection>
+        </Section>
 
-        <RunsheetSection title="Segmented">
+        <Section title="Segmented">
           <View style={styles.pad}>
-            <RunsheetSegmentedControl
+            <SegmentedControl
               accessibilityLabel="Demo segments"
               onChange={setSegment}
               options={[
@@ -86,50 +82,46 @@ export default function GalleryScreen() {
               value={segment}
             />
           </View>
-        </RunsheetSection>
+        </Section>
 
-        <RunsheetSection title="Rows">
-          <RunsheetListRow
-            left={<RunsheetIcon name="person-outline" />}
+        <Section title="Rows">
+          <ListRow
+            left={<Icon name="person-outline" />}
             onPress={() => {}}
-            right={<RunsheetIcon name="chevron-forward" size="sm" />}
+            right={<Icon name="chevron-forward" size="sm" />}
             separator
             subtitle="With subtitle and chevron"
             title="Standard row"
           />
-          <RunsheetListRow selected separator title="Selected row" />
-          <RunsheetListRow
-            destructive
-            onPress={() => {}}
-            title="Destructive row"
-          />
-        </RunsheetSection>
+          <ListRow selected separator title="Selected row" />
+          <ListRow destructive onPress={() => {}} title="Destructive row" />
+        </Section>
 
-        <RunsheetSection title="Status">
+        <Section title="Status">
           <View style={[styles.pad, styles.statusRow]}>
-            <RunsheetStatus kind="success" label="Up to date" />
-            <RunsheetStatus kind="pending" label="Changes pending" />
-            <RunsheetStatus kind="conflict" label="Conflict" />
-            <RunsheetStatus kind="offline" label="Offline" />
+            <Status kind="success" label="Up to date" />
+            <Status kind="pending" label="Changes pending" />
+            <Status kind="conflict" label="Conflict" />
+            <Status kind="offline" label="Offline" />
           </View>
-        </RunsheetSection>
+        </Section>
 
-        <RunsheetSection title="Dialog">
+        <Section title="Dialog">
           <View style={styles.pad}>
-            <RunsheetButton
+            <Button
               label="Open dialog"
               onPress={() => setDialog(true)}
               variant="secondary"
             />
           </View>
-        </RunsheetSection>
+        </Section>
 
         <Text style={{ color: theme.colors.mutedText, textAlign: "center" }}>
           Scheme: {theme.scheme}
         </Text>
-      </RunsheetScreen>
+      </Screen>
 
-      <RunsheetDialog
+      <Dialog
         actions={[
           { label: "Confirm", onPress: () => setDialog(false) },
           {

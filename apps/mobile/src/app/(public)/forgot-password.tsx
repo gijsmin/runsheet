@@ -12,10 +12,10 @@ import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header"
 import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { fromCombinedError, userMessage } from "@/lib/app-error";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetButton } from "@/ui/runsheet-button";
-import { RunsheetFormField } from "@/ui/runsheet-form-field";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
-import { RunsheetTextField } from "@/ui/runsheet-text-field";
+import { Button } from "@/ui/button";
+import { FormField } from "@/ui/form-field";
+import { Screen } from "@/ui/screen";
+import { TextField } from "@/ui/text-field";
 
 // Expo Router requires default exports for route files.
 export default function ForgotPasswordScreen() {
@@ -46,32 +46,32 @@ export default function ForgotPasswordScreen() {
 
   if (submitted) {
     return (
-      <RunsheetScreen>
+      <Screen>
         <View style={styles.spacer} />
         <AuthScreenHeader title="Check your email" />
         <Text style={[styles.neutral, { color: theme.colors.secondaryText }]}>
           If an account exists for that address, a password reset link is on its
           way.
         </Text>
-        <RunsheetButton
+        <Button
           label="Back to sign in"
           onPress={() => router.replace("/login")}
           variant="secondary"
         />
-      </RunsheetScreen>
+      </Screen>
     );
   }
 
   return (
-    <RunsheetScreen form scroll>
+    <Screen form scroll>
       <View style={styles.spacer} />
       <AuthScreenHeader title="Reset your password" />
       <Controller
         control={control}
         name="email"
         render={({ field }) => (
-          <RunsheetFormField error={errors.email?.message} label="Email">
-            <RunsheetTextField
+          <FormField error={errors.email?.message} label="Email">
+            <TextField
               accessibilityLabel="Email"
               autoCapitalize="none"
               autoComplete="email"
@@ -84,10 +84,10 @@ export default function ForgotPasswordScreen() {
               returnKeyType="send"
               value={field.value}
             />
-          </RunsheetFormField>
+          </FormField>
         )}
       />
-      <RunsheetButton
+      <Button
         disabled={!isValid}
         label="Send reset link"
         loading={isSubmitting}
@@ -101,12 +101,12 @@ export default function ForgotPasswordScreen() {
           {rootError}
         </Text>
       ) : null}
-      <RunsheetButton
+      <Button
         label="Back to sign in"
         onPress={() => router.back()}
         variant="ghost"
       />
-    </RunsheetScreen>
+    </Screen>
   );
 }
 

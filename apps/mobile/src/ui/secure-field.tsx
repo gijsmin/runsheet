@@ -1,23 +1,20 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { RunsheetIconButton } from "./runsheet-icon-button";
-import {
-  RunsheetTextField,
-  type RunsheetTextFieldProps,
-} from "./runsheet-text-field";
+import { IconButton } from "./icon-button";
+import { TextField, type TextFieldProps } from "./text-field";
 
-type RunsheetSecureFieldProps = Omit<
-  RunsheetTextFieldProps,
+type SecureFieldProps = Omit<
+  TextFieldProps,
   "secureTextEntry" | "autoCapitalize" | "autoCorrect"
 >;
 
 /** Password input with a show/hide toggle. */
-export const RunsheetSecureField = (props: RunsheetSecureFieldProps) => {
+export const SecureField = (props: SecureFieldProps) => {
   const [visible, setVisible] = useState(false);
   return (
     <View style={styles.container}>
       <View style={styles.field}>
-        <RunsheetTextField
+        <TextField
           {...props}
           autoCapitalize="none"
           autoCorrect={false}
@@ -25,7 +22,7 @@ export const RunsheetSecureField = (props: RunsheetSecureFieldProps) => {
         />
       </View>
       <View style={styles.toggle}>
-        <RunsheetIconButton
+        <IconButton
           accessibilityLabel={visible ? "Hide password" : "Show password"}
           icon={visible ? "eye-off-outline" : "eye-outline"}
           onPress={() => setVisible((current) => !current)}

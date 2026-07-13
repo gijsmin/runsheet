@@ -1,6 +1,6 @@
 import { Stack, useRouter } from "expo-router";
 import { WorkspaceList } from "@/features/workspaces/components/workspace-list";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
+import { Screen } from "@/ui/screen";
 
 // Expo Router requires default exports for route files.
 export default function AccountWorkspaceScreen() {
@@ -8,9 +8,9 @@ export default function AccountWorkspaceScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Workspace" }} />
-      <RunsheetScreen scroll>
+      <Screen scroll>
         <WorkspaceList onSelected={() => router.back()} />
-      </RunsheetScreen>
+      </Screen>
     </>
   );
 }

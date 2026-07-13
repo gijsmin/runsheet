@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 
-type RunsheetListRowProps = {
+type ListRowProps = {
   title: string;
   subtitle?: string;
   left?: ReactNode;
@@ -18,7 +18,7 @@ type RunsheetListRowProps = {
 };
 
 /** Standard tappable row for lists and settings sections. */
-export const RunsheetListRow = ({
+export const ListRow = ({
   title,
   subtitle,
   left,
@@ -29,7 +29,7 @@ export const RunsheetListRow = ({
   disabled = false,
   accessibilityLabel,
   separator = false,
-}: RunsheetListRowProps) => {
+}: ListRowProps) => {
   const { theme } = useTheme();
   const titleColor = destructive ? theme.colors.destructive : theme.colors.text;
 

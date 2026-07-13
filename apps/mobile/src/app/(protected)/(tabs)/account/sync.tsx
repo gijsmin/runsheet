@@ -20,11 +20,11 @@ import {
   SYNC_BANNER_LABELS,
   useSyncStatus,
 } from "@/sync/sync-status-store";
-import { RunsheetDialog } from "@/ui/runsheet-dialog";
-import { RunsheetListRow } from "@/ui/runsheet-list-row";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
-import { RunsheetSection } from "@/ui/runsheet-section";
-import { RunsheetStatus } from "@/ui/runsheet-status";
+import { Dialog } from "@/ui/dialog";
+import { ListRow } from "@/ui/list-row";
+import { Screen } from "@/ui/screen";
+import { Section } from "@/ui/section";
+import { Status } from "@/ui/status";
 
 // Expo Router requires default exports for route files.
 export default function SyncScreen() {
@@ -93,18 +93,18 @@ export default function SyncScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Sync" }} />
-      <RunsheetScreen scroll>
-        <RunsheetSection title="Status">
-          <RunsheetListRow
+      <Screen scroll>
+        <Section title="Status">
+          <ListRow
             right={
-              <RunsheetStatus
+              <Status
                 kind={statusKind}
                 label={SYNC_BANNER_LABELS[bannerState]}
               />
             }
             title="Connection"
           />
-          <RunsheetListRow
+          <ListRow
             separator
             subtitle={
               status.lastSyncAt
@@ -113,49 +113,46 @@ export default function SyncScreen() {
             }
             title="Last successful sync"
           />
-          <RunsheetListRow
+          <ListRow
             subtitle={activeEvent?.name ?? "None selected"}
             title="Current event"
           />
-        </RunsheetSection>
+        </Section>
 
-        <RunsheetSection title="Local data">
-          <RunsheetListRow
+        <Section title="Local data">
+          <ListRow
             separator
             subtitle={String(localState.data?.attendeeCount ?? 0)}
             title="Downloaded attendees"
           />
-          <RunsheetListRow
+          <ListRow
             separator
             subtitle={String(status.pendingCount)}
             title="Pending operations"
           />
-          <RunsheetListRow
+          <ListRow
             separator
             subtitle={String(status.failedCount)}
             title="Failed operations"
           />
-          <RunsheetListRow
-            subtitle={String(status.conflictCount)}
-            title="Conflicts"
-          />
-        </RunsheetSection>
+          <ListRow subtitle={String(status.conflictCount)} title="Conflicts" />
+        </Section>
 
-        <RunsheetSection title="Actions">
-          <RunsheetListRow
+        <Section title="Actions">
+          <ListRow
             onPress={() => triggerSync(false)}
             separator
             subtitle="Push queued changes and pull the latest data"
             title="Sync now"
           />
-          <RunsheetListRow
+          <ListRow
             disabled={!eventId}
             onPress={() => triggerSync(true)}
             separator
             subtitle="Re-download this event from scratch"
             title="Refresh event data"
           />
-          <RunsheetListRow
+          <ListRow
             destructive
             disabled={!eventId || (localState.data?.eventPendingCount ?? 0) > 0}
             onPress={() => setConfirmRemove(true)}
@@ -166,10 +163,10 @@ export default function SyncScreen() {
             }
             title="Remove local event data"
           />
-        </RunsheetSection>
-      </RunsheetScreen>
+        </Section>
+      </Screen>
 
-      <RunsheetDialog
+      <Dialog
         actions={[
           {
             label: "Remove local data",

@@ -2,18 +2,14 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 
-type RunsheetFormFieldProps = {
+type FormFieldProps = {
   label: string;
   error?: string | undefined;
   children: ReactNode;
 };
 
 /** Label + control + error message grouping for form inputs. */
-export const RunsheetFormField = ({
-  label,
-  error,
-  children,
-}: RunsheetFormFieldProps) => {
+export const FormField = ({ label, error, children }: FormFieldProps) => {
   const { theme } = useTheme();
   return (
     <View style={styles.container}>

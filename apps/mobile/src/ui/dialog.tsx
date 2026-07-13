@@ -9,30 +9,30 @@ import {
   View,
 } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetButton } from "./runsheet-button";
+import { Button } from "./button";
 
-type RunsheetDialogAction = {
+type DialogAction = {
   label: string;
   onPress: () => void;
   variant?: "primary" | "secondary" | "destructive" | "ghost";
 };
 
-type RunsheetDialogProps = {
+type DialogProps = {
   visible: boolean;
   title: string;
   message?: string;
-  actions: readonly RunsheetDialogAction[];
+  actions: readonly DialogAction[];
   onDismiss: () => void;
 };
 
 /** Confirmation dialog. Actions stack vertically — no tiny side-by-side targets. */
-export const RunsheetDialog = ({
+export const Dialog = ({
   visible,
   title,
   message,
   actions,
   onDismiss,
-}: RunsheetDialogProps) => {
+}: DialogProps) => {
   const { theme } = useTheme();
   const headingRef = useRef<Text>(null);
   const focusHeading = () => {
@@ -84,7 +84,7 @@ export const RunsheetDialog = ({
           ) : null}
           <View style={styles.actions}>
             {actions.map((action) => (
-              <RunsheetButton
+              <Button
                 key={action.label}
                 label={action.label}
                 onPress={action.onPress}

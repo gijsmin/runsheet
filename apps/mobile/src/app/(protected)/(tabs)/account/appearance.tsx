@@ -2,9 +2,9 @@ import { Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import type { ThemePreference } from "@/theme/theme-preference";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
-import { RunsheetSection } from "@/ui/runsheet-section";
-import { RunsheetSegmentedControl } from "@/ui/runsheet-segmented-control";
+import { Screen } from "@/ui/screen";
+import { Section } from "@/ui/section";
+import { SegmentedControl } from "@/ui/segmented-control";
 
 const OPTIONS: readonly { value: ThemePreference; label: string }[] = [
   { value: "system", label: "System" },
@@ -19,10 +19,10 @@ export default function AppearanceScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Appearance" }} />
-      <RunsheetScreen scroll>
-        <RunsheetSection title="Theme">
+      <Screen scroll>
+        <Section title="Theme">
           <View style={styles.control}>
-            <RunsheetSegmentedControl
+            <SegmentedControl
               accessibilityLabel="Theme"
               onChange={setPreference}
               options={OPTIONS}
@@ -38,8 +38,8 @@ export default function AppearanceScreen() {
               System follows your device's appearance automatically.
             </Text>
           </View>
-        </RunsheetSection>
-      </RunsheetScreen>
+        </Section>
+      </Screen>
     </>
   );
 }

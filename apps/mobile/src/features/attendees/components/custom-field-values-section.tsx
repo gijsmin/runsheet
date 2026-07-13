@@ -1,5 +1,5 @@
-import { RunsheetListRow } from "@/ui/runsheet-list-row";
-import { RunsheetSection } from "@/ui/runsheet-section";
+import { ListRow } from "@/ui/list-row";
+import { Section } from "@/ui/section";
 import type { StoredCustomField } from "../attendee.types";
 
 type CustomFieldValuesSectionProps = {
@@ -25,15 +25,15 @@ export const CustomFieldValuesSection = ({
   if (active.length === 0) return null;
 
   return (
-    <RunsheetSection title="Details">
+    <Section title="Details">
       {active.map((field, index) => (
-        <RunsheetListRow
+        <ListRow
           key={field.id}
           separator={index < active.length - 1}
           subtitle={displayValue(values.get(field.id))}
           title={field.label}
         />
       ))}
-    </RunsheetSection>
+    </Section>
   );
 };

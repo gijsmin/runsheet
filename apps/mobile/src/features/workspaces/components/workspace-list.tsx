@@ -5,9 +5,9 @@ import {
   useActiveWorkspace,
 } from "@/features/workspaces/active-workspace-provider";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetIcon } from "@/ui/runsheet-icon";
-import { RunsheetListRow } from "@/ui/runsheet-list-row";
-import { RunsheetSection } from "@/ui/runsheet-section";
+import { Icon } from "@/ui/icon";
+import { ListRow } from "@/ui/list-row";
+import { Section } from "@/ui/section";
 
 type WorkspaceListProps = {
   onSelected: (workspace: ActiveWorkspace) => void;
@@ -51,11 +51,11 @@ export const WorkspaceList = ({ onSelected }: WorkspaceListProps) => {
   }
 
   return (
-    <RunsheetSection>
+    <Section>
       {workspaces.map((workspace, index) => {
         const selected = workspace.id === activeWorkspace?.id;
         return (
-          <RunsheetListRow
+          <ListRow
             key={workspace.id}
             onPress={() => {
               setActiveWorkspace(workspace);
@@ -63,10 +63,7 @@ export const WorkspaceList = ({ onSelected }: WorkspaceListProps) => {
             }}
             right={
               selected ? (
-                <RunsheetIcon
-                  color={theme.colors.accentText}
-                  name="checkmark"
-                />
+                <Icon color={theme.colors.accentText} name="checkmark" />
               ) : undefined
             }
             selected={selected}
@@ -76,7 +73,7 @@ export const WorkspaceList = ({ onSelected }: WorkspaceListProps) => {
           />
         );
       })}
-    </RunsheetSection>
+    </Section>
   );
 };
 

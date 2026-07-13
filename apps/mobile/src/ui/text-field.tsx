@@ -2,7 +2,7 @@ import { forwardRef } from "react";
 import { StyleSheet, TextInput, type TextInputProps } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 
-export type RunsheetTextFieldProps = Pick<
+export type TextFieldProps = Pick<
   TextInputProps,
   | "value"
   | "onChangeText"
@@ -23,8 +23,8 @@ export type RunsheetTextFieldProps = Pick<
   invalid?: boolean;
 };
 
-/** Themed text input. Pair with RunsheetFormField for label + error display. */
-export const RunsheetTextField = forwardRef<TextInput, RunsheetTextFieldProps>(
+/** Themed text input. Pair with FormField for label + error display. */
+export const TextField = forwardRef<TextInput, TextFieldProps>(
   ({ invalid = false, ...inputProps }, ref) => {
     const { theme } = useTheme();
     return (
@@ -50,7 +50,7 @@ export const RunsheetTextField = forwardRef<TextInput, RunsheetTextFieldProps>(
   },
 );
 
-RunsheetTextField.displayName = "RunsheetTextField";
+TextField.displayName = "TextField";
 
 const styles = StyleSheet.create({
   input: {

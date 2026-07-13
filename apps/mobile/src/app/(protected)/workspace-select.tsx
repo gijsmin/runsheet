@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { WorkspaceList } from "@/features/workspaces/components/workspace-list";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
+import { Screen } from "@/ui/screen";
 
 // Expo Router requires default exports for route files.
 export default function WorkspaceSelectScreen() {
@@ -10,7 +10,7 @@ export default function WorkspaceSelectScreen() {
   const router = useRouter();
 
   return (
-    <RunsheetScreen scroll>
+    <Screen scroll>
       <View style={styles.header}>
         <Text
           accessibilityRole="header"
@@ -27,7 +27,7 @@ export default function WorkspaceSelectScreen() {
         </Text>
       </View>
       <WorkspaceList onSelected={() => router.replace("/attendees")} />
-    </RunsheetScreen>
+    </Screen>
   );
 }
 

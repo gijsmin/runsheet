@@ -21,8 +21,8 @@ import { useUnsavedNavigation } from "@/lib/use-unsaved-navigation";
 import { refreshOutboxCounts } from "@/sync/push-runner";
 import { runSync } from "@/sync/sync-coordinator";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetDialog } from "@/ui/runsheet-dialog";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
+import { Dialog } from "@/ui/dialog";
+import { Screen } from "@/ui/screen";
 
 // Expo Router requires default exports for route files.
 export default function EditAttendeeScreen() {
@@ -54,18 +54,18 @@ export default function EditAttendeeScreen() {
     });
   }, [detail, canEdit, router]);
 
-  if (detail === undefined) return <RunsheetScreen>{null}</RunsheetScreen>;
+  if (detail === undefined) return <Screen>{null}</Screen>;
   if (detail === null || !canEdit) return null;
   if (!workspace || !accountId) {
     return (
-      <RunsheetScreen>
+      <Screen>
         <Stack.Screen options={{ title: "Edit attendee" }} />
         <View style={styles.empty}>
           <Text style={{ color: theme.colors.secondaryText }}>
             This attendee is no longer available.
           </Text>
         </View>
-      </RunsheetScreen>
+      </Screen>
     );
   }
 
@@ -85,7 +85,7 @@ export default function EditAttendeeScreen() {
   return (
     <>
       <Stack.Screen options={{ title: `Edit ${detail.name}` }} />
-      <RunsheetScreen form scroll>
+      <Screen form scroll>
         <AttendeeForm
           dates={dates}
           guestlists={guestlists}
@@ -123,8 +123,8 @@ export default function EditAttendeeScreen() {
           submitLabel="Save changes"
           timezone={activeEvent?.timezone ?? "UTC"}
         />
-      </RunsheetScreen>
-      <RunsheetDialog
+      </Screen>
+      <Dialog
         actions={[
           {
             label: "Discard changes",

@@ -3,7 +3,7 @@ import { useTheme } from "@/theme/theme-provider";
 
 type SegmentOption<T extends string> = { value: T; label: string };
 
-type RunsheetSegmentedControlProps<T extends string> = {
+type SegmentedControlProps<T extends string> = {
   options: readonly SegmentOption<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -15,12 +15,12 @@ type RunsheetSegmentedControlProps<T extends string> = {
  * @expo/ui's Picker needs a native Host subtree whose intrinsic sizing inside
  * settings rows was not worth the trade; the wrapper keeps that swappable.
  */
-export const RunsheetSegmentedControl = <T extends string>({
+export const SegmentedControl = <T extends string>({
   options,
   value,
   onChange,
   accessibilityLabel,
-}: RunsheetSegmentedControlProps<T>) => {
+}: SegmentedControlProps<T>) => {
   const { theme } = useTheme();
   return (
     <View

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 
-type RunsheetStatusKind =
+type StatusKind =
   | "neutral"
   | "success"
   | "pending"
@@ -9,13 +9,13 @@ type RunsheetStatusKind =
   | "offline"
   | "destructive";
 
-type RunsheetStatusProps = {
-  kind: RunsheetStatusKind;
+type StatusProps = {
+  kind: StatusKind;
   label: string;
 };
 
 /** Compact dot + label status. Restrained on purpose — no filled pills. */
-export const RunsheetStatus = ({ kind, label }: RunsheetStatusProps) => {
+export const Status = ({ kind, label }: StatusProps) => {
   const { theme } = useTheme();
   const dotColor = {
     neutral: theme.colors.mutedText,

@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetIcon, type RunsheetIconName } from "./runsheet-icon";
+import { Icon, type IconName } from "./icon";
 
-type RunsheetIconButtonProps = {
-  icon: RunsheetIconName;
+type IconButtonProps = {
+  icon: IconName;
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
@@ -11,13 +11,13 @@ type RunsheetIconButtonProps = {
 };
 
 /** Icon-only action with a full-size touch target and a mandatory label. */
-export const RunsheetIconButton = ({
+export const IconButton = ({
   icon,
   accessibilityLabel,
   onPress,
   disabled = false,
   color,
-}: RunsheetIconButtonProps) => {
+}: IconButtonProps) => {
   const { theme } = useTheme();
   return (
     <Pressable
@@ -38,7 +38,7 @@ export const RunsheetIconButton = ({
         disabled && styles.disabled,
       ]}
     >
-      <RunsheetIcon color={color} name={icon} />
+      <Icon color={color} name={icon} />
     </Pressable>
   );
 };

@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 
-type RunsheetSectionProps = {
+type SectionProps = {
   title?: string;
   children: ReactNode;
 };
 
 /** Grouped block of related rows/controls with an optional uppercase caption title. */
-export const RunsheetSection = ({ title, children }: RunsheetSectionProps) => {
+export const Section = ({ title, children }: SectionProps) => {
   const { theme } = useTheme();
   return (
     <View style={styles.container}>

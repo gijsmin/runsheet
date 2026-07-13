@@ -9,11 +9,11 @@ import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { userMessage } from "@/lib/app-error";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetIconButton } from "@/ui/runsheet-icon-button";
-import { RunsheetListRow } from "@/ui/runsheet-list-row";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
-import { RunsheetSection } from "@/ui/runsheet-section";
-import { RunsheetStatus } from "@/ui/runsheet-status";
+import { IconButton } from "@/ui/icon-button";
+import { ListRow } from "@/ui/list-row";
+import { Screen } from "@/ui/screen";
+import { Section } from "@/ui/section";
+import { Status } from "@/ui/status";
 
 // Expo Router requires default exports for route files.
 export default function AttendeeDetailScreen() {
@@ -27,19 +27,19 @@ export default function AttendeeDetailScreen() {
 
   if (error) {
     return (
-      <RunsheetScreen>
+      <Screen>
         <Text style={{ color: theme.colors.destructive }}>
           {userMessage(error)}
         </Text>
-      </RunsheetScreen>
+      </Screen>
     );
   }
 
-  if (detail === undefined) return <RunsheetScreen>{null}</RunsheetScreen>;
+  if (detail === undefined) return <Screen>{null}</Screen>;
 
   if (detail === null) {
     return (
-      <RunsheetScreen>
+      <Screen>
         <Stack.Screen options={{ title: "Attendee" }} />
         <View style={styles.missing}>
           <Text
@@ -55,7 +55,7 @@ export default function AttendeeDetailScreen() {
             It may have been removed from this event.
           </Text>
         </View>
-      </RunsheetScreen>
+      </Screen>
     );
   }
 
@@ -71,7 +71,7 @@ export default function AttendeeDetailScreen() {
           ...(canEdit
             ? {
                 headerRight: () => (
-                  <RunsheetIconButton
+                  <IconButton
                     accessibilityLabel="Edit attendee"
                     icon="create-outline"
                     onPress={() =>
@@ -83,7 +83,7 @@ export default function AttendeeDetailScreen() {
             : {}),
         }}
       />
-      <RunsheetScreen scroll>
+      <Screen scroll>
         <View style={styles.header}>
           <Text
             accessibilityRole="header"
@@ -101,7 +101,7 @@ export default function AttendeeDetailScreen() {
               .join(" · ")}
           </Text>
           <View style={styles.headerStatus}>
-            <RunsheetStatus
+            <Status
               kind={
                 detail.status === "APPROVED"
                   ? "success"
@@ -112,7 +112,7 @@ export default function AttendeeDetailScreen() {
               label={detail.status.toLowerCase()}
             />
             {badge ? (
-              <RunsheetStatus
+              <Status
                 kind={badge === "failed" ? "destructive" : badge}
                 label={
                   badge === "pending"
@@ -134,12 +134,9 @@ export default function AttendeeDetailScreen() {
 
         <CheckInPanel dates={dates} detail={detail} timezone={timezone} />
 
-        <RunsheetSection title="Contact">
-          <RunsheetListRow
-            subtitle={detail.email ?? "No email"}
-            title="Email"
-          />
-        </RunsheetSection>
+        <Section title="Contact">
+          <ListRow subtitle={detail.email ?? "No email"} title="Email" />
+        </Section>
 
         <CustomFieldValuesSection
           customFields={detail.guestlist.customFields}
@@ -147,18 +144,18 @@ export default function AttendeeDetailScreen() {
         />
 
         {detail.assignedItems.length > 0 ? (
-          <RunsheetSection title="Items">
+          <Section title="Items">
             {detail.assignedItems.map((item, index) => (
-              <RunsheetListRow
+              <ListRow
                 key={item.id}
                 separator={index < detail.assignedItems.length - 1}
                 subtitle={`${item.status.toLowerCase()}${item.issuedAt ? " · issued" : ""}`}
                 title={item.itemName}
               />
             ))}
-          </RunsheetSection>
+          </Section>
         ) : null}
-      </RunsheetScreen>
+      </Screen>
     </>
   );
 }

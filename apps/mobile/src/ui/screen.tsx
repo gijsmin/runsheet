@@ -9,7 +9,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme-provider";
 
-type RunsheetScreenProps = {
+type ScreenProps = {
   children: ReactNode;
   /** Scrollable content (settings, forms). Lists manage their own scrolling. */
   scroll?: boolean;
@@ -22,13 +22,13 @@ type RunsheetScreenProps = {
 };
 
 /** The only screen container — owns safe areas, background, and keyboard handling. */
-export const RunsheetScreen = ({
+export const Screen = ({
   children,
   scroll = false,
   form = false,
   padded = true,
   edges = ["top", "left", "right"],
-}: RunsheetScreenProps) => {
+}: ScreenProps) => {
   const { theme } = useTheme();
 
   const inner = scroll ? (

@@ -13,10 +13,10 @@ import {
 } from "@/features/auth/lib/reset-password-form";
 import { fromCombinedError, userMessage } from "@/lib/app-error";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetButton } from "@/ui/runsheet-button";
-import { RunsheetFormField } from "@/ui/runsheet-form-field";
-import { RunsheetScreen } from "@/ui/runsheet-screen";
-import { RunsheetSecureField } from "@/ui/runsheet-secure-field";
+import { Button } from "@/ui/button";
+import { FormField } from "@/ui/form-field";
+import { Screen } from "@/ui/screen";
+import { SecureField } from "@/ui/secure-field";
 
 type ScreenState = "form" | "success" | "expired";
 
@@ -59,55 +59,52 @@ export default function ResetPasswordScreen() {
 
   if (!token || screenState === "expired") {
     return (
-      <RunsheetScreen>
+      <Screen>
         <View style={styles.spacer} />
         <AuthScreenHeader title="Link no longer valid" />
         <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
           This password reset link is invalid or has expired. Request a new one
           to continue.
         </Text>
-        <RunsheetButton
+        <Button
           label="Request a new link"
           onPress={() => router.replace("/forgot-password")}
         />
-        <RunsheetButton
+        <Button
           label="Back to sign in"
           onPress={() => router.replace("/login")}
           variant="ghost"
         />
-      </RunsheetScreen>
+      </Screen>
     );
   }
 
   if (screenState === "success") {
     return (
-      <RunsheetScreen>
+      <Screen>
         <View style={styles.spacer} />
         <AuthScreenHeader title="Password updated" />
         <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
           Sign in with your new password.
         </Text>
-        <RunsheetButton
+        <Button
           label="Back to sign in"
           onPress={() => router.replace("/login")}
         />
-      </RunsheetScreen>
+      </Screen>
     );
   }
 
   return (
-    <RunsheetScreen form scroll>
+    <Screen form scroll>
       <View style={styles.spacer} />
       <AuthScreenHeader title="Choose a new password" />
       <Controller
         control={control}
         name="newPassword"
         render={({ field }) => (
-          <RunsheetFormField
-            error={errors.newPassword?.message}
-            label="New password"
-          >
-            <RunsheetSecureField
+          <FormField error={errors.newPassword?.message} label="New password">
+            <SecureField
               accessibilityLabel="New password"
               autoComplete="new-password"
               invalid={Boolean(errors.newPassword)}
@@ -116,18 +113,18 @@ export default function ResetPasswordScreen() {
               returnKeyType="next"
               value={field.value}
             />
-          </RunsheetFormField>
+          </FormField>
         )}
       />
       <Controller
         control={control}
         name="confirmPassword"
         render={({ field }) => (
-          <RunsheetFormField
+          <FormField
             error={errors.confirmPassword?.message}
             label="Confirm password"
           >
-            <RunsheetSecureField
+            <SecureField
               accessibilityLabel="Confirm password"
               autoComplete="new-password"
               invalid={Boolean(errors.confirmPassword)}
@@ -137,7 +134,7 @@ export default function ResetPasswordScreen() {
               returnKeyType="go"
               value={field.value}
             />
-          </RunsheetFormField>
+          </FormField>
         )}
       />
       {rootError ? (
@@ -148,13 +145,13 @@ export default function ResetPasswordScreen() {
           {rootError}
         </Text>
       ) : null}
-      <RunsheetButton
+      <Button
         disabled={!isValid}
         label="Update password"
         loading={isSubmitting}
         onPress={() => void submit()}
       />
-    </RunsheetScreen>
+    </Screen>
   );
 }
 

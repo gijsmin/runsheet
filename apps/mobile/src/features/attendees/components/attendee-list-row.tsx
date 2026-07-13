@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
-import { RunsheetStatus } from "@/ui/runsheet-status";
+import { Status } from "@/ui/status";
 import { rowSubtitle, rowSyncBadge } from "../lib/attendee-presentation";
 import {
   type AttendeeListRowProps,
@@ -71,7 +71,7 @@ export const AttendeeListRowItem = memo(
           </Text>
         </View>
         {badge ? (
-          <RunsheetStatus
+          <Status
             kind={badge === "failed" ? "destructive" : badge}
             label={BADGE_LABELS[badge]}
           />
