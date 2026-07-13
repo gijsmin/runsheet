@@ -1,3 +1,4 @@
+import { permissionKeyArraySchema } from "@runsheet/validation";
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
@@ -18,9 +19,10 @@ import type { LocalEvent } from "../event.types";
 
 const nowIso = () => new Date().toISOString();
 
-const parsePermissions = (json: string): readonly string[] => {
+export const parsePermissions = (json: string): readonly string[] => {
   try {
-    return JSON.parse(json) as string[];
+    const parsed = permissionKeyArraySchema.safeParse(JSON.parse(json));
+    return parsed.success ? parsed.data : [];
   } catch {
     return [];
   }
