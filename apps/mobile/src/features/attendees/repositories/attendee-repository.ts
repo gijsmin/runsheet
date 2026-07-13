@@ -641,7 +641,15 @@ export const sweepAbsentAttendees = (
 ): void => {
   db.transaction((tx) => {
     const stale = tx
-      .select({ id: attendees.id, syncStatus: attendees.syncStatus })
+      .select({
+        id: attendees.id,
+        accountId: attendees.accountId,
+        workspaceId: attendees.workspaceId,
+        eventId: attendees.eventId,
+        name: attendees.name,
+        email: attendees.email,
+        syncStatus: attendees.syncStatus,
+      })
       .from(attendees)
       .where(
         and(
@@ -655,9 +663,8 @@ export const sweepAbsentAttendees = (
     const cleanIds = stale
       .filter((row) => row.syncStatus === "synced")
       .map((row) => row.id);
-    const dirtyIds = stale
-      .filter((row) => row.syncStatus !== "synced")
-      .map((row) => row.id);
+    const dirtyRows = stale.filter((row) => row.syncStatus !== "synced");
+    const dirtyIds = dirtyRows.map((row) => row.id);
 
     if (cleanIds.length > 0) {
       tx.delete(attendeeCustomFieldValues)
@@ -670,8 +677,21 @@ export const sweepAbsentAttendees = (
       tx.delete(attendees).where(inArray(attendees.id, cleanIds)).run();
     }
     if (dirtyIds.length > 0) {
+      for (const row of dirtyRows) {
+        const operations = listOperationsForEntity(tx, row.id);
+        recordConflict(tx, {
+          accountId: row.accountId,
+          workspaceId: row.workspaceId,
+          eventId: row.eventId,
+          entityLocalId: row.id,
+          fields: ["__deleted__"],
+          serverSnapshot: { deleted: true },
+          localSnapshot: { name: row.name, email: row.email },
+          outboxOperationIds: operations.map((operation) => operation.id),
+        });
+      }
       tx.update(attendees)
-        .set({ deletedRemotely: 1 })
+        .set({ deletedRemotely: 1, syncStatus: "conflict" })
         .where(inArray(attendees.id, dirtyIds))
         .run();
     }

@@ -92,7 +92,7 @@ export const resolveConflictTakeServer = (
     const operations = listOperationsForEntity(tx, conflict.entityLocalId);
     markConflictResolved(tx, conflict.id, "took_server");
 
-    if (snapshot.deletedAt !== undefined) {
+    if (snapshot.deleted === true || snapshot.deletedAt !== undefined) {
       tx.delete(attendees)
         .where(eq(attendees.id, conflict.entityLocalId))
         .run();

@@ -1,8 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { assignedItems, attendees, checkIns } from "@/db/schema";
+import {
+  parseConflictRecord,
+  unresolvedConflictForEntity,
+} from "@/sync/conflict-repository";
 import { makeTestDb } from "@/test/sqlite";
 import type { SyncAttendeeNode } from "../attendee.types";
+import { resolveConflictTakeServer } from "./attendee-conflict-actions";
 import {
   applyPulledAttendees,
   countAttendeesForEvent,
@@ -149,6 +154,17 @@ describe("sweepAbsentAttendees", () => {
     const dirty = getAttendeeDetail(db, "srv-2");
     expect(dirty).not.toBeNull();
     expect(dirty?.deletedRemotely).toBe(true);
+    expect(dirty?.syncStatus).toBe("conflict");
+    const conflict = unresolvedConflictForEntity(db, "srv-2");
+    expect(conflict).not.toBeNull();
+    if (!conflict) throw new Error("expected deletion conflict");
+    expect(parseConflictRecord(conflict)).toMatchObject({
+      fields: ["__deleted__"],
+      serverSnapshot: { deleted: true },
+    });
+
+    resolveConflictTakeServer(db, conflict);
+    expect(getAttendeeDetail(db, "srv-2")).toBeNull();
   });
 });
 
