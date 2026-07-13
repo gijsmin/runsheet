@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { Icon, type IconName } from "./icon";
+import { MotionPressable } from "./motion";
 
 type IconButtonProps = {
   icon: IconName;
@@ -20,13 +21,14 @@ export const IconButton = ({
 }: IconButtonProps) => {
   const { theme } = useTheme();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
       hitSlop={8}
       onPress={onPress}
+      pressedScale={0.92}
       style={({ pressed }) => [
         styles.button,
         {
@@ -39,7 +41,7 @@ export const IconButton = ({
       ]}
     >
       <Icon color={color} name={icon} />
-    </Pressable>
+    </MotionPressable>
   );
 };
 

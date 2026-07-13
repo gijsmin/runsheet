@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, StyleSheet, Text } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
+import { MotionPressable } from "./motion";
 
 type ButtonVariant = "primary" | "secondary" | "destructive" | "ghost";
 
@@ -52,7 +53,7 @@ export const Button = ({
   }[variant];
 
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
       accessibilityState={{ disabled: blocked, busy: loading }}
@@ -82,7 +83,7 @@ export const Button = ({
           {label}
         </Text>
       )}
-    </Pressable>
+    </MotionPressable>
   );
 };
 

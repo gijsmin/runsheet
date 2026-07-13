@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { ScrollView, StyleSheet, Text } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
+import { MotionPressable } from "@/ui/motion";
 import {
   STATUS_FILTERS,
   type StatusFilterValue,
@@ -24,11 +25,12 @@ type ChipProps = {
 const Chip = ({ label, selected, onPress }: ChipProps) => {
   const { theme } = useTheme();
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      pressedScale={0.96}
       style={[
         styles.chip,
         {
@@ -51,7 +53,7 @@ const Chip = ({ label, selected, onPress }: ChipProps) => {
       >
         {label}
       </Text>
-    </Pressable>
+    </MotionPressable>
   );
 };
 

@@ -1,6 +1,7 @@
 import { memo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
+import { MotionPressable } from "@/ui/motion";
 import { Status } from "@/ui/status";
 import { rowSubtitle, rowSyncBadge } from "../lib/attendee-presentation";
 import {
@@ -21,10 +22,11 @@ export const AttendeeListRowItem = memo(
     const badge = rowSyncBadge(row.syncStatus, row.deletedRemotely);
 
     return (
-      <Pressable
+      <MotionPressable
         accessibilityLabel={`${row.name}${row.checkedIn ? ", checked in" : ""}`}
         accessibilityRole="button"
         onPress={() => onPress(row.localId)}
+        pressedScale={0.995}
         style={({ pressed }) => [
           styles.row,
           {
@@ -76,7 +78,7 @@ export const AttendeeListRowItem = memo(
             label={BADGE_LABELS[badge]}
           />
         ) : null}
-      </Pressable>
+      </MotionPressable>
     );
   },
   attendeeListRowPropsEqual,

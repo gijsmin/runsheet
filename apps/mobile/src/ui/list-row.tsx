@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
+import { MotionPressable } from "./motion";
 
 type ListRowProps = {
   title: string;
@@ -34,12 +35,13 @@ export const ListRow = ({
   const titleColor = destructive ? theme.colors.destructive : theme.colors.text;
 
   return (
-    <Pressable
+    <MotionPressable
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityState={{ disabled, selected }}
       disabled={disabled || !onPress}
       onPress={onPress}
+      pressedScale={0.99}
       style={({ pressed }) => [
         styles.row,
         { minHeight: theme.listRowMinHeight },
@@ -78,7 +80,7 @@ export const ListRow = ({
         ) : null}
       </View>
       {right ? <View style={styles.side}>{right}</View> : null}
-    </Pressable>
+    </MotionPressable>
   );
 };
 

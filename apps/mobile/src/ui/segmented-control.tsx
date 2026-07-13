@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
+import { MotionPressable } from "./motion";
 
 type SegmentOption<T extends string> = { value: T; label: string };
 
@@ -38,12 +39,13 @@ export const SegmentedControl = <T extends string>({
       {options.map((option) => {
         const selected = option.value === value;
         return (
-          <Pressable
+          <MotionPressable
             accessibilityLabel={option.label}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             key={option.value}
             onPress={() => onChange(option.value)}
+            pressedScale={0.96}
             style={[
               styles.segment,
               {
@@ -68,7 +70,7 @@ export const SegmentedControl = <T extends string>({
             >
               {option.label}
             </Text>
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>

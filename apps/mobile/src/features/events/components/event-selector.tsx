@@ -3,7 +3,6 @@ import {
   AccessibilityInfo,
   findNodeHandle,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,7 +12,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
+import { IconButton } from "@/ui/icon-button";
 import { ListRow } from "@/ui/list-row";
+import { MotionPressable } from "@/ui/motion";
 import { Section } from "@/ui/section";
 import type { LocalEvent } from "../event.types";
 
@@ -64,13 +65,14 @@ export const EventSelector = ({
 
   return (
     <>
-      <Pressable
+      <MotionPressable
         ref={triggerRef}
         accessibilityLabel={
           activeEvent ? `Event: ${activeEvent.name}` : "Choose an event"
         }
         accessibilityRole="button"
         onPress={() => setOpen(true)}
+        pressedScale={0.98}
         style={({ pressed }) => [
           styles.trigger,
           {
@@ -93,7 +95,7 @@ export const EventSelector = ({
           {activeEvent?.name ?? "Choose an event"}
         </Text>
         <Icon name="chevron-down" size="sm" />
-      </Pressable>
+      </MotionPressable>
 
       <Modal
         animationType="slide"
@@ -118,14 +120,11 @@ export const EventSelector = ({
             >
               Events
             </Text>
-            <Pressable
+            <IconButton
               accessibilityLabel="Close"
-              accessibilityRole="button"
-              hitSlop={8}
+              icon="close"
               onPress={close}
-            >
-              <Icon name="close" />
-            </Pressable>
+            />
           </View>
           <Button
             label={refreshing ? "Syncing events…" : "Refresh and sync"}
