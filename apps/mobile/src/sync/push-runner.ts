@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
+import { isLocalDataOwnedBy } from "@/db/maintenance";
 import { attendees } from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import {
@@ -150,6 +151,9 @@ export const runPush = async (
   transport: PushTransport,
   scope: PushScope,
 ): Promise<PushSummary> => {
+  if (!isLocalDataOwnedBy(db, scope.accountId)) {
+    return { acked: 0, paused: false };
+  }
   // Operations stuck inflight from a killed process are safe to resend —
   // clientOperationId makes the replay idempotent.
   resetStuckInflight(db, scope);
@@ -163,9 +167,15 @@ export const runPush = async (
     markInflight(db, operation.id);
     try {
       const node = await dispatch(db, transport, operation);
+      if (!isLocalDataOwnedBy(db, scope.accountId)) {
+        return { acked, paused: false };
+      }
       acknowledge(db, operation, node);
       acked += 1;
     } catch (cause) {
+      if (!isLocalDataOwnedBy(db, scope.accountId)) {
+        return { acked, paused: false };
+      }
       const appError = isAppError(cause) ? cause : fromFetchFailure(cause);
       const outcome = classifyDispatchError(
         appError.category,
@@ -225,6 +235,9 @@ export const runPush = async (
     }
   }
 
+  if (!isLocalDataOwnedBy(db, scope.accountId)) {
+    return { acked, paused: false };
+  }
   refreshOutboxCounts(db, scope);
   return { acked, paused: false };
 };

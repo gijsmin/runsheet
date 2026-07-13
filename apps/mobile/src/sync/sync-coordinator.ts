@@ -1,5 +1,10 @@
 import type { AppDb } from "@/db/client";
-import { evictEventData } from "@/db/maintenance";
+import { emitInvalidation } from "@/db/invalidation";
+import {
+  evictEventData,
+  evictWorkspaceData,
+  isLocalDataOwnedBy,
+} from "@/db/maintenance";
 import { saveEventSyncMeta } from "@/features/events/repositories/event-repository";
 import { fromFetchFailure, isAppError } from "@/lib/app-error";
 import { isDeviceOnline } from "@/lib/connectivity";
@@ -48,7 +53,7 @@ export const configureSyncCoordinator = (
 };
 
 const scopeKey = (scope: SyncScope) =>
-  `${scope.workspaceId}:${scope.eventId ?? ""}`;
+  `${scope.accountId}:${scope.workspaceId}:${scope.eventId ?? ""}`;
 
 const running = new Map<string, Promise<void>>();
 const rerunQueued = new Set<string>();
@@ -92,10 +97,12 @@ export const runSync = (
 const executeSync = async (scope: SyncScope): Promise<void> => {
   if (!deps) return;
   const { db, transport } = deps;
+  if (!isLocalDataOwnedBy(db, scope.accountId)) return;
 
   // Nothing dispatches while the interface is down — non-idempotent-looking
   // sends never race a dead network, and the banner flips to Offline.
   const online = await isDeviceOnline();
+  if (!isLocalDataOwnedBy(db, scope.accountId)) return;
   updateSyncStatus({ deviceOnline: online });
   if (!online) return;
 
@@ -103,27 +110,62 @@ const executeSync = async (scope: SyncScope): Promise<void> => {
     if (pushRunner) {
       updateSyncStatus({ phase: "pushing" });
       await pushRunner(db, scope);
+      if (!isLocalDataOwnedBy(db, scope.accountId)) return;
     }
 
     updateSyncStatus({ phase: "pulling", progress: null });
-    await runWorkspacePull(db, transport, {
-      accountId: scope.accountId,
-      workspaceId: scope.workspaceId,
-      workspaceSlug: scope.workspaceSlug,
-    });
+    let workspacePulled: boolean;
+    try {
+      workspacePulled = await runWorkspacePull(db, transport, {
+        accountId: scope.accountId,
+        workspaceId: scope.workspaceId,
+        workspaceSlug: scope.workspaceSlug,
+      });
+    } catch (cause) {
+      const appError = isAppError(cause) ? cause : fromFetchFailure(cause);
+      if (appError.category === "forbidden") {
+        evictWorkspaceData(db, scope.workspaceId);
+        emitInvalidation("workspaces", `events:${scope.workspaceId}`, "outbox");
+        if (scope.eventId !== null) {
+          emitInvalidation(`attendees:${scope.eventId}`);
+        }
+      }
+      throw appError;
+    }
+    if (!workspacePulled || !isLocalDataOwnedBy(db, scope.accountId)) return;
 
     if (scope.eventId !== null) {
       const eventId = scope.eventId;
-      await runPull(
-        db,
-        transport,
-        {
-          accountId: scope.accountId,
-          workspaceId: scope.workspaceId,
-          eventId,
-        },
-        (progress) => updateSyncStatus({ progress }),
-      );
+      let eventPulled: boolean;
+      try {
+        eventPulled = await runPull(
+          db,
+          transport,
+          {
+            accountId: scope.accountId,
+            workspaceId: scope.workspaceId,
+            eventId,
+          },
+          (progress) => updateSyncStatus({ progress }),
+        );
+      } catch (cause) {
+        const appError = isAppError(cause) ? cause : fromFetchFailure(cause);
+        if (appError.category === "forbidden") {
+          evictEventData(db, eventId);
+          emitInvalidation(
+            `events:${scope.workspaceId}`,
+            `attendees:${eventId}`,
+            "outbox",
+          );
+        }
+        throw appError;
+      }
+      if (!eventPulled) {
+        if (isLocalDataOwnedBy(db, scope.accountId)) {
+          updateSyncStatus({ phase: "idle", progress: null });
+        }
+        return;
+      }
     }
 
     updateSyncStatus({
@@ -135,10 +177,11 @@ const executeSync = async (scope: SyncScope): Promise<void> => {
     });
   } catch (cause) {
     const appError = isAppError(cause) ? cause : fromFetchFailure(cause);
-    if (appError.category === "forbidden" && scope.eventId !== null) {
-      evictEventData(db, scope.eventId);
-    }
-    if (scope.eventId !== null) {
+    if (
+      appError.category !== "forbidden" &&
+      scope.eventId !== null &&
+      isLocalDataOwnedBy(db, scope.accountId)
+    ) {
       saveEventSyncMeta(db, scope.workspaceId, scope.eventId, {
         lastSyncErrorJson: JSON.stringify({
           category: appError.category,
@@ -146,6 +189,7 @@ const executeSync = async (scope: SyncScope): Promise<void> => {
         }),
       });
     }
+    if (!isLocalDataOwnedBy(db, scope.accountId)) return;
     updateSyncStatus({
       phase: "idle",
       progress: null,

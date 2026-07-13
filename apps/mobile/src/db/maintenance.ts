@@ -18,6 +18,19 @@ import {
 
 const LAST_USER_KEY = "last_user_id";
 
+const localDataOwnerId = (db: AppDb): string | null =>
+  db
+    .select({ value: appMeta.value })
+    .from(appMeta)
+    .where(eq(appMeta.key, LAST_USER_KEY))
+    .all()[0]?.value ?? null;
+
+/** True when local writes still belong to this account (or are not owned yet). */
+export const isLocalDataOwnedBy = (db: AppDb, accountId: string): boolean => {
+  const ownerId = localDataOwnerId(db);
+  return ownerId === null || ownerId === accountId;
+};
+
 /** Clears every account-scoped table. Used on cross-account login only. */
 export const wipeAllLocalData = (db: AppDb): void => {
   db.transaction((tx) => {
@@ -97,13 +110,7 @@ export const evictEventAttendeeData = (db: AppDb, eventId: string): void => {
  * Returns true when a wipe happened.
  */
 export const ensureAccountIsolation = (db: AppDb, userId: string): boolean => {
-  const rows = db
-    .select({ value: appMeta.value })
-    .from(appMeta)
-    .where(eq(appMeta.key, LAST_USER_KEY))
-    .all();
-  const [row] = rows;
-  const previousUserId = row?.value ?? null;
+  const previousUserId = localDataOwnerId(db);
 
   if (previousUserId !== null && previousUserId !== userId) {
     wipeAllLocalData(db);

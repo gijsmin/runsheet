@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ensureAccountIsolation } from "@/db/maintenance";
 import { attendees, checkIns, outboxOperations } from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import {
@@ -83,6 +84,48 @@ beforeEach(() => {
 });
 
 describe("runPush", () => {
+  it("does not acknowledge an old response into a newly signed-in account", async () => {
+    const db = makeTestDb();
+    ensureAccountIsolation(db, "user-1");
+    createLocal(db);
+    const transport = okTransport({
+      createAttendee: vi.fn(async () => {
+        ensureAccountIsolation(db, "user-2");
+        createAttendeeLocal(db, {
+          localId: "local-1",
+          idempotencyKey: "new-account-create",
+          accountId: "user-2",
+          workspaceId: "ws-1",
+          eventId: "ev-1",
+          input: {
+            guestlistId: "gl-1",
+            name: "New account",
+            eventDateIds: [],
+            customFieldValues: [],
+          },
+        });
+        return serverNode("old-account-server-id");
+      }),
+    });
+
+    await runPush(db, transport, scope);
+
+    expect(db.select().from(attendees).all()).toEqual([
+      expect.objectContaining({
+        accountId: "user-2",
+        name: "New account",
+        serverId: null,
+      }),
+    ]);
+    expect(db.select().from(outboxOperations).all()).toEqual([
+      expect.objectContaining({
+        accountId: "user-2",
+        entityServerId: null,
+        status: "pending",
+      }),
+    ]);
+  });
+
   it("acks a create: fills server ids, retargets queued follow-ups, preserves later edits", async () => {
     const db = makeTestDb();
     createLocal(db);

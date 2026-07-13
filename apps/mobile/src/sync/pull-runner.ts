@@ -1,7 +1,11 @@
 import { saveWorkspacePermissions } from "@/db/account-cache";
 import type { AppDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
-import { evictEventAttendeeData, evictEventData } from "@/db/maintenance";
+import {
+  evictEventAttendeeData,
+  evictEventData,
+  isLocalDataOwnedBy,
+} from "@/db/maintenance";
 import {
   applyPulledAttendees,
   sweepAbsentAttendees,
@@ -38,8 +42,9 @@ export const runPull = async (
   transport: SyncTransport,
   scope: PullScope,
   onProgress?: (progress: PullProgress) => void,
-): Promise<void> => {
+): Promise<boolean> => {
   const scopePayload = await transport.fetchEventScope(scope.eventId);
+  if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
   upsertEventScope(
     db,
     { accountId: scope.accountId, workspaceId: scope.workspaceId },
@@ -51,7 +56,7 @@ export const runPull = async (
   if (!scopePayload.event.permissions.includes("attendee.view")) {
     evictEventAttendeeData(db, scope.eventId);
     emitInvalidation(`attendees:${scope.eventId}`, "outbox");
-    return;
+    return true;
   }
 
   const guestlistNamesById = new Map(
@@ -78,6 +83,7 @@ export const runPull = async (
       cursor,
       PAGE_SIZE,
     );
+    if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
     page += 1;
     onProgress?.({
       page,
@@ -127,6 +133,7 @@ export const runPull = async (
     fullSnapshotGeneration: null,
     lastSyncErrorJson: null,
   });
+  return true;
 };
 
 /** Refreshes the workspace's event overview + viewer permissions. */
@@ -134,9 +141,10 @@ export const runWorkspacePull = async (
   db: AppDb,
   transport: SyncTransport,
   scope: { accountId: string; workspaceId: string; workspaceSlug: string },
-): Promise<void> => {
+): Promise<boolean> => {
   const previousEventIds = listEventIdsForWorkspace(db, scope.workspaceId);
   const nodes = await transport.fetchEventsOverview(scope.workspaceSlug);
+  if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
   upsertEventsOverview(
     db,
     { accountId: scope.accountId, workspaceId: scope.workspaceId },
@@ -151,6 +159,7 @@ export const runWorkspacePull = async (
   const permissions = await transport.fetchWorkspacePermissions(
     scope.workspaceSlug,
   );
+  if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
   if (permissions) {
     saveWorkspacePermissions(
       db,
@@ -159,4 +168,5 @@ export const runWorkspacePull = async (
     );
     emitInvalidation("workspaces");
   }
+  return true;
 };

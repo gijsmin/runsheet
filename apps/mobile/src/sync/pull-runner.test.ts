@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { ensureAccountIsolation } from "@/db/maintenance";
 import { attendees, events } from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import { getAttendeeDetail } from "@/features/attendees/repositories/attendee-repository";
@@ -91,6 +92,25 @@ const pullScope = {
 };
 
 describe("runPull", () => {
+  it("does not apply a response after the local database changes accounts", async () => {
+    const db = makeTestDb();
+    ensureAccountIsolation(db, "user-1");
+    const transport = pagedTransport([
+      { nodes: [attendeeNode("a1")], endCursor: "c-1", hasNextPage: false },
+    ]);
+    vi.mocked(transport.fetchEventScope).mockImplementation(async () => {
+      ensureAccountIsolation(db, "user-2");
+      return scopePayload;
+    });
+
+    const completed = await runPull(db, transport, pullScope);
+
+    expect(completed).toBe(false);
+    expect(db.select().from(events).all()).toEqual([]);
+    expect(db.select().from(attendees).all()).toEqual([]);
+    expect(transport.fetchEventChanges).not.toHaveBeenCalled();
+  });
+
   it("drains all pages, persists the cursor per page, and reports progress", async () => {
     const db = makeTestDb();
     const transport = pagedTransport([
