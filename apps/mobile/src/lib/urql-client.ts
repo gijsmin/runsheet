@@ -1,7 +1,7 @@
 import { authExchange } from "@urql/exchange-auth";
 import { persistedExchange } from "@urql/exchange-persisted";
-import { cacheExchange, createClient, fetchExchange } from "urql";
 import type { Client } from "urql";
+import { cacheExchange, createClient, fetchExchange } from "urql";
 import {
   getAccessToken,
   isAccessTokenExpired,

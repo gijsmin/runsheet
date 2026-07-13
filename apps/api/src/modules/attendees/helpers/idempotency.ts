@@ -117,6 +117,10 @@ const replayFromReceipt = (
     throw new ApiError(
       "CONFLICT",
       "Operation id was reused with a different payload",
+      {
+        exposeDetails: true,
+        details: { reason: "IDEMPOTENCY_PAYLOAD_MISMATCH" },
+      },
     );
   }
   if (receipt.attendeeId === null) {

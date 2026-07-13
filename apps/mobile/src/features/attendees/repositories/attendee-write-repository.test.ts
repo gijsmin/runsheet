@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { attendees, guestlists, outboxOperations } from "@/db/schema";
-import { makeTestDb } from "@/test/sqlite";
 import {
-  parseBaseline,
-  parsePayload,
   type AttendeeCreatePayload,
   type AttendeeUpdatePayload,
+  parseBaseline,
+  parsePayload,
 } from "@/sync/outbox-types";
+import { makeTestDb } from "@/test/sqlite";
 import {
   checkInLocal,
   createAttendeeLocal,

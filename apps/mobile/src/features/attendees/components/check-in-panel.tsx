@@ -4,8 +4,8 @@ import { useTheme } from "@/theme/theme-provider";
 import { RunsheetButton } from "@/ui/runsheet-button";
 import { RunsheetSection } from "@/ui/runsheet-section";
 import { RunsheetStatus } from "@/ui/runsheet-status";
-import { useCheckInAction } from "../hooks/use-check-in-action";
 import type { EventDateRow } from "../hooks/use-attendee-detail";
+import { useCheckInAction } from "../hooks/use-check-in-action";
 import { formatEventDate } from "../lib/format-event-date";
 import type { AttendeeDetailModel } from "../repositories/attendee-repository";
 
@@ -84,14 +84,28 @@ export const CheckInPanel = ({
                 {label}
               </Text>
               {activeCheckIn ? (
-                <RunsheetStatus
-                  kind={activeCheckIn.pending ? "pending" : "success"}
-                  label={
-                    activeCheckIn.pending
-                      ? "Checked in · pending sync"
-                      : `Checked in${activeCheckIn.checkedInByName ? ` by ${activeCheckIn.checkedInByName}` : ""}`
-                  }
-                />
+                <>
+                  <RunsheetStatus
+                    kind={activeCheckIn.pending ? "pending" : "success"}
+                    label={
+                      activeCheckIn.pending
+                        ? "Checked in · pending sync"
+                        : `Checked in${activeCheckIn.checkedInByName ? ` by ${activeCheckIn.checkedInByName}` : ""}`
+                    }
+                  />
+                  <Text
+                    style={{
+                      color: theme.colors.secondaryText,
+                      fontSize: theme.fontSize.small,
+                    }}
+                  >
+                    {formatEventDate(
+                      activeCheckIn.checkedInAt,
+                      timezone ?? "UTC",
+                      { dateStyle: "medium", timeStyle: "short" },
+                    )}
+                  </Text>
+                </>
               ) : (
                 <RunsheetStatus kind="neutral" label="Not checked in" />
               )}

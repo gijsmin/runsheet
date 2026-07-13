@@ -1,9 +1,42 @@
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import type { AuthMembership, AuthUser } from "@/auth/auth-provider";
 import type { AppDb } from "./client";
+import { evictWorkspaceData } from "./maintenance";
 import { accountCache, workspaceCache } from "./schema";
 
 const nowIso = () => new Date().toISOString();
+
+const userSchema = z
+  .object({
+    id: z.string().min(1),
+    email: z.email(),
+    firstName: z.string().nullable(),
+    lastName: z.string().nullable(),
+    avatar: z
+      .object({ id: z.string().min(1), url: z.string().min(1) })
+      .nullable(),
+  })
+  .strict();
+
+const membershipSchema = z
+  .object({
+    id: z.string().min(1),
+    status: z.string(),
+    workspace: z
+      .object({
+        id: z.string().min(1),
+        name: z.string(),
+        slug: z.string(),
+        deactivatedAt: z.iso.datetime().nullable(),
+        logo: z
+          .object({ id: z.string().min(1), url: z.string().min(1) })
+          .nullable(),
+      })
+      .strict(),
+    role: z.object({ key: z.string(), name: z.string() }).strict(),
+  })
+  .strict();
 
 /**
  * Persists the last successful bootstrap so an offline launch renders account
@@ -15,6 +48,18 @@ export const saveAccountCache = (
   db: AppDb,
   data: { user: AuthUser; memberships: readonly AuthMembership[] },
 ): void => {
+  const authorizedIds = new Set(
+    data.memberships.map((membership) => membership.workspace.id),
+  );
+  const cachedWorkspaceIds = db
+    .select({ workspaceId: workspaceCache.workspaceId })
+    .from(workspaceCache)
+    .all()
+    .map((row) => row.workspaceId);
+  for (const workspaceId of cachedWorkspaceIds) {
+    if (!authorizedIds.has(workspaceId)) evictWorkspaceData(db, workspaceId);
+  }
+
   db.transaction((tx) => {
     tx.delete(accountCache).run();
     tx.insert(accountCache)
@@ -55,12 +100,24 @@ export const loadAccountCache = (
   const rows = db.select().from(accountCache).all();
   const [row] = rows;
   if (!row) return null;
+  const quarantine = () => {
+    db.delete(accountCache).where(eq(accountCache.userId, row.userId)).run();
+  };
   try {
+    const user = userSchema.safeParse(JSON.parse(row.userJson));
+    const memberships = z
+      .array(membershipSchema)
+      .safeParse(JSON.parse(row.membershipsJson));
+    if (!user.success || !memberships.success) {
+      quarantine();
+      return null;
+    }
     return {
-      user: JSON.parse(row.userJson) as AuthUser,
-      memberships: JSON.parse(row.membershipsJson) as AuthMembership[],
+      user: user.data as AuthUser,
+      memberships: memberships.data as AuthMembership[],
     };
   } catch {
+    quarantine();
     return null;
   }
 };
@@ -89,8 +146,16 @@ export const loadWorkspacePermissions = (
   const [row] = rows;
   if (!row) return [];
   try {
-    return JSON.parse(row.permissionsJson) as string[];
+    const parsed = z
+      .array(z.string())
+      .safeParse(JSON.parse(row.permissionsJson));
+    if (parsed.success) return parsed.data;
   } catch {
-    return [];
+    // Quarantine below.
   }
+  db.update(workspaceCache)
+    .set({ permissionsJson: "[]", updatedAt: nowIso() })
+    .where(eq(workspaceCache.workspaceId, workspaceId))
+    .run();
+  return [];
 };

@@ -9,6 +9,7 @@ import { loginWithPassword } from "@/auth/session-store";
 import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header";
 import { isAppError, userMessage } from "@/lib/app-error";
 import { deviceLabel } from "@/lib/device-label";
+import { resetUrqlClient } from "@/lib/urql-client";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetButton } from "@/ui/runsheet-button";
 import { RunsheetFormField } from "@/ui/runsheet-form-field";
@@ -40,6 +41,7 @@ export default function LoginScreen() {
         password: input.password,
         ...(label ? { deviceName: label } : {}),
       });
+      resetUrqlClient();
       await refetchBootstrap();
     } catch (cause) {
       setRootError(
@@ -106,7 +108,7 @@ export default function LoginScreen() {
       />
       <Link
         href="/forgot-password"
-        style={[styles.link, { color: theme.colors.accent }]}
+        style={[styles.link, { color: theme.colors.accentText }]}
       >
         Forgot password?
       </Link>

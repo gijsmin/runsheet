@@ -18,6 +18,7 @@ const migrationsFolder = path.join(
  */
 export const makeTestDb = (): AppDb => {
   const sqlite = new Database(":memory:");
+  sqlite.pragma("foreign_keys = ON");
   const db = drizzle(sqlite, { schema });
   migrate(db, { migrationsFolder });
   return db;

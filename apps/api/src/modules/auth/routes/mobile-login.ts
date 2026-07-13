@@ -1,4 +1,8 @@
-import { normalizeEmail, verifyPassword } from "@runsheet/auth/hashing";
+import {
+  equalizePasswordTiming,
+  normalizeEmail,
+  verifyPassword,
+} from "@runsheet/auth/hashing";
 import { mobileLoginInputSchema } from "@runsheet/validation";
 import type { FastifyPluginAsync } from "fastify";
 import type { AppContext } from "@/app/app-context";
@@ -51,6 +55,7 @@ export const mobileLoginRoute: FastifyPluginAsync<
           email,
         );
       if (!result?.identity.passwordHash) {
+        await equalizePasswordTiming();
         throw new ApiError("INVALID_CREDENTIALS", "Invalid email or password");
       }
       const ok = await verifyPassword(

@@ -1,13 +1,15 @@
 import { FlashList } from "@shopify/flash-list";
-import { Stack, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
-import { useAttendeesList } from "@/features/attendees/hooks/use-attendees-list";
-import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
+import { useLocalQuery } from "@/db/use-local-query";
+import type { AttendeeListRowModel } from "@/features/attendees/attendee.types";
 import { AttendeeFilterBar } from "@/features/attendees/components/attendee-filter-bar";
 import { AttendeeListRowItem } from "@/features/attendees/components/attendee-list-row";
-import type { AttendeeListRowModel } from "@/features/attendees/attendee.types";
+import { useAttendeesList } from "@/features/attendees/hooks/use-attendees-list";
+import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
+import { countAttendeesByEvent } from "@/features/attendees/repositories/attendee-repository";
 import { EventSelector } from "@/features/events/components/event-selector";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
@@ -16,6 +18,7 @@ import { SyncBanner } from "@/sync/sync-banner";
 import { runSync } from "@/sync/sync-coordinator";
 import { useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
+import { RunsheetButton } from "@/ui/runsheet-button";
 import { RunsheetIconButton } from "@/ui/runsheet-icon-button";
 import { RunsheetScreen } from "@/ui/runsheet-screen";
 import { RunsheetSearchField } from "@/ui/runsheet-search-field";
@@ -30,10 +33,41 @@ export default function AttendeesScreen() {
   const guestlists = useEventGuestlists(activeEvent?.id ?? null);
   const list = useAttendeesList(workspace?.id ?? null, activeEvent?.id ?? null);
   const syncStatus = useSyncStatus();
+  const { notice } = useLocalSearchParams<{ notice?: string }>();
 
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
+  const attendeeCounts = useLocalQuery<ReadonlyMap<string, number>>(
+    (db) =>
+      workspace
+        ? countAttendeesByEvent(db, workspace.id)
+        : new Map<string, number>(),
+    [workspace?.id],
+    events.map((event): `attendees:${string}` => `attendees:${event.id}`),
+  );
   const canCreate =
     activeEvent?.permissions.includes("attendee.create") ?? false;
+  const hasFilters =
+    list.search.trim().length > 0 ||
+    list.statusFilter !== "all" ||
+    list.guestlistFilter !== null;
+  const emptyTitle = !activeEvent
+    ? "No event selected"
+    : activeEvent.lastSyncAt === null
+      ? syncStatus.deviceOnline
+        ? "Event not downloaded"
+        : "Not available offline"
+      : hasFilters
+        ? "No matches"
+        : "No attendees yet";
+  const emptyDetail = !activeEvent
+    ? "Choose an event above to load its guestlists."
+    : activeEvent.lastSyncAt === null
+      ? syncStatus.deviceOnline
+        ? "Refresh to download this event for offline use."
+        : "Reconnect, then refresh this event before using it offline."
+      : hasFilters
+        ? "Try changing the search or filters."
+        : "This event currently has no attendees.";
 
   const refresh = useCallback(async () => {
     if (!workspace || !accountId) return;
@@ -82,11 +116,25 @@ export default function AttendeesScreen() {
       />
       <RunsheetScreen padded={false}>
         <SyncBanner />
+        {notice ? (
+          <View
+            accessibilityLiveRegion="polite"
+            style={[
+              styles.notice,
+              { backgroundColor: theme.colors.subtleSurface },
+            ]}
+          >
+            <Text style={{ color: theme.colors.secondaryText }}>{notice}</Text>
+          </View>
+        ) : null}
         <View style={styles.controls}>
           <EventSelector
             activeEvent={activeEvent}
+            attendeeCounts={attendeeCounts.data ?? new Map<string, number>()}
             events={events}
+            onRefresh={() => void refresh()}
             onSelect={selectEvent}
+            refreshing={syncStatus.phase !== "idle"}
           />
           <RunsheetSearchField
             accessibilityLabel="Search attendees"
@@ -109,10 +157,25 @@ export default function AttendeesScreen() {
             <Text style={{ color: theme.colors.destructive }}>
               {userMessage(list.error)}
             </Text>
+            <View style={styles.retry}>
+              <RunsheetButton
+                label="Try again"
+                onPress={() => void refresh()}
+                variant="secondary"
+              />
+            </View>
+          </View>
+        ) : list.rows === undefined ? (
+          <View
+            accessibilityLabel="Loading attendees"
+            accessibilityRole="progressbar"
+            style={styles.emptyState}
+          >
+            <ActivityIndicator color={theme.colors.accentText} />
           </View>
         ) : (
           <FlashList
-            data={list.rows ?? []}
+            data={list.rows}
             keyExtractor={(item) => item.localId}
             ListEmptyComponent={
               <View style={styles.emptyState}>
@@ -123,7 +186,7 @@ export default function AttendeesScreen() {
                     fontWeight: "600",
                   }}
                 >
-                  {activeEvent ? "No attendees" : "No event selected"}
+                  {emptyTitle}
                 </Text>
                 <Text
                   style={[
@@ -131,11 +194,7 @@ export default function AttendeesScreen() {
                     { color: theme.colors.secondaryText },
                   ]}
                 >
-                  {activeEvent
-                    ? list.search.length > 0
-                      ? "Nothing matches this search."
-                      : "Pull to refresh to download this event."
-                    : "Choose an event above to load its guestlists."}
+                  {emptyDetail}
                 </Text>
               </View>
             }
@@ -154,4 +213,6 @@ const styles = StyleSheet.create({
   emptyDetail: { marginTop: 4, textAlign: "center" },
   emptyState: { alignItems: "center", padding: 40 },
   filters: { paddingBottom: 8 },
+  notice: { paddingHorizontal: 16, paddingVertical: 10 },
+  retry: { marginTop: 12 },
 });

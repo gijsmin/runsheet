@@ -36,6 +36,60 @@ export const wipeAllLocalData = (db: AppDb): void => {
   });
 };
 
+/** Removes every locally cached row and queued operation for one revoked workspace. */
+export const evictWorkspaceData = (db: AppDb, workspaceId: string): void => {
+  db.transaction((tx) => {
+    tx.delete(outboxOperations)
+      .where(eq(outboxOperations.workspaceId, workspaceId))
+      .run();
+    tx.delete(syncConflicts)
+      .where(eq(syncConflicts.workspaceId, workspaceId))
+      .run();
+    tx.delete(attendees).where(eq(attendees.workspaceId, workspaceId)).run();
+    tx.delete(guestlists).where(eq(guestlists.workspaceId, workspaceId)).run();
+    tx.delete(eventDates).where(eq(eventDates.workspaceId, workspaceId)).run();
+    tx.delete(events).where(eq(events.workspaceId, workspaceId)).run();
+    tx.delete(workspaceSyncState)
+      .where(eq(workspaceSyncState.workspaceId, workspaceId))
+      .run();
+    tx.delete(workspaceCache)
+      .where(eq(workspaceCache.workspaceId, workspaceId))
+      .run();
+  });
+};
+
+/** Removes downloaded attendee state and queued intent after confirmed event access loss. */
+export const evictEventData = (db: AppDb, eventId: string): void => {
+  db.transaction((tx) => {
+    tx.delete(outboxOperations)
+      .where(eq(outboxOperations.eventId, eventId))
+      .run();
+    tx.delete(syncConflicts).where(eq(syncConflicts.eventId, eventId)).run();
+    tx.delete(attendees).where(eq(attendees.eventId, eventId)).run();
+    tx.delete(guestlists).where(eq(guestlists.eventId, eventId)).run();
+    tx.delete(eventDates).where(eq(eventDates.eventId, eventId)).run();
+    tx.delete(workspaceSyncState)
+      .where(eq(workspaceSyncState.eventId, eventId))
+      .run();
+    tx.delete(events).where(eq(events.id, eventId)).run();
+  });
+};
+
+/** Removes attendee records and queued intent while retaining visible event metadata. */
+export const evictEventAttendeeData = (db: AppDb, eventId: string): void => {
+  db.transaction((tx) => {
+    tx.delete(outboxOperations)
+      .where(eq(outboxOperations.eventId, eventId))
+      .run();
+    tx.delete(syncConflicts).where(eq(syncConflicts.eventId, eventId)).run();
+    // Child records cascade from attendees.
+    tx.delete(attendees).where(eq(attendees.eventId, eventId)).run();
+    tx.delete(workspaceSyncState)
+      .where(eq(workspaceSyncState.eventId, eventId))
+      .run();
+  });
+};
+
 /**
  * Cross-account isolation guard: when a different user signs in, every trace
  * of the previous account's local data is removed before any new data lands.

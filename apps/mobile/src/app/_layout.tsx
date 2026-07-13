@@ -1,19 +1,32 @@
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Provider as UrqlProvider } from "urql";
 import { AuthProvider, useAuth } from "@/auth/auth-provider";
 import { restoreSession } from "@/auth/session-store";
+import { getDb, initializeDb } from "@/db/client";
 import { DbProvider } from "@/db/provider";
+import { LocalStorageRecovery } from "@/db/recovery";
 import { ActiveWorkspaceProvider } from "@/features/workspaces/active-workspace-provider";
 import { getUrqlClient, onUrqlClientReset } from "@/lib/urql-client";
+import { initSentry, wrapRoot } from "@/observability/sentry";
 import { SyncTriggers } from "@/sync/sync-triggers";
 import { NavigationThemeBridge } from "@/theme/navigation-theme";
 import { ThemeProvider } from "@/theme/theme-provider";
+import { AppErrorBoundary } from "@/ui/app-error-boundary";
+
+export const ErrorBoundary = AppErrorBoundary;
 
 // Keep the native splash visible until session restoration and the auth
 // bootstrap have settled — protected content must never flash beforehand.
 void SplashScreen.preventAutoHideAsync();
+initSentry();
 
 /** Hides the splash once the auth phase is known; renders nothing until then. */
 const SplashGate = ({ children }: { children: ReactNode }) => {
@@ -29,37 +42,77 @@ const SplashGate = ({ children }: { children: ReactNode }) => {
 };
 
 // Expo Router requires default exports for route files.
-export default function RootLayout() {
-  const [sessionRestored, setSessionRestored] = useState(false);
+function RootLayout() {
+  const [boot, setBoot] = useState<
+    | { phase: "loading" }
+    | { phase: "ready" }
+    | { phase: "error"; source: "database" | "session" }
+  >({ phase: "loading" });
   const [client, setClient] = useState(getUrqlClient);
+  const bootGeneration = useRef(0);
 
-  useEffect(() => {
-    void restoreSession().finally(() => setSessionRestored(true));
-    return onUrqlClientReset(setClient);
+  const startBoot = useCallback(() => {
+    const generation = bootGeneration.current + 1;
+    bootGeneration.current = generation;
+    setBoot({ phase: "loading" });
+    void initializeDb()
+      .then(restoreSession)
+      .then(() => {
+        if (bootGeneration.current === generation) setBoot({ phase: "ready" });
+      })
+      .catch(() => {
+        if (bootGeneration.current !== generation) return;
+        // initializeDb is deliberately first, so getDb tells us which recovery
+        // action is safe without inspecting or exposing the underlying error.
+        try {
+          getDb();
+          setBoot({ phase: "error", source: "session" });
+        } catch {
+          setBoot({ phase: "error", source: "database" });
+        }
+      });
   }, []);
 
-  if (!sessionRestored) return null;
+  useEffect(() => {
+    startBoot();
+    return () => {
+      bootGeneration.current += 1;
+    };
+  }, [startBoot]);
+
+  useEffect(() => onUrqlClientReset(setClient), []);
+
+  if (boot.phase === "loading") return null;
 
   return (
     <ThemeProvider>
-      <NavigationThemeBridge>
-        <DbProvider>
-          <UrqlProvider value={client}>
-            <AuthProvider>
-              <ActiveWorkspaceProvider>
-                <SyncTriggers />
-                <SplashGate>
-                  <Stack screenOptions={{ headerShown: false }}>
-                    <Stack.Screen name="index" />
-                    <Stack.Screen name="(public)" />
-                    <Stack.Screen name="(protected)" />
-                  </Stack>
-                </SplashGate>
-              </ActiveWorkspaceProvider>
-            </AuthProvider>
-          </UrqlProvider>
-        </DbProvider>
-      </NavigationThemeBridge>
+      {boot.phase === "error" ? (
+        <LocalStorageRecovery
+          canReset={boot.source === "database"}
+          onRetry={startBoot}
+        />
+      ) : (
+        <NavigationThemeBridge>
+          <DbProvider>
+            <UrqlProvider value={client}>
+              <AuthProvider>
+                <ActiveWorkspaceProvider>
+                  <SyncTriggers />
+                  <SplashGate>
+                    <Stack screenOptions={{ headerShown: false }}>
+                      <Stack.Screen name="index" />
+                      <Stack.Screen name="(public)" />
+                      <Stack.Screen name="(protected)" />
+                    </Stack>
+                  </SplashGate>
+                </ActiveWorkspaceProvider>
+              </AuthProvider>
+            </UrqlProvider>
+          </DbProvider>
+        </NavigationThemeBridge>
+      )}
     </ThemeProvider>
   );
 }
+
+export default wrapRoot(RootLayout);

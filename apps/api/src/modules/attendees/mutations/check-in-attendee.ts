@@ -106,6 +106,10 @@ export const checkInAttendeeResolver: NonNullable<
             throw new ApiError(
               "CONFLICT",
               "Attendee is already checked in for this date",
+              {
+                exposeDetails: true,
+                details: { reason: "ALREADY_CHECKED_IN" },
+              },
             );
           }
           const created = await repos.checkIns.create({
@@ -136,6 +140,8 @@ export const checkInAttendeeResolver: NonNullable<
     const mapped = mapUniqueViolation(err, {
       code: "CONFLICT",
       message: "Attendee is already checked in for this date",
+      exposeDetails: true,
+      details: { reason: "ALREADY_CHECKED_IN" },
     });
     if (mapped) throw mapped;
     throw err;
@@ -153,5 +159,7 @@ export const checkInAttendeeResolver: NonNullable<
     });
   }
 
-  return toAttendeeParent(attendee);
+  const current = await ctx.repos.attendees.findById(outcome.attendeeId);
+  if (!current) throw new ApiError("NOT_FOUND", "Attendee not found");
+  return toAttendeeParent(current);
 };

@@ -1,8 +1,10 @@
 import type { AppDb } from "@/db/client";
+import { evictEventData } from "@/db/maintenance";
 import { saveEventSyncMeta } from "@/features/events/repositories/event-repository";
 import { fromFetchFailure, isAppError } from "@/lib/app-error";
 import { isDeviceOnline } from "@/lib/connectivity";
 import { devLog } from "@/lib/dev-log";
+import { traceOperation } from "@/observability/tracing";
 import { runPull, runWorkspacePull } from "./pull-runner";
 import { getSyncStatus, updateSyncStatus } from "./sync-status-store";
 import type { SyncTransport } from "./sync-transport.types";
@@ -68,12 +70,14 @@ export const runSync = (
     return active;
   }
 
-  devLog("sync.run", { reason, scope: key });
-  const run = executeSync(scope)
-    .catch((cause) => {
+  devLog("sync.run", { reason });
+  const run = traceOperation("mobile.sync", "sync.run", () =>
+    executeSync(scope),
+  )
+    .catch(() => {
       // runSync never rejects: failures land in the status store and the
       // per-scope error column; callers (pull-to-refresh etc.) just settle.
-      devLog("sync.failed", { scope: key, cause: String(cause) });
+      devLog("sync.failed", {});
     })
     .finally(() => {
       running.delete(key);
@@ -131,6 +135,9 @@ const executeSync = async (scope: SyncScope): Promise<void> => {
     });
   } catch (cause) {
     const appError = isAppError(cause) ? cause : fromFetchFailure(cause);
+    if (appError.category === "forbidden" && scope.eventId !== null) {
+      evictEventData(db, scope.eventId);
+    }
     if (scope.eventId !== null) {
       saveEventSyncMeta(db, scope.workspaceId, scope.eventId, {
         lastSyncErrorJson: JSON.stringify({

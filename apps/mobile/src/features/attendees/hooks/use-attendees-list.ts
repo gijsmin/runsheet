@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { useLocalQuery } from "@/db/use-local-query";
+import type { AppError } from "@/lib/app-error";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { traceCountedOperation } from "@/observability/tracing";
 import type { AttendeeListRowModel } from "../attendee.types";
 import type { StatusFilterValue } from "../lib/attendee-presentation";
 import { listAttendees } from "../repositories/attendee-repository";
-import type { AppError } from "@/lib/app-error";
 
 export type AttendeesListState = {
   rows: readonly AttendeeListRowModel[] | undefined;
@@ -45,7 +46,15 @@ export const useAttendeesList = (
   }, [workspaceId, eventId, debouncedSearch, statusFilter, guestlistFilter]);
 
   const query = useLocalQuery(
-    (db) => (filter ? listAttendees(db, filter) : []),
+    (db) =>
+      filter
+        ? traceCountedOperation(
+            "mobile.attendee_list.load",
+            "db.list_load",
+            () => listAttendees(db, filter),
+            { phase: "render" },
+          )
+        : [],
     [filter],
     eventId ? [`attendees:${eventId}`] : [],
   );

@@ -1,11 +1,11 @@
 import type { Client, CombinedError } from "urql";
+import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import {
   SyncCheckInAttendee,
   SyncCreateAttendee,
   SyncUndoCheckIn,
   SyncUpdateAttendee,
 } from "@/features/attendees/graphql/push-operations";
-import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import { AppError, fromCombinedError } from "@/lib/app-error";
 import type { PushTransport } from "./push-transport.types";
 

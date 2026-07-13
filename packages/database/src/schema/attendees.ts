@@ -98,6 +98,8 @@ export const attendees = pgTable(
       t.displayNumber,
       t.id,
     ),
+    // Mobile incremental change feed order and cursor.
+    index("attendees_event_change_feed_idx").on(t.eventId, t.updatedAt, t.id),
     // External access key: unique only among live (non-deleted) rows, so a
     // soft-deleted row keeps its key without blocking reuse and a collision is a
     // hard insert failure retried at creation/rotation (spec 0037). The key is

@@ -45,6 +45,7 @@ const CHECK_IN = /* GraphQL */ `
   mutation CheckIn($attendeeId: ID!, $input: CheckInAttendeeInput!) {
     checkInAttendee(attendeeId: $attendeeId, input: $input) {
       id
+      version
       activeCheckIn { id }
     }
   }
@@ -53,6 +54,7 @@ const UNDO = /* GraphQL */ `
   mutation Undo($attendeeId: ID!, $clientOperationId: String) {
     undoAttendeeCheckIn(attendeeId: $attendeeId, clientOperationId: $clientOperationId) {
       id
+      version
       activeCheckIn { id }
     }
   }
@@ -62,7 +64,18 @@ type AttendeeData = { id: string; name: string; version: number };
 type CreateData = { createAttendee: AttendeeData };
 type UpdateData = { updateAttendee: AttendeeData };
 type CheckInData = {
-  checkInAttendee: { id: string; activeCheckIn: { id: string } | null };
+  checkInAttendee: {
+    id: string;
+    version: number;
+    activeCheckIn: { id: string } | null;
+  };
+};
+type UndoData = {
+  undoAttendeeCheckIn: {
+    id: string;
+    version: number;
+    activeCheckIn: { id: string } | null;
+  };
 };
 
 describeWithTestApp(
@@ -132,7 +145,7 @@ describeWithTestApp(
       });
 
     const undo = (attendeeId: string, clientOperationId?: string) =>
-      postGraphQL({
+      postGraphQL<UndoData>({
         app: testApp.app,
         query: UNDO,
         variables: { attendeeId, clientOperationId },
@@ -203,6 +216,9 @@ describeWithTestApp(
       expect(second.errors?.[0]?.message).toBe(
         "Operation id was reused with a different payload",
       );
+      expect(second.errors?.[0]?.extensions?.details?.reason).toBe(
+        "IDEMPOTENCY_PAYLOAD_MISMATCH",
+      );
       const rows = await eventAttendeeRows();
       expect(rows.filter((row) => row.name === "Tampered")).toHaveLength(0);
     });
@@ -246,6 +262,8 @@ describeWithTestApp(
       expectNoGraphQLErrors(second);
 
       expect(second.data?.checkInAttendee.id).toBe(attendee.id);
+      expect(first.data?.checkInAttendee.version).toBe(attendee.version + 1);
+      expect(second.data?.checkInAttendee.version).toBe(attendee.version + 1);
       expect(await activeCheckInRows(attendee.id)).toHaveLength(1);
       expect(
         await activityOfType(attendee.id, "checkin.performed"),
@@ -263,6 +281,9 @@ describeWithTestApp(
         clientOperationId: randomUUID(),
       });
       expectGraphQLErrorCode(differentId, "CONFLICT");
+      expect(differentId.errors?.[0]?.extensions?.details?.reason).toBe(
+        "ALREADY_CHECKED_IN",
+      );
       const absentId = await checkIn(attendee.id);
       expectGraphQLErrorCode(absentId, "CONFLICT");
       expect(await activeCheckInRows(attendee.id)).toHaveLength(1);
@@ -279,6 +300,12 @@ describeWithTestApp(
       const second = await undo(attendee.id, operationId);
       expectNoGraphQLErrors(second);
 
+      expect(first.data?.undoAttendeeCheckIn.version).toBe(
+        attendee.version + 2,
+      );
+      expect(second.data?.undoAttendeeCheckIn.version).toBe(
+        attendee.version + 2,
+      );
       expect(await activeCheckInRows(attendee.id)).toHaveLength(0);
       expect(await activityOfType(attendee.id, "checkin.undone")).toHaveLength(
         1,
@@ -303,6 +330,9 @@ describeWithTestApp(
       expect(stale.errors?.[0]?.extensions?.details?.currentVersion).toBe(
         liveVersion,
       );
+      expect(stale.errors?.[0]?.extensions?.details?.reason).toBe(
+        "ATTENDEE_VERSION_MISMATCH",
+      );
 
       const [row] = await eventAttendeeRows().then((rows) =>
         rows.filter((candidate) => candidate.id === attendee.id),
@@ -319,6 +349,51 @@ describeWithTestApp(
       expectNoGraphQLErrors(body);
       expect(body.data?.updateAttendee.name).toBe("Version Matched");
       expect(body.data?.updateAttendee.version).toBe(attendee.version + 1);
+    });
+
+    it("returns the committed version after a child-only update", async () => {
+      const attendee = await createApproved("Child Version");
+      const body = await update(attendee.id, {
+        customFieldValues: [
+          { customFieldId: fixture.crewRequiredField.id, value: "A" },
+        ],
+        expectedVersion: attendee.version,
+      });
+      expectNoGraphQLErrors(body);
+      expect(body.data?.updateAttendee.version).toBe(attendee.version + 1);
+    });
+
+    it("serializes concurrent updates against one expected version", async () => {
+      const attendee = await createApproved("Concurrent Update");
+      const results = await Promise.all([
+        update(attendee.id, {
+          name: "First contender",
+          expectedVersion: attendee.version,
+        }),
+        update(attendee.id, {
+          name: "Second contender",
+          expectedVersion: attendee.version,
+        }),
+      ]);
+
+      const successes = results.filter((result) => !result.errors);
+      const conflicts = results.filter(
+        (result) => result.errors?.[0]?.extensions?.code === "CONFLICT",
+      );
+      expect(successes).toHaveLength(1);
+      expect(conflicts).toHaveLength(1);
+      expect(conflicts[0]?.errors?.[0]?.extensions?.details?.reason).toBe(
+        "ATTENDEE_VERSION_MISMATCH",
+      );
+      expect(
+        conflicts[0]?.errors?.[0]?.extensions?.details?.currentVersion,
+      ).toBe(attendee.version + 1);
+
+      const [row] = await eventAttendeeRows().then((rows) =>
+        rows.filter((candidate) => candidate.id === attendee.id),
+      );
+      expect(row?.version).toBe(attendee.version + 1);
+      expect(["First contender", "Second contender"]).toContain(row?.name);
     });
 
     it("updateAttendee replays the same operation id without re-applying", async () => {

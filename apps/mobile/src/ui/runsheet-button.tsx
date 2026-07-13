@@ -38,15 +38,15 @@ export const RunsheetButton = ({
       border: theme.colors.strongBorder,
     },
     destructive: {
-      background: theme.colors.destructive,
-      pressed: theme.colors.destructive,
+      background: theme.colors.destructiveBackground,
+      pressed: theme.colors.destructiveBackground,
       label: theme.colors.onAccent,
       border: "transparent",
     },
     ghost: {
       background: "transparent",
       pressed: theme.colors.pressedRow,
-      label: theme.colors.accent,
+      label: theme.colors.accentText,
       border: "transparent",
     },
   }[variant];

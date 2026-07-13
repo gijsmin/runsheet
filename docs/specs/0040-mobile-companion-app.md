@@ -24,7 +24,8 @@ focused, local-first tool.
   updates.
 - Local-first storage: drizzle/expo-sqlite schema with account/workspace/
   event scoping, durable FIFO outbox, field-baseline conflict handling with
-  explicit keep-local/use-server resolution.
+  explicit keep-local/use-server resolution; SQLCipher with a device-only
+  SecureStore key and confirmed recovery instead of silent deletion.
 - Screens: login / forgot / reset password (deep link
   `runsheet://reset-password`), workspace selection + switching, attendee
   tab (FlashList from SQLite, offline search, filters, event selector,
@@ -32,6 +33,11 @@ focused, local-first tool.
   (identity, appearance System/Light/Dark, sync screen, guarded logout).
 - Persisted-operations manifest merge so mobile documents execute in
   production.
+- Resumable full-snapshot generations, scoped dispatch, page-batched pull
+  reconciliation, revocation eviction, validated persisted/transport data,
+  and deterministic 5,000-attendee performance regression tests.
+- Privacy-scrubbed, environment-gated Sentry instrumentation for bootstrap,
+  sync, page merge, and list load.
 
 ## Non-goals (this release)
 
@@ -39,6 +45,8 @@ focused, local-first tool.
 - Universal links / dashboard "Open in Runsheet" reset hand-off.
 - OS background sync guarantees; SSE-driven refetch.
 - Biometric app lock (session boundary structured to allow it later).
+- Screenshot blocking, OTA updates, receipt pruning, native automated E2E,
+  and native-runtime validation on the implementation host.
 
 ## Key decisions
 

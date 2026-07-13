@@ -74,7 +74,7 @@ export const undoAttendeeCheckInResolver: NonNullable<
     payload: { attendeeId, eventDateId: eventDateId ?? null },
   };
 
-  await withAttendeeIdempotencyRace(idempotency, () =>
+  const outcome = await withAttendeeIdempotencyRace(idempotency, () =>
     ctx.db.transaction(async ({ repos }) =>
       runWithAttendeeIdempotency({ ...idempotency, repos }, async () => {
         const locked = await repos.attendees.lockById(attendee.id);
@@ -104,5 +104,7 @@ export const undoAttendeeCheckInResolver: NonNullable<
     ),
   );
 
-  return toAttendeeParent(attendee);
+  const current = await ctx.repos.attendees.findById(outcome.attendeeId);
+  if (!current) throw new ApiError("NOT_FOUND", "Attendee not found");
+  return toAttendeeParent(current);
 };

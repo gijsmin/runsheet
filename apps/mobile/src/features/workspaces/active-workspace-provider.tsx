@@ -23,24 +23,9 @@ type ActiveWorkspaceContextValue = {
 const ActiveWorkspaceContext =
   createContext<ActiveWorkspaceContextValue | null>(null);
 
-type PersistedWorkspace = { id: string; slug: string; name: string };
-
-const readPersisted = (): PersistedWorkspace | null => {
+const readPersistedId = (): string | null => {
   const raw = kv.get(KV_KEYS.activeWorkspace);
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as Partial<PersistedWorkspace>;
-    if (
-      typeof parsed.id === "string" &&
-      typeof parsed.slug === "string" &&
-      typeof parsed.name === "string"
-    ) {
-      return parsed as PersistedWorkspace;
-    }
-  } catch {
-    // Corrupt value — fall through to cleared state.
-  }
-  return null;
+  return raw && raw.length > 0 ? raw : null;
 };
 
 const isSelectableMembership = (membership: AuthMembership): boolean =>
@@ -61,9 +46,8 @@ export const ActiveWorkspaceProvider = ({
   children: ReactNode;
 }) => {
   const { state } = useAuth();
-  const [workspace, setWorkspace] = useState<ActiveWorkspace | null>(
-    readPersisted,
-  );
+  const [workspace, setWorkspace] = useState<ActiveWorkspace | null>(null);
+  const [persistedWorkspaceId] = useState(readPersistedId);
 
   const memberships =
     state.phase === "authenticated" ? state.memberships : null;
@@ -78,17 +62,25 @@ export const ActiveWorkspaceProvider = ({
         currentSelection &&
         selectable.some((candidate) => candidate.id === currentSelection.id)
       ) {
-        return currentSelection;
+        return (
+          selectable.find(
+            (candidate) => candidate.id === currentSelection.id,
+          ) ?? null
+        );
       }
       if (currentSelection) kv.remove(KV_KEYS.activeWorkspace);
+      const persisted = selectable.find(
+        (candidate) => candidate.id === persistedWorkspaceId,
+      );
+      if (persisted) return persisted;
       const [only] = selectable;
       if (selectable.length === 1 && only) {
-        kv.set(KV_KEYS.activeWorkspace, JSON.stringify(only));
+        kv.set(KV_KEYS.activeWorkspace, only.id);
         return only;
       }
       return null;
     });
-  }, [memberships]);
+  }, [memberships, persistedWorkspaceId]);
 
   // Signing out drops the in-memory selection (the persisted value is cleared
   // by the logout flow so a same-user re-login can restore it deliberately).
@@ -97,7 +89,7 @@ export const ActiveWorkspaceProvider = ({
   }, [state.phase]);
 
   const setActiveWorkspace = useCallback((next: ActiveWorkspace) => {
-    kv.set(KV_KEYS.activeWorkspace, JSON.stringify(next));
+    kv.set(KV_KEYS.activeWorkspace, next.id);
     setWorkspace((previous) => {
       if (previous && previous.id !== next.id) {
         // No cached query data may leak across workspaces.

@@ -1,5 +1,5 @@
-import { and, eq, like, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { attendees, checkIns } from "@/db/schema";
 import type { AttendeeStatusValue } from "../attendee.types";
 

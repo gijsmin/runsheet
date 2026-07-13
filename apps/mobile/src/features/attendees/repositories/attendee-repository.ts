@@ -20,10 +20,10 @@ import type {
   SyncAttendeeNode,
 } from "../attendee.types";
 import {
-  buildAttendeeListWhere,
   type AttendeeListFilter,
+  buildAttendeeListWhere,
 } from "../lib/attendee-search";
-import { serverNodeToRowValues } from "./attendee-row-mappers";
+import { buildSearchText, serverNodeToRowValues } from "./attendee-row-mappers";
 
 export const listAttendees = (
   db: AppDb,
@@ -223,13 +223,23 @@ export const applyPulledAttendees = (
   const nowIso = new Date().toISOString();
 
   db.transaction((tx) => {
+    const serverIds = nodes.map((node) => node.id);
+    const existingRows =
+      serverIds.length === 0
+        ? []
+        : tx
+            .select()
+            .from(attendees)
+            .where(inArray(attendees.serverId, serverIds))
+            .all();
+    const existingByServerId = new Map(
+      existingRows.map((row) => [row.serverId, row]),
+    );
+    const cleanRows: { localId: string; node: SyncAttendeeNode }[] = [];
+    const deletedLocalIds: string[] = [];
+
     for (const node of nodes) {
-      const existingRows = tx
-        .select()
-        .from(attendees)
-        .where(eq(attendees.serverId, node.id))
-        .all();
-      const existing = existingRows[0] ?? null;
+      const existing = existingByServerId.get(node.id) ?? null;
 
       if (existing && existing.syncStatus !== "synced") {
         // Local pending work: reconcile via the baseline merge rules — local
@@ -240,10 +250,11 @@ export const applyPulledAttendees = (
       }
 
       if (node.deletedAt !== null) {
-        if (existing) removeAttendeeRow(tx, existing.id);
+        if (existing) deletedLocalIds.push(existing.id);
         continue;
       }
 
+      const localId = existing?.id ?? node.id;
       const values = serverNodeToRowValues(node, {
         accountId: scope.accountId,
         workspaceId: scope.workspaceId,
@@ -254,13 +265,20 @@ export const applyPulledAttendees = (
       });
 
       tx.insert(attendees)
-        .values(values)
-        .onConflictDoUpdate({ target: attendees.serverId, set: values })
+        .values({ ...values, id: localId })
+        .onConflictDoUpdate({
+          target: attendees.serverId,
+          set: { ...values, id: localId },
+        })
         .run();
-
-      const localId = existing?.id ?? node.id;
-      replaceChildRows(tx, localId, scope, node);
+      cleanRows.push({ localId, node });
     }
+
+    if (deletedLocalIds.length > 0) {
+      tx.delete(attendees).where(inArray(attendees.id, deletedLocalIds)).run();
+    }
+
+    replaceCleanChildRows(tx, cleanRows, scope);
   });
 };
 
@@ -280,6 +298,7 @@ const mergeDirtyRow = (
     workspaceId: string;
     eventId: string;
     syncGeneration: number;
+    guestlistNamesById: ReadonlyMap<string, string>;
   },
   row: typeof attendees.$inferSelect,
   node: SyncAttendeeNode,
@@ -287,8 +306,13 @@ const mergeDirtyRow = (
   tx.update(attendees)
     .set({
       syncGeneration: scope.syncGeneration,
+      displayNumber: node.displayNumber,
+      displayId: node.displayId,
+      status: node.status,
+      source: node.source,
       serverVersion: node.version,
       serverUpdatedAt: node.updatedAt,
+      serverCreatedAt: node.createdAt,
     })
     .where(eq(attendees.id, row.id))
     .run();
@@ -318,10 +342,13 @@ const mergeDirtyRow = (
       op.type === "ATTENDEE_UPDATE" &&
       (op.status === "pending" || op.status === "failed"),
   );
+  const localPatch = updateOp
+    ? parsePayload<AttendeeUpdatePayload>(updateOp)
+    : {};
   const plan = planDirtyRowMerge({
     node,
     baseline: updateOp ? parseBaseline(updateOp) : null,
-    localPatch: updateOp ? parsePayload<AttendeeUpdatePayload>(updateOp) : {},
+    localPatch,
     localRow: {
       name: row.name,
       email: row.email,
@@ -330,7 +357,17 @@ const mergeDirtyRow = (
     },
   });
 
+  adoptDirtyRemoteChildren(tx, scope, row.id, node, localPatch, operations);
+
   if (plan.action === "conflict") {
+    adoptUntouchedServerFields(
+      tx,
+      scope,
+      row,
+      node.displayId,
+      plan.serverFields,
+      localPatch,
+    );
     recordConflict(tx, {
       accountId: scope.accountId,
       workspaceId: scope.workspaceId,
@@ -363,92 +400,233 @@ const mergeDirtyRow = (
       })
       .where(eq(outboxOperations.id, updateOp.id))
       .run();
-    const touched = new Set(Object.keys(baseline?.fields ?? {}));
-    tx.update(attendees)
-      .set({
-        ...(touched.has("name") ? {} : { name: plan.serverFields.name }),
-        ...(touched.has("email") ? {} : { email: plan.serverFields.email }),
-        ...(touched.has("guestlistId")
-          ? {}
-          : { guestlistId: plan.serverFields.guestlistId }),
-        ...(touched.has("eventDateIds")
-          ? {}
-          : {
-              eventDateIdsJson: JSON.stringify(
-                plan.serverFields.eventDateIds ?? [],
-              ),
-            }),
-        ...(updateOp.status === "failed" ? { syncStatus: "pending" } : {}),
-      })
-      .where(eq(attendees.id, row.id))
-      .run();
+    adoptUntouchedServerFields(
+      tx,
+      scope,
+      row,
+      node.displayId,
+      plan.serverFields,
+      localPatch,
+    );
+    if (updateOp.status === "failed") {
+      tx.update(attendees)
+        .set({ syncStatus: "pending" })
+        .where(eq(attendees.id, row.id))
+        .run();
+    }
   }
 };
 
-const removeAttendeeRow = (tx: Tx, localId: string): void => {
-  tx.delete(attendeeCustomFieldValues)
-    .where(eq(attendeeCustomFieldValues.attendeeId, localId))
+const adoptUntouchedServerFields = (
+  tx: Tx,
+  scope: { guestlistNamesById: ReadonlyMap<string, string> },
+  row: typeof attendees.$inferSelect,
+  displayId: string,
+  server: {
+    name?: string;
+    email?: string | null;
+    guestlistId?: string;
+    eventDateIds?: readonly string[];
+  },
+  localPatch: AttendeeUpdatePayload,
+): void => {
+  const name =
+    localPatch.name === undefined ? (server.name ?? row.name) : row.name;
+  const email =
+    localPatch.email === undefined ? (server.email ?? null) : row.email;
+  const guestlistId =
+    localPatch.guestlistId === undefined
+      ? (server.guestlistId ?? row.guestlistId)
+      : row.guestlistId;
+  tx.update(attendees)
+    .set({
+      name,
+      email,
+      guestlistId,
+      ...(localPatch.eventDateIds === undefined
+        ? { eventDateIdsJson: JSON.stringify(server.eventDateIds ?? []) }
+        : {}),
+      searchText: buildSearchText({
+        name,
+        email,
+        displayId,
+        guestlistName: scope.guestlistNamesById.get(guestlistId) ?? null,
+      }),
+    })
+    .where(eq(attendees.id, row.id))
     .run();
-  tx.delete(assignedItems).where(eq(assignedItems.attendeeId, localId)).run();
-  tx.delete(checkIns).where(eq(checkIns.attendeeId, localId)).run();
-  tx.delete(attendees).where(eq(attendees.id, localId)).run();
 };
 
-const replaceChildRows = (
+const adoptDirtyRemoteChildren = (
   tx: Tx,
-  localId: string,
   scope: { workspaceId: string; eventId: string },
+  localId: string,
   node: SyncAttendeeNode,
+  localPatch: AttendeeUpdatePayload,
+  operations: readonly (typeof outboxOperations.$inferSelect)[],
 ): void => {
-  tx.delete(attendeeCustomFieldValues)
+  const locallyEditedFields = new Set(
+    (localPatch.customFieldValues ?? []).map((value) => value.customFieldId),
+  );
+  const serverFields = new Map(
+    node.customFieldValues.map((value) => [value.customField.id, value.value]),
+  );
+  const currentFields = tx
+    .select()
+    .from(attendeeCustomFieldValues)
     .where(eq(attendeeCustomFieldValues.attendeeId, localId))
-    .run();
-  for (const value of node.customFieldValues) {
+    .all();
+  for (const current of currentFields) {
+    if (
+      !locallyEditedFields.has(current.customFieldId) &&
+      !serverFields.has(current.customFieldId)
+    ) {
+      tx.delete(attendeeCustomFieldValues)
+        .where(
+          and(
+            eq(attendeeCustomFieldValues.attendeeId, localId),
+            eq(attendeeCustomFieldValues.customFieldId, current.customFieldId),
+          ),
+        )
+        .run();
+    }
+  }
+  for (const [customFieldId, value] of serverFields) {
+    if (locallyEditedFields.has(customFieldId)) continue;
     tx.insert(attendeeCustomFieldValues)
       .values({
         attendeeId: localId,
-        customFieldId: value.customField.id,
+        customFieldId,
         workspaceId: scope.workspaceId,
         eventId: scope.eventId,
-        valueJson: value.value === null ? null : JSON.stringify(value.value),
+        valueJson: value === null ? null : JSON.stringify(value),
+      })
+      .onConflictDoUpdate({
+        target: [
+          attendeeCustomFieldValues.attendeeId,
+          attendeeCustomFieldValues.customFieldId,
+        ],
+        set: { valueJson: value === null ? null : JSON.stringify(value) },
       })
       .run();
   }
 
   tx.delete(assignedItems).where(eq(assignedItems.attendeeId, localId)).run();
-  for (const item of node.assignedItems) {
+  if (node.assignedItems.length > 0) {
     tx.insert(assignedItems)
-      .values({
-        id: item.id,
-        attendeeId: localId,
-        workspaceId: scope.workspaceId,
-        eventId: scope.eventId,
-        itemId: item.item.id,
-        itemName: item.item.name,
-        itemCategory: item.item.category,
-        eventDateId: item.eventDate?.id ?? null,
-        status: item.status,
-        issuedAt: item.issuedAt,
-      })
+      .values(
+        node.assignedItems.map((item) => ({
+          id: item.id,
+          attendeeId: localId,
+          workspaceId: scope.workspaceId,
+          eventId: scope.eventId,
+          itemId: item.item.id,
+          itemName: item.item.name,
+          itemCategory: item.item.category,
+          eventDateId: item.eventDate?.id ?? null,
+          status: item.status,
+          issuedAt: item.issuedAt,
+        })),
+      )
       .run();
+  }
+
+  const locallyUndoneDates = new Set(
+    operations
+      .filter((operation) => operation.type === "CHECK_IN_UNDO")
+      .map(
+        (operation) =>
+          parsePayload<{ eventDateId: string | null }>(operation).eventDateId ??
+          "",
+      ),
+  );
+  tx.delete(checkIns)
+    .where(and(eq(checkIns.attendeeId, localId), eq(checkIns.pending, 0)))
+    .run();
+  const remoteCheckIns = node.checkIns.filter(
+    (checkIn) => !locallyUndoneDates.has(checkIn.eventDate?.id ?? ""),
+  );
+  if (remoteCheckIns.length > 0) {
+    tx.insert(checkIns)
+      .values(
+        remoteCheckIns.map((checkIn) => ({
+          id: checkIn.id,
+          attendeeId: localId,
+          workspaceId: scope.workspaceId,
+          eventId: scope.eventId,
+          eventDateId: checkIn.eventDate?.id ?? "",
+          checkedInAt: checkIn.checkedInAt,
+          checkedInByName: checkedInByName(checkIn.checkedInBy),
+          pending: 0,
+        })),
+      )
+      .onConflictDoNothing()
+      .run();
+  }
+};
+
+const replaceCleanChildRows = (
+  tx: Tx,
+  rows: readonly { localId: string; node: SyncAttendeeNode }[],
+  scope: { workspaceId: string; eventId: string },
+): void => {
+  const localIds = rows.map((row) => row.localId);
+  if (localIds.length === 0) return;
+
+  tx.delete(attendeeCustomFieldValues)
+    .where(inArray(attendeeCustomFieldValues.attendeeId, localIds))
+    .run();
+  const fieldValues = rows.flatMap(({ localId, node }) =>
+    node.customFieldValues.map((value) => ({
+      attendeeId: localId,
+      customFieldId: value.customField.id,
+      workspaceId: scope.workspaceId,
+      eventId: scope.eventId,
+      valueJson: value.value === null ? null : JSON.stringify(value.value),
+    })),
+  );
+  if (fieldValues.length > 0) {
+    tx.insert(attendeeCustomFieldValues).values(fieldValues).run();
+  }
+
+  tx.delete(assignedItems)
+    .where(inArray(assignedItems.attendeeId, localIds))
+    .run();
+  const items = rows.flatMap(({ localId, node }) =>
+    node.assignedItems.map((item) => ({
+      id: item.id,
+      attendeeId: localId,
+      workspaceId: scope.workspaceId,
+      eventId: scope.eventId,
+      itemId: item.item.id,
+      itemName: item.item.name,
+      itemCategory: item.item.category,
+      eventDateId: item.eventDate?.id ?? null,
+      status: item.status,
+      issuedAt: item.issuedAt,
+    })),
+  );
+  if (items.length > 0) {
+    tx.insert(assignedItems).values(items).run();
   }
 
   // Adopt the server's active check-ins wholesale for clean rows; pending
   // local check-ins only exist on rows the caller skipped above.
-  tx.delete(checkIns).where(eq(checkIns.attendeeId, localId)).run();
-  for (const checkIn of node.checkIns) {
-    tx.insert(checkIns)
-      .values({
-        id: checkIn.id,
-        attendeeId: localId,
-        workspaceId: scope.workspaceId,
-        eventId: scope.eventId,
-        eventDateId: checkIn.eventDate?.id ?? "",
-        checkedInAt: checkIn.checkedInAt,
-        checkedInByName: checkedInByName(checkIn.checkedInBy),
-        pending: 0,
-      })
-      .run();
+  tx.delete(checkIns).where(inArray(checkIns.attendeeId, localIds)).run();
+  const pulledCheckIns = rows.flatMap(({ localId, node }) =>
+    node.checkIns.map((checkIn) => ({
+      id: checkIn.id,
+      attendeeId: localId,
+      workspaceId: scope.workspaceId,
+      eventId: scope.eventId,
+      eventDateId: checkIn.eventDate?.id ?? "",
+      checkedInAt: checkIn.checkedInAt,
+      checkedInByName: checkedInByName(checkIn.checkedInBy),
+      pending: 0,
+    })),
+  );
+  if (pulledCheckIns.length > 0) {
+    tx.insert(checkIns).values(pulledCheckIns).run();
   }
 };
 
@@ -510,4 +688,23 @@ export const countAttendeesForEvent = (db: AppDb, eventId: string): number => {
     )
     .all();
   return rows[0]?.count ?? 0;
+};
+
+/** Downloaded attendee counts for every event in one workspace. */
+export const countAttendeesByEvent = (
+  db: AppDb,
+  workspaceId: string,
+): ReadonlyMap<string, number> => {
+  const rows = db
+    .select({ eventId: attendees.eventId, count: sql<number>`COUNT(*)` })
+    .from(attendees)
+    .where(
+      and(
+        eq(attendees.workspaceId, workspaceId),
+        ne(attendees.deletedRemotely, 1),
+      ),
+    )
+    .groupBy(attendees.eventId)
+    .all();
+  return new Map(rows.map((row) => [row.eventId, row.count]));
 };

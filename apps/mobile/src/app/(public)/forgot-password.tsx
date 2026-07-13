@@ -8,8 +8,9 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { StyleSheet, Text, View } from "react-native";
 import { useMutation } from "urql";
-import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header";
+import { RequestPasswordReset } from "@/features/auth/graphql/operations";
+import { fromCombinedError, userMessage } from "@/lib/app-error";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetButton } from "@/ui/runsheet-button";
 import { RunsheetFormField } from "@/ui/runsheet-form-field";
@@ -21,6 +22,7 @@ export default function ForgotPasswordScreen() {
   const { theme } = useTheme();
   const router = useRouter();
   const [submitted, setSubmitted] = useState(false);
+  const [rootError, setRootError] = useState<string | null>(null);
   const [, requestReset] = useMutation(RequestPasswordReset);
   const {
     control,
@@ -33,9 +35,12 @@ export default function ForgotPasswordScreen() {
   });
 
   const submit = handleSubmit(async (input) => {
-    // Enumeration-safe by design: the server always reports success, and so
-    // does this screen — even on transport errors we show the neutral state.
-    await requestReset({ input });
+    setRootError(null);
+    const result = await requestReset({ input });
+    if (result.error) {
+      setRootError(userMessage(fromCombinedError(result.error)));
+      return;
+    }
     setSubmitted(true);
   });
 
@@ -88,6 +93,14 @@ export default function ForgotPasswordScreen() {
         loading={isSubmitting}
         onPress={() => void submit()}
       />
+      {rootError ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: theme.colors.destructive }}
+        >
+          {rootError}
+        </Text>
+      ) : null}
       <RunsheetButton
         label="Back to sign in"
         onPress={() => router.back()}

@@ -10,13 +10,7 @@ type ComparableFields = {
   customFieldValues?: readonly { customFieldId: string; value: unknown }[];
 };
 
-const FIELD_KEYS = [
-  "name",
-  "email",
-  "guestlistId",
-  "eventDateIds",
-  "customFieldValues",
-] as const;
+const FIELD_KEYS = ["name", "email", "guestlistId", "eventDateIds"] as const;
 type FieldKey = (typeof FIELD_KEYS)[number];
 
 const nodeFields = (node: SyncAttendeeNode): Required<ComparableFields> => ({
@@ -37,17 +31,6 @@ const fieldEquals = (key: FieldKey, a: unknown, b: unknown): boolean => {
     const right = [...((b as readonly string[] | undefined) ?? [])].sort();
     return JSON.stringify(left) === JSON.stringify(right);
   }
-  if (key === "customFieldValues") {
-    const normalize = (
-      values: readonly { customFieldId: string; value: unknown }[] | undefined,
-    ) =>
-      JSON.stringify(
-        [...(values ?? [])]
-          .map((entry) => [entry.customFieldId, entry.value ?? null] as const)
-          .sort(([idA], [idB]) => idA.localeCompare(idB)),
-      );
-    return normalize(a as never) === normalize(b as never);
-  }
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 };
 
@@ -62,7 +45,8 @@ export type DirtyMergePlan =
     }
   | {
       action: "conflict";
-      conflictFields: readonly FieldKey[];
+      conflictFields: readonly string[];
+      serverFields: ComparableFields;
       serverSnapshot: ComparableFields;
       localSnapshot: ComparableFields;
     }
@@ -97,7 +81,8 @@ export const planDirtyRowMerge = (args: {
     };
   }
 
-  const conflictFields: FieldKey[] = [];
+  const conflictFields: string[] = [];
+  const scalarConflictFields: FieldKey[] = [];
   for (const key of FIELD_KEYS) {
     if (!(key in args.baseline.fields)) continue; // untouched → server wins
     const baselineValue = args.baseline.fields[key];
@@ -106,21 +91,57 @@ export const planDirtyRowMerge = (args: {
     if (fieldEquals(key, serverValue, baselineValue)) continue;
     if (fieldEquals(key, serverValue, localValue)) continue;
     conflictFields.push(key);
+    scalarConflictFields.push(key);
+  }
+
+  const baselineCustomValues = new Map(
+    (args.baseline.fields.customFieldValues ?? []).map((entry) => [
+      entry.customFieldId,
+      entry.value,
+    ]),
+  );
+  const serverCustomValues = new Map(
+    server.customFieldValues.map((entry) => [entry.customFieldId, entry.value]),
+  );
+  const customServerSnapshot: Array<{
+    customFieldId: string;
+    value: unknown;
+  }> = [];
+  const customLocalSnapshot: Array<{
+    customFieldId: string;
+    value: unknown;
+  }> = [];
+  for (const local of args.localPatch.customFieldValues ?? []) {
+    const baselineValue = baselineCustomValues.get(local.customFieldId) ?? null;
+    const serverValue = serverCustomValues.get(local.customFieldId) ?? null;
+    if (fieldEquals("name", serverValue, baselineValue)) continue;
+    if (fieldEquals("name", serverValue, local.value)) continue;
+    conflictFields.push(`customFieldValues:${local.customFieldId}`);
+    customServerSnapshot.push({
+      customFieldId: local.customFieldId,
+      value: serverValue,
+    });
+    customLocalSnapshot.push(local);
   }
 
   if (conflictFields.length > 0) {
     const localSnapshot: ComparableFields = {};
-    for (const key of conflictFields) {
+    for (const key of scalarConflictFields) {
       (localSnapshot as Record<string, unknown>)[key] =
         args.localPatch[key] ?? args.localRow[key];
     }
     const serverSnapshot: ComparableFields = {};
-    for (const key of conflictFields) {
+    for (const key of scalarConflictFields) {
       (serverSnapshot as Record<string, unknown>)[key] = server[key];
+    }
+    if (customServerSnapshot.length > 0) {
+      serverSnapshot.customFieldValues = customServerSnapshot;
+      localSnapshot.customFieldValues = customLocalSnapshot;
     }
     return {
       action: "conflict",
       conflictFields,
+      serverFields: server,
       serverSnapshot,
       localSnapshot,
     };

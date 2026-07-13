@@ -48,7 +48,10 @@
       "**/*.test.tsx",
       "**/*.spec.ts",
       "**/*.stories.tsx",
-      "**/paraglide/**"
+      "**/paraglide/**",
+      "src/routeTree.gen.ts",
+      "src/app/router.tsx",
+      "src/app/providers.tsx"
     ]
   }
 }

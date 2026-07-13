@@ -2,11 +2,11 @@ import {
   createAttendeeInputSchema,
   normalizeAttendeeCustomFieldValue,
 } from "@runsheet/validation";
-import type { StoredCustomField } from "../attendee.types";
 import type {
   AttendeeCreatePayload,
   AttendeeUpdatePayload,
 } from "@/sync/outbox-types";
+import type { StoredCustomField } from "../attendee.types";
 
 /** Raw form state; custom field values keyed by definition id. */
 export type AttendeeFormValues = {

@@ -1,5 +1,12 @@
-import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  Pressable,
+  StyleSheet,
+  Text,
+  type TextInput,
+  View,
+} from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetButton } from "@/ui/runsheet-button";
 import { RunsheetFormField } from "@/ui/runsheet-form-field";
@@ -28,21 +35,28 @@ type AttendeeFormProps = {
   initialValues: AttendeeFormValues;
   submitLabel: string;
   onSubmit: (values: ValidatedAttendeeForm) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 type SelectableChipProps = {
   label: string;
   selected: boolean;
   onPress: () => void;
+  role: "checkbox" | "radio";
 };
 
-const SelectableChip = ({ label, selected, onPress }: SelectableChipProps) => {
+const SelectableChip = ({
+  label,
+  selected,
+  onPress,
+  role,
+}: SelectableChipProps) => {
   const { theme } = useTheme();
   return (
-    <Text
+    <Pressable
       accessibilityLabel={label}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityRole={role}
+      accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={[
         styles.chip,
@@ -52,14 +66,21 @@ const SelectableChip = ({ label, selected, onPress }: SelectableChipProps) => {
             : theme.colors.subtleSurface,
           borderColor: selected ? theme.colors.accent : theme.colors.border,
           borderRadius: theme.radius.md,
-          color: selected ? theme.colors.accent : theme.colors.secondaryText,
-          fontSize: theme.fontSize.caption,
-          fontWeight: selected ? "600" : "400",
         },
       ]}
     >
-      {label}
-    </Text>
+      <Text
+        style={{
+          color: selected
+            ? theme.colors.accentText
+            : theme.colors.secondaryText,
+          fontSize: theme.fontSize.caption,
+          fontWeight: selected ? "600" : "400",
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 };
 
@@ -75,9 +96,19 @@ export const AttendeeForm = ({
   initialValues,
   submitLabel,
   onSubmit,
+  onDirtyChange,
 }: AttendeeFormProps) => {
   const [values, setValues] = useState<AttendeeFormValues>(initialValues);
   const [errors, setErrors] = useState<AttendeeFormErrors>({});
+  const initialValuesRef = useRef(initialValues);
+  const nameRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInput>(null);
+
+  useEffect(() => {
+    onDirtyChange?.(
+      JSON.stringify(values) !== JSON.stringify(initialValuesRef.current),
+    );
+  }, [values, onDirtyChange]);
 
   const activeGuestlist =
     guestlists.find((guestlist) => guestlist.id === values.guestlistId) ?? null;
@@ -91,6 +122,17 @@ export const AttendeeForm = ({
     });
     if (!result.ok) {
       setErrors(result.errors);
+      const firstError =
+        result.errors.name ??
+        result.errors.email ??
+        result.errors.guestlistId ??
+        result.errors.eventDateIds ??
+        Object.values(result.errors.customFields ?? {})[0];
+      if (firstError) {
+        AccessibilityInfo.announceForAccessibility(`Form error: ${firstError}`);
+      }
+      if (result.errors.name) nameRef.current?.focus();
+      else if (result.errors.email) emailRef.current?.focus();
       return;
     }
     setErrors({});
@@ -101,22 +143,27 @@ export const AttendeeForm = ({
     <View>
       <RunsheetFormField error={errors.name} label="Name *">
         <RunsheetTextField
+          ref={nameRef}
           accessibilityLabel="Name"
           autoFocus
           invalid={Boolean(errors.name)}
           onChangeText={(name) => setValues((prev) => ({ ...prev, name }))}
+          onSubmitEditing={() => emailRef.current?.focus()}
+          returnKeyType="next"
           value={values.name}
         />
       </RunsheetFormField>
 
       <RunsheetFormField error={errors.email} label="Email">
         <RunsheetTextField
+          ref={emailRef}
           accessibilityLabel="Email"
           autoCapitalize="none"
           autoComplete="email"
           invalid={Boolean(errors.email)}
           keyboardType="email-address"
           onChangeText={(email) => setValues((prev) => ({ ...prev, email }))}
+          returnKeyType="done"
           value={values.email}
         />
       </RunsheetFormField>
@@ -131,6 +178,7 @@ export const AttendeeForm = ({
                 setValues((prev) => ({ ...prev, guestlistId: guestlist.id }))
               }
               selected={values.guestlistId === guestlist.id}
+              role="radio"
             />
           ))}
         </View>
@@ -154,6 +202,7 @@ export const AttendeeForm = ({
                     }))
                   }
                   selected={selected}
+                  role="checkbox"
                 />
               );
             })}
@@ -189,7 +238,10 @@ export const AttendeeForm = ({
 
 const styles = StyleSheet.create({
   chip: {
+    alignItems: "center",
     borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: "center",
+    minHeight: 44,
     overflow: "hidden",
     paddingHorizontal: 12,
     paddingVertical: 8,

@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { useLocalQuery } from "@/db/use-local-query";
 import { outboxOperations } from "@/db/schema";
+import { useLocalQuery } from "@/db/use-local-query";
 import {
   type SyncConflictRow,
   unresolvedConflictForEntity,

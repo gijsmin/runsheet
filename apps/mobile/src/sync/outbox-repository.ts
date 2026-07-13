@@ -66,12 +66,21 @@ export const listOperationsForEntity = (
  * unacknowledged operation. Acked ops are deleted, so "no lower id for the
  * same entity" is both strict per-entity FIFO and blocked-behind-failure.
  */
-export const nextDispatchable = (db: DbLike, now: string): OutboxRow | null => {
+export const nextDispatchable = (
+  db: DbLike,
+  now: string,
+  scope: { accountId: string; workspaceId: string; eventId: string | null },
+): OutboxRow | null => {
   const rows = db
     .select()
     .from(outboxOperations)
     .where(
       and(
+        eq(outboxOperations.accountId, scope.accountId),
+        eq(outboxOperations.workspaceId, scope.workspaceId),
+        ...(scope.eventId === null
+          ? []
+          : [eq(outboxOperations.eventId, scope.eventId)]),
         eq(outboxOperations.status, "pending"),
         sql`(${outboxOperations.nextAttemptAt} IS NULL OR ${outboxOperations.nextAttemptAt} <= ${now})`,
         sql`NOT EXISTS (
@@ -184,19 +193,28 @@ export type OutboxCounts = {
 
 export const countOutbox = (
   db: DbLike,
-  scope?: { workspaceId?: string },
+  scope?: {
+    accountId?: string;
+    workspaceId?: string;
+    eventId?: string | null;
+  },
 ): OutboxCounts => {
+  const filters = [
+    ...(scope?.accountId
+      ? [eq(outboxOperations.accountId, scope.accountId)]
+      : []),
+    ...(scope?.workspaceId
+      ? [eq(outboxOperations.workspaceId, scope.workspaceId)]
+      : []),
+    ...(scope?.eventId ? [eq(outboxOperations.eventId, scope.eventId)] : []),
+  ];
   const rows = db
     .select({
       status: outboxOperations.status,
       count: sql<number>`COUNT(*)`,
     })
     .from(outboxOperations)
-    .where(
-      scope?.workspaceId
-        ? eq(outboxOperations.workspaceId, scope.workspaceId)
-        : undefined,
-    )
+    .where(filters.length > 0 ? and(...filters) : undefined)
     .groupBy(outboxOperations.status)
     .all();
 
@@ -209,9 +227,21 @@ export const countOutbox = (
 };
 
 /** Recovery after a crash: an op stuck inflight from a dead process is retryable. */
-export const resetStuckInflight = (db: DbLike): void => {
+export const resetStuckInflight = (
+  db: DbLike,
+  scope: { accountId: string; workspaceId: string; eventId: string | null },
+): void => {
   db.update(outboxOperations)
     .set({ status: "pending" })
-    .where(eq(outboxOperations.status, "inflight"))
+    .where(
+      and(
+        eq(outboxOperations.accountId, scope.accountId),
+        eq(outboxOperations.workspaceId, scope.workspaceId),
+        ...(scope.eventId === null
+          ? []
+          : [eq(outboxOperations.eventId, scope.eventId)]),
+        eq(outboxOperations.status, "inflight"),
+      ),
+    )
     .run();
 };

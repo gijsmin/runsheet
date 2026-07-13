@@ -11,8 +11,8 @@ export const isDeviceOnline = async (): Promise<boolean> => {
   try {
     const state = await Network.getNetworkStateAsync();
     return state.isConnected === true;
-  } catch (cause) {
-    devLog("connectivity.check_failed", { cause: String(cause) });
+  } catch {
+    devLog("connectivity.check_failed", {});
     return false;
   }
 };

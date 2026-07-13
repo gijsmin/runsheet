@@ -1,5 +1,6 @@
 import type { ErrorCode } from "@runsheet/validation";
 import type { CombinedError } from "urql";
+import { z } from "zod";
 
 /** Coarse, screen-facing failure categories. Screens branch on these, never on message strings. */
 export type AppErrorCategory =
@@ -78,13 +79,27 @@ export const fromFetchFailure = (cause: unknown): AppError => {
   });
 };
 
-type RestErrorBody = {
-  error?: { code?: string; message?: string; path?: string[] } | string;
-};
+const restErrorBodySchema = z.object({
+  error: z.union([
+    z.string(),
+    z.object({
+      code: z.string(),
+      message: z.string(),
+      path: z.array(z.string()).optional(),
+    }),
+  ]),
+});
 
 /** Maps a non-2xx REST response body from the API's error envelope. */
 export const fromRestResponse = (status: number, body: unknown): AppError => {
-  const parsed = (body ?? {}) as RestErrorBody;
+  const result = restErrorBodySchema.safeParse(body);
+  if (!result.success) {
+    return new AppError({
+      category: status >= 500 ? "serverFailure" : "unknown",
+      message: "Unexpected server response",
+    });
+  }
+  const parsed = result.data;
   if (typeof parsed.error === "string") {
     // Rate-limit envelope: { error: "rate_limited" }
     return new AppError({

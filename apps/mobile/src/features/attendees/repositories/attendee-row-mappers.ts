@@ -59,4 +59,3 @@ export const serverNodeToRowValues = (
   serverCreatedAt: node.createdAt,
   localUpdatedAt: scope.nowIso,
 });
-

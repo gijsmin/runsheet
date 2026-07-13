@@ -17,11 +17,15 @@ export type ColorTokens = {
   mutedText: string;
   border: string;
   strongBorder: string;
+  /** Brand fill used behind high-contrast button text. */
   accent: string;
+  /** Brand color used for links, icons, and text on neutral surfaces. */
+  accentText: string;
   accentPressed: string;
   accentSubtle: string;
   onAccent: string;
   destructive: string;
+  destructiveBackground: string;
   success: string;
   warning: string;
   inputBackground: string;
@@ -43,10 +47,12 @@ export const lightColors: ColorTokens = {
   border: "rgba(0,0,0,0.09)",
   strongBorder: "rgba(0,0,0,0.14)",
   accent: "#4f5bc4",
+  accentText: "#4f5bc4",
   accentPressed: "#4348a8",
   accentSubtle: "#ebecfb",
   onAccent: "#ffffff",
   destructive: "#c2362f",
+  destructiveBackground: "#c2362f",
   success: "#00b86c",
   warning: "#f2c94c",
   inputBackground: "#ffffff",
@@ -67,11 +73,13 @@ export const darkColors: ColorTokens = {
   mutedText: "#8a8f98",
   border: "#23252a",
   strongBorder: "#2d2f34",
-  accent: "#5e6ad2",
-  accentPressed: "#828fff",
+  accent: "#5662c7",
+  accentText: "#9da5ff",
+  accentPressed: "#4348a8",
   accentSubtle: "rgba(94,106,210,0.18)",
   onAccent: "#ffffff",
   destructive: "#eb5757",
+  destructiveBackground: "#c2362f",
   success: "#00b86c",
   warning: "#f2c94c",
   inputBackground: "#16181f",

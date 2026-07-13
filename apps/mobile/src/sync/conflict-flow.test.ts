@@ -1,13 +1,16 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
+  attendeeCustomFieldValues,
   attendees,
+  checkIns,
   guestlists,
   outboxOperations,
   syncConflicts,
 } from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import {
+  discardFailedOperation,
   resolveConflictKeepLocal,
   resolveConflictTakeServer,
 } from "@/features/attendees/repositories/attendee-conflict-actions";
@@ -15,10 +18,17 @@ import {
   applyPulledAttendees,
   getAttendeeDetail,
 } from "@/features/attendees/repositories/attendee-repository";
-import { updateAttendeeLocal } from "@/features/attendees/repositories/attendee-write-repository";
+import {
+  undoCheckInLocal,
+  updateAttendeeLocal,
+} from "@/features/attendees/repositories/attendee-write-repository";
 import { makeTestDb } from "@/test/sqlite";
 import { unresolvedConflictForEntity } from "./conflict-repository";
-import { parseBaseline } from "./outbox-types";
+import {
+  type AttendeeUpdatePayload,
+  parseBaseline,
+  parsePayload,
+} from "./outbox-types";
 
 const scope = (generation: number) => ({
   accountId: "user-1",
@@ -153,5 +163,133 @@ describe("pull-time conflict handling on dirty rows", () => {
     if (!conflict) throw new Error("expected conflict");
     resolveConflictTakeServer(db, conflict);
     expect(getAttendeeDetail(db, "srv-1")).toBeNull();
+  });
+
+  it("taking server keeps unrelated edits and the original operation key", () => {
+    const db = setup();
+    updateAttendeeLocal(db, {
+      localId: "srv-1",
+      patch: { email: "local@example.test" },
+      newIdempotencyKey: "idem-2",
+    });
+    applyPulledAttendees(db, scope(2), [
+      node({ name: "Server Rename", version: 2 }),
+    ]);
+    const conflict = unresolvedConflictForEntity(db, "srv-1");
+    if (!conflict) throw new Error("expected conflict");
+
+    resolveConflictTakeServer(db, conflict);
+
+    const detail = getAttendeeDetail(db, "srv-1");
+    expect(detail?.name).toBe("Server Rename");
+    expect(detail?.email).toBe("local@example.test");
+    const [operation] = db.select().from(outboxOperations).all();
+    if (!operation) throw new Error("expected remaining edit");
+    expect(operation.idempotencyKey).toBe("idem-2");
+    expect(parsePayload<AttendeeUpdatePayload>(operation)).toEqual({
+      email: "local@example.test",
+    });
+    expect(parseBaseline(operation)?.baseVersion).toBe(2);
+  });
+});
+
+describe("failed operation recovery", () => {
+  it("restores the exact custom-field baseline when discarding an update", () => {
+    const db = makeTestDb();
+    db.insert(guestlists)
+      .values({
+        id: "gl-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        name: "VIP",
+        slug: "vip",
+        codePrefix: "VIP",
+        status: "ACTIVE",
+      })
+      .run();
+    applyPulledAttendees(db, scope(1), [
+      node({
+        customFieldValues: [
+          { customField: { id: "cf-1" }, value: "original" },
+          { customField: { id: "cf-2" }, value: 7 },
+        ],
+      }),
+    ]);
+    updateAttendeeLocal(db, {
+      localId: "srv-1",
+      patch: {
+        customFieldValues: [
+          { customFieldId: "cf-1", value: "changed" },
+          { customFieldId: "cf-3", value: true },
+        ],
+      },
+      newIdempotencyKey: "idem-update",
+    });
+    const [operation] = db.select().from(outboxOperations).all();
+    if (!operation) throw new Error("expected update operation");
+
+    discardFailedOperation(db, operation);
+
+    const values = db
+      .select()
+      .from(attendeeCustomFieldValues)
+      .all()
+      .map((value) => ({
+        id: value.customFieldId,
+        value: value.valueJson === null ? null : JSON.parse(value.valueJson),
+      }))
+      .sort((left, right) => left.id.localeCompare(right.id));
+    expect(values).toEqual([
+      { id: "cf-1", value: "original" },
+      { id: "cf-2", value: 7 },
+    ]);
+  });
+
+  it("restores the exact check-in when discarding an undo", () => {
+    const db = makeTestDb();
+    db.insert(guestlists)
+      .values({
+        id: "gl-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        name: "VIP",
+        slug: "vip",
+        codePrefix: "VIP",
+        status: "ACTIVE",
+      })
+      .run();
+    applyPulledAttendees(db, scope(1), [
+      node({
+        checkIns: [
+          {
+            id: "check-in-1",
+            eventDate: { id: "date-1" },
+            checkedInAt: "2026-07-01T12:34:56.000Z",
+            checkedInBy: { firstName: "Door", lastName: "staff" },
+          },
+        ],
+      }),
+    ]);
+    expect(
+      undoCheckInLocal(db, {
+        localId: "srv-1",
+        eventDateId: "date-1",
+        idempotencyKey: "idem-undo",
+      }),
+    ).toBe("queued");
+    const [operation] = db.select().from(outboxOperations).all();
+    if (!operation) throw new Error("expected undo operation");
+
+    discardFailedOperation(db, operation);
+
+    expect(db.select().from(checkIns).all()).toEqual([
+      expect.objectContaining({
+        id: "check-in-1",
+        eventDateId: "date-1",
+        checkedInAt: "2026-07-01T12:34:56.000Z",
+        checkedInByName: "Door staff",
+        pending: 0,
+      }),
+    ]);
   });
 });

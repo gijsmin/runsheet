@@ -98,7 +98,7 @@ describe("runPush", () => {
     });
 
     const transport = okTransport();
-    const summary = await runPush(db, transport);
+    const summary = await runPush(db, transport, scope);
 
     expect(summary.acked).toBe(2);
     const [row] = db
@@ -123,6 +123,35 @@ describe("runPush", () => {
     ]);
   });
 
+  it("drains only the selected event while workspace sync may drain all events", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    createAttendeeLocal(db, {
+      localId: "local-2",
+      idempotencyKey: "idem-create-2",
+      accountId: scope.accountId,
+      workspaceId: scope.workspaceId,
+      eventId: "ev-2",
+      input: {
+        guestlistId: "gl-2",
+        name: "Second event",
+        eventDateIds: [],
+        customFieldValues: [],
+      },
+    });
+    const transport = okTransport({
+      createAttendee: vi.fn(async ({ input }) => serverNode(input.name)),
+    });
+
+    await runPush(db, transport, scope);
+    expect(db.select().from(outboxOperations).all()).toEqual([
+      expect.objectContaining({ eventId: "ev-2" }),
+    ]);
+
+    await runPush(db, transport, { ...scope, eventId: null });
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+  });
+
   it("replays are safe: retryable failure then success acks exactly once", async () => {
     const db = makeTestDb();
     createLocal(db);
@@ -136,7 +165,7 @@ describe("runPush", () => {
         .mockResolvedValue(serverNode("srv-new")),
     });
 
-    const first = await runPush(db, failing);
+    const first = await runPush(db, failing, scope);
     expect(first.acked).toBe(0);
     const [pendingOp] = db.select().from(outboxOperations).all();
     expect(pendingOp?.status).toBe("pending");
@@ -145,7 +174,7 @@ describe("runPush", () => {
 
     // Clear the backoff (connectivity-restore path) and retry.
     db.update(outboxOperations).set({ nextAttemptAt: null }).run();
-    const second = await runPush(db, failing);
+    const second = await runPush(db, failing, scope);
     expect(second.acked).toBe(1);
     expect(db.select().from(outboxOperations).all()).toEqual([]);
   });
@@ -161,7 +190,7 @@ describe("runPush", () => {
         ),
     });
 
-    const summary = await runPush(db, transport);
+    const summary = await runPush(db, transport, scope);
     expect(summary.paused).toBe(true);
     const [op] = db.select().from(outboxOperations).all();
     expect(op?.status).toBe("pending");
@@ -171,7 +200,7 @@ describe("runPush", () => {
   it("treats a check-in conflict as success-equivalent and confirms the local row", async () => {
     const db = makeTestDb();
     createLocal(db);
-    await runPush(db, okTransport()); // ack the create first
+    await runPush(db, okTransport(), scope); // ack the create first
     checkInLocal(db, {
       localId: "local-1",
       eventDateId: null,
@@ -181,17 +210,51 @@ describe("runPush", () => {
     });
 
     const transport = okTransport({
-      checkIn: vi
-        .fn()
-        .mockRejectedValue(
-          new AppError({ category: "conflict", message: "already" }),
-        ),
+      checkIn: vi.fn().mockRejectedValue(
+        new AppError({
+          category: "conflict",
+          message: "already",
+          details: { reason: "ALREADY_CHECKED_IN" },
+        }),
+      ),
     });
-    const summary = await runPush(db, transport);
+    const summary = await runPush(db, transport, scope);
     expect(summary.acked).toBe(1);
     const rows = db.select().from(checkIns).all();
     expect(rows).toEqual([expect.objectContaining({ pending: 0 })]);
     expect(db.select().from(outboxOperations).all()).toEqual([]);
+  });
+
+  it("never auto-acks an undo or an unrecognized conflict", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    await runPush(db, okTransport(), scope);
+    checkInLocal(db, {
+      localId: "local-1",
+      eventDateId: null,
+      checkInLocalId: "local-checkin-1",
+      idempotencyKey: "idem-checkin",
+      checkedInByName: "Me",
+    });
+    await runPush(db, okTransport(), scope);
+    undoCheckInLocal(db, {
+      localId: "local-1",
+      eventDateId: null,
+      idempotencyKey: "idem-undo",
+    });
+
+    const transport = okTransport({
+      undoCheckIn: vi
+        .fn()
+        .mockRejectedValue(
+          new AppError({ category: "conflict", message: "conflict" }),
+        ),
+    });
+    const summary = await runPush(db, transport, scope);
+
+    expect(summary.acked).toBe(0);
+    const [operation] = db.select().from(outboxOperations).all();
+    expect(operation?.status).toBe("needs_review");
   });
 
   it("marks a validation failure permanent and flags the attendee", async () => {
@@ -205,11 +268,25 @@ describe("runPush", () => {
         ),
     });
 
-    await runPush(db, transport);
+    await runPush(db, transport, scope);
     const [op] = db.select().from(outboxOperations).all();
     expect(op?.status).toBe("failed");
     const [row] = db.select().from(attendees).all();
     expect(row?.syncStatus).toBe("failed");
+  });
+
+  it("quarantines corrupt outbox payloads for explicit review", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    db.update(outboxOperations).set({ payloadJson: "{invalid" }).run();
+    const transport = okTransport();
+
+    await runPush(db, transport, scope);
+
+    expect(transport.createAttendee).not.toHaveBeenCalled();
+    expect(db.select().from(outboxOperations).all()[0]?.status).toBe(
+      "needs_review",
+    );
   });
 
   it("blocks operations behind a failed create and dispatches nothing for them", async () => {
@@ -230,7 +307,7 @@ describe("runPush", () => {
         ),
     });
 
-    await runPush(db, transport);
+    await runPush(db, transport, scope);
     expect(transport.checkIn).not.toHaveBeenCalled();
     const ops = db.select().from(outboxOperations).all();
     expect(ops.map((op) => op.status).sort()).toEqual(["failed", "pending"]);
@@ -239,7 +316,7 @@ describe("runPush", () => {
   it("sends the baseline version as expectedVersion on updates", async () => {
     const db = makeTestDb();
     createLocal(db);
-    await runPush(db, okTransport());
+    await runPush(db, okTransport(), scope);
     updateAttendeeLocal(db, {
       localId: "local-1",
       patch: { name: "Ada L." },
@@ -247,7 +324,7 @@ describe("runPush", () => {
     });
 
     const transport = okTransport();
-    await runPush(db, transport);
+    await runPush(db, transport, scope);
     expect(transport.updateAttendee).toHaveBeenCalledWith(
       expect.objectContaining({
         attendeeServerId: "srv-new",
@@ -260,7 +337,7 @@ describe("runPush", () => {
   it("undo of an unsent check-in cancels locally without any dispatch", async () => {
     const db = makeTestDb();
     createLocal(db);
-    await runPush(db, okTransport());
+    await runPush(db, okTransport(), scope);
     checkInLocal(db, {
       localId: "local-1",
       eventDateId: null,
@@ -277,7 +354,7 @@ describe("runPush", () => {
     expect(result).toBe("cancelled-unsent");
     expect(db.select().from(checkIns).all()).toEqual([]);
     const transport = okTransport();
-    await runPush(db, transport);
+    await runPush(db, transport, scope);
     expect(transport.checkIn).not.toHaveBeenCalled();
     expect(transport.undoCheckIn).not.toHaveBeenCalled();
   });

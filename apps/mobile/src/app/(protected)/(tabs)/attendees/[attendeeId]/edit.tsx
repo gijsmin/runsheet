@@ -1,5 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
 import { AttendeeForm } from "@/features/attendees/components/attendee-form";
@@ -9,14 +11,17 @@ import {
   isEmptyPatch,
   toUpdatePatch,
 } from "@/features/attendees/lib/attendee-form-model";
+import { canOpenAttendeeRoute } from "@/features/attendees/lib/route-permissions";
 import { updateAttendeeLocal } from "@/features/attendees/repositories/attendee-write-repository";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
+import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
-import { useAuth } from "@/auth/auth-provider";
 import { newLocalId } from "@/lib/ids";
+import { useUnsavedNavigation } from "@/lib/use-unsaved-navigation";
 import { refreshOutboxCounts } from "@/sync/push-runner";
 import { runSync } from "@/sync/sync-coordinator";
 import { useTheme } from "@/theme/theme-provider";
+import { RunsheetDialog } from "@/ui/runsheet-dialog";
 import { RunsheetScreen } from "@/ui/runsheet-screen";
 
 // Expo Router requires default exports for route files.
@@ -29,11 +34,29 @@ export default function EditAttendeeScreen() {
   const { activeEvent } = useActiveEvent();
   const { detail, dates } = useAttendeeDetail(attendeeId ?? "");
   const guestlists = useEventGuestlists(detail?.eventId ?? null);
+  const permissions = useEventPermissions(detail?.eventId ?? null);
+  const [dirty, setDirty] = useState(false);
+  const navigationGuard = useUnsavedNavigation(dirty);
 
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
+  const canEdit = canOpenAttendeeRoute(permissions, "edit");
+
+  useEffect(() => {
+    if (detail === undefined) return;
+    if (detail && canEdit) return;
+    router.replace({
+      pathname: "/attendees",
+      params: {
+        notice: detail
+          ? "You no longer have permission to edit attendees."
+          : "That attendee is no longer available.",
+      },
+    });
+  }, [detail, canEdit, router]);
 
   if (detail === undefined) return <RunsheetScreen>{null}</RunsheetScreen>;
-  if (detail === null || !workspace || !accountId) {
+  if (detail === null || !canEdit) return null;
+  if (!workspace || !accountId) {
     return (
       <RunsheetScreen>
         <Stack.Screen options={{ title: "Edit attendee" }} />
@@ -93,12 +116,32 @@ export default function EditAttendeeScreen() {
                 "outbox-append",
               );
             }
+            navigationGuard.allowNext();
             router.back();
           }}
+          onDirtyChange={setDirty}
           submitLabel="Save changes"
           timezone={activeEvent?.timezone ?? "UTC"}
         />
       </RunsheetScreen>
+      <RunsheetDialog
+        actions={[
+          {
+            label: "Discard changes",
+            onPress: navigationGuard.discard,
+            variant: "destructive",
+          },
+          {
+            label: "Keep editing",
+            onPress: navigationGuard.stay,
+            variant: "secondary",
+          },
+        ]}
+        message="Your attendee edits have not been saved."
+        onDismiss={navigationGuard.stay}
+        title="Discard unsaved changes?"
+        visible={navigationGuard.visible}
+      />
     </>
   );
 }

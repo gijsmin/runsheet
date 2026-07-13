@@ -1,5 +1,11 @@
 import * as SecureStore from "expo-secure-store";
-import { fromFetchFailure, fromRestResponse } from "@/lib/app-error";
+import { z } from "zod";
+import {
+  AppError,
+  fromFetchFailure,
+  fromRestResponse,
+  localDbFailure,
+} from "@/lib/app-error";
 import { devLog } from "@/lib/dev-log";
 import { env } from "@/lib/env";
 
@@ -15,13 +21,17 @@ const SESSION_KEY = "runsheet.session.v1";
 const ACCESS_EXPIRY_SKEW_MS = 30_000;
 const REQUEST_TIMEOUT_MS = 15_000;
 
-type StoredSession = {
-  accessToken: string;
-  accessTokenExpiresAt: string;
-  refreshToken: string;
-  refreshTokenExpiresAt: string;
-  sessionId: string;
-};
+const storedSessionSchema = z
+  .object({
+    accessToken: z.string().min(1),
+    accessTokenExpiresAt: z.iso.datetime(),
+    refreshToken: z.string().min(1),
+    refreshTokenExpiresAt: z.iso.datetime(),
+    sessionId: z.uuid(),
+  })
+  .strict();
+
+type StoredSession = z.infer<typeof storedSessionSchema>;
 
 export type RefreshOutcome = "ok" | "unauthenticated" | "network";
 
@@ -31,25 +41,17 @@ const authLostListeners = new Set<() => void>();
 
 const parseStoredSession = (raw: string): StoredSession | null => {
   try {
-    const parsed = JSON.parse(raw) as Partial<StoredSession>;
-    if (
-      typeof parsed.accessToken === "string" &&
-      typeof parsed.accessTokenExpiresAt === "string" &&
-      typeof parsed.refreshToken === "string" &&
-      typeof parsed.refreshTokenExpiresAt === "string" &&
-      typeof parsed.sessionId === "string"
-    ) {
-      return parsed as StoredSession;
-    }
+    const parsed = storedSessionSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
   } catch {
-    // Corrupt blob — treat as signed out.
+    return null;
   }
-  return null;
 };
 
 export const restoreSession = async (): Promise<void> => {
   const raw = await SecureStore.getItemAsync(SESSION_KEY);
   current = raw ? parseStoredSession(raw) : null;
+  if (raw && !current) await SecureStore.deleteItemAsync(SESSION_KEY);
   devLog("session.restore", { present: current !== null });
 };
 
@@ -67,8 +69,14 @@ export const isAccessTokenExpired = (): boolean => {
 
 /** Persists the session before returning — callers may rely on the new refresh token surviving a crash. */
 const setSession = async (session: StoredSession): Promise<void> => {
-  current = session;
-  await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
+  try {
+    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session), {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+    current = session;
+  } catch (cause) {
+    throw localDbFailure("The secure session could not be saved", cause);
+  }
 };
 
 export const clearSession = async (): Promise<void> => {
@@ -112,6 +120,17 @@ const readJson = async (response: Response): Promise<unknown> => {
   }
 };
 
+const parseServerSession = (body: unknown): StoredSession => {
+  const parsed = storedSessionSchema.safeParse(body);
+  if (!parsed.success) {
+    throw new AppError({
+      category: "serverFailure",
+      message: "The server returned an invalid session",
+    });
+  }
+  return parsed.data;
+};
+
 /** Exchanges credentials for a native session. Throws AppError on failure. */
 export const loginWithPassword = async (args: {
   email: string;
@@ -132,8 +151,8 @@ export const loginWithPassword = async (args: {
   if (!response.ok) {
     throw fromRestResponse(response.status, body);
   }
-  await setSession(body as StoredSession);
-  devLog("session.login", { sessionId: current?.sessionId ?? null });
+  await setSession(parseServerSession(body));
+  devLog("session.login", {});
 };
 
 /**
@@ -159,16 +178,30 @@ const performRefresh = async (): Promise<RefreshOutcome> => {
       refreshToken: session.refreshToken,
       sessionId: session.sessionId,
     });
-  } catch (cause) {
-    devLog("session.refresh.network", { cause: String(cause) });
+  } catch {
+    devLog("session.refresh.network", {});
     return "network";
   }
 
   if (response.ok) {
     const body = await readJson(response);
-    // Rotation safety: the new refresh token is persisted before anyone
-    // observes the refresh as complete.
-    await setSession(body as StoredSession);
+    try {
+      await setSession(parseServerSession(body));
+    } catch (cause) {
+      // The server may already have invalidated the previous refresh token.
+      // Keeping it would create a misleading half-authenticated state.
+      current = null;
+      try {
+        await SecureStore.deleteItemAsync(SESSION_KEY);
+      } catch {
+        // Memory is already fail-closed; boot validation quarantines any blob.
+      }
+      devLog("session.refresh.persistence_failed", {
+        category: cause instanceof AppError ? cause.category : "unknown",
+      });
+      emitAuthLost();
+      return "unauthenticated";
+    }
     devLog("session.refresh.ok", {});
     return "ok";
   }

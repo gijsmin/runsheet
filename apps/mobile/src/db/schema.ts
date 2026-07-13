@@ -61,6 +61,8 @@ export const workspaceSyncState = sqliteTable(
     /** Keyset cursor for the incremental change feed (event rows only). */
     changesCursor: text("changes_cursor"),
     syncGeneration: integer("sync_generation").notNull().default(0),
+    /** Stable generation for an interrupted full snapshot; cleared on sweep. */
+    fullSnapshotGeneration: integer("full_snapshot_generation"),
     lastSyncErrorJson: text("last_sync_error_json"),
     selectedEventId: text("selected_event_id"),
   },
@@ -172,6 +174,13 @@ export const attendees = sqliteTable(
     index("attendees_event_guestlist_idx").on(table.eventId, table.guestlistId),
     index("attendees_event_sync_idx").on(table.eventId, table.syncStatus),
     index("attendees_workspace_idx").on(table.workspaceId),
+    index("attendees_scope_order_idx").on(
+      table.workspaceId,
+      table.eventId,
+      table.deletedRemotely,
+      table.name,
+      table.id,
+    ),
   ],
 );
 
@@ -179,7 +188,9 @@ export const attendeeCustomFieldValues = sqliteTable(
   "attendee_custom_field_values",
   {
     /** Local attendee id (attendees.id). */
-    attendeeId: text("attendee_id").notNull(),
+    attendeeId: text("attendee_id")
+      .notNull()
+      .references(() => attendees.id, { onDelete: "cascade" }),
     customFieldId: text("custom_field_id").notNull(),
     workspaceId: text("workspace_id").notNull(),
     eventId: text("event_id").notNull(),
@@ -195,7 +206,9 @@ export const assignedItems = sqliteTable(
   {
     /** Server id — never created on the device. */
     id: text("id").primaryKey(),
-    attendeeId: text("attendee_id").notNull(),
+    attendeeId: text("attendee_id")
+      .notNull()
+      .references(() => attendees.id, { onDelete: "cascade" }),
     workspaceId: text("workspace_id").notNull(),
     eventId: text("event_id").notNull(),
     itemId: text("item_id").notNull(),
@@ -218,7 +231,9 @@ export const checkIns = sqliteTable(
   {
     /** Server id, or a client uuid while the check-in is pending. */
     id: text("id").primaryKey(),
-    attendeeId: text("attendee_id").notNull(),
+    attendeeId: text("attendee_id")
+      .notNull()
+      .references(() => attendees.id, { onDelete: "cascade" }),
     workspaceId: text("workspace_id").notNull(),
     eventId: text("event_id").notNull(),
     eventDateId: text("event_date_id").notNull().default(""),
@@ -244,7 +259,9 @@ export const outboxOperations = sqliteTable(
     accountId: text("account_id").notNull(),
     workspaceId: text("workspace_id").notNull(),
     eventId: text("event_id").notNull(),
-    entityLocalId: text("entity_local_id").notNull(),
+    entityLocalId: text("entity_local_id")
+      .notNull()
+      .references(() => attendees.id, { onDelete: "cascade" }),
     entityServerId: text("entity_server_id"),
     payloadJson: text("payload_json").notNull(),
     /** Pre-edit snapshot of touched fields + baseVersion (null for creates). */
@@ -265,7 +282,14 @@ export const outboxOperations = sqliteTable(
     uniqueIndex("outbox_active_key_unique")
       .on(table.operationKey)
       .where(sql`status IN ('pending', 'inflight')`),
-    index("outbox_dispatch_idx").on(table.status, table.nextAttemptAt),
+    index("outbox_dispatch_idx").on(
+      table.accountId,
+      table.workspaceId,
+      table.eventId,
+      table.status,
+      table.nextAttemptAt,
+      table.id,
+    ),
     index("outbox_entity_idx").on(table.entityLocalId),
   ],
 );
@@ -278,7 +302,9 @@ export const syncConflicts = sqliteTable(
     workspaceId: text("workspace_id").notNull(),
     eventId: text("event_id").notNull(),
     entityType: text("entity_type").notNull().default("attendee"),
-    entityLocalId: text("entity_local_id").notNull(),
+    entityLocalId: text("entity_local_id")
+      .notNull()
+      .references(() => attendees.id, { onDelete: "cascade" }),
     /** JSON: string[] of conflicting field names ("__deleted__" for removals). */
     fieldsJson: text("fields_json").notNull(),
     serverSnapshotJson: text("server_snapshot_json").notNull(),

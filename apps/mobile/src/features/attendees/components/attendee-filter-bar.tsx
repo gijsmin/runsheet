@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, Pressable } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import {
   STATUS_FILTERS,
@@ -42,7 +42,9 @@ const Chip = ({ label, selected, onPress }: ChipProps) => {
     >
       <Text
         style={{
-          color: selected ? theme.colors.accent : theme.colors.secondaryText,
+          color: selected
+            ? theme.colors.accentText
+            : theme.colors.secondaryText,
           fontSize: theme.fontSize.caption,
           fontWeight: selected ? "600" : "400",
         }}
@@ -96,7 +98,10 @@ export const AttendeeFilterBar = ({
 
 const styles = StyleSheet.create({
   chip: {
+    alignItems: "center",
     borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: "center",
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },

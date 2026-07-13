@@ -23,6 +23,7 @@ export type DispatchOutcome =
 export const classifyDispatchError = (
   category: AppErrorCategory,
   operationType: OutboxOperationType,
+  conflictReason: unknown = null,
 ): DispatchOutcome => {
   switch (category) {
     case "offline":
@@ -41,22 +42,26 @@ export const classifyDispatchError = (
       // Permanent until the user's access changes; copy explains that.
       return "permanent";
     case "conflict":
-      // With operation-id replays the server never returns CONFLICT for a
-      // resend of the same action, so CONFLICT means a real concurrent state:
-      // check-in → someone already checked them in (desired state holds);
-      // update → version conflict to reconcile; create → the operation id was
-      // reused with a different payload (client bug).
-      switch (operationType) {
-        case "CHECK_IN":
-        case "CHECK_IN_UNDO":
-          return "success_equivalent";
-        case "ATTENDEE_UPDATE":
-          return "conflict";
-        case "ATTENDEE_CREATE":
-          return "needs_review";
+      if (conflictReason === "IDEMPOTENCY_PAYLOAD_MISMATCH") {
+        return "needs_review";
       }
-      break;
+      if (
+        operationType === "CHECK_IN" &&
+        conflictReason === "ALREADY_CHECKED_IN"
+      ) {
+        return "success_equivalent";
+      }
+      if (
+        operationType === "ATTENDEE_UPDATE" &&
+        conflictReason === "ATTENDEE_VERSION_MISMATCH"
+      ) {
+        return "conflict";
+      }
+      return "needs_review";
     case "localDbFailure":
+      return conflictReason === "CORRUPT_OUTBOX_DATA"
+        ? "needs_review"
+        : "retryable";
     case "migrationFailure":
     case "unknown":
       return "retryable";

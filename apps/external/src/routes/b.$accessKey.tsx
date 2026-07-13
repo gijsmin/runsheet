@@ -6,6 +6,6 @@ export const Route = createFileRoute("/b/$accessKey")({
 });
 
 function BriefingRoute() {
-  const { accessKey } = Route.useParams();
+  const { accessKey }: { accessKey: string } = Route.useParams();
   return <BriefingPage accessKey={accessKey} />;
 }

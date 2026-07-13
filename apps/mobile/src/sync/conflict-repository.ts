@@ -1,4 +1,5 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { attendees, outboxOperations, syncConflicts } from "@/db/schema";
 
@@ -44,6 +45,66 @@ export const recordConflict = (db: DbLike, conflict: NewSyncConflict): void => {
 };
 
 export type SyncConflictRow = typeof syncConflicts.$inferSelect;
+
+const conflictSnapshotSchema = z
+  .object({
+    name: z.string().optional(),
+    email: z.string().nullable().optional(),
+    guestlistId: z.string().min(1).optional(),
+    eventDateIds: z.array(z.string().min(1)).optional(),
+    customFieldValues: z
+      .array(
+        z
+          .object({ customFieldId: z.string().min(1), value: z.unknown() })
+          .strict(),
+      )
+      .optional(),
+    deletedAt: z.iso.datetime().optional(),
+  })
+  .strict();
+
+export type ConflictSnapshot = z.infer<typeof conflictSnapshotSchema>;
+
+/** Validates all persisted JSON before a conflict can drive destructive recovery. */
+export const parseConflictRecord = (
+  row: SyncConflictRow,
+): {
+  fields: readonly string[];
+  serverSnapshot: ConflictSnapshot;
+  localSnapshot: ConflictSnapshot;
+  outboxOperationIds: readonly number[];
+} | null => {
+  try {
+    const fields = z
+      .array(z.string().min(1))
+      .safeParse(JSON.parse(row.fieldsJson));
+    const serverSnapshot = conflictSnapshotSchema.safeParse(
+      JSON.parse(row.serverSnapshotJson),
+    );
+    const localSnapshot = conflictSnapshotSchema.safeParse(
+      JSON.parse(row.localSnapshotJson),
+    );
+    const outboxOperationIds = z
+      .array(z.number().int().positive())
+      .safeParse(JSON.parse(row.outboxOperationIdsJson));
+    if (
+      !fields.success ||
+      !serverSnapshot.success ||
+      !localSnapshot.success ||
+      !outboxOperationIds.success
+    ) {
+      return null;
+    }
+    return {
+      fields: fields.data,
+      serverSnapshot: serverSnapshot.data,
+      localSnapshot: localSnapshot.data,
+      outboxOperationIds: outboxOperationIds.data,
+    };
+  } catch {
+    return null;
+  }
+};
 
 export const unresolvedConflictForEntity = (
   db: DbLike,

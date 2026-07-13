@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import * as passwordHelpers from "@runsheet/auth/hashing";
 import { TEST_FIXTURE_PASSWORD } from "@runsheet/auth/hashing";
 import { authSessions } from "@runsheet/database";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
@@ -10,7 +11,7 @@ import {
   registerGraphQLUser,
 } from "@test/helpers/graphql";
 import { eq } from "drizzle-orm";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { env } from "@/app/config";
 import { signAccessToken } from "@/modules/auth/helpers/tokens";
 
@@ -146,6 +147,7 @@ describeWithTestApp("mobile native auth", (getTestApp) => {
       email,
       password: "Wrong-password-1",
     });
+    const equalizeSpy = vi.spyOn(passwordHelpers, "equalizePasswordTiming");
     const unknownAccount = await mobileLogin(testApp.app, {
       email: `nobody-${randomUUID()}@example.com`,
       password: "Wrong-password-1",
@@ -155,6 +157,8 @@ describeWithTestApp("mobile native auth", (getTestApp) => {
     expect((wrongPassword.body as RestError).error).toEqual(
       (unknownAccount.body as RestError).error,
     );
+    expect(equalizeSpy).toHaveBeenCalledOnce();
+    equalizeSpy.mockRestore();
   });
 
   it("rejects unverified accounts with EMAIL_NOT_VERIFIED", async () => {

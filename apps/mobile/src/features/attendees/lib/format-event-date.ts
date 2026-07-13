@@ -21,4 +21,3 @@ export const formatEventDate = (
     return new Date(iso).toDateString();
   }
 };
-

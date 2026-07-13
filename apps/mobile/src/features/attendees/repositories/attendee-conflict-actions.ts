@@ -4,11 +4,14 @@ import {
   attendeeCustomFieldValues,
   attendees,
   checkIns,
+  guestlists,
   outboxOperations,
 } from "@/db/schema";
+import { localDbFailure } from "@/lib/app-error";
 import {
   clearConflictFlag,
   markConflictResolved,
+  parseConflictRecord,
   type SyncConflictRow,
 } from "@/sync/conflict-repository";
 import {
@@ -19,19 +22,12 @@ import {
 import type {
   AttendeeUpdatePayload,
   BaselineSnapshot,
+  CheckInPayload,
   OutboxRow,
 } from "@/sync/outbox-types";
 import { parseBaseline, parsePayload } from "@/sync/outbox-types";
+import { buildSearchText } from "./attendee-row-mappers";
 import { recomputeSyncStatusInTx } from "./attendee-write-repository";
-
-type ServerSnapshot = Partial<{
-  name: string;
-  email: string | null;
-  guestlistId: string;
-  eventDateIds: readonly string[];
-  customFieldValues: readonly { customFieldId: string; value: unknown }[];
-  deletedAt: string;
-}>;
 
 /**
  * Keep local: the queued edit stays authoritative. Its baseline rebases onto
@@ -42,6 +38,9 @@ export const resolveConflictKeepLocal = (
   db: AppDb,
   conflict: SyncConflictRow,
 ): void => {
+  if (!parseConflictRecord(conflict)) {
+    throw localDbFailure("Conflict recovery data is corrupt");
+  }
   db.transaction((tx) => {
     const rows = tx
       .select()
@@ -83,29 +82,104 @@ export const resolveConflictTakeServer = (
   db: AppDb,
   conflict: SyncConflictRow,
 ): void => {
+  const parsedConflict = parseConflictRecord(conflict);
+  if (!parsedConflict) {
+    throw localDbFailure("Conflict recovery data is corrupt");
+  }
   db.transaction((tx) => {
-    const snapshot = JSON.parse(conflict.serverSnapshotJson) as ServerSnapshot;
+    const snapshot = parsedConflict.serverSnapshot;
+    const conflictFields = new Set(parsedConflict.fields);
     const operations = listOperationsForEntity(tx, conflict.entityLocalId);
-    for (const op of operations) {
-      if (op.type === "ATTENDEE_UPDATE" || op.type === "ATTENDEE_CREATE") {
-        deleteOperation(tx, op.id);
-      }
-    }
     markConflictResolved(tx, conflict.id, "took_server");
 
     if (snapshot.deletedAt !== undefined) {
-      tx.delete(attendeeCustomFieldValues)
-        .where(eq(attendeeCustomFieldValues.attendeeId, conflict.entityLocalId))
-        .run();
-      tx.delete(checkIns)
-        .where(eq(checkIns.attendeeId, conflict.entityLocalId))
-        .run();
       tx.delete(attendees)
         .where(eq(attendees.id, conflict.entityLocalId))
         .run();
       return;
     }
 
+    const updateOp = operations.find((op) => op.type === "ATTENDEE_UPDATE");
+    if (updateOp) {
+      const payload = parsePayload<AttendeeUpdatePayload>(updateOp);
+      const baseline = parseBaseline(updateOp);
+      const remainingPayload = { ...payload };
+      const remainingBaselineFields = { ...(baseline?.fields ?? {}) };
+      for (const field of [
+        "name",
+        "email",
+        "guestlistId",
+        "eventDateIds",
+      ] as const) {
+        if (!conflictFields.has(field)) continue;
+        delete remainingPayload[field];
+        delete remainingBaselineFields[field];
+      }
+      const customFieldIds = new Set(
+        [...conflictFields]
+          .filter((field) => field.startsWith("customFieldValues:"))
+          .map((field) => field.slice("customFieldValues:".length)),
+      );
+      if (remainingPayload.customFieldValues) {
+        remainingPayload.customFieldValues =
+          remainingPayload.customFieldValues.filter(
+            (value) => !customFieldIds.has(value.customFieldId),
+          );
+        if (remainingPayload.customFieldValues.length === 0) {
+          delete remainingPayload.customFieldValues;
+          delete remainingBaselineFields.customFieldValues;
+        } else if (remainingBaselineFields.customFieldValues) {
+          const remainingIds = new Set(
+            remainingPayload.customFieldValues.map(
+              (value) => value.customFieldId,
+            ),
+          );
+          remainingBaselineFields.customFieldValues =
+            remainingBaselineFields.customFieldValues.filter((value) =>
+              remainingIds.has(value.customFieldId),
+            );
+        }
+      }
+
+      if (Object.keys(remainingPayload).length === 0) {
+        deleteOperation(tx, updateOp.id);
+      } else {
+        const attendeeRows = tx
+          .select({ serverVersion: attendees.serverVersion })
+          .from(attendees)
+          .where(eq(attendees.id, conflict.entityLocalId))
+          .all();
+        tx.update(outboxOperations)
+          .set({
+            payloadJson: JSON.stringify(remainingPayload),
+            baselineJson: JSON.stringify({
+              baseVersion: attendeeRows[0]?.serverVersion ?? null,
+              fields: remainingBaselineFields,
+            } satisfies BaselineSnapshot),
+            status: "pending",
+            nextAttemptAt: null,
+          })
+          .where(eq(outboxOperations.id, updateOp.id))
+          .run();
+      }
+    }
+
+    const attendeeRows = tx
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, conflict.entityLocalId))
+      .all();
+    const attendee = attendeeRows[0];
+    if (!attendee) return;
+    const name = snapshot.name ?? attendee.name;
+    const email =
+      snapshot.email !== undefined ? snapshot.email : attendee.email;
+    const guestlistId = snapshot.guestlistId ?? attendee.guestlistId;
+    const guestlistRows = tx
+      .select({ name: guestlists.name })
+      .from(guestlists)
+      .where(eq(guestlists.id, guestlistId))
+      .all();
     tx.update(attendees)
       .set({
         ...(snapshot.name !== undefined ? { name: snapshot.name } : {}),
@@ -117,19 +191,36 @@ export const resolveConflictTakeServer = (
           ? { eventDateIdsJson: JSON.stringify(snapshot.eventDateIds) }
           : {}),
         deletedRemotely: 0,
+        searchText: buildSearchText({
+          name,
+          email,
+          displayId: attendee.displayId,
+          guestlistName: guestlistRows[0]?.name ?? null,
+        }),
       })
       .where(eq(attendees.id, conflict.entityLocalId))
       .run();
     if (snapshot.customFieldValues !== undefined) {
       for (const value of snapshot.customFieldValues) {
-        tx.update(attendeeCustomFieldValues)
-          .set({
+        tx.insert(attendeeCustomFieldValues)
+          .values({
+            attendeeId: conflict.entityLocalId,
+            customFieldId: value.customFieldId,
+            workspaceId: attendee.workspaceId,
+            eventId: attendee.eventId,
             valueJson:
               value.value === null ? null : JSON.stringify(value.value),
           })
-          .where(
-            eq(attendeeCustomFieldValues.attendeeId, conflict.entityLocalId),
-          )
+          .onConflictDoUpdate({
+            target: [
+              attendeeCustomFieldValues.attendeeId,
+              attendeeCustomFieldValues.customFieldId,
+            ],
+            set: {
+              valueJson:
+                value.value === null ? null : JSON.stringify(value.value),
+            },
+          })
           .run();
       }
     }
@@ -148,6 +239,12 @@ export const discardFailedOperation = (
   operation: OutboxRow,
 ): void => {
   db.transaction((tx) => {
+    const attendeeRows = tx
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, operation.entityLocalId))
+      .all();
+    const attendee = attendeeRows[0];
     deleteOperation(tx, operation.id);
 
     switch (operation.type) {
@@ -168,19 +265,60 @@ export const discardFailedOperation = (
       case "ATTENDEE_UPDATE": {
         const baseline = parseBaseline(operation);
         const fields = (baseline?.fields ?? {}) as AttendeeUpdatePayload;
-        tx.update(attendees)
-          .set({
-            ...(fields.name !== undefined ? { name: fields.name } : {}),
-            ...(fields.email !== undefined ? { email: fields.email } : {}),
-            ...(fields.guestlistId !== undefined
-              ? { guestlistId: fields.guestlistId }
-              : {}),
-            ...(fields.eventDateIds !== undefined
-              ? { eventDateIdsJson: JSON.stringify(fields.eventDateIds) }
-              : {}),
-          })
-          .where(eq(attendees.id, operation.entityLocalId))
-          .run();
+        const restoredRow = {
+          ...(fields.name !== undefined ? { name: fields.name } : {}),
+          ...(fields.email !== undefined ? { email: fields.email } : {}),
+          ...(fields.guestlistId !== undefined
+            ? { guestlistId: fields.guestlistId }
+            : {}),
+          ...(fields.eventDateIds !== undefined
+            ? { eventDateIdsJson: JSON.stringify(fields.eventDateIds) }
+            : {}),
+        };
+        if (attendee && Object.keys(restoredRow).length > 0) {
+          const name = fields.name ?? attendee.name;
+          const email =
+            fields.email !== undefined ? fields.email : attendee.email;
+          const guestlistId = fields.guestlistId ?? attendee.guestlistId;
+          const guestlistRows = tx
+            .select({ name: guestlists.name })
+            .from(guestlists)
+            .where(eq(guestlists.id, guestlistId))
+            .all();
+          tx.update(attendees)
+            .set({
+              ...restoredRow,
+              searchText: buildSearchText({
+                name,
+                email,
+                displayId: attendee.displayId,
+                guestlistName: guestlistRows[0]?.name ?? null,
+              }),
+            })
+            .where(eq(attendees.id, operation.entityLocalId))
+            .run();
+        }
+        if (fields.customFieldValues !== undefined && attendee) {
+          tx.delete(attendeeCustomFieldValues)
+            .where(
+              eq(attendeeCustomFieldValues.attendeeId, operation.entityLocalId),
+            )
+            .run();
+          if (fields.customFieldValues.length > 0) {
+            tx.insert(attendeeCustomFieldValues)
+              .values(
+                fields.customFieldValues.map((value) => ({
+                  attendeeId: operation.entityLocalId,
+                  customFieldId: value.customFieldId,
+                  workspaceId: attendee.workspaceId,
+                  eventId: attendee.eventId,
+                  valueJson:
+                    value.value === null ? null : JSON.stringify(value.value),
+                })),
+              )
+              .run();
+          }
+        }
         break;
       }
       case "CHECK_IN": {
@@ -195,8 +333,22 @@ export const discardFailedOperation = (
           .run();
         break;
       }
-      case "CHECK_IN_UNDO":
+      case "CHECK_IN_UNDO": {
+        const payload = parsePayload<CheckInPayload>(operation);
+        if (payload.baselineCheckIn && attendee) {
+          tx.insert(checkIns)
+            .values({
+              ...payload.baselineCheckIn,
+              attendeeId: operation.entityLocalId,
+              workspaceId: attendee.workspaceId,
+              eventId: attendee.eventId,
+              eventDateId: payload.eventDateId ?? "",
+            })
+            .onConflictDoNothing()
+            .run();
+        }
         break;
+      }
     }
     recomputeSyncStatusInTx(tx, operation.entityLocalId);
     clearConflictFlag(tx, operation.entityLocalId);

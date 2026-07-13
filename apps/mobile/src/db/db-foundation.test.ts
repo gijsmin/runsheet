@@ -7,7 +7,15 @@ import {
   saveWorkspacePermissions,
 } from "./account-cache";
 import { ensureAccountIsolation, wipeAllLocalData } from "./maintenance";
-import { attendees, checkIns, outboxOperations } from "./schema";
+import {
+  accountCache,
+  attendeeCustomFieldValues,
+  attendees,
+  checkIns,
+  outboxOperations,
+  syncConflicts,
+  workspaceCache,
+} from "./schema";
 
 const now = new Date("2026-07-11T10:00:00.000Z").toISOString();
 
@@ -70,6 +78,7 @@ describe("schema constraints", () => {
 
   it("allows one active check-in per attendee/date, '' sentinel included", () => {
     const db = makeTestDb();
+    db.insert(attendees).values(attendeeRow("a-1")).run();
     const base = {
       attendeeId: "a-1",
       workspaceId: "ws-1",
@@ -94,6 +103,7 @@ describe("schema constraints", () => {
 
   it("blocks duplicate ACTIVE outbox operation keys but allows re-queue after failure", () => {
     const db = makeTestDb();
+    db.insert(attendees).values(attendeeRow("a-1")).run();
     const base = {
       type: "CHECK_IN" as const,
       accountId: "user-1",
@@ -122,6 +132,62 @@ describe("schema constraints", () => {
       .run();
     expect(db.select().from(outboxOperations).all()).toHaveLength(2);
   });
+
+  it("cascades attendee deletion to child, outbox, and conflict records", () => {
+    const db = makeTestDb();
+    db.insert(attendees).values(attendeeRow("a-1")).run();
+    db.insert(checkIns)
+      .values({
+        id: "c-1",
+        attendeeId: "a-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        checkedInAt: now,
+      })
+      .run();
+    db.insert(attendeeCustomFieldValues)
+      .values({
+        attendeeId: "a-1",
+        customFieldId: "field-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        valueJson: '"yes"',
+      })
+      .run();
+    db.insert(syncConflicts)
+      .values({
+        accountId: "user-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        entityLocalId: "a-1",
+        fieldsJson: '["name"]',
+        serverSnapshotJson: "{}",
+        localSnapshotJson: "{}",
+        outboxOperationIdsJson: "[]",
+        createdAt: now,
+      })
+      .run();
+    db.insert(outboxOperations)
+      .values({
+        type: "CHECK_IN",
+        accountId: "user-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        entityLocalId: "a-1",
+        payloadJson: "{}",
+        idempotencyKey: "k-1",
+        operationKey: "CHECK_IN:a-1:",
+        createdAt: now,
+      })
+      .run();
+
+    db.delete(attendees).run();
+
+    expect(db.select().from(checkIns).all()).toEqual([]);
+    expect(db.select().from(attendeeCustomFieldValues).all()).toEqual([]);
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+    expect(db.select().from(syncConflicts).all()).toEqual([]);
+  });
 });
 
 describe("account cache", () => {
@@ -138,6 +204,22 @@ describe("account cache", () => {
       "checkin.perform",
     ]);
     expect(loadWorkspacePermissions(db, "ws-unknown")).toEqual([]);
+  });
+
+  it("quarantines corrupt account and permission cache data", () => {
+    const db = makeTestDb();
+    saveAccountCache(db, { user: userFixture, memberships: membershipFixture });
+    db.update(accountCache).set({ userJson: "{invalid" }).run();
+    expect(loadAccountCache(db)).toBeNull();
+    expect(db.select().from(accountCache).all()).toEqual([]);
+
+    db.update(workspaceCache)
+      .set({ permissionsJson: '{"not":"an array"}' })
+      .run();
+    expect(loadWorkspacePermissions(db, "ws-1")).toEqual([]);
+    expect(db.select().from(workspaceCache).all()[0]?.permissionsJson).toBe(
+      "[]",
+    );
   });
 });
 

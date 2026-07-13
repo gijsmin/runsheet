@@ -195,6 +195,17 @@ export const listLocalEvents = (
   }));
 };
 
+export const listEventIdsForWorkspace = (
+  db: AppDb,
+  workspaceId: string,
+): string[] =>
+  db
+    .select({ id: events.id })
+    .from(events)
+    .where(eq(events.workspaceId, workspaceId))
+    .all()
+    .map((row) => row.id);
+
 const workspaceRowKey = (workspaceId: string) =>
   and(
     eq(workspaceSyncState.workspaceId, workspaceId),
@@ -231,6 +242,7 @@ export type EventSyncMeta = {
   lastSyncAt: string | null;
   changesCursor: string | null;
   syncGeneration: number;
+  fullSnapshotGeneration: number | null;
 };
 
 export const getEventSyncMeta = (
@@ -243,6 +255,7 @@ export const getEventSyncMeta = (
       lastSyncAt: workspaceSyncState.lastSyncAt,
       changesCursor: workspaceSyncState.changesCursor,
       syncGeneration: workspaceSyncState.syncGeneration,
+      fullSnapshotGeneration: workspaceSyncState.fullSnapshotGeneration,
     })
     .from(workspaceSyncState)
     .where(
@@ -253,7 +266,12 @@ export const getEventSyncMeta = (
     )
     .all();
   return (
-    rows[0] ?? { lastSyncAt: null, changesCursor: null, syncGeneration: 0 }
+    rows[0] ?? {
+      lastSyncAt: null,
+      changesCursor: null,
+      syncGeneration: 0,
+      fullSnapshotGeneration: null,
+    }
   );
 };
 
@@ -278,7 +296,10 @@ export const resetEventSyncCursor = (
   workspaceId: string,
   eventId: string,
 ): void => {
-  saveEventSyncMeta(db, workspaceId, eventId, { changesCursor: null });
+  saveEventSyncMeta(db, workspaceId, eventId, {
+    changesCursor: null,
+    fullSnapshotGeneration: null,
+  });
 };
 
 /**

@@ -1,11 +1,13 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
-import { useAttendeeDetail } from "@/features/attendees/hooks/use-attendee-detail";
 import { AttendeeSyncIssuesCard } from "@/features/attendees/components/attendee-sync-issues";
 import { CheckInPanel } from "@/features/attendees/components/check-in-panel";
 import { CustomFieldValuesSection } from "@/features/attendees/components/custom-field-values-section";
+import { useAttendeeDetail } from "@/features/attendees/hooks/use-attendee-detail";
 import { rowSyncBadge } from "@/features/attendees/lib/attendee-presentation";
+import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
+import { userMessage } from "@/lib/app-error";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetIconButton } from "@/ui/runsheet-icon-button";
 import { RunsheetListRow } from "@/ui/runsheet-list-row";
@@ -19,13 +21,16 @@ export default function AttendeeDetailScreen() {
   const router = useRouter();
   const { attendeeId } = useLocalSearchParams<{ attendeeId: string }>();
   const { detail, dates, error } = useAttendeeDetail(attendeeId ?? "");
+  const { events } = useActiveEvent();
   const permissions = useEventPermissions(detail?.eventId ?? null);
   const canEdit = permissions.includes("attendee.update");
 
   if (error) {
     return (
       <RunsheetScreen>
-        <Text style={{ color: theme.colors.destructive }}>{error.message}</Text>
+        <Text style={{ color: theme.colors.destructive }}>
+          {userMessage(error)}
+        </Text>
       </RunsheetScreen>
     );
   }
@@ -55,6 +60,8 @@ export default function AttendeeDetailScreen() {
   }
 
   const badge = rowSyncBadge(detail.syncStatus, detail.deletedRemotely);
+  const timezone =
+    events.find((event) => event.id === detail.eventId)?.timezone ?? "UTC";
 
   return (
     <>
@@ -125,7 +132,7 @@ export default function AttendeeDetailScreen() {
           onChanged={() => {}}
         />
 
-        <CheckInPanel dates={dates} detail={detail} />
+        <CheckInPanel dates={dates} detail={detail} timezone={timezone} />
 
         <RunsheetSection title="Contact">
           <RunsheetListRow

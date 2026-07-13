@@ -1,9 +1,5 @@
 import type { MutationResolvers } from "@generated/resolvers";
-import type {
-  AssignedItemStatus,
-  Attendee,
-  Repositories,
-} from "@runsheet/database";
+import type { Attendee } from "@runsheet/database";
 import { updateAttendeeInputSchema } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
 import { parseInput } from "@/core/errors/validation";
@@ -11,18 +7,8 @@ import { requireAuth } from "@/core/graphql/guards";
 import { publishWorkspaceRealtime } from "@/core/realtime/publish";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
-import {
-  type AttendeeUpdateActivityMetadata,
-  recordAttendeeDatesUpdated,
-  recordAttendeeUpdated,
-} from "../activity";
+import { recordAttendeeUpdated } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
-import {
-  orderEventDateIds,
-  removedEventDateIds,
-  resolveAttendeeEventDateIds,
-  sameEventDateIdSet,
-} from "../helpers/attendee-dates";
 import {
   type AttendeeIdempotencyArgs,
   runWithAttendeeIdempotency,
@@ -31,11 +17,8 @@ import {
 import { applyGuestlistMove } from "../helpers/move-guestlist";
 import { applySetCustomFieldValues } from "../helpers/set-values";
 import { toAttendeeParent } from "../mapper";
-
-type AttendeeCorePatch = Pick<
-  Parameters<Repositories["attendees"]["update"]>[1],
-  "name" | "email"
->;
+import { applyAttendeeDateChange } from "../updates/dates";
+import { buildAttendeeUpdatePlan } from "../updates/patches";
 
 /**
  * Patch-style attendee edit. Applies (in one transaction):
@@ -77,41 +60,16 @@ export const updateAttendeeResolver: NonNullable<
   // concurrency guard, so a retry after conflict resolution hashes byte-stable.
   const { clientOperationId, expectedVersion, ...updateInput } = parsed;
 
-  // Build the core (name/email) patch + its before/after metadata, skipping
-  // unchanged fields so a resubmitted value is a no-op.
-  const corePatch: AttendeeCorePatch = {};
-  const updatedMetadata: AttendeeUpdateActivityMetadata = {};
-  if (parsed.name !== undefined && parsed.name !== attendee.name) {
-    corePatch.name = parsed.name;
-    updatedMetadata.name = {
-      old_display_value: attendee.name,
-      new_display_value: parsed.name,
-    };
-  }
-  if (parsed.email !== undefined) {
-    const nextEmail = parsed.email; // string | null (explicit null clears)
-    if (nextEmail !== attendee.email) {
-      corePatch.email = nextEmail;
-      updatedMetadata.email = {
-        old_display_value: attendee.email,
-        new_display_value: nextEmail,
-      };
-    }
-  }
-  const hasCorePatch = Object.keys(corePatch).length > 0;
-  const wantsMove =
-    parsed.guestlistId !== undefined &&
-    parsed.guestlistId !== attendee.guestlistId;
-  const wantsValues = parsed.customFieldValues !== undefined;
-  // Omitted eventDateIds leaves dates unchanged; an explicit value (incl. []) is
-  // a set request resolved + diffed inside the transaction.
-  const wantsDates = parsed.eventDateIds !== undefined;
-
-  const hasChanges = hasCorePatch || wantsMove || wantsValues || wantsDates;
+  const hasRequestedChanges =
+    parsed.name !== undefined ||
+    parsed.email !== undefined ||
+    parsed.guestlistId !== undefined ||
+    parsed.customFieldValues !== undefined ||
+    parsed.eventDateIds !== undefined;
   // Plain no-op (no dedupe key, no version guard): legacy behavior — no
   // transaction, no receipt, no activity.
   if (
-    !hasChanges &&
+    !hasRequestedChanges &&
     clientOperationId === undefined &&
     expectedVersion === undefined
   ) {
@@ -133,27 +91,40 @@ export const updateAttendeeResolver: NonNullable<
   const outcome = await withAttendeeIdempotencyRace(idempotency, () =>
     ctx.db.transaction(async ({ repos }) =>
       runWithAttendeeIdempotency({ ...idempotency, repos }, async () => {
+        const locked = await repos.attendees.lockById(attendee.id);
+        if (!locked || locked.deletedAt !== null) {
+          throw new ApiError("NOT_FOUND", "Attendee not found");
+        }
         // Optimistic concurrency: reject a stale client before applying any
         // change. This runs only when no receipt matched, so a replay of an
         // already-applied update (whose version advanced) still succeeds.
         if (
           expectedVersion !== undefined &&
-          attendee.version !== expectedVersion
+          locked.version !== expectedVersion
         ) {
           throw new ApiError("CONFLICT", "Attendee was changed elsewhere", {
             exposeDetails: true,
-            details: { currentVersion: attendee.version },
+            details: {
+              reason: "ATTENDEE_VERSION_MISMATCH",
+              currentVersion: locked.version,
+            },
           });
         }
+
+        // Compute the patch from the locked row. Building it before the
+        // transaction would make both the version guard and audit metadata
+        // race with a concurrent writer.
+        const plan = buildAttendeeUpdatePlan(locked, parsed);
+
         // A no-op with a dedupe key still records its receipt (after this
         // return), so a replayed no-op behaves identically.
-        if (!hasChanges) return { attendeeId: attendee.id };
+        if (!plan.hasChanges) return { attendeeId: locked.id };
 
-        let current = attendee;
+        let current = locked;
 
-        if (hasCorePatch) {
+        if (plan.hasCorePatch) {
           current = await repos.attendees.update(current.id, {
-            ...corePatch,
+            ...plan.corePatch,
             updatedBy: actorUserId,
           });
           await recordAttendeeUpdated(repos, {
@@ -161,11 +132,11 @@ export const updateAttendeeResolver: NonNullable<
             eventId: event.id,
             actorUserId,
             attendeeId: current.id,
-            metadata: updatedMetadata,
+            metadata: plan.updatedMetadata,
           });
         }
 
-        if (wantsMove && parsed.guestlistId !== undefined) {
+        if (plan.wantsMove && parsed.guestlistId !== undefined) {
           const moveResult = await applyGuestlistMove({
             repos,
             attendee: current,
@@ -176,7 +147,7 @@ export const updateAttendeeResolver: NonNullable<
           current = moveResult.attendee;
         }
 
-        if (wantsValues && parsed.customFieldValues !== undefined) {
+        if (plan.wantsValues && parsed.customFieldValues !== undefined) {
           await applySetCustomFieldValues({
             repos,
             attendee: current,
@@ -186,7 +157,7 @@ export const updateAttendeeResolver: NonNullable<
           });
         }
 
-        if (wantsDates) {
+        if (plan.wantsDates) {
           await applyAttendeeDateChange({
             repos,
             attendee: current,
@@ -197,7 +168,9 @@ export const updateAttendeeResolver: NonNullable<
           });
         }
 
-        applied.current = current;
+        const committed = await repos.attendees.findById(current.id);
+        if (!committed) throw new ApiError("NOT_FOUND", "Attendee not found");
+        applied.current = committed;
         return { attendeeId: current.id };
       }),
     ),
@@ -215,104 +188,7 @@ export const updateAttendeeResolver: NonNullable<
     });
   }
 
-  return toAttendeeParent(applied.current ?? attendee);
+  const current = await ctx.repos.attendees.findById(outcome.attendeeId);
+  if (!current) throw new ApiError("NOT_FOUND", "Attendee not found");
+  return toAttendeeParent(current);
 };
-
-/**
- * Replaces the attendee's selected event dates inside the edit transaction.
- * Resolves the target set (count rule + same-event validation), short-circuits a
- * set-equal no-op, blocks removing a date that still has active assigned items,
- * then persists and records `attendee.dates_updated`.
- */
-async function applyAttendeeDateChange(args: {
-  repos: Repositories;
-  attendee: Attendee;
-  workspaceId: string;
-  eventId: string;
-  inputEventDateIds: readonly string[] | undefined;
-  actorUserId: string;
-}): Promise<void> {
-  const { repos, attendee } = args;
-  const eventDates = await repos.eventDates.listForEvent(args.eventId);
-  const target = resolveAttendeeEventDateIds({
-    eventDates,
-    inputEventDateIds: args.inputEventDateIds,
-  });
-  const currentIds = (
-    await repos.attendeeDates.listByAttendeeIds({ attendeeIds: [attendee.id] })
-  ).map((link) => link.eventDateId);
-  if (sameEventDateIdSet(currentIds, target)) return;
-
-  const removed = removedEventDateIds(currentIds, target);
-  if (removed.length > 0) {
-    await assertNoAssignedItemsOnRemovedDates(repos, attendee.id, removed);
-  }
-
-  await repos.attendeeDates.replaceForAttendee({
-    workspaceId: args.workspaceId,
-    attendeeId: attendee.id,
-    eventDateIds: target,
-  });
-  // Child-table write: move the attendee's offline-sync watermark with it.
-  await repos.attendees.touch(attendee.id, { updatedBy: args.actorUserId });
-  await recordAttendeeDatesUpdated(repos, {
-    workspaceId: args.workspaceId,
-    eventId: args.eventId,
-    actorUserId: args.actorUserId,
-    attendeeId: attendee.id,
-    // `target` is already canonical; order `from` the same way so the audit
-    // entry compares two consistently-sorted sets.
-    fromEventDateIds: orderEventDateIds(eventDates, currentIds),
-    toEventDateIds: target,
-  });
-}
-
-// Revoked/declined assignments no longer pin a date, so only pending/approved
-// ("active") items block its removal.
-const ACTIVE_ASSIGNED_ITEM_STATUSES: ReadonlySet<AssignedItemStatus> = new Set([
-  "pending",
-  "approved",
-]);
-
-/**
- * Blocks a date removal that would orphan active assigned items pinned to that
- * date. Surfaces the conflicting item/date pairs (with item names) so the
- * operator removes those items first — assignments are never silently revoked.
- */
-async function assertNoAssignedItemsOnRemovedDates(
-  repos: Repositories,
-  attendeeId: string,
-  removed: readonly string[],
-): Promise<void> {
-  const removedSet = new Set(removed);
-  const assigned = await repos.assignedItems.listByAttendeeIds({
-    attendeeIds: [attendeeId],
-  });
-  const conflicts = assigned.filter(
-    (row) =>
-      row.eventDateId !== null &&
-      removedSet.has(row.eventDateId) &&
-      ACTIVE_ASSIGNED_ITEM_STATUSES.has(row.status),
-  );
-  if (conflicts.length === 0) return;
-
-  const itemIds = [...new Set(conflicts.map((row) => row.itemId))];
-  const items = await repos.items.findByIds({ ids: itemIds });
-  const itemNameById = new Map(items.map((item) => [item.id, item.name]));
-  throw new ApiError(
-    "ATTENDEE_DATE_HAS_ASSIGNED_ITEMS",
-    "Remove the assigned items for these dates before removing the dates",
-    {
-      path: ["eventDateIds"],
-      exposeDetails: true,
-      details: {
-        conflicts: conflicts.map((row) => ({
-          eventDateId: row.eventDateId,
-          assignedItemId: row.id,
-          itemId: row.itemId,
-          itemName: itemNameById.get(row.itemId) ?? null,
-        })),
-      },
-    },
-  );
-}

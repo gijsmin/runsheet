@@ -28,6 +28,7 @@
       "!**/*.gen.*",
       "!**/*.generated.*",
       "!**/generated",
+      "!**/migrations",
       "!**/graphql-env.d.ts",
       "!**/src/paraglide",
       "!docs/designs"

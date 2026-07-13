@@ -15,6 +15,7 @@ import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { clearBackoffs, countOutbox } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
+import { useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetDialog } from "@/ui/runsheet-dialog";
 import { RunsheetIcon } from "@/ui/runsheet-icon";
@@ -40,6 +41,8 @@ export default function AccountScreen() {
   const router = useRouter();
   const { state, logout } = useAuth();
   const { workspace, clearActiveWorkspace } = useActiveWorkspace();
+  const { activeEvent } = useActiveEvent();
+  const syncStatus = useSyncStatus();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [resetRequested, setResetRequested] = useState(false);
   const [, requestReset] = useMutation(RequestPasswordReset);
@@ -48,6 +51,12 @@ export default function AccountScreen() {
   const offline =
     state.phase === "authenticated" && state.connectivity === "offlineLocal";
   const appVersion = Constants.expoConfig?.version ?? "dev";
+  const activeMembership =
+    state.phase === "authenticated"
+      ? (state.memberships?.find(
+          (membership) => membership.workspace.id === workspace?.id,
+        ) ?? null)
+      : null;
 
   const requestPasswordReset = async () => {
     if (!user || resetRequested) return;
@@ -55,7 +64,15 @@ export default function AccountScreen() {
     setResetRequested(true);
   };
 
-  const outboxCounts = useLocalQuery((db) => countOutbox(db), [], ["outbox"]);
+  const outboxCounts = useLocalQuery(
+    (db) =>
+      countOutbox(db, {
+        ...(user ? { accountId: user.id } : {}),
+        ...(workspace ? { workspaceId: workspace.id } : {}),
+      }),
+    [user?.id, workspace?.id],
+    ["outbox"],
+  );
   const logoutRisk = describeLogoutRisk({
     pending: outboxCounts.data?.pending ?? 0,
     failed:
@@ -69,7 +86,6 @@ export default function AccountScreen() {
     void logout();
   };
 
-  const { activeEvent } = useActiveEvent();
   const devGuestlists = useEventGuestlists(
     __DEV__ ? (activeEvent?.id ?? null) : null,
   );
@@ -146,7 +162,7 @@ export default function AccountScreen() {
           >
             <Text
               style={{
-                color: theme.colors.accent,
+                color: theme.colors.accentText,
                 fontSize: theme.fontSize.heading,
                 fontWeight: "700",
               }}
@@ -183,6 +199,24 @@ export default function AccountScreen() {
             subtitle="Switch the active workspace"
             title={workspace?.name ?? "No workspace selected"}
           />
+          <RunsheetListRow
+            separator
+            subtitle={activeMembership?.role.name ?? "Unavailable offline"}
+            title="Role"
+          />
+          <RunsheetListRow
+            separator
+            subtitle={activeEvent?.name ?? "None selected"}
+            title="Selected event"
+          />
+          <RunsheetListRow
+            subtitle={
+              syncStatus.lastSyncAt
+                ? new Date(syncStatus.lastSyncAt).toLocaleString()
+                : "Never"
+            }
+            title="Last sync"
+          />
         </RunsheetSection>
 
         <RunsheetSection title="Preferences">
@@ -197,11 +231,7 @@ export default function AccountScreen() {
             left={<RunsheetIcon name="sync-outline" />}
             onPress={() => router.push("/account/sync")}
             right={<RunsheetIcon name="chevron-forward" size="sm" />}
-            subtitle={
-              (outboxCounts.data?.pending ?? 0) > 0
-                ? `${outboxCounts.data?.pending} pending`
-                : "Status and local data"
-            }
+            subtitle={`${outboxCounts.data?.pending ?? 0} pending · ${(outboxCounts.data?.failed ?? 0) + (outboxCounts.data?.needsReview ?? 0)} failed`}
             title="Sync"
           />
         </RunsheetSection>

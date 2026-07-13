@@ -22,10 +22,23 @@ const resolveApiUrl = (): string => {
 
 const apiUrl = resolveApiUrl();
 
+const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim() || null;
+const configuredTraceRate = Number(
+  process.env.EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE ?? "0.1",
+);
+const sentryTracesSampleRate =
+  Number.isFinite(configuredTraceRate) &&
+  configuredTraceRate >= 0 &&
+  configuredTraceRate <= 1
+    ? configuredTraceRate
+    : 0.1;
+
 export const env = {
   apiUrl,
   graphqlUrl: `${apiUrl}/graphql`,
   mobileLoginUrl: `${apiUrl}/auth/mobile/login`,
   mobileRefreshUrl: `${apiUrl}/auth/mobile/refresh`,
   mobileLogoutUrl: `${apiUrl}/auth/mobile/logout`,
+  sentryDsn,
+  sentryTracesSampleRate,
 } as const;

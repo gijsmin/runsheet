@@ -7,7 +7,7 @@ import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provi
 import { isDeviceOnline, onConnectivityChange } from "@/lib/connectivity";
 import { getUrqlClient } from "@/lib/urql-client";
 import { clearBackoffs } from "./outbox-repository";
-import { runPush } from "./push-runner";
+import { refreshOutboxCounts, runPush } from "./push-runner";
 import { createPushTransport } from "./push-transport";
 import {
   configureSyncCoordinator,
@@ -25,7 +25,7 @@ import { createSyncTransport } from "./sync-transport";
  * Manual pull-to-refresh and outbox appends call runSync directly.
  */
 export const SyncTriggers = () => {
-  const { state } = useAuth();
+  const { state, refetchBootstrap } = useAuth();
   const { workspace } = useActiveWorkspace();
   const { activeEvent } = useActiveEvent();
 
@@ -60,8 +60,8 @@ export const SyncTriggers = () => {
       transport: createSyncTransport(getUrqlClient),
     });
     const pushTransport = createPushTransport(getUrqlClient);
-    registerPushRunner(async (db) => {
-      await runPush(db, pushTransport);
+    registerPushRunner(async (db, scope) => {
+      await runPush(db, pushTransport, scope);
     });
     return () => {
       configureSyncCoordinator(null);
@@ -75,6 +75,13 @@ export const SyncTriggers = () => {
       triggerRef.current(eventId ? "event-change" : "workspace-change");
     }
   }, [online, workspaceId, eventId]);
+
+  // Counts must be correct before the first network attempt, including an
+  // offline cold start restored from local storage.
+  useEffect(() => {
+    if (!accountId || !workspaceId) return;
+    refreshOutboxCounts(getDb(), { accountId, workspaceId, eventId });
+  }, [accountId, workspaceId, eventId]);
 
   // App returns to the foreground.
   useEffect(() => {
@@ -95,10 +102,12 @@ export const SyncTriggers = () => {
         // Scheduled backoffs are network-shaped waits; a fresh connection
         // makes everything due immediately.
         clearBackoffs(getDb());
-        triggerRef.current("connectivity-restored");
+        void refetchBootstrap().then(() =>
+          triggerRef.current("connectivity-restored"),
+        );
       }
     });
-  }, []);
+  }, [refetchBootstrap]);
 
   return null;
 };

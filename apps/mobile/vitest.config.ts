@@ -7,8 +7,15 @@ export default defineConfig({
     passWithNoTests: true,
   },
   resolve: {
-    alias: {
-      "@": new URL("./src", import.meta.url).pathname,
-    },
+    alias: [
+      {
+        find: "@sentry/react-native",
+        replacement: new URL("./src/test/sentry.ts", import.meta.url).pathname,
+      },
+      {
+        find: /^@\//,
+        replacement: new URL("./src/", import.meta.url).pathname,
+      },
+    ],
   },
 });

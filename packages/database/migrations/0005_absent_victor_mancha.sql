@@ -1,0 +1,1 @@
+CREATE INDEX "attendees_event_change_feed_idx" ON "attendees" USING btree ("event_id","updated_at","id");

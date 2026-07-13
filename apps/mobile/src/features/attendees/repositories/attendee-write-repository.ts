@@ -477,7 +477,15 @@ export const undoCheckInLocal = (
       eventId: row.eventId,
       entityLocalId: row.id,
       entityServerId: row.serverId,
-      payload: { eventDateId: args.eventDateId },
+      payload: {
+        eventDateId: args.eventDateId,
+        baselineCheckIn: {
+          id: activeRow.id,
+          checkedInAt: activeRow.checkedInAt,
+          checkedInByName: activeRow.checkedInByName,
+          pending: activeRow.pending,
+        },
+      },
       baseline: null,
       idempotencyKey: args.idempotencyKey,
       operationKey: operationKeyFor("CHECK_IN_UNDO", row.id, sentinel),

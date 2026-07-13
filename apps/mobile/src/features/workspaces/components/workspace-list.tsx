@@ -63,7 +63,10 @@ export const WorkspaceList = ({ onSelected }: WorkspaceListProps) => {
             }}
             right={
               selected ? (
-                <RunsheetIcon color={theme.colors.accent} name="checkmark" />
+                <RunsheetIcon
+                  color={theme.colors.accentText}
+                  name="checkmark"
+                />
               ) : undefined
             }
             selected={selected}

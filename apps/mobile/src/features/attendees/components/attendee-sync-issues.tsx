@@ -1,8 +1,13 @@
+import { useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
+import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
-import { refreshOutboxCounts } from "@/sync/push-runner";
+import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
+import { parseConflictRecord } from "@/sync/conflict-repository";
 import type { OutboxRow } from "@/sync/outbox-types";
+import { refreshOutboxCounts } from "@/sync/push-runner";
+import { runSync } from "@/sync/sync-coordinator";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetButton } from "@/ui/runsheet-button";
 import { RunsheetSection } from "@/ui/runsheet-section";
@@ -28,10 +33,21 @@ const OPERATION_LABELS: Record<string, string> = {
 };
 
 const failureCopy = (operation: OutboxRow): string => {
-  if (operation.lastErrorCategory === "forbidden") {
-    return "Your access changed — this action was rejected.";
+  switch (operation.lastErrorCategory) {
+    case "forbidden":
+      return "Your access changed, so the server rejected this action.";
+    case "validation":
+      return "This change is no longer valid. Review it or discard it.";
+    case "conflict":
+      return "The attendee changed elsewhere and needs review.";
+    case "unauthenticated":
+      return "Your session needs to be restored before this can sync.";
+    case "offline":
+    case "timeout":
+      return "The server could not be reached. Try again when connected.";
+    default:
+      return "The server could not apply this change safely.";
   }
-  return operation.lastErrorMessage ?? "The server rejected this change.";
 };
 
 /** Visible terminal sync problems with explicit recovery actions. */
@@ -41,6 +57,9 @@ export const AttendeeSyncIssuesCard = ({
   onChanged,
 }: AttendeeSyncIssuesProps) => {
   const { theme } = useTheme();
+  const router = useRouter();
+  const { state } = useAuth();
+  const { workspace } = useActiveWorkspace();
   const { failedOperations, conflict } = useAttendeeSyncIssues(
     localId,
     eventId,
@@ -48,11 +67,27 @@ export const AttendeeSyncIssuesCard = ({
 
   if (failedOperations.length === 0 && !conflict) return null;
 
-  const afterAction = () => {
+  const accountId = state.phase === "authenticated" ? state.user?.id : null;
+  const afterAction = (syncNow = false) => {
     refreshOutboxCounts(getDb());
     emitInvalidation(`attendees:${eventId}`, "outbox");
     onChanged();
+    if (syncNow && accountId && workspace) {
+      void runSync(
+        {
+          accountId,
+          workspaceId: workspace.id,
+          workspaceSlug: workspace.slug,
+          eventId,
+        },
+        "retry",
+      );
+    }
   };
+
+  const parsedConflict = conflict ? parseConflictRecord(conflict) : null;
+  const conflictFields = parsedConflict?.fields ?? [];
+  const deletedRemotely = conflictFields.includes("__deleted__");
 
   return (
     <RunsheetSection title="Sync issues">
@@ -65,31 +100,54 @@ export const AttendeeSyncIssuesCard = ({
               fontWeight: "600",
             }}
           >
-            {JSON.parse(conflict.fieldsJson).includes("__deleted__")
-              ? "Removed on the server"
-              : "Changed on the server"}
+            {!parsedConflict
+              ? "Conflict data unavailable"
+              : deletedRemotely
+                ? "Removed on the server"
+                : "Changed on the server"}
           </Text>
           <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
-            This attendee was changed elsewhere while you had local edits.
-            Choose which version to keep.
+            {!parsedConflict
+              ? "The saved recovery snapshot is damaged. Remove and re-download this event from Sync settings."
+              : deletedRemotely
+                ? "Server deletion is authoritative. Discard the local edit to remove this attendee from the device."
+                : "This attendee was changed elsewhere while you had local edits. Choose which version to keep."}
           </Text>
           <View style={styles.actions}>
-            <RunsheetButton
-              label="Keep my version"
-              onPress={() => {
-                resolveConflictKeepLocal(getDb(), conflict);
-                afterAction();
-              }}
-              variant="secondary"
-            />
-            <RunsheetButton
-              label="Use server version"
-              onPress={() => {
-                resolveConflictTakeServer(getDb(), conflict);
-                afterAction();
-              }}
-              variant="secondary"
-            />
+            {!parsedConflict ? (
+              <RunsheetButton
+                label="Open sync settings"
+                onPress={() => router.push("/account/sync")}
+                variant="secondary"
+              />
+            ) : !deletedRemotely ? (
+              <RunsheetButton
+                accessibilityLabel="Keep my local attendee changes and retry sync"
+                label="Keep my version"
+                onPress={() => {
+                  resolveConflictKeepLocal(getDb(), conflict);
+                  afterAction(true);
+                }}
+                variant="secondary"
+              />
+            ) : null}
+            {parsedConflict ? (
+              <RunsheetButton
+                accessibilityLabel={
+                  deletedRemotely
+                    ? "Discard local edit and accept server deletion"
+                    : "Use server values for conflicting attendee fields"
+                }
+                label={
+                  deletedRemotely ? "Discard local edit" : "Use server version"
+                }
+                onPress={() => {
+                  resolveConflictTakeServer(getDb(), conflict);
+                  afterAction();
+                }}
+                variant="secondary"
+              />
+            ) : null}
           </View>
         </View>
       ) : null}
@@ -112,7 +170,7 @@ export const AttendeeSyncIssuesCard = ({
               label="Retry"
               onPress={() => {
                 retryFailedOperation(getDb(), operation.id);
-                afterAction();
+                afterAction(true);
               }}
               variant="secondary"
             />
@@ -136,7 +194,7 @@ export const AttendeeSyncIssuesCard = ({
 };
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: "row", gap: 8, marginTop: 12 },
+  actions: { gap: 8, marginTop: 12 },
   card: { padding: 16 },
   copy: { marginTop: 4 },
 });

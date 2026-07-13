@@ -33,6 +33,8 @@ type UniqueViolationMapping = {
   code: ErrorCode;
   message: string;
   path?: string[];
+  details?: Record<string, unknown>;
+  exposeDetails?: boolean;
 };
 
 /** True for Postgres unique-violation errors (SQLSTATE 23505). */
@@ -75,13 +77,14 @@ export const mapUniqueViolation = (
   mapping: UniqueViolationMapping,
 ): ApiError | null => {
   if (isUniqueViolation(err)) {
-    return new ApiError(
-      mapping.code,
-      mapping.message,
-      mapping.path === undefined
-        ? { cause: err }
-        : { cause: err, path: mapping.path },
-    );
+    return new ApiError(mapping.code, mapping.message, {
+      cause: err,
+      ...(mapping.path === undefined ? {} : { path: mapping.path }),
+      ...(mapping.details === undefined ? {} : { details: mapping.details }),
+      ...(mapping.exposeDetails === undefined
+        ? {}
+        : { exposeDetails: mapping.exposeDetails }),
+    });
   }
   return mapPostgresError(err);
 };

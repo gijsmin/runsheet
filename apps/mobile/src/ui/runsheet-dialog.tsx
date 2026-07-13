@@ -1,4 +1,13 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { useRef } from "react";
+import {
+  AccessibilityInfo,
+  findNodeHandle,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetButton } from "./runsheet-button";
 
@@ -25,15 +34,22 @@ export const RunsheetDialog = ({
   onDismiss,
 }: RunsheetDialogProps) => {
   const { theme } = useTheme();
+  const headingRef = useRef<Text>(null);
+  const focusHeading = () => {
+    const handle = findNodeHandle(headingRef.current);
+    if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
+  };
   return (
     <Modal
       animationType="fade"
+      onShow={focusHeading}
       onRequestClose={onDismiss}
       transparent
       visible={visible}
     >
-      <Pressable onPress={onDismiss} style={styles.backdrop}>
+      <Pressable accessible={false} onPress={onDismiss} style={styles.backdrop}>
         <Pressable
+          accessibilityViewIsModal
           onPress={(event) => event.stopPropagation()}
           style={[
             styles.card,
@@ -46,6 +62,7 @@ export const RunsheetDialog = ({
         >
           <Text
             accessibilityRole="header"
+            ref={headingRef}
             style={{
               color: theme.colors.text,
               fontSize: theme.fontSize.heading,

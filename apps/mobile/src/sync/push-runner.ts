@@ -2,12 +2,12 @@ import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
 import { attendees } from "@/db/schema";
+import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import {
   adoptServerCheckIn,
   applyAckNode,
 } from "@/features/attendees/repositories/attendee-ack";
 import { recomputeSyncStatusInTx } from "@/features/attendees/repositories/attendee-write-repository";
-import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import { fromFetchFailure, isAppError } from "@/lib/app-error";
 import { devLog } from "@/lib/dev-log";
 import { nextAttemptAtIso } from "./backoff";
@@ -134,6 +134,12 @@ export type PushSummary = {
   paused: boolean;
 };
 
+export type PushScope = {
+  accountId: string;
+  workspaceId: string;
+  eventId: string | null;
+};
+
 /**
  * Drains the outbox strictly FIFO per entity. Never called while offline
  * (the coordinator gates on connectivity). Stops on auth failure (queue
@@ -142,15 +148,16 @@ export type PushSummary = {
 export const runPush = async (
   db: AppDb,
   transport: PushTransport,
+  scope: PushScope,
 ): Promise<PushSummary> => {
   // Operations stuck inflight from a killed process are safe to resend —
   // clientOperationId makes the replay idempotent.
-  resetStuckInflight(db);
+  resetStuckInflight(db, scope);
   updateSyncStatus({ authPaused: false });
 
   let acked = 0;
   for (;;) {
-    const operation = nextDispatchable(db, new Date().toISOString());
+    const operation = nextDispatchable(db, new Date().toISOString(), scope);
     if (!operation) break;
 
     markInflight(db, operation.id);
@@ -160,7 +167,11 @@ export const runPush = async (
       acked += 1;
     } catch (cause) {
       const appError = isAppError(cause) ? cause : fromFetchFailure(cause);
-      const outcome = classifyDispatchError(appError.category, operation.type);
+      const outcome = classifyDispatchError(
+        appError.category,
+        operation.type,
+        appError.details?.reason,
+      );
       devLog("push.dispatch_failed", {
         operation: operation.type,
         category: appError.category,
@@ -188,7 +199,7 @@ export const runPush = async (
             countAttempt: false,
           });
           updateSyncStatus({ authPaused: true });
-          refreshOutboxCounts(db);
+          refreshOutboxCounts(db, scope);
           return { acked, paused: true };
         case "conflict":
         case "permanent":
@@ -214,16 +225,19 @@ export const runPush = async (
     }
   }
 
-  refreshOutboxCounts(db);
+  refreshOutboxCounts(db, scope);
   return { acked, paused: false };
 };
 
 /** Keeps the status store's queue and conflict counters current. */
-export const refreshOutboxCounts = (db: AppDb): void => {
-  const counts = countOutbox(db);
+export const refreshOutboxCounts = (db: AppDb, scope?: PushScope): void => {
+  const counts = countOutbox(db, scope);
   updateSyncStatus({
     pendingCount: counts.pending,
     failedCount: counts.failed + counts.needsReview,
-    conflictCount: countUnresolvedConflicts(db),
+    conflictCount: countUnresolvedConflicts(
+      db,
+      scope ? { workspaceId: scope.workspaceId } : undefined,
+    ),
   });
 };

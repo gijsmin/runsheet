@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { useEffect, useState } from "react";
-import { useLocalQuery } from "@/db/use-local-query";
 import { eventDates } from "@/db/schema";
+import { useLocalQuery } from "@/db/use-local-query";
 import type { AppError } from "@/lib/app-error";
 import {
   type AttendeeDetailModel,

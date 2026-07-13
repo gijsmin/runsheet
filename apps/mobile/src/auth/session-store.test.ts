@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const secureStore = new Map<string, string>();
 const setItemCalls: Array<{ key: string; value: string }> = [];
+let failSecureStoreWrites = false;
 
 vi.mock("expo-secure-store", () => ({
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: "WHEN_UNLOCKED_THIS_DEVICE_ONLY",
   getItemAsync: async (key: string) => secureStore.get(key) ?? null,
   setItemAsync: async (key: string, value: string) => {
+    if (failSecureStoreWrites) throw new Error("secure store unavailable");
     setItemCalls.push({ key, value });
     secureStore.set(key, value);
   },
@@ -54,6 +57,7 @@ const jsonResponse = (status: number, body: unknown): Response =>
 beforeEach(async () => {
   secureStore.clear();
   setItemCalls.length = 0;
+  failSecureStoreWrites = false;
   fetchMock.mockReset();
   await clearSession();
 });
@@ -116,6 +120,14 @@ describe("loginWithPassword", () => {
     });
     expect(hasSession()).toBe(false);
   });
+
+  it("rejects a malformed successful session response", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { accessToken: "only" }));
+    await expect(
+      loginWithPassword({ email: "a@b.co", password: "pw" }),
+    ).rejects.toMatchObject({ category: "serverFailure" });
+    expect(hasSession()).toBe(false);
+  });
 });
 
 describe("refreshSession", () => {
@@ -145,6 +157,24 @@ describe("refreshSession", () => {
     expect(outcome).toBe("network");
     expect(hasSession()).toBe(true);
     expect(getAccessToken()).toBe("access-1");
+  });
+
+  it("fails closed when a rotated token cannot be persisted", async () => {
+    const lost = vi.fn();
+    const unsubscribe = onAuthLost(lost);
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        200,
+        sessionFixture({ accessToken: "access-2", refreshToken: "refresh-2" }),
+      ),
+    );
+    failSecureStoreWrites = true;
+
+    expect(await refreshSession()).toBe("unauthenticated");
+    expect(hasSession()).toBe(false);
+    expect(secureStore.has("runsheet.session.v1")).toBe(false);
+    expect(lost).toHaveBeenCalledOnce();
+    unsubscribe();
   });
 
   it("clears the session and notifies only on server-confirmed rejection", async () => {

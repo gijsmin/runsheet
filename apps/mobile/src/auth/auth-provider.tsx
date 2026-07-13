@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useClient } from "urql";
 import {
   clearSession,
   hasSession,
@@ -16,10 +15,15 @@ import {
   onAuthLost,
 } from "@/auth/session-store";
 import { SessionBootstrap } from "@/features/auth/graphql/operations";
+import type { ResultOf } from "@/graphql";
 import { fromCombinedError } from "@/lib/app-error";
 import { devLog } from "@/lib/dev-log";
-import { setAuthLostHandler } from "@/lib/urql-client";
-import type { ResultOf } from "@/graphql";
+import {
+  getUrqlClient,
+  resetUrqlClient,
+  setAuthLostHandler,
+} from "@/lib/urql-client";
+import { traceOperation } from "@/observability/tracing";
 
 type BootstrapData = ResultOf<typeof SessionBootstrap>;
 
@@ -72,24 +76,35 @@ export const registerAccountCacheBridge = (
 };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const client = useClient();
   const [state, setState] = useState<AuthState>({ phase: "loading" });
   const aliveRef = useRef(true);
+  const bootstrapGeneration = useRef(0);
 
   const runBootstrap = useCallback(async () => {
-    const result = await client.query(SessionBootstrap, {}).toPromise();
-    if (!aliveRef.current) return;
+    const generation = bootstrapGeneration.current + 1;
+    bootstrapGeneration.current = generation;
+    const result = await traceOperation(
+      "mobile.bootstrap",
+      "auth.bootstrap",
+      () =>
+        getUrqlClient()
+          .query(SessionBootstrap, {}, { requestPolicy: "network-only" })
+          .toPromise(),
+    );
+    if (!aliveRef.current || bootstrapGeneration.current !== generation) return;
 
     if (result.data) {
       const user = result.data.me;
       const memberships = result.data.myWorkspaces;
+      await accountCacheBridge?.save({ user, memberships });
+      if (!aliveRef.current || bootstrapGeneration.current !== generation)
+        return;
       setState({
         phase: "authenticated",
         connectivity: "online",
         user,
         memberships,
       });
-      await accountCacheBridge?.save({ user, memberships });
       return;
     }
 
@@ -99,6 +114,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // The auth exchange already tried a refresh and the server rejected
         // it — this is a confirmed dead session.
         await clearSession();
+        if (bootstrapGeneration.current !== generation) return;
         setState({ phase: "unauthenticated" });
         return;
       }
@@ -112,7 +128,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         memberships: cached?.memberships ?? null,
       });
     }
-  }, [client]);
+  }, []);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -131,6 +147,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const handleAuthLost = () => {
+      bootstrapGeneration.current += 1;
       if (aliveRef.current) setState({ phase: "unauthenticated" });
     };
     setAuthLostHandler(handleAuthLost);
@@ -142,7 +159,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const logout = useCallback(async () => {
+    bootstrapGeneration.current += 1;
     await logoutSession();
+    resetUrqlClient();
     if (aliveRef.current) setState({ phase: "unauthenticated" });
   }, []);
 

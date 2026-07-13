@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { attendees } from "@/db/schema";
+import { attendees, events } from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import { getAttendeeDetail } from "@/features/attendees/repositories/attendee-repository";
 import { getEventSyncMeta } from "@/features/events/repositories/event-repository";
 import { makeTestDb } from "@/test/sqlite";
-import { runPull } from "./pull-runner";
+import { runPull, runWorkspacePull } from "./pull-runner";
 import type {
   ChangesPage,
   EventScopePayload,
@@ -136,7 +136,10 @@ describe("runPull", () => {
     ]);
     // Second page throws ("no more pages") — simulating a dropped connection.
     await expect(runPull(db, failing, pullScope)).rejects.toThrow();
-    expect(getEventSyncMeta(db, "ws-1", "ev-1").changesCursor).toBe("c-1");
+    expect(getEventSyncMeta(db, "ws-1", "ev-1")).toMatchObject({
+      changesCursor: "c-1",
+      fullSnapshotGeneration: 1,
+    });
 
     const resumed = pagedTransport([
       { nodes: [attendeeNode("a2")], endCursor: "c-2", hasNextPage: false },
@@ -144,6 +147,10 @@ describe("runPull", () => {
     await runPull(db, resumed, pullScope);
     expect(resumed.fetchEventChanges).toHaveBeenCalledWith("ev-1", "c-1", 100);
     expect(db.select().from(attendees).all()).toHaveLength(2);
+    expect(getEventSyncMeta(db, "ws-1", "ev-1")).toMatchObject({
+      syncGeneration: 1,
+      fullSnapshotGeneration: null,
+    });
   });
 
   it("sweeps vanished rows only on a from-scratch drain", async () => {
@@ -202,5 +209,48 @@ describe("runPull", () => {
 
     expect(getAttendeeDetail(db, "a2")).toBeNull();
     expect(getAttendeeDetail(db, "a1")).not.toBeNull();
+  });
+
+  it("evicts attendee data immediately after attendee.view is lost", async () => {
+    const db = makeTestDb();
+    await runPull(
+      db,
+      pagedTransport([
+        { nodes: [attendeeNode("a1")], endCursor: "c-1", hasNextPage: false },
+      ]),
+      pullScope,
+    );
+    const restricted = pagedTransport([]);
+    vi.mocked(restricted.fetchEventScope).mockResolvedValue({
+      ...scopePayload,
+      event: { ...scopePayload.event, permissions: [] },
+    });
+
+    await runPull(db, restricted, pullScope);
+
+    expect(db.select().from(attendees).all()).toEqual([]);
+    expect(restricted.fetchEventChanges).not.toHaveBeenCalled();
+  });
+
+  it("removes events omitted by an authoritative workspace overview", async () => {
+    const db = makeTestDb();
+    await runPull(
+      db,
+      pagedTransport([
+        { nodes: [attendeeNode("a1")], endCursor: "c-1", hasNextPage: false },
+      ]),
+      pullScope,
+    );
+    const transport = pagedTransport([]);
+    vi.mocked(transport.fetchEventsOverview).mockResolvedValue([]);
+
+    await runWorkspacePull(db, transport, {
+      accountId: "user-1",
+      workspaceId: "ws-1",
+      workspaceSlug: "workspace",
+    });
+
+    expect(db.select().from(events).all()).toEqual([]);
+    expect(db.select().from(attendees).all()).toEqual([]);
   });
 });

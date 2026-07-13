@@ -1,16 +1,19 @@
-import type { AppDb } from "@/db/client";
 import { saveWorkspacePermissions } from "@/db/account-cache";
+import type { AppDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
+import { evictEventAttendeeData, evictEventData } from "@/db/maintenance";
 import {
   applyPulledAttendees,
   sweepAbsentAttendees,
 } from "@/features/attendees/repositories/attendee-repository";
 import {
   getEventSyncMeta,
+  listEventIdsForWorkspace,
   saveEventSyncMeta,
   upsertEventScope,
   upsertEventsOverview,
 } from "@/features/events/repositories/event-repository";
+import { traceOperation } from "@/observability/tracing";
 import type { SyncTransport } from "./sync-transport.types";
 
 const PAGE_SIZE = 100;
@@ -45,13 +48,26 @@ export const runPull = async (
   );
   emitInvalidation(`events:${scope.workspaceId}`);
 
+  if (!scopePayload.event.permissions.includes("attendee.view")) {
+    evictEventAttendeeData(db, scope.eventId);
+    emitInvalidation(`attendees:${scope.eventId}`, "outbox");
+    return;
+  }
+
   const guestlistNamesById = new Map(
     scopePayload.guestlists.map((guestlist) => [guestlist.id, guestlist.name]),
   );
 
   const meta = getEventSyncMeta(db, scope.workspaceId, scope.eventId);
-  const startedFromBeginning = meta.changesCursor === null;
-  const generation = meta.syncGeneration + 1;
+  const startedFromBeginning =
+    meta.changesCursor === null || meta.fullSnapshotGeneration !== null;
+  const generation = meta.fullSnapshotGeneration ?? meta.syncGeneration + 1;
+
+  if (meta.changesCursor === null && meta.fullSnapshotGeneration === null) {
+    saveEventSyncMeta(db, scope.workspaceId, scope.eventId, {
+      fullSnapshotGeneration: generation,
+    });
+  }
 
   let cursor = meta.changesCursor;
   let page = 0;
@@ -68,16 +84,22 @@ export const runPull = async (
       totalCount: startedFromBeginning ? scopePayload.attendeeCount : null,
     });
 
-    applyPulledAttendees(
-      db,
-      {
-        accountId: scope.accountId,
-        workspaceId: scope.workspaceId,
-        eventId: scope.eventId,
-        syncGeneration: generation,
-        guestlistNamesById,
-      },
-      result.nodes,
+    traceOperation(
+      "mobile.sync.page_merge",
+      "sync.page_merge",
+      () =>
+        applyPulledAttendees(
+          db,
+          {
+            accountId: scope.accountId,
+            workspaceId: scope.workspaceId,
+            eventId: scope.eventId,
+            syncGeneration: generation,
+            guestlistNamesById,
+          },
+          result.nodes,
+        ),
+      { count: result.nodes.length, phase: "pull" },
     );
     if (result.endCursor !== null) {
       cursor = result.endCursor;
@@ -102,6 +124,7 @@ export const runPull = async (
   saveEventSyncMeta(db, scope.workspaceId, scope.eventId, {
     lastSyncAt: new Date().toISOString(),
     syncGeneration: generation,
+    fullSnapshotGeneration: null,
     lastSyncErrorJson: null,
   });
 };
@@ -112,6 +135,7 @@ export const runWorkspacePull = async (
   transport: SyncTransport,
   scope: { accountId: string; workspaceId: string; workspaceSlug: string },
 ): Promise<void> => {
+  const previousEventIds = listEventIdsForWorkspace(db, scope.workspaceId);
   const nodes = await transport.fetchEventsOverview(scope.workspaceSlug);
   upsertEventsOverview(
     db,
@@ -119,6 +143,10 @@ export const runWorkspacePull = async (
     nodes,
   );
   emitInvalidation(`events:${scope.workspaceId}`);
+  const currentEventIds = new Set(nodes.map((node) => node.id));
+  for (const eventId of previousEventIds) {
+    if (!currentEventIds.has(eventId)) evictEventData(db, eventId);
+  }
 
   const permissions = await transport.fetchWorkspacePermissions(
     scope.workspaceSlug,

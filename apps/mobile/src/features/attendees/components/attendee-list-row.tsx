@@ -2,13 +2,11 @@ import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetStatus } from "@/ui/runsheet-status";
-import type { AttendeeListRowModel } from "../attendee.types";
 import { rowSubtitle, rowSyncBadge } from "../lib/attendee-presentation";
-
-type AttendeeListRowItemProps = {
-  row: AttendeeListRowModel;
-  onPress: (localId: string) => void;
-};
+import {
+  type AttendeeListRowProps,
+  attendeeListRowPropsEqual,
+} from "../lib/attendee-row-comparator";
 
 const BADGE_LABELS = {
   pending: "Pending sync",
@@ -18,7 +16,7 @@ const BADGE_LABELS = {
 
 /** Compact operational row: identity left, check-in state right. Memoized — one check-in re-renders one row. */
 export const AttendeeListRowItem = memo(
-  ({ row, onPress }: AttendeeListRowItemProps) => {
+  ({ row, onPress }: AttendeeListRowProps) => {
     const { theme } = useTheme();
     const badge = rowSyncBadge(row.syncStatus, row.deletedRemotely);
 
@@ -81,6 +79,7 @@ export const AttendeeListRowItem = memo(
       </Pressable>
     );
   },
+  attendeeListRowPropsEqual,
 );
 
 AttendeeListRowItem.displayName = "AttendeeListRowItem";

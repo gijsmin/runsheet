@@ -13,7 +13,7 @@ import {
   resolveScheme,
   type ThemePreference,
 } from "./theme-preference";
-import { themeForScheme, type ThemeTokens } from "./tokens";
+import { type ThemeTokens, themeForScheme } from "./tokens";
 
 type ThemeContextValue = {
   theme: ThemeTokens;

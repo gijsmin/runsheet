@@ -30,7 +30,7 @@ export const NavigationThemeBridge = ({
           card: theme.colors.surface,
           border: theme.colors.border,
           text: theme.colors.text,
-          primary: theme.colors.accent,
+          primary: theme.colors.accentText,
           notification: theme.colors.destructive,
         },
       }}

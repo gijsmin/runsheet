@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
-import { useLocalQuery } from "@/db/use-local-query";
 import { eventDates, guestlists } from "@/db/schema";
+import { useLocalQuery } from "@/db/use-local-query";
 import type { StoredCustomField } from "../attendee.types";
 import type { EventDateRow } from "./use-attendee-detail";
 

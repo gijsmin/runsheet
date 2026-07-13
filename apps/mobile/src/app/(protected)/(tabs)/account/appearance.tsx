@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
-import { useTheme } from "@/theme/theme-provider";
 import type { ThemePreference } from "@/theme/theme-preference";
+import { useTheme } from "@/theme/theme-provider";
 import { RunsheetScreen } from "@/ui/runsheet-screen";
 import { RunsheetSection } from "@/ui/runsheet-section";
 import { RunsheetSegmentedControl } from "@/ui/runsheet-segmented-control";

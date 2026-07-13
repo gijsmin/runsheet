@@ -46,8 +46,8 @@ export {
   updateAttendeeRemarkInputSchema,
 } from "./attendees/remarks";
 export {
-  clientOperationIdSchema,
   type CreateAttendeeInput,
+  clientOperationIdSchema,
   createAttendeeInputSchema,
   type UpdateAttendeeInput,
   updateAttendeeInputSchema,

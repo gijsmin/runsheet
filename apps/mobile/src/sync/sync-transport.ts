@@ -5,8 +5,7 @@ import {
   SyncEventsOverview,
   WorkspacePermissions,
 } from "@/features/attendees/graphql/sync-operations";
-import { fromCombinedError } from "@/lib/app-error";
-import { AppError } from "@/lib/app-error";
+import { AppError, fromCombinedError } from "@/lib/app-error";
 import type { SyncTransport } from "./sync-transport.types";
 
 const firstStartsAtOf = (

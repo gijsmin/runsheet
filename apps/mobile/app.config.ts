@@ -14,17 +14,19 @@ const config: ExpoConfig = {
   },
   android: {
     package: "events.runsheet.mobile",
+    allowBackup: false,
     adaptiveIcon: {
       backgroundColor: "#5b5bd6",
       foregroundImage: "./assets/images/android-icon-foreground.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
-    predictiveBackGestureEnabled: false,
+    predictiveBackGestureEnabled: true,
   },
   plugins: [
     "expo-router",
     "expo-secure-store",
-    "expo-sqlite",
+    ["expo-sqlite", { useSQLCipher: true }],
+    "@sentry/react-native/expo",
     [
       "expo-splash-screen",
       {

@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { RunsheetFormField } from "@/ui/runsheet-form-field";
 import { RunsheetTextField } from "@/ui/runsheet-text-field";
@@ -16,14 +16,15 @@ type OptionChipProps = {
   label: string;
   selected: boolean;
   onPress: () => void;
+  role: "checkbox" | "radio";
 };
 
-const OptionChip = ({ label, selected, onPress }: OptionChipProps) => {
+const OptionChip = ({ label, selected, onPress, role }: OptionChipProps) => {
   const { theme } = useTheme();
   return (
     <Pressable
       accessibilityLabel={label}
-      accessibilityRole="checkbox"
+      accessibilityRole={role}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={[
@@ -39,7 +40,9 @@ const OptionChip = ({ label, selected, onPress }: OptionChipProps) => {
     >
       <Text
         style={{
-          color: selected ? theme.colors.accent : theme.colors.secondaryText,
+          color: selected
+            ? theme.colors.accentText
+            : theme.colors.secondaryText,
           fontSize: theme.fontSize.caption,
           fontWeight: selected ? "600" : "400",
         }}
@@ -57,6 +60,7 @@ export const CustomFieldInput = ({
   error,
   onChange,
 }: CustomFieldInputProps) => {
+  const { theme } = useTheme();
   const label = definition.required
     ? `${definition.label} *`
     : definition.label;
@@ -95,6 +99,7 @@ export const CustomFieldInput = ({
                   }
                 }}
                 selected={selected}
+                role={type === "SELECT" ? "radio" : "checkbox"}
               />
             );
           })}
@@ -107,13 +112,14 @@ export const CustomFieldInput = ({
     const checked = value === true;
     return (
       <RunsheetFormField error={error} label={label}>
-        <View style={styles.chips}>
-          <OptionChip
-            label={checked ? "Yes" : "No"}
-            onPress={() => onChange(!checked)}
-            selected={checked}
-          />
-        </View>
+        <Switch
+          accessibilityLabel={definition.label}
+          accessibilityRole="switch"
+          accessibilityState={{ checked }}
+          onValueChange={onChange}
+          trackColor={{ true: theme.colors.accent }}
+          value={checked}
+        />
       </RunsheetFormField>
     );
   }
@@ -157,7 +163,10 @@ export const CustomFieldInput = ({
 
 const styles = StyleSheet.create({
   chip: {
+    alignItems: "center",
     borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: "center",
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
