@@ -85,7 +85,8 @@ export default function SyncScreen() {
   const removeEventData = () => {
     setConfirmRemove(false);
     if (!eventId) return;
-    removeLocalEventData(getDb(), eventId);
+    const removed = removeLocalEventData(getDb(), eventId);
+    if (!removed) return;
     emitInvalidation(`attendees:${eventId}`, "outbox");
     if (workspace) emitInvalidation(`events:${workspace.id}`);
   };

@@ -9,6 +9,7 @@ import {
   eventDates,
   events,
   guestlists,
+  outboxOperations,
   workspaceSyncState,
 } from "@/db/schema";
 import type {
@@ -304,12 +305,17 @@ export const resetEventSyncCursor = (
   });
 };
 
-/**
- * Removes an event's downloaded data. Callers must verify the event has no
- * pending outbox work first — this never deletes queued intent.
- */
-export const removeLocalEventData = (db: AppDb, eventId: string): void => {
+/** Removes downloaded event data atomically, but never queued write intent. */
+export const removeLocalEventData = (db: AppDb, eventId: string): boolean =>
   db.transaction((tx) => {
+    const queuedOperation = tx
+      .select({ id: outboxOperations.id })
+      .from(outboxOperations)
+      .where(eq(outboxOperations.eventId, eventId))
+      .limit(1)
+      .all()[0];
+    if (queuedOperation) return false;
+
     tx.delete(attendeeCustomFieldValues)
       .where(eq(attendeeCustomFieldValues.eventId, eventId))
       .run();
@@ -321,5 +327,5 @@ export const removeLocalEventData = (db: AppDb, eventId: string): void => {
     tx.delete(workspaceSyncState)
       .where(eq(workspaceSyncState.eventId, eventId))
       .run();
+    return true;
   });
-};
