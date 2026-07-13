@@ -9,7 +9,7 @@ import {
   applyAckNode,
 } from "@/features/attendees/repositories/attendee-ack";
 import { recomputeSyncStatusInTx } from "@/features/attendees/repositories/attendee-write-repository";
-import { fromFetchFailure, isAppError } from "@/lib/app-error";
+import { AppError, fromFetchFailure, isAppError } from "@/lib/app-error";
 import { devLog } from "@/lib/dev-log";
 import { nextAttemptAtIso } from "./backoff";
 import { countUnresolvedConflicts } from "./conflict-repository";
@@ -90,12 +90,15 @@ const dispatch = async (
   }
 };
 
-const missingServerId = (operation: OutboxRow): Error =>
+const missingServerId = (operation: OutboxRow): AppError =>
   // FIFO ordering guarantees the create is acked first; reaching this means
   // the invariant broke — surface loudly rather than guessing.
-  new Error(
-    `Outbox operation ${operation.id} has no server id for ${operation.entityLocalId}`,
-  );
+  new AppError({
+    category: "localDbFailure",
+    code: "CORRUPT_OUTBOX_DATA",
+    message: "A queued change is missing its server id and needs review",
+    details: { reason: "CORRUPT_OUTBOX_DATA", operation: operation.type },
+  });
 
 const dateSentinelOf = (operation: OutboxRow): string =>
   parsePayload<CheckInPayload>(operation).eventDateId ?? "";

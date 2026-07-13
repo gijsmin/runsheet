@@ -84,6 +84,31 @@ beforeEach(() => {
 });
 
 describe("runPush", () => {
+  it("quarantines an operation whose required server id is missing", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    db.update(outboxOperations)
+      .set({
+        type: "ATTENDEE_UPDATE",
+        operationKey: "ATTENDEE_UPDATE:local-1",
+        payloadJson: JSON.stringify({ name: "Ada L." }),
+        baselineJson: JSON.stringify({
+          baseVersion: null,
+          fields: { name: "Ada Lovelace" },
+        }),
+      })
+      .run();
+    const transport = okTransport();
+
+    await runPush(db, transport, scope);
+
+    expect(transport.updateAttendee).not.toHaveBeenCalled();
+    expect(db.select().from(outboxOperations).all()[0]).toMatchObject({
+      status: "needs_review",
+      lastErrorCategory: "localDbFailure",
+    });
+  });
+
   it("does not acknowledge an old response into a newly signed-in account", async () => {
     const db = makeTestDb();
     ensureAccountIsolation(db, "user-1");

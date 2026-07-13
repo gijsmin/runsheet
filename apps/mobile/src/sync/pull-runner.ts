@@ -18,6 +18,7 @@ import {
   upsertEventsOverview,
 } from "@/features/events/repositories/event-repository";
 import { traceOperation } from "@/observability/tracing";
+import { hasActiveAttendeeCreate } from "./outbox-repository";
 import type { SyncTransport } from "./sync-transport.types";
 
 const PAGE_SIZE = 100;
@@ -43,6 +44,12 @@ export const runPull = async (
   scope: PullScope,
   onProgress?: (progress: PullProgress) => void,
 ): Promise<boolean> => {
+  if (
+    !isLocalDataOwnedBy(db, scope.accountId) ||
+    hasActiveAttendeeCreate(db, scope)
+  ) {
+    return false;
+  }
   const scopePayload = await transport.fetchEventScope(scope.eventId);
   if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
   upsertEventScope(

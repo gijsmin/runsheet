@@ -226,6 +226,26 @@ export const countOutbox = (
   };
 };
 
+/** A create with an unknown outcome must be replayed before event pull merges. */
+export const hasActiveAttendeeCreate = (
+  db: DbLike,
+  scope: { accountId: string; workspaceId: string; eventId: string },
+): boolean =>
+  db
+    .select({ id: outboxOperations.id })
+    .from(outboxOperations)
+    .where(
+      and(
+        eq(outboxOperations.accountId, scope.accountId),
+        eq(outboxOperations.workspaceId, scope.workspaceId),
+        eq(outboxOperations.eventId, scope.eventId),
+        eq(outboxOperations.type, "ATTENDEE_CREATE"),
+        inArray(outboxOperations.status, ["pending", "inflight"]),
+      ),
+    )
+    .limit(1)
+    .all().length > 0;
+
 /** Recovery after a crash: an op stuck inflight from a dead process is retryable. */
 export const resetStuckInflight = (
   db: DbLike,

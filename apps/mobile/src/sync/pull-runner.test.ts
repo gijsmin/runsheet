@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { ensureAccountIsolation } from "@/db/maintenance";
-import { attendees, events } from "@/db/schema";
+import { attendees, events, outboxOperations } from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import { getAttendeeDetail } from "@/features/attendees/repositories/attendee-repository";
+import { createAttendeeLocal } from "@/features/attendees/repositories/attendee-write-repository";
 import { getEventSyncMeta } from "@/features/events/repositories/event-repository";
 import { makeTestDb } from "@/test/sqlite";
 import { runPull, runWorkspacePull } from "./pull-runner";
@@ -92,6 +93,32 @@ const pullScope = {
 };
 
 describe("runPull", () => {
+  it("pauses event pulls while an attendee create has an ambiguous outcome", async () => {
+    const db = makeTestDb();
+    createAttendeeLocal(db, {
+      localId: "local-1",
+      idempotencyKey: "create-1",
+      ...pullScope,
+      input: {
+        guestlistId: "gl-1",
+        name: "Offline attendee",
+        eventDateIds: [],
+        customFieldValues: [],
+      },
+    });
+    const transport = pagedTransport([
+      { nodes: [], endCursor: "c-1", hasNextPage: false },
+    ]);
+
+    expect(await runPull(db, transport, pullScope)).toBe(false);
+    expect(transport.fetchEventScope).not.toHaveBeenCalled();
+    expect(db.select().from(attendees).all()).toHaveLength(1);
+
+    db.update(outboxOperations).set({ status: "failed" }).run();
+    expect(await runPull(db, transport, pullScope)).toBe(true);
+    expect(transport.fetchEventScope).toHaveBeenCalledOnce();
+  });
+
   it("does not apply a response after the local database changes accounts", async () => {
     const db = makeTestDb();
     ensureAccountIsolation(db, "user-1");
