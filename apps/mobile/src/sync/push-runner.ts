@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
 import { isLocalDataOwnedBy } from "@/db/maintenance";
-import { attendees } from "@/db/schema";
+import { attendees, outboxOperations } from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import {
   adoptServerCheckIn,
@@ -120,6 +120,24 @@ const acknowledge = (
         retargetEntity(tx, operation.entityLocalId, node.id);
       }
     }
+    const acknowledgedVersion = node?.version ?? null;
+    const nextUpdate = remaining.find(
+      (remainingOperation) => remainingOperation.type === "ATTENDEE_UPDATE",
+    );
+    if (acknowledgedVersion !== null && nextUpdate) {
+      const baseline = parseBaseline(nextUpdate);
+      if (baseline) {
+        tx.update(outboxOperations)
+          .set({
+            baselineJson: JSON.stringify({
+              ...baseline,
+              baseVersion: acknowledgedVersion,
+            }),
+          })
+          .where(eq(outboxOperations.id, nextUpdate.id))
+          .run();
+      }
+    }
     if (operation.type === "CHECK_IN") {
       adoptServerCheckIn(
         tx,
@@ -195,7 +213,10 @@ export const runPush = async (
         case "success_equivalent":
           acknowledge(db, operation, null);
           acked += 1;
-          break;
+          // "Already checked in" may also include edits from another device.
+          // Pull and merge those fields before a later local edit can be sent.
+          refreshOutboxCounts(db, scope);
+          return { acked, paused: false };
         case "retryable":
           markRetry(db, operation.id, {
             nextAttemptAt: nextAttemptAtIso(operation.attemptCount, new Date()),

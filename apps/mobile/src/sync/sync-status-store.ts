@@ -74,11 +74,11 @@ export const describeSyncStatus = (current: SyncStatus): SyncBannerState => {
 };
 
 export const SYNC_BANNER_LABELS: Record<SyncBannerState, string> = {
-  offline: "Offline",
-  poorConnection: "Poor connection",
-  syncing: "Syncing…",
-  pending: "Changes pending",
-  failed: "Sync failed",
-  conflict: "Conflict requires review",
-  upToDate: "Up to date",
+  offline: "Offline — work stays on this device",
+  poorConnection: "Connection problem — try again",
+  syncing: "Saving and checking for updates…",
+  pending: "Waiting to save online",
+  failed: "Couldn't save all changes",
+  conflict: "Choose which changes to keep",
+  upToDate: "All changes saved",
 };

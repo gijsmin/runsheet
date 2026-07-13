@@ -59,7 +59,10 @@ export const CheckInPanel = ({
           ]}
         >
           Only approved attendees can be checked in
-          {detail.status === "PENDING" ? " — this one is pending" : ""}.
+          {detail.status === "PENDING"
+            ? " — this attendee is waiting for approval"
+            : ""}
+          .
         </Text>
       ) : null}
       {rows.map((date) => {
@@ -89,7 +92,7 @@ export const CheckInPanel = ({
                     kind={activeCheckIn.pending ? "pending" : "success"}
                     label={
                       activeCheckIn.pending
-                        ? "Checked in · pending sync"
+                        ? "Checked in · waiting to save"
                         : `Checked in${activeCheckIn.checkedInByName ? ` by ${activeCheckIn.checkedInByName}` : ""}`
                     }
                   />

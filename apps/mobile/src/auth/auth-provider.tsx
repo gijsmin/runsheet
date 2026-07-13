@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   clearSession,
+  getSessionUserId,
   hasSession,
   logoutSession,
   onAuthLost,
@@ -57,7 +58,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** Registered by the local-first layer (phase 6) to hydrate/clear cached account data. */
 export type AccountCacheBridge = {
-  load: () => Promise<{
+  load: (userId: string) => Promise<{
     user: AuthUser;
     memberships: readonly AuthMembership[];
   } | null>;
@@ -119,8 +120,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
       devLog("auth.bootstrap.offline", { category: appError.category });
-      const cached = await accountCacheBridge?.load();
-      if (!aliveRef.current) return;
+      const sessionUserId = getSessionUserId();
+      const cached = sessionUserId
+        ? await accountCacheBridge?.load(sessionUserId)
+        : null;
+      if (!aliveRef.current || bootstrapGeneration.current !== generation)
+        return;
       setState({
         phase: "authenticated",
         connectivity: "offlineLocal",

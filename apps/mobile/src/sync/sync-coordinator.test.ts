@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  evictEventData,
-  evictWorkspaceData,
-} from "@/db/maintenance";
+import { evictEventData, evictWorkspaceData } from "@/db/maintenance";
 import { AppError } from "@/lib/app-error";
 import { runPull, runWorkspacePull } from "./pull-runner";
 import {

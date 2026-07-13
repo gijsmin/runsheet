@@ -28,6 +28,7 @@ const REGISTER_MUTATION = /* GraphQL */ `
 `;
 
 type MobileSession = {
+  userId: string;
   accessToken: string;
   accessTokenExpiresAt: string;
   refreshToken: string;
@@ -126,6 +127,7 @@ describeWithTestApp("mobile native auth", (getTestApp) => {
 
     const me = await meViaBearer(testApp.app, session.accessToken);
     expect(me.errors).toBeUndefined();
+    expect(session.userId).toBe(me.data?.me.id);
     expect(me.data?.me.email).toBe(email);
 
     const [row] = await testApp
@@ -194,6 +196,7 @@ describeWithTestApp("mobile native auth", (getTestApp) => {
     });
     expect(refreshed.status).toBe(200);
     const second = refreshed.body as MobileSession;
+    expect(second.userId).toBe(first.userId);
     expect(second.sessionId).toBe(first.sessionId);
     expect(second.refreshToken).not.toBe(first.refreshToken);
 

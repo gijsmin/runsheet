@@ -28,8 +28,8 @@ export const AppErrorBoundary = ({ retry }: ErrorBoundaryProps) => {
         Something went wrong
       </Text>
       <Text style={[styles.detail, { color: colors.secondaryText }]}>
-        This screen could not be loaded safely. Try again; your queued changes
-        remain on this device.
+        Runsheet couldn't open this screen. Try again. Changes saved before this
+        problem are still on this device.
       </Text>
       <Pressable
         accessibilityRole="button"

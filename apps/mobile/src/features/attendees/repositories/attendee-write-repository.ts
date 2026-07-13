@@ -215,11 +215,11 @@ export type UpdateAttendeeLocalResult = "queued" | "coalesced" | "not-found";
 /**
  * Offline-capable edit: applies the patch locally and queues/coalesces the
  * matching outbox operation in one transaction.
- * - Pending unsent CREATE → the patch merges into the create payload.
- * - Pending unsent UPDATE → payloads merge; baselines keep the ORIGINAL
+ * - Proven-unattempted CREATE → the patch merges into the create payload.
+ * - Proven-unattempted UPDATE → payloads merge; baselines keep the ORIGINAL
  *   pre-edit values for already-touched fields; the idempotency key rotates
  *   because the payload changed.
- * - Otherwise a new UPDATE op is appended with a fresh baseline.
+ * - Attempted envelopes stay immutable; later edits queue behind them.
  */
 export const updateAttendeeLocal = (
   db: AppDb,
@@ -239,11 +239,26 @@ export const updateAttendeeLocal = (
     if (!row) return "not-found";
 
     const operations = listOperationsForEntity(tx, args.localId);
-    const pendingCreate = operations.find(
-      (op) => op.type === "ATTENDEE_CREATE" && op.status === "pending",
+    const unattemptedCreate = operations.find(
+      (op) =>
+        op.type === "ATTENDEE_CREATE" &&
+        op.status === "pending" &&
+        op.attemptCount === 0 &&
+        op.lastAttemptAt === null,
     );
-    const pendingUpdate = operations.find(
-      (op) => op.type === "ATTENDEE_UPDATE" && op.status === "pending",
+    const unattemptedUpdate = [...operations]
+      .reverse()
+      .find(
+        (op) =>
+          op.type === "ATTENDEE_UPDATE" &&
+          op.status === "pending" &&
+          op.attemptCount === 0 &&
+          op.lastAttemptAt === null,
+      );
+    const hasActiveUpdate = operations.some(
+      (op) =>
+        op.type === "ATTENDEE_UPDATE" &&
+        (op.status === "pending" || op.status === "inflight"),
     );
 
     // Baseline must be captured BEFORE the local row changes.
@@ -254,8 +269,8 @@ export const updateAttendeeLocal = (
 
     applyPatchToRow(tx, row, args.patch);
 
-    if (pendingCreate) {
-      const payload = parsePayload<AttendeeCreatePayload>(pendingCreate);
+    if (unattemptedCreate) {
+      const payload = parsePayload<AttendeeCreatePayload>(unattemptedCreate);
       const merged: AttendeeCreatePayload = {
         guestlistId: args.patch.guestlistId ?? payload.guestlistId,
         name: args.patch.name ?? payload.name,
@@ -277,14 +292,14 @@ export const updateAttendeeLocal = (
           payloadJson: JSON.stringify(merged),
           idempotencyKey: args.newIdempotencyKey,
         })
-        .where(eq(outboxOperations.id, pendingCreate.id))
+        .where(eq(outboxOperations.id, unattemptedCreate.id))
         .run();
       return "coalesced";
     }
 
-    if (pendingUpdate) {
-      const payload = parsePayload<AttendeeUpdatePayload>(pendingUpdate);
-      const existingBaseline = parseBaseline(pendingUpdate);
+    if (unattemptedUpdate) {
+      const payload = parsePayload<AttendeeUpdatePayload>(unattemptedUpdate);
+      const existingBaseline = parseBaseline(unattemptedUpdate);
       const mergedBaselineFields: Partial<AttendeeUpdatePayload> = {
         ...freshBaseline.fields,
       };
@@ -320,7 +335,7 @@ export const updateAttendeeLocal = (
           } satisfies BaselineSnapshot),
           idempotencyKey: args.newIdempotencyKey,
         })
-        .where(eq(outboxOperations.id, pendingUpdate.id))
+        .where(eq(outboxOperations.id, unattemptedUpdate.id))
         .run();
       return "coalesced";
     }
@@ -335,7 +350,9 @@ export const updateAttendeeLocal = (
       payload: args.patch,
       baseline: freshBaseline,
       idempotencyKey: args.newIdempotencyKey,
-      operationKey: operationKeyFor("ATTENDEE_UPDATE", row.id),
+      operationKey: hasActiveUpdate
+        ? `${operationKeyFor("ATTENDEE_UPDATE", row.id)}:${args.newIdempotencyKey}`
+        : operationKeyFor("ATTENDEE_UPDATE", row.id),
     });
     return "queued";
   });

@@ -11,6 +11,11 @@ import {
 } from "@/features/attendees/repositories/attendee-write-repository";
 import { AppError } from "@/lib/app-error";
 import { makeTestDb } from "@/test/sqlite";
+import {
+  markConflictResolved,
+  recordConflict,
+  unresolvedConflictForEntity,
+} from "./conflict-repository";
 import { runPush } from "./push-runner";
 import type { PushTransport } from "./push-transport.types";
 
@@ -247,6 +252,131 @@ describe("runPush", () => {
     expect(db.select().from(outboxOperations).all()).toEqual([]);
   });
 
+  it("replays an ambiguous create unchanged before sending a later edit", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    const transport = okTransport({
+      createAttendee: vi
+        .fn()
+        .mockRejectedValueOnce(
+          new AppError({ category: "timeout", message: "response lost" }),
+        )
+        .mockResolvedValue(serverNode("srv-new")),
+      updateAttendee: vi.fn(async () =>
+        serverNode("srv-new", { version: 3, name: "Ada after send" }),
+      ),
+    });
+
+    await runPush(db, transport, scope);
+    updateAttendeeLocal(db, {
+      localId: "local-1",
+      patch: { name: "Ada after send" },
+      newIdempotencyKey: "idem-update",
+    });
+    db.update(outboxOperations).set({ nextAttemptAt: null }).run();
+
+    expect((await runPush(db, transport, scope)).acked).toBe(2);
+    expect(transport.createAttendee).toHaveBeenCalledTimes(2);
+    expect(transport.createAttendee).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ clientOperationId: "idem-create" }),
+    );
+    expect(transport.createAttendee).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ clientOperationId: "idem-create" }),
+    );
+    expect(transport.updateAttendee).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attendeeServerId: "srv-new",
+        clientOperationId: "idem-update",
+        expectedVersion: 2,
+        input: { name: "Ada after send" },
+      }),
+    );
+    expect(db.select().from(attendees).all()).toEqual([
+      expect.objectContaining({
+        id: "local-1",
+        serverId: "srv-new",
+        name: "Ada after send",
+      }),
+    ]);
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+  });
+
+  it("rebases a later edit after replaying an ambiguous update", async () => {
+    const db = makeTestDb();
+    ensureAccountIsolation(db, scope.accountId);
+    db.insert(attendees)
+      .values({
+        id: "srv-1",
+        serverId: "srv-1",
+        ...scope,
+        guestlistId: "gl-1",
+        name: "Original Name",
+        email: null,
+        status: "APPROVED",
+        searchText: "original name",
+        serverVersion: 5,
+        localUpdatedAt: "2026-07-01T00:00:00.000Z",
+      })
+      .run();
+    updateAttendeeLocal(db, {
+      localId: "srv-1",
+      patch: { name: "First edit" },
+      newIdempotencyKey: "idem-update-a",
+    });
+
+    const transport = okTransport({
+      updateAttendee: vi
+        .fn()
+        .mockRejectedValueOnce(
+          new AppError({ category: "timeout", message: "response lost" }),
+        )
+        .mockResolvedValueOnce(
+          serverNode("srv-1", { version: 6, name: "First edit" }),
+        )
+        .mockResolvedValueOnce(
+          serverNode("srv-1", {
+            version: 7,
+            name: "First edit",
+            email: "later@example.com",
+          }),
+        ),
+    });
+
+    await runPush(db, transport, scope);
+    updateAttendeeLocal(db, {
+      localId: "srv-1",
+      patch: { email: "later@example.com" },
+      newIdempotencyKey: "idem-update-b",
+    });
+    db.update(outboxOperations).set({ nextAttemptAt: null }).run();
+
+    expect((await runPush(db, transport, scope)).acked).toBe(2);
+    expect(transport.updateAttendee).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        clientOperationId: "idem-update-a",
+        expectedVersion: 5,
+      }),
+    );
+    expect(transport.updateAttendee).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        clientOperationId: "idem-update-a",
+        expectedVersion: 5,
+      }),
+    );
+    expect(transport.updateAttendee).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({
+        clientOperationId: "idem-update-b",
+        expectedVersion: 6,
+      }),
+    );
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+  });
+
   it("pauses the queue on auth failure without consuming attempts", async () => {
     const db = makeTestDb();
     createLocal(db);
@@ -265,7 +395,7 @@ describe("runPush", () => {
     expect(op?.attemptCount).toBe(0);
   });
 
-  it("treats a check-in conflict as success-equivalent and confirms the local row", async () => {
+  it("stops before a later edit after a success-equivalent check-in", async () => {
     const db = makeTestDb();
     createLocal(db);
     await runPush(db, okTransport(), scope); // ack the create first
@@ -276,6 +406,11 @@ describe("runPush", () => {
       idempotencyKey: "idem-checkin",
       checkedInByName: "Me",
     });
+    updateAttendeeLocal(db, {
+      localId: "local-1",
+      patch: { name: "Ada after check-in" },
+      newIdempotencyKey: "idem-update",
+    });
 
     const transport = okTransport({
       checkIn: vi.fn().mockRejectedValue(
@@ -285,12 +420,48 @@ describe("runPush", () => {
           details: { reason: "ALREADY_CHECKED_IN" },
         }),
       ),
+      updateAttendee: vi.fn(async () =>
+        serverNode("srv-new", { version: 4, name: "Ada after check-in" }),
+      ),
     });
     const summary = await runPush(db, transport, scope);
     expect(summary.acked).toBe(1);
+    expect(transport.updateAttendee).not.toHaveBeenCalled();
     const rows = db.select().from(checkIns).all();
     expect(rows).toEqual([expect.objectContaining({ pending: 0 })]);
-    expect(db.select().from(outboxOperations).all()).toEqual([]);
+    const pendingOperations = db.select().from(outboxOperations).all();
+    expect(pendingOperations).toEqual([
+      expect.objectContaining({
+        type: "ATTENDEE_UPDATE",
+        status: "pending",
+      }),
+    ]);
+
+    const [updateOperation] = pendingOperations;
+    if (!updateOperation) throw new Error("expected pending update");
+    recordConflict(db, {
+      ...scope,
+      entityLocalId: "local-1",
+      fields: ["name"],
+      serverSnapshot: { name: "Remote name" },
+      localSnapshot: { name: "Ada after check-in" },
+      outboxOperationIds: [updateOperation.id],
+    });
+
+    expect(await runPush(db, transport, scope)).toEqual({
+      acked: 0,
+      paused: false,
+    });
+    expect(transport.updateAttendee).not.toHaveBeenCalled();
+
+    const conflict = unresolvedConflictForEntity(db, "local-1");
+    if (!conflict) throw new Error("expected unresolved conflict");
+    markConflictResolved(db, conflict.id, "kept_local");
+    expect(await runPush(db, transport, scope)).toEqual({
+      acked: 1,
+      paused: false,
+    });
+    expect(transport.updateAttendee).toHaveBeenCalledOnce();
   });
 
   it("never auto-acks an undo or an unrecognized conflict", async () => {

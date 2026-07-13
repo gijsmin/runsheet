@@ -13,6 +13,7 @@ import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestli
 import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
+import { fromCombinedError, userMessage } from "@/lib/app-error";
 import { clearBackoffs, countOutbox } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
 import { useSyncStatus } from "@/sync/sync-status-store";
@@ -45,6 +46,7 @@ export default function AccountScreen() {
   const syncStatus = useSyncStatus();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [resetRequested, setResetRequested] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
   const [, requestReset] = useMutation(RequestPasswordReset);
 
   const user = state.phase === "authenticated" ? state.user : null;
@@ -60,23 +62,29 @@ export default function AccountScreen() {
 
   const requestPasswordReset = async () => {
     if (!user || resetRequested) return;
-    await requestReset({ input: { email: user.email } });
+    setResetError(null);
+    const result = await requestReset({ input: { email: user.email } });
+    if (result.error) {
+      setResetError(userMessage(fromCombinedError(result.error)));
+      return;
+    }
     setResetRequested(true);
   };
 
   const outboxCounts = useLocalQuery(
     (db) =>
-      countOutbox(db, {
-        ...(user ? { accountId: user.id } : {}),
-        ...(workspace ? { workspaceId: workspace.id } : {}),
-      }),
-    [user?.id, workspace?.id],
+      user
+        ? countOutbox(db, { accountId: user.id })
+        : { pending: 0, failed: 0, needsReview: 0 },
+    [user?.id],
     ["outbox"],
   );
+  const waitingToSaveCount = outboxCounts.data?.pending ?? 0;
+  const needsAttentionCount =
+    (outboxCounts.data?.failed ?? 0) + (outboxCounts.data?.needsReview ?? 0);
   const logoutRisk = describeLogoutRisk({
-    pending: outboxCounts.data?.pending ?? 0,
-    failed:
-      (outboxCounts.data?.failed ?? 0) + (outboxCounts.data?.needsReview ?? 0),
+    pending: waitingToSaveCount,
+    failed: needsAttentionCount,
   });
 
   const performLogout = (discardLocalData: boolean) => {
@@ -119,14 +127,18 @@ export default function AccountScreen() {
 
   const logoutActions = logoutRisk.requiresChoice
     ? ([
-        { label: "Sync now", onPress: syncNow, variant: "primary" },
         {
-          label: "Log out and keep local changes",
+          label: "Save this workspace now",
+          onPress: syncNow,
+          variant: "primary",
+        },
+        {
+          label: "Log out and keep all changes on this device",
           onPress: () => performLogout(false),
           variant: "secondary",
         },
         {
-          label: "Discard pending changes and log out",
+          label: "Discard all downloaded data and log out",
           onPress: () => performLogout(true),
           variant: "destructive",
         },
@@ -201,7 +213,7 @@ export default function AccountScreen() {
           />
           <ListRow
             separator
-            subtitle={activeMembership?.role.name ?? "Unavailable offline"}
+            subtitle={activeMembership?.role.name ?? "Reconnect to check"}
             title="Role"
           />
           <ListRow
@@ -215,7 +227,7 @@ export default function AccountScreen() {
                 ? new Date(syncStatus.lastSyncAt).toLocaleString()
                 : "Never"
             }
-            title="Last sync"
+            title="Last saved online"
           />
         </Section>
 
@@ -231,8 +243,8 @@ export default function AccountScreen() {
             left={<Icon name="sync-outline" />}
             onPress={() => router.push("/account/sync")}
             right={<Icon name="chevron-forward" size="sm" />}
-            subtitle={`${outboxCounts.data?.pending ?? 0} pending · ${(outboxCounts.data?.failed ?? 0) + (outboxCounts.data?.needsReview ?? 0)} failed`}
-            title="Sync"
+            subtitle={`${waitingToSaveCount} ${waitingToSaveCount === 1 ? "change" : "changes"} waiting to save · ${needsAttentionCount} ${needsAttentionCount === 1 ? "change needs" : "changes need"} attention`}
+            title="Saved data"
           />
         </Section>
 
@@ -243,8 +255,8 @@ export default function AccountScreen() {
             onPress={() => void requestPasswordReset()}
             subtitle={
               resetRequested
-                ? "Check your email for the reset link"
-                : "Sends a reset link to your email"
+                ? "Check your email for a password reset link"
+                : (resetError ?? "Send a password reset link to your email")
             }
             title="Reset password"
           />

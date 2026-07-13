@@ -24,12 +24,12 @@ export const LocalStorageRecovery = ({
 
   const confirmReset = () => {
     Alert.alert(
-      "Reset local data?",
-      "Downloaded attendees and unsynced changes on this device will be deleted. Server data is not affected.",
+      "Remove downloaded data?",
+      "This removes downloaded attendees and changes that have not been saved online from this device. Information already saved online is not changed.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Reset local data",
+          text: "Remove downloaded data",
           style: "destructive",
           onPress: () => {
             setBusy(true);
@@ -48,11 +48,14 @@ export const LocalStorageRecovery = ({
       style={[styles.container, { backgroundColor: theme.colors.background }]}
     >
       <Text style={[styles.title, { color: theme.colors.text }]}>
-        Local storage problem
+        {canReset
+          ? "Runsheet can't open saved data"
+          : "Runsheet can't open your sign-in"}
       </Text>
       <Text style={[styles.detail, { color: theme.colors.secondaryText }]}>
-        Runsheet could not securely open its local data. Retry first; reset only
-        if the problem continues.
+        {canReset
+          ? "The information saved on this device could not be opened. Try again first. If the problem continues, remove the downloaded copy and reopen Runsheet."
+          : "Your sign-in information could not be opened. Try again. If the problem continues, close and reopen Runsheet."}
       </Text>
       {onRetry ? (
         <Pressable
@@ -75,7 +78,7 @@ export const LocalStorageRecovery = ({
           ]}
         >
           <Text style={{ color: theme.colors.destructive }}>
-            Reset local data
+            Remove downloaded data
           </Text>
         </Pressable>
       ) : null}

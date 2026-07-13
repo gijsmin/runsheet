@@ -63,8 +63,8 @@ export default function AttendeesScreen() {
     ? "Choose an event above to load its guestlists."
     : activeEvent.lastSyncAt === null
       ? syncStatus.deviceOnline
-        ? "Refresh to download this event for offline use."
-        : "Reconnect, then refresh this event before using it offline."
+        ? "Check for updates to download this event for offline use."
+        : "Reconnect, then check for updates before using this event offline."
       : hasFilters
         ? "Try changing the search or filters."
         : "This event currently has no attendees.";

@@ -1,4 +1,4 @@
-import type { Client } from "urql";
+import type { Client, OperationResult } from "urql";
 import {
   SyncEventChanges,
   SyncEventScope,
@@ -6,6 +6,7 @@ import {
   WorkspacePermissions,
 } from "@/features/attendees/graphql/sync-operations";
 import { AppError, fromCombinedError } from "@/lib/app-error";
+import type { ResultOf } from "@/graphql";
 import type { SyncTransport } from "./sync-transport.types";
 
 const firstStartsAtOf = (
@@ -16,6 +17,12 @@ const firstStartsAtOf = (
     : ([...dates].sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0]
         ?.startsAt ?? null);
 
+const EVENTS_OVERVIEW_PAGE_SIZE = 100;
+type EventsOverviewData = ResultOf<typeof SyncEventsOverview>;
+type EventsOverviewNode = Awaited<
+  ReturnType<SyncTransport["fetchEventsOverview"]>
+>[number];
+
 /**
  * GraphQL implementation of the sync transport. The urql client owns auth
  * (bearer + refresh); this layer normalizes errors and shapes payloads for
@@ -25,21 +32,50 @@ export const createSyncTransport = (
   getClient: () => Client,
 ): SyncTransport => ({
   fetchEventsOverview: async (workspaceSlug) => {
-    const result = await getClient()
-      .query(SyncEventsOverview, { workspaceSlug })
-      .toPromise();
-    if (result.error) throw fromCombinedError(result.error);
-    const edges = result.data?.events.edges ?? [];
-    return edges.map(({ node }) => ({
-      id: node.id,
-      slug: node.slug,
-      name: node.name,
-      timezone: node.timezone,
-      status: node.status,
-      scheduleState: node.scheduleState ?? null,
-      firstStartsAt: firstStartsAtOf(node.dates),
-      updatedAt: node.updatedAt,
-    }));
+    const nodes: EventsOverviewNode[] = [];
+    let after: string | null = null;
+
+    for (;;) {
+      const result: OperationResult<
+        EventsOverviewData,
+        { workspaceSlug: string; after: string | null; first: number }
+      > = await getClient()
+        .query(SyncEventsOverview, {
+          workspaceSlug,
+          after,
+          first: EVENTS_OVERVIEW_PAGE_SIZE,
+        })
+        .toPromise();
+      if (result.error) throw fromCombinedError(result.error);
+      const connection = result.data?.events;
+      if (!connection) {
+        throw new AppError({
+          category: "serverFailure",
+          message: "Event overview returned no data",
+        });
+      }
+      nodes.push(
+        ...connection.edges.map(({ node }) => ({
+          id: node.id,
+          slug: node.slug,
+          name: node.name,
+          timezone: node.timezone,
+          status: node.status,
+          scheduleState: node.scheduleState ?? null,
+          firstStartsAt: firstStartsAtOf(node.dates),
+          updatedAt: node.updatedAt,
+        })),
+      );
+      if (!connection.pageInfo.hasNextPage) return nodes;
+      const endCursor = connection.pageInfo.endCursor ?? null;
+      if (endCursor === null || endCursor === after) {
+        throw new AppError({
+          category: "serverFailure",
+          message: "Event overview pagination did not advance",
+        });
+      }
+      after = endCursor;
+    }
   },
 
   fetchEventScope: async (eventId) => {

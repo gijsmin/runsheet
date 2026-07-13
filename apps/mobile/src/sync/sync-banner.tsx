@@ -28,15 +28,13 @@ export const SyncBanner = () => {
   }[state];
 
   const detail =
-    state === "syncing" && status.progress
-      ? ` · page ${status.progress.page}${
-          status.progress.totalCount !== null
-            ? ` of ~${Math.max(1, Math.ceil(status.progress.totalCount / 100))}`
-            : ""
-        }`
-      : state === "pending" && status.pendingCount > 0
-        ? ` · ${status.pendingCount} queued`
-        : "";
+    state === "syncing" && status.phase === "pushing"
+      ? " · saving changes"
+      : state === "syncing" && status.phase === "pulling"
+        ? " · downloading updates"
+        : state === "pending" && status.pendingCount > 0
+          ? ` · ${status.pendingCount} ${status.pendingCount === 1 ? "change" : "changes"}`
+          : "";
 
   return (
     <View

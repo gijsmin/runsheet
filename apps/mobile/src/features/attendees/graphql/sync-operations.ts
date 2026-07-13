@@ -131,8 +131,12 @@ export const SyncEventScope = graphql.persisted<typeof SyncEventScopeDocument>(
 );
 
 const SyncEventsOverviewDocument = graphql(`
-  query SyncEventsOverview($workspaceSlug: String!) {
-    events(workspaceSlug: $workspaceSlug, first: 100) {
+  query SyncEventsOverview(
+    $workspaceSlug: String!
+    $after: String
+    $first: Int!
+  ) {
+    events(workspaceSlug: $workspaceSlug, after: $after, first: $first) {
       edges {
         node {
           id
@@ -146,6 +150,10 @@ const SyncEventsOverviewDocument = graphql(`
             startsAt
           }
         }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
       }
     }
   }

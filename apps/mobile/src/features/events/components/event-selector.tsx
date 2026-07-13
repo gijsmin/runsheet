@@ -32,7 +32,7 @@ const availabilitySubtitle = (
 ): string => {
   const count = `${attendeeCount} ${attendeeCount === 1 ? "attendee" : "attendees"}`;
   if (!event.lastSyncAt) return `${count} · not downloaded yet`;
-  return `${count} · available offline · synced ${new Date(event.lastSyncAt).toLocaleString()}`;
+  return `${count} · available offline · updated ${new Date(event.lastSyncAt).toLocaleString()}`;
 };
 
 /** Compact event context switcher shown above the attendee list. */
@@ -128,7 +128,7 @@ export const EventSelector = ({
             </Pressable>
           </View>
           <Button
-            label={refreshing ? "Syncing events…" : "Refresh and sync"}
+            label={refreshing ? "Checking for events…" : "Check for updates"}
             loading={refreshing}
             onPress={onRefresh}
             variant="secondary"
@@ -139,7 +139,8 @@ export const EventSelector = ({
           >
             {events.length === 0 ? (
               <Text style={{ color: theme.colors.secondaryText }}>
-                No events available yet — sync runs after selecting a workspace.
+                No events are available yet. Choose a workspace, then check for
+                updates.
               </Text>
             ) : (
               <Section>

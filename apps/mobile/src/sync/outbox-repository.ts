@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { outboxOperations } from "@/db/schema";
+import { outboxOperations, syncConflicts } from "@/db/schema";
 import type {
   BaselineSnapshot,
   OutboxOperationType,
@@ -87,6 +87,11 @@ export const nextDispatchable = (
           SELECT 1 FROM ${outboxOperations} AS earlier
           WHERE earlier.entity_local_id = ${outboxOperations.entityLocalId}
             AND earlier.id < ${outboxOperations.id}
+        )`,
+        sql`NOT EXISTS (
+          SELECT 1 FROM ${syncConflicts} AS unresolved
+          WHERE unresolved.entity_local_id = ${outboxOperations.entityLocalId}
+            AND unresolved.resolved_at IS NULL
         )`,
       ),
     )

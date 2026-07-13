@@ -23,7 +23,7 @@ The browser dashboard keeps its HttpOnly-cookie session untouched. The API
 additionally exposes native endpoints:
 
 - `POST /auth/mobile/login` `{email, password, deviceName?}` →
-  `{accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt, sessionId}`
+  `{userId, accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt, sessionId}`
 - `POST /auth/mobile/refresh` `{refreshToken, sessionId}` → rotated pair
   (single-use rotation on the existing `auth_sessions` rows — refresh tokens
   are stored as HMAC-SHA256 hashes, never raw; a session-id mismatch rolls
@@ -43,7 +43,9 @@ lifecycle in one device-only SecureStore blob: restore on boot, in-memory
 access token, and single-flight refresh that persists the rotated pair
 *before* publishing it in memory. A rotated-session persistence failure
 fails closed by deleting both copies; corrupt blobs are quarantined instead
-of being trusted. Offline behavior: an
+of being trusted. Delayed refresh results are ignored unless their session
+identity and generation are still current. Offline cache hydration first
+enforces `userId` ownership and never reads another account's cache. Offline behavior: an
 expired access token never logs the user out; the app stays "authenticated
 (offline)" on cached account data (`account_cache`) and refreshes when
 connectivity returns. The cached account/membership/permission state is the
@@ -96,10 +98,17 @@ A user action = one SQLite transaction: validate (shared
 `@runsheet/validation` rules) → apply local rows → append/coalesce an outbox
 operation (`ATTENDEE_CREATE | ATTENDEE_UPDATE | CHECK_IN | CHECK_IN_UNDO`)
 with a fresh `clientOperationId`. A partial-unique index on active operation
-keys is the durable double-tap guard. Edits coalesce into a pending
-create/update (baselines keep the *original* pre-edit values; the
-idempotency key rotates because the payload changed); undoing a never-sent
-check-in cancels it locally with no network round trip.
+keys is the durable double-tap guard. Edits coalesce only into a
+never-attempted create/update (baselines keep the *original* pre-edit values;
+the idempotency key rotates because the payload changed). Once attempted, the
+envelope is immutable and later edits queue behind it. Undoing a never-sent
+check-in cancels it locally with no network round trip. When an earlier
+operation is acknowledged, the next queued update is rebased to the returned
+attendee version before dispatch, so a follow-up edit does not manufacture a
+version conflict after an ambiguous create or update replay. The
+already-checked-in success path carries the attendee's current version in its
+error details for the same reason; clients stop draining until a pull when an
+older API omits that version.
 
 Dispatch is strictly FIFO per entity (which also implements
 blocked-behind-failure). Server-side idempotency (`mutation_receipts`,
@@ -118,6 +127,12 @@ conflicts, and all undo conflicts require review. Failed operations stay
 visible with explicit Retry / Discard. Discard restores exact custom fields
 and check-ins; discarding an offline create removes only its dependent work.
 
+User-facing copy describes these states in operational language: what
+happened, whether work remains safe on the device, and the next action. Queue,
+payload, database, and version terminology is restricted to logs and
+engineering documentation. Discard/reset actions state their scope and require
+confirmation.
+
 ## Pull path (incremental sync)
 
 The server exposes `mobileEventChanges(eventId, after, first)`: a
@@ -134,6 +149,10 @@ clean rows and clear the generation. Pull reconciliation preloads the page's
 existing attendees once, bulk-replaces children for clean rows, and uses
 per-field reconciliation only for dirty/conflicted rows. Later drains are
 incremental — no full re-download per foreground.
+
+The workspace event overview also drains its complete cursor connection
+before treating omitted cached events as revoked. A partial or non-advancing
+page fails closed without deleting local event data or queued intent.
 
 An event pull pauses while that event has an active local attendee create. The
 create's original idempotency key must replay and receive its server id first;

@@ -154,35 +154,37 @@ export const localDbFailure = (message: string, cause?: unknown): AppError =>
 
 /** Short, user-readable copy per category. Codes with dedicated copy come first. */
 export const userMessage = (error: AppError): string => {
-  if (error.code === "INVALID_CREDENTIALS") return "Invalid email or password";
+  if (error.code === "INVALID_CREDENTIALS") {
+    return "That email or password is incorrect.";
+  }
   if (error.code === "EMAIL_NOT_VERIFIED") {
-    return "Verify your email address to sign in";
+    return "Check your email and verify your address before signing in.";
   }
   switch (error.category) {
     case "offline":
-      return "You're offline — changes are saved locally";
+      return "No internet connection. Check your connection and try again.";
     case "poorConnection":
     case "timeout":
-      return "The connection is unstable — try again";
+      return "This is taking longer than expected. Check your connection and try again.";
     case "unauthenticated":
     case "sessionExpired":
-      return "Your session has expired — sign in again";
+      return "For your security, please sign in again.";
     case "forbidden":
-      return "You don't have access to do this";
+      return "You don't have permission to do this. Ask a workspace manager if you need access.";
     case "validation":
-      return error.message;
+      return "Some information needs your attention. Check what you entered and try again.";
     case "notFound":
-      return "This item no longer exists";
+      return "This is no longer available. It may have been removed.";
     case "conflict":
-      return "This was changed elsewhere — review before retrying";
+      return "This changed somewhere else. Review the latest details and try again.";
     case "rateLimited":
-      return "Too many attempts — try again shortly";
+      return "Too many attempts. Wait a moment and try again.";
     case "serverFailure":
-      return "Something went wrong on the server";
+      return "Runsheet is having trouble right now. Try again in a moment.";
     case "localDbFailure":
     case "migrationFailure":
-      return "A local storage problem occurred";
+      return "Runsheet can't open the information saved on this device. Try again.";
     case "unknown":
-      return "Something went wrong";
+      return "Runsheet couldn't complete that. Try again.";
   }
 };

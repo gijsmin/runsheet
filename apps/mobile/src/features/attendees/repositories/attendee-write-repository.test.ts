@@ -111,6 +111,42 @@ describe("updateAttendeeLocal coalescing", () => {
     expect(row?.name).toBe("Ada L.");
   });
 
+  it("keeps an attempted create immutable and queues the edit behind it", () => {
+    const db = makeTestDb();
+    seedGuestlist(db);
+    create(db);
+    db.update(outboxOperations)
+      .set({
+        status: "pending",
+        attemptCount: 1,
+        lastAttemptAt: "2026-07-13T10:00:00.000Z",
+      })
+      .run();
+
+    expect(
+      updateAttendeeLocal(db, {
+        localId: "local-1",
+        patch: { name: "Ada after send" },
+        newIdempotencyKey: "idem-2",
+      }),
+    ).toBe("queued");
+
+    const ops = db.select().from(outboxOperations).all();
+    expect(ops).toHaveLength(2);
+    const [createOp, updateOp] = ops;
+    if (!createOp || !updateOp) throw new Error("expected two operations");
+    expect(createOp.type).toBe("ATTENDEE_CREATE");
+    expect(createOp.idempotencyKey).toBe("idem-1");
+    expect(parsePayload<AttendeeCreatePayload>(createOp).name).toBe(
+      "Ada Lovelace",
+    );
+    expect(updateOp.type).toBe("ATTENDEE_UPDATE");
+    expect(updateOp.idempotencyKey).toBe("idem-2");
+    expect(parsePayload<AttendeeUpdatePayload>(updateOp)).toEqual({
+      name: "Ada after send",
+    });
+  });
+
   it("merges consecutive edits and keeps the ORIGINAL baseline per field", () => {
     const db = makeTestDb();
     seedGuestlist(db);
@@ -153,6 +189,57 @@ describe("updateAttendeeLocal coalescing", () => {
     expect(baseline?.fields.name).toBe("Original Name");
     expect(baseline?.fields.email).toBe("orig@example.com");
     expect(baseline?.baseVersion).toBe(5);
+  });
+
+  it("keeps an attempted update immutable and queues a later edit", () => {
+    const db = makeTestDb();
+    seedGuestlist(db);
+    db.insert(attendees)
+      .values({
+        id: "srv-1",
+        serverId: "srv-1",
+        ...scope,
+        guestlistId: "gl-1",
+        name: "Original Name",
+        status: "APPROVED",
+        searchText: "original",
+        serverVersion: 5,
+        localUpdatedAt: "2026-07-01T00:00:00.000Z",
+      })
+      .run();
+    updateAttendeeLocal(db, {
+      localId: "srv-1",
+      patch: { name: "First Edit" },
+      newIdempotencyKey: "idem-a",
+    });
+    db.update(outboxOperations)
+      .set({
+        status: "pending",
+        attemptCount: 1,
+        lastAttemptAt: "2026-07-13T10:00:00.000Z",
+      })
+      .run();
+
+    expect(
+      updateAttendeeLocal(db, {
+        localId: "srv-1",
+        patch: { email: "later@example.com" },
+        newIdempotencyKey: "idem-b",
+      }),
+    ).toBe("queued");
+
+    const ops = db.select().from(outboxOperations).all();
+    expect(ops).toHaveLength(2);
+    const [first, second] = ops;
+    if (!first || !second) throw new Error("expected two operations");
+    expect(first.idempotencyKey).toBe("idem-a");
+    expect(parsePayload<AttendeeUpdatePayload>(first)).toEqual({
+      name: "First Edit",
+    });
+    expect(second.idempotencyKey).toBe("idem-b");
+    expect(parsePayload<AttendeeUpdatePayload>(second)).toEqual({
+      email: "later@example.com",
+    });
   });
 
   it("clearing the email stores an explicit null patch", () => {

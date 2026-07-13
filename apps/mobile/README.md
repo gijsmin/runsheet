@@ -93,7 +93,8 @@ Screen → Runsheet UI wrapper → feature hook → local repository
 - The outbox drains strictly FIFO per entity; every mutation carries a
   `clientOperationId`, and the server's receipt table makes replays return
   the original result — ambiguous network failures are safely retried for
-  all operation types, including creation.
+  all operation types, including creation. Once an operation has been
+  attempted its payload and key are immutable; later edits queue behind it.
 - Sync triggers: login, workspace/event change, app foreground, connectivity
   restoration, pull-to-refresh, every outbox append, manual retry. Single
   flight per (workspace, event) with a trailing rerun; no background-OS sync
@@ -104,11 +105,20 @@ Screen → Runsheet UI wrapper → feature hook → local repository
   `deletedAt` nodes. The cursor persists per page, so interrupted downloads
   resume. Event pulls pause behind active local creates until their
   idempotent replay supplies the server id, preventing duplicate local rows
-  after an ambiguous response.
+  after an ambiguous response. Workspace event overviews drain every page
+  before omitted cached events are removed.
 - Conflicts: field-baseline comparison anchored on the attendee `version`.
   Server-moved untouched fields flow in; same-field changes surface as an
   explicit Keep-local / Use-server choice; a version bump that didn't touch
   local edits rebases the queued update instead of failing it.
+
+## User-facing language
+
+Mobile copy is written for event staff, not implementers. Every visible error
+or unusual state should say what happened, whether existing work is safe, and
+what the person can do next. Terms such as outbox, payload, database, server
+version, and operation stay in logs and engineering docs. Destructive recovery
+actions must explain what is removed and ask for confirmation.
 
 ## Known limitations
 

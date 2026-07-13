@@ -27,7 +27,7 @@ export const DbProvider = ({ children }: { children: ReactNode }) => {
   useLayoutEffect(() => {
     if (!success) return;
     registerAccountCacheBridge({
-      load: async () => loadAccountCache(getDb()),
+      load: async (userId) => loadAccountCache(getDb(), userId),
       save: async (data) => {
         const database = getDb();
         const wiped = ensureAccountIsolation(database, data.user.id);

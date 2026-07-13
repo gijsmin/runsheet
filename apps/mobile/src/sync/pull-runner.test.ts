@@ -7,6 +7,7 @@ import { createAttendeeLocal } from "@/features/attendees/repositories/attendee-
 import { getEventSyncMeta } from "@/features/events/repositories/event-repository";
 import { makeTestDb } from "@/test/sqlite";
 import { runPull, runWorkspacePull } from "./pull-runner";
+import { createSyncTransport } from "./sync-transport";
 import type {
   ChangesPage,
   EventScopePayload,
@@ -299,5 +300,100 @@ describe("runPull", () => {
 
     expect(db.select().from(events).all()).toEqual([]);
     expect(db.select().from(attendees).all()).toEqual([]);
+  });
+
+  it("loads every event page before evicting omitted local data", async () => {
+    const db = makeTestDb();
+    ensureAccountIsolation(db, "user-1");
+    const overviewNodes = Array.from({ length: 101 }, (_, index) => ({
+      id: `ev-${index + 1}`,
+      slug: `event-${index + 1}`,
+      name: `Event ${index + 1}`,
+      timezone: "Europe/Amsterdam",
+      status: "ACTIVE",
+      scheduleState: "CURRENT",
+      updatedAt: "2026-07-01T00:00:00.000Z",
+      dates: [] as { startsAt: string }[],
+    }));
+    db.insert(events)
+      .values(
+        overviewNodes.map((node) => ({
+          id: node.id,
+          accountId: "user-1",
+          workspaceId: "ws-1",
+          slug: node.slug,
+          name: node.name,
+          timezone: node.timezone,
+          status: node.status,
+          scheduleState: node.scheduleState,
+        })),
+      )
+      .run();
+    createAttendeeLocal(db, {
+      localId: "local-101",
+      idempotencyKey: "create-101",
+      accountId: "user-1",
+      workspaceId: "ws-1",
+      eventId: "ev-101",
+      input: {
+        guestlistId: "gl-101",
+        name: "Queued attendee",
+        eventDateIds: [],
+        customFieldValues: [],
+      },
+    });
+
+    const query = vi.fn(
+      (_document: unknown, variables: Record<string, unknown>) => ({
+        toPromise: async () => {
+          if ("workspaceSlug" in variables) {
+            const after = variables.after ?? null;
+            return {
+              data: {
+                events:
+                  after === null
+                    ? {
+                        edges: overviewNodes
+                          .slice(0, 100)
+                          .map((node) => ({ node })),
+                        pageInfo: {
+                          hasNextPage: true,
+                          endCursor: "cursor-100",
+                        },
+                      }
+                    : {
+                        edges: [{ node: overviewNodes[100] }],
+                        pageInfo: {
+                          hasNextPage: false,
+                          endCursor: "cursor-101",
+                        },
+                      },
+              },
+            };
+          }
+          return { data: { workspaceBySlug: null } };
+        },
+      }),
+    );
+    const transport = createSyncTransport(() => ({ query }) as never);
+
+    await runWorkspacePull(db, transport, {
+      accountId: "user-1",
+      workspaceId: "ws-1",
+      workspaceSlug: "workspace",
+    });
+
+    expect(db.select().from(events).all()).toHaveLength(101);
+    expect(db.select().from(outboxOperations).all()).toHaveLength(1);
+    expect(query).toHaveBeenNthCalledWith(1, expect.anything(), {
+      workspaceSlug: "workspace",
+      after: null,
+      first: 100,
+    });
+    expect(query).toHaveBeenNthCalledWith(2, expect.anything(), {
+      workspaceSlug: "workspace",
+      after: "cursor-100",
+      first: 100,
+    });
   });
 });

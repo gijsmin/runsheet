@@ -129,7 +129,9 @@ export const AttendeeForm = ({
         result.errors.eventDateIds ??
         Object.values(result.errors.customFields ?? {})[0];
       if (firstError) {
-        AccessibilityInfo.announceForAccessibility(`Form error: ${firstError}`);
+        AccessibilityInfo.announceForAccessibility(
+          `Please check: ${firstError}`,
+        );
       }
       if (result.errors.name) nameRef.current?.focus();
       else if (result.errors.email) emailRef.current?.focus();

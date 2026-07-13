@@ -50,7 +50,7 @@ export const rowSubtitle = (row: {
   displayId: string | null;
   guestlistName: string | null;
 }): string => {
-  const parts = [row.displayId ?? "syncing…", row.guestlistName].filter(
+  const parts = [row.displayId ?? "Saving…", row.guestlistName].filter(
     (part): part is string => part !== null && part.length > 0,
   );
   return parts.join(" · ");

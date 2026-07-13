@@ -194,7 +194,7 @@ describe("account cache", () => {
   it("round-trips the bootstrap payload and workspace permissions", () => {
     const db = makeTestDb();
     saveAccountCache(db, { user: userFixture, memberships: membershipFixture });
-    const cached = loadAccountCache(db);
+    const cached = loadAccountCache(db, "user-1");
     expect(cached?.user).toEqual(userFixture);
     expect(cached?.memberships).toEqual(membershipFixture);
 
@@ -210,7 +210,7 @@ describe("account cache", () => {
     const db = makeTestDb();
     saveAccountCache(db, { user: userFixture, memberships: membershipFixture });
     db.update(accountCache).set({ userJson: "{invalid" }).run();
-    expect(loadAccountCache(db)).toBeNull();
+    expect(loadAccountCache(db, "user-1")).toBeNull();
     expect(db.select().from(accountCache).all()).toEqual([]);
 
     db.update(workspaceCache)
@@ -237,7 +237,18 @@ describe("account isolation", () => {
     // Different user: everything account-scoped is gone.
     expect(ensureAccountIsolation(db, "user-2")).toBe(true);
     expect(db.select().from(attendees).all()).toEqual([]);
-    expect(loadAccountCache(db)).toBeNull();
+    expect(loadAccountCache(db, "user-2")).toBeNull();
+  });
+
+  it("wipes a previous account before offline cache hydration", () => {
+    const db = makeTestDb();
+    ensureAccountIsolation(db, "user-1");
+    saveAccountCache(db, { user: userFixture, memberships: membershipFixture });
+    db.insert(attendees).values(attendeeRow("a-1")).run();
+
+    expect(loadAccountCache(db, "user-2")).toBeNull();
+    expect(db.select().from(accountCache).all()).toEqual([]);
+    expect(db.select().from(attendees).all()).toEqual([]);
   });
 
   it("wipeAllLocalData clears operational tables", () => {

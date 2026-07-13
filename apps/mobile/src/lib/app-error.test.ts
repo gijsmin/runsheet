@@ -87,7 +87,7 @@ describe("userMessage", () => {
       message: "raw",
       code: "INVALID_CREDENTIALS",
     });
-    expect(userMessage(error)).toBe("Invalid email or password");
+    expect(userMessage(error)).toBe("That email or password is incorrect.");
   });
 
   it("covers every category", () => {
@@ -112,6 +112,9 @@ describe("userMessage", () => {
         new AppError({ category, message: "detail" }),
       );
       expect(message.length).toBeGreaterThan(0);
+      expect(message).not.toMatch(
+        /\b(server|database|payload|outbox|operation|migration|sync)\b/i,
+      );
     }
   });
 });

@@ -19,16 +19,16 @@ export const describeLogoutRisk = (counts: {
   const parts: string[] = [];
   if (counts.pending > 0) {
     parts.push(
-      `${counts.pending} change${counts.pending === 1 ? "" : "s"} waiting to sync`,
+      `${counts.pending} change${counts.pending === 1 ? "" : "s"} waiting to be saved online`,
     );
   }
   if (counts.failed > 0) {
     parts.push(
-      `${counts.failed} failed change${counts.failed === 1 ? "" : "s"}`,
+      `${counts.failed} change${counts.failed === 1 ? "" : "s"} that couldn't be saved`,
     );
   }
   return {
     requiresChoice: true,
-    message: `You have ${parts.join(" and ")}. Kept changes stay on this device for this account only.`,
+    message: `You have ${parts.join(" and ")} across this account. You can cancel to save them, keep them on this device for the next time you sign in, or discard all downloaded data and unsaved changes for this account.`,
   };
 };

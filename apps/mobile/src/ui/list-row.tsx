@@ -66,7 +66,7 @@ export const ListRow = ({
         </Text>
         {subtitle ? (
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             style={{
               color: theme.colors.secondaryText,
               fontSize: theme.fontSize.caption,

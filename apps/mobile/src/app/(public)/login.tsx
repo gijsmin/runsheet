@@ -45,7 +45,9 @@ export default function LoginScreen() {
       await refetchBootstrap();
     } catch (cause) {
       setRootError(
-        isAppError(cause) ? userMessage(cause) : "Something went wrong",
+        isAppError(cause)
+          ? userMessage(cause)
+          : "Runsheet couldn't sign you in. Try again.",
       );
     }
   });

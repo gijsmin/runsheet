@@ -9,9 +9,9 @@ import {
 } from "../lib/attendee-row-comparator";
 
 const BADGE_LABELS = {
-  pending: "Pending sync",
-  conflict: "Needs review",
-  failed: "Sync failed",
+  pending: "Waiting to save",
+  conflict: "Choose changes",
+  failed: "Needs attention",
 } as const;
 
 /** Compact operational row: identity left, check-in state right. Memoized — one check-in re-renders one row. */
@@ -67,7 +67,11 @@ export const AttendeeListRowItem = memo(
             }}
           >
             {rowSubtitle(row)}
-            {row.status !== "APPROVED" ? ` · ${row.status.toLowerCase()}` : ""}
+            {row.status === "PENDING"
+              ? " · awaiting approval"
+              : row.status === "DECLINED"
+                ? " · declined"
+                : ""}
           </Text>
         </View>
         {badge ? (

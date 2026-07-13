@@ -3,12 +3,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const secureStore = new Map<string, string>();
 const setItemCalls: Array<{ key: string; value: string }> = [];
 let failSecureStoreWrites = false;
+let pauseNextSecureStoreWrite = false;
+let secureStoreWriteStarted: (() => void) | null = null;
+let resumeSecureStoreWrite: (() => void) | null = null;
 
 vi.mock("expo-secure-store", () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: "WHEN_UNLOCKED_THIS_DEVICE_ONLY",
   getItemAsync: async (key: string) => secureStore.get(key) ?? null,
   setItemAsync: async (key: string, value: string) => {
     if (failSecureStoreWrites) throw new Error("secure store unavailable");
+    if (pauseNextSecureStoreWrite) {
+      pauseNextSecureStoreWrite = false;
+      secureStoreWriteStarted?.();
+      await new Promise<void>((resolve) => {
+        resumeSecureStoreWrite = resolve;
+      });
+    }
     setItemCalls.push({ key, value });
     secureStore.set(key, value);
   },
@@ -28,6 +38,7 @@ vi.stubGlobal("__DEV__", true);
 const {
   clearSession,
   getAccessToken,
+  getSessionUserId,
   hasSession,
   isAccessTokenExpired,
   loginWithPassword,
@@ -40,6 +51,7 @@ const {
 const futureIso = (ms: number) => new Date(Date.now() + ms).toISOString();
 
 const sessionFixture = (overrides: Partial<Record<string, string>> = {}) => ({
+  userId: "user-1",
   accessToken: "access-1",
   accessTokenExpiresAt: futureIso(600_000),
   refreshToken: "refresh-1",
@@ -58,6 +70,9 @@ beforeEach(async () => {
   secureStore.clear();
   setItemCalls.length = 0;
   failSecureStoreWrites = false;
+  pauseNextSecureStoreWrite = false;
+  secureStoreWriteStarted = null;
+  resumeSecureStoreWrite = null;
   fetchMock.mockReset();
   await clearSession();
 });
@@ -68,6 +83,7 @@ describe("restoreSession", () => {
     await restoreSession();
     expect(hasSession()).toBe(true);
     expect(getAccessToken()).toBe("access-1");
+    expect(getSessionUserId()).toBe("user-1");
   });
 
   it("treats a corrupt blob as signed out", async () => {
@@ -208,6 +224,122 @@ describe("refreshSession", () => {
     const outcomes = await Promise.all([first, second]);
     expect(outcomes).toEqual(["ok", "ok"]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not let a stale refresh overwrite a newer login", async () => {
+    let resolveRefresh: ((response: Response) => void) | undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveRefresh = resolve;
+        }),
+    );
+    const staleRefresh = refreshSession();
+
+    await clearSession();
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        200,
+        sessionFixture({
+          userId: "user-2",
+          accessToken: "access-b",
+          refreshToken: "refresh-b",
+          sessionId: "22222222-2222-4222-8222-222222222222",
+        }),
+      ),
+    );
+    await loginWithPassword({ email: "b@example.com", password: "pw" });
+
+    resolveRefresh?.(
+      jsonResponse(
+        200,
+        sessionFixture({ accessToken: "stale-a", refreshToken: "stale-a" }),
+      ),
+    );
+    await staleRefresh;
+
+    expect(getSessionUserId()).toBe("user-2");
+    expect(getAccessToken()).toBe("access-b");
+    expect(secureStore.get("runsheet.session.v1")).toContain("refresh-b");
+    expect(secureStore.get("runsheet.session.v1")).not.toContain("stale-a");
+  });
+
+  it("serializes a refresh write with a newer login", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        200,
+        sessionFixture({ accessToken: "refresh-a", refreshToken: "refresh-a" }),
+      ),
+    );
+    const writeStarted = new Promise<void>((resolve) => {
+      secureStoreWriteStarted = resolve;
+    });
+    pauseNextSecureStoreWrite = true;
+    const oldRefresh = refreshSession();
+    await writeStarted;
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        200,
+        sessionFixture({
+          userId: "user-2",
+          accessToken: "access-b",
+          refreshToken: "refresh-b",
+          sessionId: "22222222-2222-4222-8222-222222222222",
+        }),
+      ),
+    );
+    const newerLogin = loginWithPassword({
+      email: "b@example.com",
+      password: "pw",
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(setItemCalls).toEqual([]);
+
+    resumeSecureStoreWrite?.();
+    await Promise.all([oldRefresh, newerLogin]);
+
+    expect(getSessionUserId()).toBe("user-2");
+    expect(getAccessToken()).toBe("access-b");
+    expect(secureStore.get("runsheet.session.v1")).toContain("refresh-b");
+    expect(setItemCalls.at(-1)?.value).toContain("refresh-b");
+  });
+
+  it("does not emit auth loss for a stale rejected refresh", async () => {
+    let resolveRefresh: ((response: Response) => void) | undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveRefresh = resolve;
+        }),
+    );
+    const lost = vi.fn();
+    const unsubscribe = onAuthLost(lost);
+    const staleRefresh = refreshSession();
+
+    await clearSession();
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        200,
+        sessionFixture({
+          userId: "user-2",
+          accessToken: "access-b",
+          refreshToken: "refresh-b",
+          sessionId: "22222222-2222-4222-8222-222222222222",
+        }),
+      ),
+    );
+    await loginWithPassword({ email: "b@example.com", password: "pw" });
+    resolveRefresh?.(
+      jsonResponse(401, {
+        error: { code: "UNAUTHENTICATED", message: "Refresh token invalid" },
+      }),
+    );
+    await staleRefresh;
+
+    expect(getSessionUserId()).toBe("user-2");
+    expect(lost).not.toHaveBeenCalled();
+    unsubscribe();
   });
 });
 

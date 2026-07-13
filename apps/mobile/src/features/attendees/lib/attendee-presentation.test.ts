@@ -82,12 +82,12 @@ describe("rowSyncBadge", () => {
 });
 
 describe("rowSubtitle", () => {
-  it("joins display id and guestlist, with a syncing placeholder", () => {
+  it("joins display id and guestlist, with a saving placeholder", () => {
     expect(rowSubtitle({ displayId: "VIP-3", guestlistName: "Crew" })).toBe(
       "VIP-3 · Crew",
     );
     expect(rowSubtitle({ displayId: null, guestlistName: "Crew" })).toBe(
-      "syncing… · Crew",
+      "Saving… · Crew",
     );
     expect(rowSubtitle({ displayId: "GA-1", guestlistName: null })).toBe(
       "GA-1",

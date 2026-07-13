@@ -96,7 +96,7 @@ export default function AttendeeDetailScreen() {
             {detail.name}
           </Text>
           <Text style={{ color: theme.colors.secondaryText, marginTop: 2 }}>
-            {[detail.displayId ?? "syncing…", detail.guestlist.name]
+            {[detail.displayId ?? "Saving…", detail.guestlist.name]
               .filter(Boolean)
               .join(" · ")}
           </Text>
@@ -109,17 +109,23 @@ export default function AttendeeDetailScreen() {
                     ? "destructive"
                     : "neutral"
               }
-              label={detail.status.toLowerCase()}
+              label={
+                detail.status === "PENDING"
+                  ? "Awaiting approval"
+                  : detail.status === "DECLINED"
+                    ? "Declined"
+                    : "Approved"
+              }
             />
             {badge ? (
               <Status
                 kind={badge === "failed" ? "destructive" : badge}
                 label={
                   badge === "pending"
-                    ? "Pending sync"
+                    ? "Waiting to save"
                     : badge === "failed"
-                      ? "Sync failed"
-                      : "Needs review"
+                      ? "Needs attention"
+                      : "Choose changes"
                 }
               />
             ) : null}
