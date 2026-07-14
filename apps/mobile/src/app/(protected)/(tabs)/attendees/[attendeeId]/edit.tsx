@@ -1,10 +1,13 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
-import { AttendeeForm } from "@/features/attendees/components/attendee-form";
+import {
+  AttendeeForm,
+  type AttendeeFormHandle,
+} from "@/features/attendees/components/attendee-form";
 import { PermissionLostScreen } from "@/features/attendees/components/permission-lost-screen";
 import { useAttendeeDetail } from "@/features/attendees/hooks/use-attendee-detail";
 import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
@@ -21,13 +24,18 @@ import { newLocalId } from "@/lib/ids";
 import { useUnsavedNavigation } from "@/lib/use-unsaved-navigation";
 import { refreshOutboxCounts } from "@/sync/push-runner";
 import { runSync } from "@/sync/sync-coordinator";
-import { useTheme } from "@/theme/theme-provider";
+import { useSyncStatus } from "@/sync/sync-status-store";
+import { ActionBar } from "@/ui/action-bar";
+import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { Screen } from "@/ui/screen";
+import { AppText } from "@/ui/text";
+
+const OFFLINE_NOTE =
+  "You’re offline — this saves on the device and syncs when you reconnect.";
 
 // Expo Router requires default exports for route files.
 export default function EditAttendeeScreen() {
-  const { theme } = useTheme();
   const router = useRouter();
   const { attendeeId } = useLocalSearchParams<{ attendeeId: string }>();
   const { state } = useAuth();
@@ -38,6 +46,8 @@ export default function EditAttendeeScreen() {
   const permissions = useEventPermissions(detail?.eventId ?? null);
   const [dirty, setDirty] = useState(false);
   const navigationGuard = useUnsavedNavigation(dirty);
+  const formRef = useRef<AttendeeFormHandle>(null);
+  const { deviceOnline } = useSyncStatus();
 
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
   const canEdit = canOpenAttendeeRoute(permissions, "edit");
@@ -61,9 +71,9 @@ export default function EditAttendeeScreen() {
       <Screen>
         <Stack.Screen options={{ title: "Edit attendee" }} />
         <View style={styles.empty}>
-          <Text style={{ color: theme.colors.secondaryText }}>
+          <AppText color="secondaryText">
             This attendee is no longer available.
-          </Text>
+          </AppText>
         </View>
       </Screen>
     );
@@ -85,7 +95,19 @@ export default function EditAttendeeScreen() {
   return (
     <>
       <Stack.Screen options={{ title: `Edit ${detail.name}` }} />
-      <Screen form scroll>
+      <Screen
+        footer={
+          <ActionBar {...(deviceOnline ? {} : { note: OFFLINE_NOTE })}>
+            <Button
+              label="Save changes"
+              onPress={() => formRef.current?.submit()}
+            />
+          </ActionBar>
+        }
+        form
+        maxContentWidth={640}
+        scroll
+      >
         <AttendeeForm
           dates={dates}
           guestlists={guestlists}
@@ -120,7 +142,7 @@ export default function EditAttendeeScreen() {
             router.back();
           }}
           onDirtyChange={setDirty}
-          submitLabel="Save changes"
+          ref={formRef}
           timezone={activeEvent?.timezone ?? "UTC"}
         />
       </Screen>
