@@ -92,14 +92,33 @@ export const darkColors: ColorTokens = {
 
 /** Scheme-independent dimensions. Sizes scale with the OS font settings. */
 const dimensions = {
-  spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 },
-  radius: { sm: 6, md: 8, lg: 12 },
+  spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },
+  radius: { sm: 6, md: 8, lg: 12, xl: 16 },
   fontSize: { small: 12, caption: 13, body: 15, heading: 17, title: 22 },
   controlHeight: { sm: 36, md: 44 },
   listRowMinHeight: 56,
+  /** Compact operational rows (attendee list) — denser than settings rows. */
+  listRowMinHeightCompact: 52,
   iconSize: { sm: 16, md: 20, lg: 24 },
   /** Minimum practical touch target for operational actions. */
   touchTarget: 44,
+  /**
+   * One shared layout grid so screens don't each pick their own padding.
+   * Toolbar and list rows share `screenInsetH`; forms align labels/controls to
+   * the same content edge; action bars align with content.
+   */
+  layout: {
+    screenInsetH: 16,
+    sectionGap: 24,
+    fieldGap: 16,
+    toolbarGap: 8,
+    rowInsetH: 16,
+    rowInsetV: 8,
+    footerSpacing: 12,
+    tabBarClearance: 16,
+  },
+  /** Opacity applied to disabled controls (single source for the value). */
+  disabledOpacity: 0.5,
 } as const;
 
 export type ThemeTokens = {
