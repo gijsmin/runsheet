@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureAccountIsolation } from "@/db/maintenance";
-import { attendees, checkIns, outboxOperations } from "@/db/schema";
+import { attendees, checkIns, guestlists, outboxOperations } from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
+import { resolveConflictKeepLocal } from "@/features/attendees/repositories/attendee-conflict-actions";
+import { applyPulledAttendees } from "@/features/attendees/repositories/attendee-repository";
 import {
   checkInLocal,
   createAttendeeLocal,
@@ -56,6 +58,7 @@ const okTransport = (
 ): PushTransport => ({
   createAttendee: vi.fn(async () => serverNode("srv-new")),
   updateAttendee: vi.fn(async () => serverNode("srv-new", { version: 3 })),
+  restoreAttendee: vi.fn(async () => serverNode("srv-new", { version: 3 })),
   checkIn: vi.fn(async ({ eventDateId }) =>
     serverNode("srv-new", {
       checkIns: [
@@ -568,6 +571,71 @@ describe("runPush", () => {
     expect(transport.checkIn).not.toHaveBeenCalled();
     const ops = db.select().from(outboxOperations).all();
     expect(ops.map((op) => op.status).sort()).toEqual(["failed", "pending"]);
+  });
+
+  it("dispatches a queued restore before the kept edit and rebases it", async () => {
+    const db = makeTestDb();
+    db.insert(guestlists)
+      .values({
+        id: "gl-1",
+        workspaceId: scope.workspaceId,
+        eventId: scope.eventId,
+        name: "VIP",
+        slug: "vip",
+        codePrefix: "VIP",
+        status: "ACTIVE",
+      })
+      .run();
+    const pullScope = {
+      ...scope,
+      syncGeneration: 1,
+      guestlistNamesById: new Map([["gl-1", "VIP"]]),
+    };
+    applyPulledAttendees(db, pullScope, [serverNode("srv-1", { version: 1 })]);
+    updateAttendeeLocal(db, {
+      localId: "srv-1",
+      patch: { name: "Local Rename" },
+      newIdempotencyKey: "idem-edit",
+    });
+    applyPulledAttendees(db, { ...pullScope, syncGeneration: 2 }, [
+      serverNode("srv-1", {
+        deletedAt: "2026-07-03T00:00:00.000Z",
+        version: 2,
+      }),
+    ]);
+    const conflict = unresolvedConflictForEntity(db, "srv-1");
+    if (!conflict) throw new Error("expected conflict");
+    resolveConflictKeepLocal(db, conflict, {
+      restoreIdempotencyKey: "idem-restore",
+    });
+
+    const calls: string[] = [];
+    const transport = okTransport({
+      restoreAttendee: vi.fn(async () => {
+        calls.push("restore");
+        return serverNode("srv-1", { version: 5 });
+      }),
+      updateAttendee: vi.fn(async () => {
+        calls.push("update");
+        return serverNode("srv-1", { version: 6, name: "Local Rename" });
+      }),
+    });
+
+    await runPush(db, transport, scope);
+
+    expect(calls).toEqual(["restore", "update"]);
+    // The restore's ack rebased the edit onto the post-restore version.
+    expect(transport.updateAttendee).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attendeeServerId: "srv-1",
+        expectedVersion: 5,
+      }),
+    );
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+    expect(
+      db.select().from(attendees).where(eq(attendees.id, "srv-1")).all()[0]
+        ?.syncStatus,
+    ).toBe("synced");
   });
 
   it("sends the baseline version as expectedVersion on updates", async () => {

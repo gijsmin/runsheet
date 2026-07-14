@@ -11,7 +11,7 @@ import {
 import { recordConflict } from "@/sync/conflict-repository";
 import { planDirtyRowMerge } from "@/sync/merge";
 import { listOperationsForEntity } from "@/sync/outbox-repository";
-import type { AttendeeUpdatePayload } from "@/sync/outbox-types";
+import type { AttendeeUpdatePayload, OutboxRow } from "@/sync/outbox-types";
 import { parseBaseline, parsePayload } from "@/sync/outbox-types";
 import type {
   AttendeeListRowModel,
@@ -284,6 +284,14 @@ export const applyPulledAttendees = (
 
 type Tx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 
+/** True while a queued restore claims the entity's remote deletion. */
+const hasActiveRestore = (operations: readonly OutboxRow[]): boolean =>
+  operations.some(
+    (operation) =>
+      operation.type === "ATTENDEE_RESTORE" &&
+      (operation.status === "pending" || operation.status === "inflight"),
+  );
+
 /**
  * Reconciles a pulled node with a row that has pending local work:
  * - tombstone → flag deletedRemotely + record a __deleted__ conflict
@@ -320,6 +328,10 @@ const mergeDirtyRow = (
   const operations = listOperationsForEntity(tx, row.id);
 
   if (node.deletedAt !== null) {
+    // A queued ATTENDEE_RESTORE owns this tombstone (keep-local on a deletion
+    // conflict). Re-recording the conflict would block its dispatch — the
+    // outbox skips entities with an unresolved conflict — and deadlock it.
+    if (hasActiveRestore(operations)) return;
     recordConflict(tx, {
       accountId: scope.accountId,
       workspaceId: scope.workspaceId,
@@ -677,8 +689,12 @@ export const sweepAbsentAttendees = (
       tx.delete(attendees).where(inArray(attendees.id, cleanIds)).run();
     }
     if (dirtyIds.length > 0) {
+      const conflictIds: string[] = [];
       for (const row of dirtyRows) {
         const operations = listOperationsForEntity(tx, row.id);
+        // Same rule as the tombstone merge: a queued restore owns the removal.
+        if (hasActiveRestore(operations)) continue;
+        conflictIds.push(row.id);
         recordConflict(tx, {
           accountId: row.accountId,
           workspaceId: row.workspaceId,
@@ -690,10 +706,12 @@ export const sweepAbsentAttendees = (
           outboxOperationIds: operations.map((operation) => operation.id),
         });
       }
-      tx.update(attendees)
-        .set({ deletedRemotely: 1, syncStatus: "conflict" })
-        .where(inArray(attendees.id, dirtyIds))
-        .run();
+      if (conflictIds.length > 0) {
+        tx.update(attendees)
+          .set({ deletedRemotely: 1, syncStatus: "conflict" })
+          .where(inArray(attendees.id, conflictIds))
+          .run();
+      }
     }
   });
 };

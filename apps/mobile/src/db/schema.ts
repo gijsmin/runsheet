@@ -19,6 +19,7 @@ import {
 export type OutboxOperationType =
   | "ATTENDEE_CREATE"
   | "ATTENDEE_UPDATE"
+  | "ATTENDEE_RESTORE"
   | "CHECK_IN"
   | "CHECK_IN_UNDO";
 

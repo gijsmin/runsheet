@@ -67,6 +67,11 @@ const dispatch = async (
         input: parsePayload<AttendeeUpdatePayload>(operation),
       });
     }
+    case "ATTENDEE_RESTORE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.restoreAttendee({ attendeeServerId: serverId });
+    }
     case "CHECK_IN": {
       const serverId = serverIdFor(db, operation);
       if (!serverId) throw missingServerId(operation);

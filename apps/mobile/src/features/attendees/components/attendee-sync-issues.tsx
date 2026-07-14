@@ -3,7 +3,9 @@ import { StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
+import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
+import { newLocalId } from "@/lib/ids";
 import { parseConflictRecord } from "@/sync/conflict-repository";
 import type { OutboxRow } from "@/sync/outbox-types";
 import { refreshOutboxCounts } from "@/sync/push-runner";
@@ -29,6 +31,7 @@ type AttendeeSyncIssuesProps = {
 const OPERATION_LABELS: Record<string, string> = {
   ATTENDEE_CREATE: "New attendee",
   ATTENDEE_UPDATE: "Attendee changes",
+  ATTENDEE_RESTORE: "Restore attendee",
   CHECK_IN: "Check-in",
   CHECK_IN_UNDO: "Undo check-in",
 };
@@ -65,6 +68,7 @@ export const AttendeeSyncIssuesCard = ({
   const { theme } = useTheme();
   const { state } = useAuth();
   const { workspace } = useActiveWorkspace();
+  const permissions = useEventPermissions(eventId);
   const { failedOperations, conflict } = useAttendeeSyncIssues(
     localId,
     eventId,
@@ -97,6 +101,8 @@ export const AttendeeSyncIssuesCard = ({
   const parsedConflict = conflict ? parseConflictRecord(conflict) : null;
   const conflictFields = parsedConflict?.fields ?? [];
   const deletedRemotely = conflictFields.includes("__deleted__");
+  // Keeping local changes on a deletion queues a server restore first.
+  const canKeepDeleted = permissions.includes("attendee.restore");
   const discardIsCreate = discardOperation?.type === "ATTENDEE_CREATE";
 
   const confirmDiscard = () => {
@@ -129,7 +135,9 @@ export const AttendeeSyncIssuesCard = ({
               {!parsedConflict
                 ? "Your changes are still on this device, but Runsheet can't safely compare them with the latest information. Ask a workspace manager to contact support before removing any downloaded data."
                 : deletedRemotely
-                  ? "You changed this attendee on this device after it was removed elsewhere. Remove this copy from the device to continue."
+                  ? canKeepDeleted
+                    ? "You changed this attendee on this device after it was removed elsewhere. Restore it with your changes, or remove this copy from the device."
+                    : "You changed this attendee on this device after it was removed elsewhere. Remove this copy from the device to continue."
                   : "You and someone else changed the same details. Choose whether to keep your changes or their latest changes."}
             </Text>
             {parsedConflict ? (
@@ -140,6 +148,19 @@ export const AttendeeSyncIssuesCard = ({
                     label="Keep my changes"
                     onPress={() => {
                       resolveConflictKeepLocal(getDb(), conflict);
+                      afterAction(true);
+                    }}
+                    variant="secondary"
+                  />
+                ) : null}
+                {deletedRemotely && canKeepDeleted ? (
+                  <Button
+                    accessibilityLabel="Restore this attendee and keep the changes made on this device"
+                    label="Restore and keep my changes"
+                    onPress={() => {
+                      resolveConflictKeepLocal(getDb(), conflict, {
+                        restoreIdempotencyKey: newLocalId(),
+                      });
                       afterAction(true);
                     }}
                     variant="secondary"

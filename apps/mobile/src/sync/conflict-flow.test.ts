@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   attendeeCustomFieldValues,
@@ -17,6 +17,7 @@ import {
 import {
   applyPulledAttendees,
   getAttendeeDetail,
+  sweepAbsentAttendees,
 } from "@/features/attendees/repositories/attendee-repository";
 import {
   undoCheckInLocal,
@@ -163,6 +164,105 @@ describe("pull-time conflict handling on dirty rows", () => {
     if (!conflict) throw new Error("expected conflict");
     resolveConflictTakeServer(db, conflict);
     expect(getAttendeeDetail(db, "srv-1")).toBeNull();
+  });
+
+  it("keep-local on a deletion queues a restore ahead of the edit", () => {
+    const db = setup();
+    applyPulledAttendees(db, scope(2), [
+      node({ deletedAt: "2026-07-03T00:00:00.000Z", version: 2 }),
+    ]);
+    const conflict = unresolvedConflictForEntity(db, "srv-1");
+    if (!conflict) throw new Error("expected conflict");
+
+    resolveConflictKeepLocal(db, conflict, {
+      restoreIdempotencyKey: "idem-restore",
+    });
+
+    expect(unresolvedConflictForEntity(db, "srv-1")).toBeNull();
+    const ops = db
+      .select()
+      .from(outboxOperations)
+      .orderBy(asc(outboxOperations.id))
+      .all();
+    // Dispatch is id-ordered, so the restore must precede the replayed edit.
+    expect(ops.map((op) => op.type)).toEqual([
+      "ATTENDEE_RESTORE",
+      "ATTENDEE_UPDATE",
+    ]);
+    expect(ops.every((op) => op.status === "pending")).toBe(true);
+    const [, update] = ops;
+    if (!update) throw new Error("expected update op");
+    // Replay continuity: the edit keeps its idempotency key and payload.
+    expect(update.idempotencyKey).toBe("idem-1");
+    expect(parsePayload<AttendeeUpdatePayload>(update)).toEqual({
+      name: "Local Rename",
+    });
+    expect(parseBaseline(update)?.baseVersion).toBe(2);
+    const [row] = db
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, "srv-1"))
+      .all();
+    expect(row?.deletedRemotely).toBe(0);
+    expect(row?.syncStatus).toBe("pending");
+  });
+
+  it("keep-local on a deletion requires an idempotency key", () => {
+    const db = setup();
+    applyPulledAttendees(db, scope(2), [
+      node({ deletedAt: "2026-07-03T00:00:00.000Z", version: 2 }),
+    ]);
+    const conflict = unresolvedConflictForEntity(db, "srv-1");
+    if (!conflict) throw new Error("expected conflict");
+
+    expect(() => resolveConflictKeepLocal(db, conflict)).toThrow();
+    // Nothing was queued and the conflict is still open.
+    expect(unresolvedConflictForEntity(db, "srv-1")).not.toBeNull();
+    expect(
+      db
+        .select()
+        .from(outboxOperations)
+        .all()
+        .map((op) => op.type),
+    ).toEqual(["ATTENDEE_UPDATE"]);
+  });
+
+  it("a queued restore owns later tombstones and snapshot sweeps", () => {
+    const db = setup();
+    applyPulledAttendees(db, scope(2), [
+      node({ deletedAt: "2026-07-03T00:00:00.000Z", version: 2 }),
+    ]);
+    const conflict = unresolvedConflictForEntity(db, "srv-1");
+    if (!conflict) throw new Error("expected conflict");
+    resolveConflictKeepLocal(db, conflict, {
+      restoreIdempotencyKey: "idem-restore",
+    });
+
+    // The server hasn't processed the restore yet: the next incremental pull
+    // still carries the tombstone. Re-recording the conflict would block the
+    // restore's dispatch forever (conflicts pause the entity's queue).
+    applyPulledAttendees(db, scope(3), [
+      node({ deletedAt: "2026-07-03T00:00:00.000Z", version: 2 }),
+    ]);
+    expect(unresolvedConflictForEntity(db, "srv-1")).toBeNull();
+
+    // Same when a full snapshot omits the deleted row entirely.
+    sweepAbsentAttendees(db, { eventId: "ev-1", syncGeneration: 4 });
+    expect(unresolvedConflictForEntity(db, "srv-1")).toBeNull();
+    const [row] = db
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, "srv-1"))
+      .all();
+    expect(row?.deletedRemotely).toBe(0);
+    expect(
+      db
+        .select()
+        .from(outboxOperations)
+        .all()
+        .map((op) => op.type)
+        .sort(),
+    ).toEqual(["ATTENDEE_RESTORE", "ATTENDEE_UPDATE"]);
   });
 
   it("taking server keeps unrelated edits and the original operation key", () => {

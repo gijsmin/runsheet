@@ -37,6 +37,23 @@ export const SyncUpdateAttendee = graphql.persisted<
   typeof SyncUpdateAttendeeDocument
 >("SyncUpdateAttendee", SyncUpdateAttendeeDocument);
 
+const SyncRestoreAttendeeDocument = graphql(
+  `
+  mutation SyncRestoreAttendee($attendeeId: ID!) {
+    restoreAttendee(attendeeId: $attendeeId) {
+      ...SyncAttendee
+    }
+  }
+`,
+  [SyncAttendee],
+);
+
+// No clientOperationId: restoreAttendee is idempotent server-side (restoring
+// a non-deleted attendee returns the row), so plain replays are safe.
+export const SyncRestoreAttendee = graphql.persisted<
+  typeof SyncRestoreAttendeeDocument
+>("SyncRestoreAttendee", SyncRestoreAttendeeDocument);
+
 const SyncCheckInAttendeeDocument = graphql(
   `
   mutation SyncCheckInAttendee($attendeeId: ID!, $input: CheckInAttendeeInput!) {

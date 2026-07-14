@@ -15,6 +15,7 @@ import {
   type SyncConflictRow,
 } from "@/sync/conflict-repository";
 import {
+  appendOperation,
   deleteOperation,
   listOperationsForEntity,
   requeueOperation,
@@ -25,7 +26,11 @@ import type {
   CheckInPayload,
   OutboxRow,
 } from "@/sync/outbox-types";
-import { parseBaseline, parsePayload } from "@/sync/outbox-types";
+import {
+  operationKeyFor,
+  parseBaseline,
+  parsePayload,
+} from "@/sync/outbox-types";
 import { buildSearchText } from "./attendee-row-mappers";
 import { recomputeSyncStatusInTx } from "./attendee-write-repository";
 
@@ -33,14 +38,24 @@ import { recomputeSyncStatusInTx } from "./attendee-write-repository";
  * Keep local: the queued edit stays authoritative. Its baseline rebases onto
  * the server's current version (fresh expectedVersion) and the operation
  * requeues for dispatch.
+ *
+ * For a `__deleted__` conflict the server row must be un-deleted first, so an
+ * ATTENDEE_RESTORE is queued and the edit is re-appended BEHIND it — dispatch
+ * order is the outbox id order. The restore's ack rebases the edit's
+ * baseVersion onto the post-restore version (standard ack behavior), so the
+ * replayed edit doesn't version-conflict. Requires `attendee.restore`; the
+ * caller gates the action on that permission.
  */
 export const resolveConflictKeepLocal = (
   db: AppDb,
   conflict: SyncConflictRow,
+  args?: { restoreIdempotencyKey?: string },
 ): void => {
-  if (!parseConflictRecord(conflict)) {
+  const parsedConflict = parseConflictRecord(conflict);
+  if (!parsedConflict) {
     throw localDbFailure("Conflict recovery data is corrupt");
   }
+  const deletedRemotely = parsedConflict.fields.includes("__deleted__");
   db.transaction((tx) => {
     const rows = tx
       .select()
@@ -52,7 +67,57 @@ export const resolveConflictKeepLocal = (
 
     const operations = listOperationsForEntity(tx, conflict.entityLocalId);
     const updateOp = operations.find((op) => op.type === "ATTENDEE_UPDATE");
-    if (updateOp) {
+
+    if (deletedRemotely) {
+      const restoreKey = args?.restoreIdempotencyKey;
+      if (!restoreKey) {
+        throw localDbFailure(
+          "Restoring a removed attendee needs an idempotency key",
+        );
+      }
+      // Earlier restore intents (e.g. a failed attempt) are superseded — a
+      // leftover terminal row would block dispatch of the fresh one.
+      for (const operation of operations) {
+        if (operation.type === "ATTENDEE_RESTORE") {
+          deleteOperation(tx, operation.id);
+        }
+      }
+      appendOperation(tx, {
+        type: "ATTENDEE_RESTORE",
+        accountId: conflict.accountId,
+        workspaceId: conflict.workspaceId,
+        eventId: conflict.eventId,
+        entityLocalId: conflict.entityLocalId,
+        entityServerId: row.serverId,
+        payload: {},
+        baseline: null,
+        idempotencyKey: restoreKey,
+        operationKey: operationKeyFor(
+          "ATTENDEE_RESTORE",
+          conflict.entityLocalId,
+        ),
+      });
+      if (updateOp) {
+        const baseline = parseBaseline(updateOp);
+        const payload = parsePayload<AttendeeUpdatePayload>(updateOp);
+        deleteOperation(tx, updateOp.id);
+        appendOperation(tx, {
+          type: "ATTENDEE_UPDATE",
+          accountId: updateOp.accountId,
+          workspaceId: updateOp.workspaceId,
+          eventId: updateOp.eventId,
+          entityLocalId: updateOp.entityLocalId,
+          entityServerId: updateOp.entityServerId ?? row.serverId,
+          payload,
+          baseline: {
+            baseVersion: row.serverVersion,
+            fields: baseline?.fields ?? {},
+          },
+          idempotencyKey: updateOp.idempotencyKey,
+          operationKey: updateOp.operationKey,
+        });
+      }
+    } else if (updateOp) {
       const baseline = parseBaseline(updateOp);
       tx.update(outboxOperations)
         .set({

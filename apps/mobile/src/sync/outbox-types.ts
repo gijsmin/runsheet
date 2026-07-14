@@ -69,6 +69,9 @@ const payloadSchemas = {
     })
     .strict(),
   ATTENDEE_UPDATE: updatePayloadSchema,
+  // Un-deletes the server row before queued edits replay (deletion conflicts
+  // resolved as keep-local). Carries no data; restoreAttendee is idempotent.
+  ATTENDEE_RESTORE: z.object({}).strict(),
   CHECK_IN: z.object({ eventDateId: z.string().min(1).nullable() }).strict(),
   CHECK_IN_UNDO: z
     .object({
@@ -114,6 +117,7 @@ export const operationKeyFor = (
   switch (type) {
     case "ATTENDEE_CREATE":
     case "ATTENDEE_UPDATE":
+    case "ATTENDEE_RESTORE":
       return `${type}:${entityLocalId}`;
     case "CHECK_IN":
     case "CHECK_IN_UNDO":

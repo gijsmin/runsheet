@@ -57,6 +57,11 @@ export const classifyDispatchError = (
       ) {
         return "conflict";
       }
+      if (operationType === "ATTENDEE_RESTORE") {
+        // Domain rejection (e.g. the guestlist was archived) — a visible
+        // failure the user retries or discards, not a client-bug quarantine.
+        return "permanent";
+      }
       return "needs_review";
     case "localDbFailure":
       return conflictReason === "CORRUPT_OUTBOX_DATA"

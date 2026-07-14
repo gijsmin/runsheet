@@ -3,6 +3,7 @@ import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import {
   SyncCheckInAttendee,
   SyncCreateAttendee,
+  SyncRestoreAttendee,
   SyncUndoCheckIn,
   SyncUpdateAttendee,
 } from "@/features/attendees/graphql/push-operations";
@@ -79,6 +80,13 @@ export const createPushTransport = (
       })
       .toPromise();
     return requireAttendee(result.error, result.data?.updateAttendee);
+  },
+
+  restoreAttendee: async ({ attendeeServerId }) => {
+    const result = await getClient()
+      .mutation(SyncRestoreAttendee, { attendeeId: attendeeServerId })
+      .toPromise();
+    return requireAttendee(result.error, result.data?.restoreAttendee);
   },
 
   checkIn: async ({ attendeeServerId, clientOperationId, eventDateId }) => {

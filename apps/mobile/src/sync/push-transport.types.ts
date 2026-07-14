@@ -22,6 +22,10 @@ export type PushTransport = {
     expectedVersion: number | null;
     input: AttendeeUpdatePayload;
   }) => Promise<SyncAttendeeNode>;
+  /** Idempotent server-side; carries no clientOperationId. */
+  restoreAttendee: (args: {
+    attendeeServerId: string;
+  }) => Promise<SyncAttendeeNode>;
   checkIn: (args: {
     attendeeServerId: string;
     clientOperationId: string;
