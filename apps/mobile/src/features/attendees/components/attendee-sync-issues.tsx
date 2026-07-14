@@ -38,26 +38,30 @@ const OPERATION_LABELS: Record<string, string> = {
   CHECK_IN_UNDO: "Undo check-in",
 };
 
+// The change is already saved on the device — every line here explains why it
+// could not be applied *online*, and what the operator can do about it.
 const failureCopy = (operation: OutboxRow): string => {
   switch (operation.lastErrorCategory) {
     case "forbidden":
-      return "You no longer have permission to save this change. Ask a workspace manager if this seems wrong.";
+      return "Your access changed, so this update could not be applied. Ask a workspace manager if this seems wrong.";
     case "validation":
-      return "Some information is no longer accepted. Check the attendee details, or discard this change.";
+      return "This value is no longer valid. Check the attendee details, or discard this update.";
+    case "notFound":
+      return "This attendee was removed online. Discard this update to clear it from the device.";
     case "conflict":
-      return "Someone changed this attendee too. Choose which changes to keep.";
+      return "Someone changed this attendee too. Choose which version to keep.";
     case "unauthenticated":
     case "sessionExpired":
-      return "Sign in again, then try saving this change.";
+      return "Sign in again, then try this update once more.";
     case "offline":
     case "poorConnection":
     case "timeout":
-      return "Runsheet couldn't save this change online. Your work is still on this device; try again when connected.";
+      return "Runsheet couldn't be reached. The update is safe on this device — try again when connected.";
     case "localDbFailure":
     case "migrationFailure":
-      return "Runsheet can't read this saved change. Discard it, then make the change again.";
+      return "Runsheet can't read this saved update. Discard it, then make the change again.";
     default:
-      return "Runsheet couldn't save this change safely. Your work is still on this device.";
+      return "Runsheet couldn't apply this update online after several tries. It stays on this device until you retry or discard it.";
   }
 };
 
@@ -116,7 +120,7 @@ export const AttendeeSyncIssuesCard = ({
 
   return (
     <>
-      <Section title="Changes that need attention">
+      <Section title="Needs attention">
         {conflict ? (
           <View style={styles.card}>
             <AppText variant="bodyEmphasis">
@@ -143,7 +147,7 @@ export const AttendeeSyncIssuesCard = ({
               <View style={styles.actions}>
                 {!deletedRemotely ? (
                   <Button
-                    accessibilityLabel="Keep my attendee changes and try saving again"
+                    accessibilityLabel="Keep my attendee changes and try updating online again"
                     label="Keep my changes"
                     onPress={() => {
                       resolveConflictKeepLocal(getDb(), conflict);
@@ -193,7 +197,8 @@ export const AttendeeSyncIssuesCard = ({
         {failedOperations.map((operation) => (
           <View key={operation.id} style={styles.card}>
             <AppText color="destructive" variant="bodyEmphasis">
-              {OPERATION_LABELS[operation.type] ?? "Change"} couldn't be saved
+              {OPERATION_LABELS[operation.type] ?? "Change"} couldn't be updated
+              online
             </AppText>
             <AppText
               color="secondaryText"

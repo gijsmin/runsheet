@@ -1,6 +1,5 @@
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { KeyboardProvider } from "react-native-keyboard-controller";
 import {
   type ReactNode,
   useCallback,
@@ -8,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Provider as UrqlProvider } from "urql";
 import { AuthProvider, useAuth } from "@/auth/auth-provider";
 import { restoreSession } from "@/auth/session-store";

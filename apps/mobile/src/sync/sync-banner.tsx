@@ -3,39 +3,41 @@ import { useTheme } from "@/theme/theme-provider";
 import {
   describeSyncStatus,
   SYNC_BANNER_LABELS,
+  type SyncBannerState,
   useSyncStatus,
 } from "./sync-status-store";
 
 /**
- * Compact persistent sync state line. Never blocks the screen — local search
- * and navigation stay usable whatever the network is doing.
+ * A healthy save is silent: the local write already succeeded, and reporting a
+ * sub-second background delivery is noise. The banner speaks only when the
+ * operator can act — or must.
  */
+const SPEAKS_UP: ReadonlySet<SyncBannerState> = new Set([
+  "offline",
+  "authenticationPaused",
+  "poorConnection",
+  "failed",
+  "conflict",
+]);
+
+/** Compact persistent sync line. Never blocks the screen — the list stays usable. */
 export const SyncBanner = () => {
   const { theme } = useTheme();
   const status = useSyncStatus();
   const state = describeSyncStatus(status);
 
-  if (state === "upToDate") return null;
+  if (!SPEAKS_UP.has(state)) return null;
 
   const color = {
     offline: theme.colors.offline,
     authenticationPaused: theme.colors.warning,
-    poorConnection: theme.colors.warning,
+    poorConnection: theme.colors.pendingSync,
     syncing: theme.colors.accent,
     pending: theme.colors.pendingSync,
     failed: theme.colors.destructive,
     conflict: theme.colors.conflict,
     upToDate: theme.colors.success,
   }[state];
-
-  const detail =
-    state === "syncing" && status.phase === "pushing"
-      ? " · saving changes"
-      : state === "syncing" && status.phase === "pulling"
-        ? " · downloading updates"
-        : state === "pending" && status.pendingCount > 0
-          ? ` · ${status.pendingCount} ${status.pendingCount === 1 ? "change" : "changes"}`
-          : "";
 
   return (
     <View
@@ -50,7 +52,6 @@ export const SyncBanner = () => {
         }}
       >
         {SYNC_BANNER_LABELS[state]}
-        {detail}
       </Text>
     </View>
   );

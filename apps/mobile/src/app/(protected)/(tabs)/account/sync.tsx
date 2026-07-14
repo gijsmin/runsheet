@@ -56,7 +56,7 @@ export default function SyncScreen() {
 
   const bannerState = describeSyncStatus(status);
   const statusExplanation = status.authPaused
-    ? "Sign in again to save the changes waiting on this device."
+    ? "Sign in again to send the updates saved on this device."
     : status.lastError
       ? userMessage(
           new AppError({
@@ -73,7 +73,7 @@ export default function SyncScreen() {
         : bannerState === "conflict"
           ? "conflict"
           : bannerState === "failed"
-            ? "destructive"
+            ? "attention"
             : "pending";
 
   const triggerSync = (fullRefresh: boolean) => {
@@ -148,12 +148,12 @@ export default function SyncScreen() {
           <ListRow
             separator
             subtitle={String(status.pendingCount)}
-            title="Changes waiting to save"
+            title="Updates not yet online"
           />
           <ListRow
             separator
             subtitle={String(status.failedCount)}
-            title="Changes that need attention"
+            title="Updates that need attention"
           />
           <ListRow
             subtitle={String(status.conflictCount)}
@@ -165,14 +165,14 @@ export default function SyncScreen() {
           <ListRow
             onPress={() => triggerSync(false)}
             separator
-            subtitle="Save your changes and get the latest information"
-            title="Save and check for updates"
+            subtitle="Send your updates and get the latest information"
+            title="Update online now"
           />
           <ListRow
             disabled={!eventId}
             onPress={() => triggerSync(true)}
             separator
-            subtitle="Replace the downloaded copy with the latest information; changes waiting to save are kept"
+            subtitle="Replace the downloaded copy with the latest information; updates saved on this device are kept"
             title="Download event again"
           />
           <ListRow
@@ -181,7 +181,7 @@ export default function SyncScreen() {
             onPress={() => setConfirmRemove(true)}
             subtitle={
               (localState.data?.eventPendingCount ?? 0) > 0
-                ? "Save or discard this event's changes first"
+                ? "Send or discard this event's updates first"
                 : "Remove this event from this device only; download it again later"
             }
             title="Remove downloaded event"

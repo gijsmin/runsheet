@@ -1,6 +1,8 @@
 import { StyleSheet, View } from "react-native";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
+import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { Button } from "@/ui/button";
+import { DeliveryStatus } from "@/ui/delivery-status";
 import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
 import { AppText } from "@/ui/text";
@@ -29,6 +31,7 @@ export const CheckInPanel = ({
   primaryDateId,
 }: CheckInPanelProps) => {
   const permissions = useEventPermissions(detail.eventId);
+  const connected = isConnected(useSyncStatus());
   const { checkIn, undo } = useCheckInAction({
     localId: detail.localId,
     eventId: detail.eventId,
@@ -65,14 +68,17 @@ export const CheckInPanel = ({
               <AppText variant="listPrimary">{label}</AppText>
               {activeCheckIn ? (
                 <>
-                  <Status
-                    kind={activeCheckIn.pending ? "pending" : "success"}
-                    label={
-                      activeCheckIn.pending
-                        ? "Checked in · waiting to save"
-                        : `Checked in${activeCheckIn.checkedInByName ? ` by ${activeCheckIn.checkedInByName}` : ""}`
-                    }
-                  />
+                  <View style={styles.checkedIn}>
+                    {/* The check-in is already saved; the cloud only reports
+                        that it hasn't reached the server yet. */}
+                    <Status
+                      kind="success"
+                      label={`Checked in${activeCheckIn.checkedInByName ? ` by ${activeCheckIn.checkedInByName}` : ""}`}
+                    />
+                    {activeCheckIn.pending && !connected ? (
+                      <DeliveryStatus state="offlinePending" />
+                    ) : null}
+                  </View>
                   <AppText color="secondaryText" variant="caption">
                     {formatEventDate(
                       activeCheckIn.checkedInAt,
@@ -110,6 +116,7 @@ export const CheckInPanel = ({
 };
 
 const styles = StyleSheet.create({
+  checkedIn: { alignItems: "center", flexDirection: "row", gap: 8 },
   row: {
     alignItems: "center",
     flexDirection: "row",

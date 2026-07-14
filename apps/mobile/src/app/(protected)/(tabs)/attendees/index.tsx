@@ -23,7 +23,7 @@ import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provi
 import { userMessage } from "@/lib/app-error";
 import { SyncBanner } from "@/sync/sync-banner";
 import { runSync } from "@/sync/sync-coordinator";
-import { useSyncStatus } from "@/sync/sync-status-store";
+import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { IconButton } from "@/ui/icon-button";
@@ -121,11 +121,17 @@ export default function AttendeesScreen() {
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
   }, []);
 
+  // Hoisted: 5,000 rows must not each subscribe to the sync store.
+  const connected = isConnected(syncStatus);
   const renderRow = useCallback(
     ({ item }: { item: AttendeeListRowModel }) => (
-      <AttendeeListRowItem onPress={openDetail} row={item} />
+      <AttendeeListRowItem
+        connected={connected}
+        onPress={openDetail}
+        row={item}
+      />
     ),
-    [openDetail],
+    [openDetail, connected],
   );
 
   return (

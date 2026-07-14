@@ -2,10 +2,10 @@ import { StyleSheet, Switch, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { DateField } from "@/ui/date-field";
 import { FormField } from "@/ui/form-field";
-import { SelectableChip } from "@/ui/selectable-chip";
 import { SelectField } from "@/ui/select-field";
-import { TextField } from "@/ui/text-field";
+import { SelectableChip } from "@/ui/selectable-chip";
 import { AppText } from "@/ui/text";
+import { TextField } from "@/ui/text-field";
 import type { StoredCustomField } from "../attendee.types";
 import {
   customFieldOptions,

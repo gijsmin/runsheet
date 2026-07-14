@@ -4,6 +4,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useMutation } from "urql";
 import { useAuth } from "@/auth/auth-provider";
+import { savedDataSummary } from "@/copy/sync-copy";
 import { getDb } from "@/db/client";
 import { wipeAllLocalData } from "@/db/maintenance";
 import { useLocalQuery } from "@/db/use-local-query";
@@ -17,8 +18,9 @@ import { fromCombinedError, userMessage } from "@/lib/app-error";
 import { formatRelativeTime } from "@/lib/format-relative-time";
 import { clearBackoffs, countOutbox } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
-import { useSyncStatus } from "@/sync/sync-status-store";
+import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
+import { DeliveryStatus } from "@/ui/delivery-status";
 import { Dialog } from "@/ui/dialog";
 import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
@@ -80,11 +82,18 @@ export default function AccountScreen() {
     [user?.id],
     ["outbox"],
   );
-  const waitingToSaveCount = outboxCounts.data?.pending ?? 0;
+  const pendingCount = outboxCounts.data?.pending ?? 0;
   const needsAttentionCount =
     (outboxCounts.data?.failed ?? 0) + (outboxCounts.data?.needsReview ?? 0);
+  const connected = isConnected(syncStatus);
+  const savedDataDelivery =
+    needsAttentionCount > 0
+      ? "needsAttention"
+      : !connected && pendingCount > 0
+        ? "offlinePending"
+        : "healthy";
   const logoutRisk = describeLogoutRisk({
-    pending: waitingToSaveCount,
+    pending: pendingCount,
     failed: needsAttentionCount,
   });
 
@@ -244,13 +253,17 @@ export default function AccountScreen() {
             left={<Icon name="sync-outline" />}
             onPress={() => router.push("/account/sync")}
             right={
-              needsAttentionCount > 0 ? (
-                <Status kind="destructive" label="Needs attention" />
-              ) : (
+              savedDataDelivery === "healthy" ? (
                 <Icon name="chevron-forward" size="sm" />
+              ) : (
+                <DeliveryStatus state={savedDataDelivery} />
               )
             }
-            subtitle={`${waitingToSaveCount} ${waitingToSaveCount === 1 ? "change" : "changes"} waiting to save · ${needsAttentionCount} ${needsAttentionCount === 1 ? "change needs" : "changes need"} attention`}
+            subtitle={savedDataSummary({
+              pending: pendingCount,
+              needsAttention: needsAttentionCount,
+              connected,
+            })}
             title="Saved data"
           />
         </Section>

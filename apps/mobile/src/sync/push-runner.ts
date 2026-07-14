@@ -11,9 +11,12 @@ import {
 import { recomputeSyncStatusInTx } from "@/features/attendees/repositories/attendee-write-repository";
 import { AppError, fromFetchFailure, isAppError } from "@/lib/app-error";
 import { devLog } from "@/lib/dev-log";
-import { nextAttemptAtIso } from "./backoff";
+import { MAX_DELIVERY_ATTEMPTS, nextAttemptAtIso } from "./backoff";
 import { countUnresolvedConflicts } from "./conflict-repository";
-import { classifyDispatchError } from "./error-classification";
+import {
+  classifyDispatchError,
+  isConnectivityCategory,
+} from "./error-classification";
 import {
   countOutbox,
   deleteOperation,
@@ -107,7 +110,7 @@ const dispatch = async (
       throw new AppError({
         category: "localDbFailure",
         code: "CORRUPT_OUTBOX_DATA",
-        message: "A queued change needs a newer app version",
+        message: "This change needs a newer version of the app",
         details: {
           reason: "CORRUPT_OUTBOX_DATA",
           operation: (operation as OutboxRow).type,
@@ -122,7 +125,7 @@ const missingServerId = (operation: OutboxRow): AppError =>
   new AppError({
     category: "localDbFailure",
     code: "CORRUPT_OUTBOX_DATA",
-    message: "A queued change is missing its server id and needs review",
+    message: "This change is missing information and needs attention",
     details: { reason: "CORRUPT_OUTBOX_DATA", operation: operation.type },
   });
 
@@ -177,6 +180,20 @@ const acknowledge = (
   emitInvalidation(`attendees:${operation.eventId}`, "outbox");
 };
 
+/** Retires an operation from the queue and surfaces it for the user to resolve. */
+const failTerminally = (
+  db: AppDb,
+  operation: OutboxRow,
+  status: "failed" | "needs_review",
+  error: { category: string; message: string },
+): void => {
+  db.transaction((tx) => {
+    markTerminal(tx, operation.id, status, error);
+    recomputeSyncStatusInTx(tx, operation.entityLocalId);
+  });
+  emitInvalidation(`attendees:${operation.eventId}`, "outbox");
+};
+
 export type PushSummary = {
   acked: number;
   paused: boolean;
@@ -219,6 +236,7 @@ export const runPush = async (
       }
       acknowledge(db, operation, node);
       acked += 1;
+      updateSyncStatus({ apiReachable: true });
     } catch (cause) {
       if (!isLocalDataOwnedBy(db, scope.accountId)) {
         return { acked, paused: false };
@@ -235,6 +253,16 @@ export const runPush = async (
         outcome,
       });
 
+      // The server answered — even with a rejection — for every outcome but
+      // `retryable`. A retryable send means we currently can't deliver at all,
+      // which is exactly what turns unsent changes orange.
+      updateSyncStatus({ apiReachable: outcome !== "retryable" });
+
+      const error = {
+        category: appError.category,
+        message: appError.message,
+      };
+
       switch (outcome) {
         case "success_equivalent":
           acknowledge(db, operation, null);
@@ -243,7 +271,16 @@ export const runPush = async (
           // Pull and merge those fields before a later local edit can be sent.
           refreshOutboxCounts(db, scope);
           return { acked, paused: false };
-        case "retryable":
+        case "retryable": {
+          // `markInflight` already counted this attempt.
+          const attempts = operation.attemptCount + 1;
+          if (
+            !isConnectivityCategory(appError.category) &&
+            attempts >= MAX_DELIVERY_ATTEMPTS
+          ) {
+            failTerminally(db, operation, "failed", error);
+            break;
+          }
           markRetry(db, operation.id, {
             nextAttemptAt: nextAttemptAtIso(operation.attemptCount, new Date()),
             errorCategory: appError.category,
@@ -251,6 +288,7 @@ export const runPush = async (
             countAttempt: true,
           });
           break;
+        }
         case "auth":
           markRetry(db, operation.id, {
             nextAttemptAt: null,
@@ -263,19 +301,11 @@ export const runPush = async (
           return { acked, paused: true };
         case "conflict":
         case "permanent":
-        case "needs_review": {
-          db.transaction((tx) => {
-            markTerminal(
-              tx,
-              operation.id,
-              outcome === "needs_review" ? "needs_review" : "failed",
-              { category: appError.category, message: appError.message },
-            );
-            recomputeSyncStatusInTx(tx, operation.entityLocalId);
-          });
-          emitInvalidation(`attendees:${operation.eventId}`, "outbox");
+          failTerminally(db, operation, "failed", error);
           break;
-        }
+        case "needs_review":
+          failTerminally(db, operation, "needs_review", error);
+          break;
       }
 
       if (outcome === "retryable") {

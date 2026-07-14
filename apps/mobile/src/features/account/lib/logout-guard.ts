@@ -1,3 +1,5 @@
+import { plural } from "@/copy/plural";
+
 export type LogoutRisk =
   | { requiresChoice: false }
   | {
@@ -6,9 +8,9 @@ export type LogoutRisk =
     };
 
 /**
- * Logout policy: pending or failed local work must never disappear silently.
- * With a clean queue logout proceeds after a simple confirm; otherwise the
- * user chooses explicitly between syncing, keeping, or discarding.
+ * Logout policy: local work that hasn't reached the server must never disappear
+ * silently. With a clean queue logout proceeds after a simple confirm;
+ * otherwise the user chooses explicitly between sending, keeping, or discarding.
  */
 export const describeLogoutRisk = (counts: {
   pending: number;
@@ -19,16 +21,16 @@ export const describeLogoutRisk = (counts: {
   const parts: string[] = [];
   if (counts.pending > 0) {
     parts.push(
-      `${counts.pending} change${counts.pending === 1 ? "" : "s"} waiting to be saved online`,
+      `${counts.pending} ${plural(counts.pending, "update", "updates")} saved only on this device`,
     );
   }
   if (counts.failed > 0) {
     parts.push(
-      `${counts.failed} change${counts.failed === 1 ? "" : "s"} that couldn't be saved`,
+      `${counts.failed} ${plural(counts.failed, "update that needs", "updates that need")} attention`,
     );
   }
   return {
     requiresChoice: true,
-    message: `You have ${parts.join(" and ")} across this account. You can cancel to save them, keep them on this device for the next time you sign in, or discard all downloaded data and unsaved changes for this account.`,
+    message: `You have ${parts.join(" and ")} across this account. You can cancel to send them, keep them on this device for the next time you sign in, or discard all downloaded data and unsent changes for this account.`,
   };
 };

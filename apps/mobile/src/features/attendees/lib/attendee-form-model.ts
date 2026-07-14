@@ -8,10 +8,6 @@ import type {
 } from "@/sync/outbox-types";
 import type { StoredCustomField } from "../attendee.types";
 
-/** Shared offline copy for the create/edit action bar. */
-export const OFFLINE_SAVE_NOTE =
-  "You’re offline — this saves on the device and syncs when you reconnect.";
-
 /** Raw form state; custom field values keyed by definition id. */
 export type AttendeeFormValues = {
   name: string;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   checkInActionBarModel,
+  deliveryState,
   deriveLifecycleStage,
   rowMeta,
   rowSubtitle,
-  rowSyncBadge,
 } from "./attendee-presentation";
 
 describe("checkInActionBarModel", () => {
@@ -171,23 +171,59 @@ describe("deriveLifecycleStage", () => {
   });
 });
 
-describe("rowSyncBadge", () => {
-  it("prioritizes conflict over failure over pending", () => {
-    expect(rowSyncBadge("conflict", false)).toBe("conflict");
-    expect(rowSyncBadge("synced", true)).toBe("conflict");
-    expect(rowSyncBadge("failed", false)).toBe("failed");
-    expect(rowSyncBadge("pending", false)).toBe("pending");
-    expect(rowSyncBadge("synced", false)).toBeNull();
+describe("deliveryState", () => {
+  const state = (
+    overrides: Partial<Parameters<typeof deliveryState>[0]> = {},
+  ) =>
+    deliveryState({
+      syncStatus: "synced",
+      deletedRemotely: false,
+      connected: true,
+      ...overrides,
+    });
+
+  it("stays silent while a change is being delivered on a live connection", () => {
+    expect(state({ syncStatus: "pending", connected: true })).toBe("healthy");
+    expect(state()).toBe("healthy");
+  });
+
+  it("shows the offline cloud only once delivery is actually blocked", () => {
+    expect(state({ syncStatus: "pending", connected: false })).toBe(
+      "offlinePending",
+    );
+  });
+
+  it("keeps a rejected change visible whatever the connection is doing", () => {
+    expect(state({ syncStatus: "failed", connected: true })).toBe(
+      "needsAttention",
+    );
+    expect(state({ syncStatus: "failed", connected: false })).toBe(
+      "needsAttention",
+    );
+  });
+
+  it("prioritizes conflict over failure over blocked delivery", () => {
+    expect(state({ syncStatus: "conflict" })).toBe("conflict");
+    expect(state({ syncStatus: "failed", deletedRemotely: true })).toBe(
+      "conflict",
+    );
+    expect(state({ syncStatus: "failed", connected: false })).toBe(
+      "needsAttention",
+    );
+  });
+
+  it("says nothing about a synced attendee, even offline", () => {
+    expect(state({ syncStatus: "synced", connected: false })).toBe("healthy");
   });
 });
 
 describe("rowSubtitle", () => {
-  it("joins display id and guestlist, with a saving placeholder", () => {
+  it("joins display id and guestlist, falling back when the server hasn't issued an id", () => {
     expect(rowSubtitle({ displayId: "VIP-3", guestlistName: "Crew" })).toBe(
       "VIP-3 · Crew",
     );
     expect(rowSubtitle({ displayId: null, guestlistName: "Crew" })).toBe(
-      "Saving… · Crew",
+      "New · Crew",
     );
     expect(rowSubtitle({ displayId: "GA-1", guestlistName: null })).toBe(
       "GA-1",

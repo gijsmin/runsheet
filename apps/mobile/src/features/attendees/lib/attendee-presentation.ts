@@ -1,3 +1,4 @@
+import type { DeliveryState } from "@/copy/sync-copy";
 import type {
   AttendeeListRowModel,
   AttendeeStatusValue,
@@ -32,35 +33,36 @@ export const deriveLifecycleStage = (args: {
   return "APPROVED";
 };
 
-export type AttendeeRowBadge = "pending" | "conflict" | "failed" | null;
-
-/** Labels for the row/detail sync badge — one source for both surfaces. */
-export const ROW_SYNC_BADGE_LABELS: Record<
-  Exclude<AttendeeRowBadge, null>,
-  string
-> = {
-  pending: "Waiting to save",
-  conflict: "Choose changes",
-  failed: "Needs attention",
+/**
+ * What to surface about an attendee's unsent local changes.
+ *
+ * `pending` while connected means a delivery is in flight on a healthy
+ * connection — the local write already succeeded, so there is nothing to tell
+ * the operator and this resolves to `healthy`. The orange cloud appears only
+ * once delivery is actually blocked.
+ */
+export const deliveryState = (args: {
+  syncStatus: AttendeeListRowModel["syncStatus"];
+  deletedRemotely: boolean;
+  /** Device online *and* the API answering. */
+  connected: boolean;
+}): DeliveryState => {
+  if (args.deletedRemotely || args.syncStatus === "conflict") return "conflict";
+  if (args.syncStatus === "failed") return "needsAttention";
+  if (args.syncStatus === "pending" && !args.connected) return "offlinePending";
+  return "healthy";
 };
 
-/** Sync badge shown on a list row; null when fully synchronized. */
-export const rowSyncBadge = (
-  syncStatus: AttendeeListRowModel["syncStatus"],
-  deletedRemotely: boolean,
-): AttendeeRowBadge => {
-  if (deletedRemotely || syncStatus === "conflict") return "conflict";
-  if (syncStatus === "failed") return "failed";
-  if (syncStatus === "pending") return "pending";
-  return null;
-};
-
-/** Secondary line under the attendee name: display id and guestlist. */
+/**
+ * Secondary line under the attendee name: display id and guestlist. The display
+ * id is issued by the server, so an attendee created on the device genuinely
+ * has none yet — that is an identity gap, not a sync status.
+ */
 export const rowSubtitle = (row: {
   displayId: string | null;
   guestlistName: string | null;
 }): string => {
-  const parts = [row.displayId ?? "Saving…", row.guestlistName].filter(
+  const parts = [row.displayId ?? "New", row.guestlistName].filter(
     (part): part is string => part !== null && part.length > 0,
   );
   return parts.join(" · ");

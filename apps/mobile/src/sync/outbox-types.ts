@@ -105,7 +105,7 @@ const corruptOutbox = (row: OutboxRow, cause?: unknown): AppError =>
   new AppError({
     category: "localDbFailure",
     code: "CORRUPT_OUTBOX_DATA",
-    message: "A queued change is damaged and needs review",
+    message: "This saved change is damaged and needs attention",
     details: { reason: "CORRUPT_OUTBOX_DATA", operation: row.type },
     cause,
   });

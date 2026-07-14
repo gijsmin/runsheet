@@ -1,32 +1,34 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { DELIVERY_COPY } from "@/copy/sync-copy";
 import { useTheme } from "@/theme/theme-provider";
+import { DeliveryStatus } from "@/ui/delivery-status";
 import { Icon } from "@/ui/icon";
-import { Status } from "@/ui/status";
 import { AppText } from "@/ui/text";
-import { guestlistBarColor } from "../lib/guestlist-color";
-import {
-  ROW_SYNC_BADGE_LABELS,
-  rowMeta,
-  rowSyncBadge,
-} from "../lib/attendee-presentation";
+import { deliveryState, rowMeta } from "../lib/attendee-presentation";
 import {
   type AttendeeListRowProps,
   attendeeListRowPropsEqual,
 } from "../lib/attendee-row-comparator";
+import { guestlistBarColor } from "../lib/guestlist-color";
 
-/** Compact operational row: guestlist marker, identity, check-in + sync state. Memoized — one check-in re-renders one row. */
+/** Compact operational row: guestlist marker, identity, check-in + delivery state. Memoized — one check-in re-renders one row. */
 export const AttendeeListRowItem = memo(
-  ({ row, onPress }: AttendeeListRowProps) => {
+  ({ row, connected, onPress }: AttendeeListRowProps) => {
     const { theme } = useTheme();
-    const badge = rowSyncBadge(row.syncStatus, row.deletedRemotely);
+    const delivery = deliveryState({
+      syncStatus: row.syncStatus,
+      deletedRemotely: row.deletedRemotely,
+      connected,
+    });
     const barColor = guestlistBarColor(
       row.guestlistId,
       row.guestlistColor,
       theme.scheme,
       theme.colors.mutedText,
     );
-    // Announce the operationally-meaningful fields to VoiceOver, in order.
+    // Announce the operationally-meaningful fields to VoiceOver, in order. The
+    // delivery glyph is colour-only otherwise, so it speaks here too.
     const label = [
       row.name,
       row.displayId,
@@ -37,6 +39,9 @@ export const AttendeeListRowItem = memo(
           ? "declined"
           : null,
       row.checkedIn ? "checked in" : null,
+      delivery === "healthy"
+        ? null
+        : DELIVERY_COPY[delivery].accessibilityLabel,
     ]
       .filter(Boolean)
       .join(", ");
@@ -78,12 +83,7 @@ export const AttendeeListRowItem = memo(
               size="lg"
             />
           ) : null}
-          {badge ? (
-            <Status
-              kind={badge === "failed" ? "destructive" : badge}
-              label={ROW_SYNC_BADGE_LABELS[badge]}
-            />
-          ) : null}
+          <DeliveryStatus state={delivery} />
         </View>
       </Pressable>
     );
@@ -104,5 +104,5 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 6,
   },
-  trailing: { alignItems: "flex-end", gap: 2 },
+  trailing: { alignItems: "center", flexDirection: "row", gap: 8 },
 });

@@ -9,8 +9,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAccessibilitySettings } from "@/ui/use-accessibility-settings";
 import { useTheme } from "@/theme/theme-provider";
+import { useAccessibilitySettings } from "@/ui/use-accessibility-settings";
 import { Icon } from "./icon";
 import { AppText } from "./text";
 
@@ -68,7 +68,11 @@ export const RunsheetSheet = ({
             { paddingHorizontal: theme.layout.screenInsetH },
           ]}
         >
-          <AppText accessibilityRole="header" ref={headingRef} variant="navTitle">
+          <AppText
+            accessibilityRole="header"
+            ref={headingRef}
+            variant="navTitle"
+          >
             {title}
           </AppText>
           <View style={styles.headerRight}>

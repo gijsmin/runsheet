@@ -2,6 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
+import { OFFLINE_SAVE_NOTE } from "@/copy/sync-copy";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
 import {
@@ -13,10 +14,7 @@ import {
   useEventDates,
   useEventGuestlists,
 } from "@/features/attendees/hooks/use-event-guestlists";
-import {
-  OFFLINE_SAVE_NOTE,
-  toCreatePayload,
-} from "@/features/attendees/lib/attendee-form-model";
+import { toCreatePayload } from "@/features/attendees/lib/attendee-form-model";
 import { canOpenAttendeeRoute } from "@/features/attendees/lib/route-permissions";
 import { createAttendeeLocal } from "@/features/attendees/repositories/attendee-write-repository";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";

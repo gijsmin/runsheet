@@ -5,9 +5,11 @@ import { featureFlags } from "@/config/feature-flags";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { userMessage } from "@/lib/app-error";
+import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { ActionBar } from "@/ui/action-bar";
 import { Button } from "@/ui/button";
+import { DeliveryStatus } from "@/ui/delivery-status";
 import { Dialog } from "@/ui/dialog";
 import { IconButton } from "@/ui/icon-button";
 import { ListRow } from "@/ui/list-row";
@@ -20,8 +22,7 @@ import { useAttendeeStatusAction } from "../hooks/use-attendee-status-action";
 import { useCheckInAction } from "../hooks/use-check-in-action";
 import {
   checkInActionBarModel,
-  ROW_SYNC_BADGE_LABELS,
-  rowSyncBadge,
+  deliveryState,
 } from "../lib/attendee-presentation";
 import { formatEventDate } from "../lib/format-event-date";
 import { guestlistBarColor } from "../lib/guestlist-color";
@@ -44,6 +45,7 @@ export const AttendeeDetailView = ({
   const router = useRouter();
   const { detail, dates, error } = useAttendeeDetail(localId);
   const { events } = useActiveEvent();
+  const connected = isConnected(useSyncStatus());
   const permissions = useEventPermissions(detail?.eventId ?? null);
   const checkInAction = useCheckInAction({
     localId,
@@ -80,7 +82,11 @@ export const AttendeeDetailView = ({
   }
 
   const canEdit = permissions.includes("attendee.update");
-  const badge = rowSyncBadge(detail.syncStatus, detail.deletedRemotely);
+  const delivery = deliveryState({
+    syncStatus: detail.syncStatus,
+    deletedRemotely: detail.deletedRemotely,
+    connected,
+  });
   const timezone =
     events.find((event) => event.id === detail.eventId)?.timezone ?? "UTC";
   const markerColor = guestlistBarColor(
@@ -211,12 +217,7 @@ export const AttendeeDetailView = ({
                     : "Approved"
               }
             />
-            {badge ? (
-              <Status
-                kind={badge === "failed" ? "destructive" : badge}
-                label={ROW_SYNC_BADGE_LABELS[badge]}
-              />
-            ) : null}
+            <DeliveryStatus showLabel state={delivery} />
           </View>
         </View>
 

@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
+import { OFFLINE_SAVE_NOTE } from "@/copy/sync-copy";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
 import {
@@ -13,7 +14,6 @@ import { useAttendeeDetail } from "@/features/attendees/hooks/use-attendee-detai
 import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
 import {
   isEmptyPatch,
-  OFFLINE_SAVE_NOTE,
   toUpdatePatch,
 } from "@/features/attendees/lib/attendee-form-model";
 import { canOpenAttendeeRoute } from "@/features/attendees/lib/route-permissions";

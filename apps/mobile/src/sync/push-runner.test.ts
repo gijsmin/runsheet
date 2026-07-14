@@ -13,6 +13,7 @@ import {
 } from "@/features/attendees/repositories/attendee-write-repository";
 import { AppError } from "@/lib/app-error";
 import { makeTestDb } from "@/test/sqlite";
+import { MAX_DELIVERY_ATTEMPTS } from "./backoff";
 import {
   markConflictResolved,
   recordConflict,
@@ -21,6 +22,7 @@ import {
 import type { OutboxOperationType } from "./outbox-types";
 import { runPush } from "./push-runner";
 import type { PushTransport } from "./push-transport.types";
+import { getSyncStatus, updateSyncStatus } from "./sync-status-store";
 
 vi.stubGlobal("__DEV__", false);
 
@@ -663,6 +665,72 @@ describe("runPush", () => {
         input: { name: "Ada L." },
       }),
     );
+  });
+
+  it("marks unsent changes as blocked while a send keeps failing, and clears it on the ack", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    const transport = okTransport({
+      createAttendee: vi
+        .fn()
+        .mockRejectedValueOnce(
+          new AppError({ category: "poorConnection", message: "flaky" }),
+        )
+        .mockResolvedValue(serverNode("srv-new")),
+    });
+
+    updateSyncStatus({ apiReachable: true });
+    await runPush(db, transport, scope);
+    expect(getSyncStatus().apiReachable).toBe(false);
+
+    db.update(outboxOperations).set({ nextAttemptAt: null }).run();
+    await runPush(db, transport, scope);
+    expect(getSyncStatus().apiReachable).toBe(true);
+  });
+
+  it("gives up on a server that keeps rejecting a deliverable send", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    const transport = okTransport({
+      createAttendee: vi
+        .fn()
+        .mockRejectedValue(
+          new AppError({ category: "serverFailure", message: "boom" }),
+        ),
+    });
+
+    // runPush breaks out after a retryable failure, so drive one attempt at a
+    // time — exactly what the backoff schedule does in the field.
+    for (let attempt = 0; attempt < MAX_DELIVERY_ATTEMPTS; attempt += 1) {
+      db.update(outboxOperations).set({ nextAttemptAt: null }).run();
+      await runPush(db, transport, scope);
+    }
+
+    const [op] = db.select().from(outboxOperations).all();
+    expect(op?.attemptCount).toBe(MAX_DELIVERY_ATTEMPTS);
+    expect(op?.status).toBe("failed");
+    expect(db.select().from(attendees).all()[0]?.syncStatus).toBe("failed");
+  });
+
+  it("never gives up on a connectivity failure — a shift offline keeps its queue", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    const transport = okTransport({
+      createAttendee: vi
+        .fn()
+        .mockRejectedValue(
+          new AppError({ category: "offline", message: "no network" }),
+        ),
+    });
+
+    for (let attempt = 0; attempt < MAX_DELIVERY_ATTEMPTS * 2; attempt += 1) {
+      db.update(outboxOperations).set({ nextAttemptAt: null }).run();
+      await runPush(db, transport, scope);
+    }
+
+    const [op] = db.select().from(outboxOperations).all();
+    expect(op?.status).toBe("pending");
+    expect(db.select().from(attendees).all()[0]?.syncStatus).toBe("pending");
   });
 
   it("undo of an unsent check-in cancels locally without any dispatch", async () => {

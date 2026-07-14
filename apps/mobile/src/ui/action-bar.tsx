@@ -8,7 +8,7 @@ import { AppText } from "./text";
 type ActionBarProps = {
   /** Primary (and optional secondary) action buttons. */
   children: ReactNode;
-  /** Inline reason / status line above the actions (queued, offline, blocked). */
+  /** Inline reason / status line above the actions (offline, blocked). */
   note?: string;
 };
 
