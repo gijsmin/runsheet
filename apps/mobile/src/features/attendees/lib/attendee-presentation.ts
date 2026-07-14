@@ -130,16 +130,3 @@ export const checkInActionBarModel = (args: {
   }
   return { kind: "none", reason: "Checked in." };
 };
-
-export type StatusFilterValue = "all" | AttendeeStatusValue | "checked-in";
-
-export const STATUS_FILTERS: readonly {
-  value: StatusFilterValue;
-  label: string;
-}[] = [
-  { value: "all", label: "All" },
-  { value: "APPROVED", label: "Approved" },
-  { value: "PENDING", label: "Pending" },
-  { value: "DECLINED", label: "Declined" },
-  { value: "checked-in", label: "Checked in" },
-];

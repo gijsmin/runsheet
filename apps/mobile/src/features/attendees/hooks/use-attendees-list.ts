@@ -26,9 +26,9 @@ const filterKey = (eventId: string) => `runsheet.attendeeFilters.${eventId}`;
 
 /**
  * SQLite-backed attendee list state. The search input updates immediately; only
- * the database query is debounced. Sheet filters (status / guestlist /
- * pending-sync) persist per event via kv, so switching events restores its
- * last filters and switching back is stable.
+ * the database query is debounced. Every filter lives in the sheet and persists
+ * per event via kv, so switching events restores its last filters and switching
+ * back is stable.
  */
 export const useAttendeesList = (
   workspaceId: string | null,
@@ -62,12 +62,17 @@ export const useAttendeesList = (
       workspaceId,
       eventId,
       ...(debouncedSearch.trim().length > 0 ? { search: debouncedSearch } : {}),
-      ...(filter.status !== "all" && filter.status !== "checked-in"
-        ? { status: filter.status }
+      ...(filter.status !== "all" ? { status: filter.status } : {}),
+      ...(filter.checkIn !== "all"
+        ? { checkedIn: filter.checkIn === "checked-in" }
         : {}),
-      ...(filter.status === "checked-in" ? { checkedIn: true } : {}),
       ...(filter.guestlistId ? { guestlistId: filter.guestlistId } : {}),
-      ...(filter.pendingSyncOnly ? { pendingSyncOnly: true } : {}),
+      ...(filter.delivery === "savedOnDevice"
+        ? { savedOnDeviceOnly: true }
+        : {}),
+      ...(filter.delivery === "needsAttention"
+        ? { needsAttentionOnly: true }
+        : {}),
     };
   }, [workspaceId, eventId, debouncedSearch, filter]);
 

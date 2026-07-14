@@ -7,7 +7,7 @@ appId: events.runsheet.mobile
 - launchApp
 - assertVisible: "Attendees"
 - assertVisible: "Search attendees"
-- assertVisible: "All"
-- assertVisible: "Approved"
+# Every filter lives in the sheet now — the toolbar has no status chip rail.
+- assertVisible: "Filters.*"
 - assertVisible: "Ada Dijkstra 1049.*"
 - takeScreenshot: 01-list

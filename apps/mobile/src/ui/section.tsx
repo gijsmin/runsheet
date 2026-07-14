@@ -5,13 +5,15 @@ import { useTheme } from "@/theme/theme-provider";
 type SectionProps = {
   title?: string;
   children: ReactNode;
+  /** Tighter gap below — for sheets stacking several groups in one scroll. */
+  compact?: boolean;
 };
 
 /** Grouped block of related rows/controls with an optional uppercase caption title. */
-export const Section = ({ title, children }: SectionProps) => {
+export const Section = ({ title, children, compact = false }: SectionProps) => {
   const { theme } = useTheme();
   return (
-    <View style={styles.container}>
+    <View style={compact ? styles.compactContainer : styles.container}>
       {title ? (
         <Text
           style={[
@@ -43,6 +45,7 @@ export const Section = ({ title, children }: SectionProps) => {
 
 const styles = StyleSheet.create({
   body: { borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  compactContainer: { marginBottom: 12 },
   container: { marginBottom: 20 },
   title: {
     fontWeight: "600",

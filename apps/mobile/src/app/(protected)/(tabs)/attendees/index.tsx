@@ -10,12 +10,15 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { useLocalQuery } from "@/db/use-local-query";
 import type { AttendeeListRowModel } from "@/features/attendees/attendee.types";
-import { AttendeeFilterBar } from "@/features/attendees/components/attendee-filter-bar";
 import { AttendeeFilterSheet } from "@/features/attendees/components/attendee-filter-sheet";
 import { AttendeeListRowItem } from "@/features/attendees/components/attendee-list-row";
 import { useAttendeesList } from "@/features/attendees/hooks/use-attendees-list";
 import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
-import { activeFilterCount } from "@/features/attendees/lib/attendee-filter-model";
+import {
+  activeFilterCount,
+  activeFilterSummary,
+  DEFAULT_ATTENDEE_FILTER,
+} from "@/features/attendees/lib/attendee-filter-model";
 import { countAttendeesByEvent } from "@/features/attendees/repositories/attendee-repository";
 import { EventSelector } from "@/features/events/components/event-selector";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
@@ -73,11 +76,9 @@ export default function AttendeesScreen() {
   );
   const canCreate =
     activeEvent?.permissions.includes("attendee.create") ?? false;
-  const sheetFilterCount = activeFilterCount(list.filter);
-  const hasFilters =
-    list.search.trim().length > 0 ||
-    list.filter.status !== "all" ||
-    sheetFilterCount > 0;
+  const filterCount = activeFilterCount(list.filter);
+  const filterSummary = activeFilterSummary(list.filter, guestlists);
+  const hasFilters = list.search.trim().length > 0 || filterCount > 0;
   const emptyTitle = !activeEvent
     ? "No event selected"
     : activeEvent.lastSyncAt === null
@@ -191,25 +192,14 @@ export default function AttendeesScreen() {
                 refreshing={syncStatus.phase !== "idle"}
               />
             </View>
-            <View>
-              <IconButton
-                accessibilityLabel={
-                  sheetFilterCount > 0
-                    ? `Filters, ${sheetFilterCount} active`
-                    : "Filters"
-                }
-                icon="options-outline"
-                onPress={() => setFiltersOpen(true)}
-              />
-              {sheetFilterCount > 0 ? (
-                <View
-                  style={[
-                    styles.filterBadge,
-                    { backgroundColor: theme.colors.accent },
-                  ]}
-                />
-              ) : null}
-            </View>
+            <IconButton
+              accessibilityLabel={
+                filterCount > 0 ? `Filters, ${filterCount} active` : "Filters"
+              }
+              badge={filterCount}
+              icon="options-outline"
+              onPress={() => setFiltersOpen(true)}
+            />
           </View>
           <SearchField
             accessibilityLabel="Search attendees"
@@ -217,13 +207,28 @@ export default function AttendeesScreen() {
             placeholder="Search name, email, ID"
             value={list.search}
           />
-        </View>
-        <View style={styles.filters}>
-          <AttendeeFilterBar
-            filter={list.filter}
-            guestlists={guestlists}
-            onFilter={list.setFilter}
-          />
+          {filterSummary ? (
+            <View style={styles.summaryRow}>
+              <AppText
+                color="secondaryText"
+                numberOfLines={1}
+                style={styles.summaryText}
+                variant="caption"
+              >
+                {filterSummary}
+              </AppText>
+              <Pressable
+                accessibilityLabel="Clear all filters"
+                accessibilityRole="button"
+                hitSlop={12}
+                onPress={() => list.setFilter(DEFAULT_ATTENDEE_FILTER)}
+              >
+                <AppText color="accentText" variant="caption">
+                  Clear
+                </AppText>
+              </Pressable>
+            </View>
+          ) : null}
         </View>
         {list.error ? (
           <View style={styles.emptyState}>
@@ -261,7 +266,7 @@ export default function AttendeesScreen() {
       <AttendeeFilterSheet
         filter={list.filter}
         guestlists={guestlists}
-        onChange={list.setFilter}
+        onApply={list.setFilter}
         onClose={() => setFiltersOpen(false)}
         visible={filtersOpen}
       />
@@ -274,16 +279,9 @@ const styles = StyleSheet.create({
   emptyDetail: { marginTop: 4, textAlign: "center" },
   emptyState: { alignItems: "center", padding: 40 },
   eventSlot: { flex: 1 },
-  filterBadge: {
-    borderRadius: 4,
-    height: 8,
-    position: "absolute",
-    right: 4,
-    top: 4,
-    width: 8,
-  },
-  filters: { paddingBottom: 8 },
   notice: { paddingHorizontal: 16, paddingVertical: 10 },
   retry: { marginTop: 12 },
+  summaryRow: { alignItems: "center", flexDirection: "row", gap: 12 },
+  summaryText: { flex: 1 },
   toolbarRow: { alignItems: "center", flexDirection: "row", gap: 8 },
 });

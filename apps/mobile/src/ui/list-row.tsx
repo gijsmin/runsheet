@@ -17,6 +17,8 @@ type ListRowProps = {
   accessibilityRole?: "button" | "radio" | "checkbox";
   /** Draw a separator under the row (all but the last row of a section). */
   separator?: boolean;
+  /** Denser row for option lists, where many choices must fit one sheet. */
+  compact?: boolean;
 };
 
 /** Standard tappable row for lists and settings sections. */
@@ -32,6 +34,7 @@ export const ListRow = ({
   accessibilityLabel,
   accessibilityRole,
   separator = false,
+  compact = false,
 }: ListRowProps) => {
   const { theme } = useTheme();
   const titleColor = destructive ? theme.colors.destructive : theme.colors.text;
@@ -49,7 +52,8 @@ export const ListRow = ({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
-        { minHeight: theme.listRowMinHeight },
+        compact && styles.compact,
+        { minHeight: compact ? theme.touchTarget : theme.listRowMinHeight },
         selected && { backgroundColor: theme.colors.selectedRow },
         pressed && { backgroundColor: theme.colors.pressedRow },
         separator && {
@@ -91,6 +95,7 @@ export const ListRow = ({
 
 const styles = StyleSheet.create({
   body: { flex: 1, justifyContent: "center" },
+  compact: { paddingVertical: 4 },
   disabled: { opacity: 0.5 },
   row: {
     alignItems: "center",

@@ -7,6 +7,8 @@ import type { EventDateRow } from "./use-attendee-detail";
 export type GuestlistSummary = {
   id: string;
   name: string;
+  /** Server-set hex, or null to fall back to the deterministic palette. */
+  color: string | null;
   customFields: readonly StoredCustomField[];
 };
 
@@ -31,6 +33,7 @@ export const useEventGuestlists = (
             .select({
               id: guestlists.id,
               name: guestlists.name,
+              color: guestlists.color,
               customFieldsJson: guestlists.customFieldsJson,
             })
             .from(guestlists)
@@ -40,6 +43,7 @@ export const useEventGuestlists = (
             .map((row) => ({
               id: row.id,
               name: row.name,
+              color: row.color,
               customFields: parseCustomFields(row.customFieldsJson),
             }))
         : [],

@@ -10,7 +10,7 @@ import {
   type AttendeeListRowProps,
   attendeeListRowPropsEqual,
 } from "../lib/attendee-row-comparator";
-import { guestlistBarColor } from "../lib/guestlist-color";
+import { GuestlistMarker } from "./guestlist-marker";
 
 /** Compact operational row: guestlist marker, identity, check-in + delivery state. Memoized — one check-in re-renders one row. */
 export const AttendeeListRowItem = memo(
@@ -21,12 +21,6 @@ export const AttendeeListRowItem = memo(
       deletedRemotely: row.deletedRemotely,
       connected,
     });
-    const barColor = guestlistBarColor(
-      row.guestlistId,
-      row.guestlistColor,
-      theme.scheme,
-      theme.colors.mutedText,
-    );
     // Announce the operationally-meaningful fields to VoiceOver, in order. The
     // delivery glyph is colour-only otherwise, so it speaks here too.
     const label = [
@@ -61,7 +55,11 @@ export const AttendeeListRowItem = memo(
           pressed && { backgroundColor: theme.colors.pressedRow },
         ]}
       >
-        <View style={[styles.marker, { backgroundColor: barColor }]} />
+        <GuestlistMarker
+          color={row.guestlistColor}
+          guestlistId={row.guestlistId}
+          size="row"
+        />
         <View style={styles.body}>
           <AppText numberOfLines={1} variant="listPrimary">
             {row.name}
@@ -95,7 +93,6 @@ AttendeeListRowItem.displayName = "AttendeeListRowItem";
 
 const styles = StyleSheet.create({
   body: { flex: 1 },
-  marker: { borderRadius: 2, height: 32, width: 4 },
   meta: { marginTop: 2 },
   row: {
     alignItems: "center",

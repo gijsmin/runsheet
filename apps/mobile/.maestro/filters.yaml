@@ -1,30 +1,36 @@
-# Filter button opens the sheet; a sheet filter applies and updates the toolbar.
-# The sheet is a native pageSheet Modal, presented in a separate window that
-# Maestro's iOS driver doesn't traverse — so its rows are tapped by position and
-# the OUTCOME is asserted on the main screen (the filter button's active label).
+# Every filter lives in the sheet, and changes are STAGED: they only reach the
+# list on Apply. The sheet is a native pageSheet Modal, presented in a separate
+# window that Maestro's iOS driver doesn't traverse — so its rows are tapped by
+# position and the OUTCOME is asserted on the main screen (the filter button's
+# accessibility label carries the active count).
+#
+# Sheet geometry, top to bottom: header, APPROVAL (All / Approved / Awaiting
+# approval / Declined), CHECK-IN, GUESTLIST, ONLINE STATUS; footer is Clear
+# (left half) then Apply (right half).
 appId: events.runsheet.mobile
 ---
 - launchApp
 - assertVisible: "Attendees"
-# ".*" tolerates a pre-existing filter (button label becomes "Filters, N active").
+# ".*" tolerates a filter left over from a previous run.
 - tapOn: "Filters.*"
 - takeScreenshot: 05-filter-sheet
-# "Needs sync" row, then "Done".
+# Approval → "Approved", then Apply.
 - tapOn:
-    point: "50%,45%"
+    point: "50%,23%"
 - tapOn:
     point: "73%,93%"
-# Applied filter is reflected in the toolbar button's accessibility label.
 - assertVisible: "Filters, 1 active"
+# The staged selection is echoed as a single summary line under the search field.
+- assertVisible: "Approved"
 - takeScreenshot: 06-filter-applied
-# Status rail also filters.
-- tapOn: "Pending"
-- takeScreenshot: 07-status-pending
-# The attendee filter is persisted (survives relaunch), so clean up to a default
-# filter — otherwise it leaks into the other flows' expectations of the list.
-- tapOn: "All"
+# Dismissing without Apply must not change the list.
 - tapOn: "Filters.*"
 - tapOn:
-    point: "26%,93%"
-- tapOn:
-    point: "73%,93%"
+    point: "50%,28%"
+- tapOn: "Close"
+- assertVisible: "Filters, 1 active"
+# The filter is persisted across relaunch, so clear it — otherwise it leaks into
+# the other flows' expectations of the list.
+- tapOn: "Clear all filters"
+- assertVisible: "Filters"
+- takeScreenshot: 07-filters-cleared

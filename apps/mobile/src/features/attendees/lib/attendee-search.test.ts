@@ -139,19 +139,43 @@ describe("listAttendees filtering", () => {
     );
   });
 
-  it("filters to rows with unsynced local work", () => {
+  it("separates changes still on the way from changes that need attention", () => {
     const db = makeTestDb();
     seedAttendee(db, "a-1", { syncStatus: "synced" });
     seedAttendee(db, "a-2", { syncStatus: "pending" });
     seedAttendee(db, "a-3", { syncStatus: "failed" });
+    seedAttendee(db, "a-4", { syncStatus: "conflict" });
+
     expect(
       listAttendees(db, {
         workspaceId: "ws-1",
         eventId: "ev-1",
-        pendingSyncOnly: true,
+        savedOnDeviceOnly: true,
+      }).map((row) => row.localId),
+    ).toEqual(["a-2"]);
+    expect(
+      listAttendees(db, {
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        needsAttentionOnly: true,
       })
         .map((row) => row.localId)
         .sort(),
-    ).toEqual(["a-2", "a-3"]);
+    ).toEqual(["a-3", "a-4"]);
+  });
+
+  it("surfaces remotely-deleted rows under needs-attention — the only route back to them", () => {
+    const db = makeTestDb();
+    seedAttendee(db, "a-1", { deletedRemotely: 1, syncStatus: "conflict" });
+    expect(listAttendees(db, { workspaceId: "ws-1", eventId: "ev-1" })).toEqual(
+      [],
+    );
+    expect(
+      listAttendees(db, {
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        needsAttentionOnly: true,
+      }).map((row) => row.localId),
+    ).toEqual(["a-1"]);
   });
 });
