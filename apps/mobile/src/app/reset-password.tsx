@@ -20,7 +20,8 @@ import { SecureField } from "@/ui/secure-field";
 
 type ScreenState = "form" | "success" | "expired";
 
-// Reachable via runsheet://reset-password?token=…
+// Reachable via runsheet://reset-password?token=… — lives outside the
+// (public) auth guard so the deep link also works while signed in.
 // Expo Router requires default exports for route files.
 export default function ResetPasswordScreen() {
   const { theme } = useTheme();
@@ -72,7 +73,7 @@ export default function ResetPasswordScreen() {
         />
         <Button
           label="Back to sign in"
-          onPress={() => router.replace("/login")}
+          onPress={() => router.replace("/")}
           variant="ghost"
         />
       </Screen>
@@ -87,10 +88,7 @@ export default function ResetPasswordScreen() {
         <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
           Sign in with your new password.
         </Text>
-        <Button
-          label="Back to sign in"
-          onPress={() => router.replace("/login")}
-        />
+        <Button label="Back to sign in" onPress={() => router.replace("/")} />
       </Screen>
     );
   }

@@ -1,14 +1,13 @@
-import { Redirect, Stack } from "expo-router";
-import { useAuth } from "@/auth/auth-provider";
+import { Stack } from "expo-router";
 import { AppErrorBoundary } from "@/ui/app-error-boundary";
 
 export const ErrorBoundary = AppErrorBoundary;
 
+// Auth gating lives in the root layout's Stack.Protected guards. Returning a
+// conditional <Redirect> here unmounted the whole navigator on auth flips and
+// removed mounted screens mid-transition ("The screen ... was removed").
 // Expo Router requires default exports for route files.
 export default function ProtectedLayout() {
-  const { state } = useAuth();
-  if (state.phase !== "authenticated") return <Redirect href="/login" />;
-
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />

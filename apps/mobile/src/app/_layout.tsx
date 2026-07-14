@@ -41,6 +41,33 @@ const SplashGate = ({ children }: { children: ReactNode }) => {
   return children;
 };
 
+/**
+ * The always-mounted root navigator. Auth transitions flip the Stack.Protected
+ * guards instead of swapping navigator trees — conditional trees unmounted the
+ * whole (protected) subtree mid-transition and removed mounted screens ("The
+ * screen '[attendeeId]/index' was removed"). SplashGate keeps this unmounted
+ * until the auth phase is known, so guards never flip during boot.
+ * `reset-password` stays outside both guards: its deep link must work signed
+ * in or out.
+ */
+const RootNavigator = () => {
+  const { state } = useAuth();
+  const authenticated = state.phase === "authenticated";
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="reset-password" />
+      <Stack.Protected guard={authenticated}>
+        <Stack.Screen name="(protected)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!authenticated}>
+        <Stack.Screen name="(public)" />
+      </Stack.Protected>
+    </Stack>
+  );
+};
+
 // Expo Router requires default exports for route files.
 function RootLayout() {
   const [boot, setBoot] = useState<
@@ -99,11 +126,7 @@ function RootLayout() {
                 <ActiveWorkspaceProvider>
                   <SyncTriggers />
                   <SplashGate>
-                    <Stack screenOptions={{ headerShown: false }}>
-                      <Stack.Screen name="index" />
-                      <Stack.Screen name="(public)" />
-                      <Stack.Screen name="(protected)" />
-                    </Stack>
+                    <RootNavigator />
                   </SplashGate>
                 </ActiveWorkspaceProvider>
               </AuthProvider>
