@@ -1,8 +1,8 @@
 import { Stack, useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
-import { useTheme } from "@/theme/theme-provider";
+import { StyleSheet, View } from "react-native";
 import { Button } from "@/ui/button";
 import { Screen } from "@/ui/screen";
+import { AppText } from "@/ui/text";
 
 type PermissionLostScreenProps = {
   title: string;
@@ -21,19 +21,19 @@ export const PermissionLostScreen = ({
   message,
   onBeforeLeave,
 }: PermissionLostScreenProps) => {
-  const { theme } = useTheme();
   const router = useRouter();
 
   return (
     <Screen>
       <Stack.Screen options={{ title }} />
       <View style={styles.body}>
-        <Text
+        <AppText
           accessibilityLiveRegion="polite"
-          style={[styles.message, { color: theme.colors.secondaryText }]}
+          color="secondaryText"
+          style={styles.message}
         >
           {message}
-        </Text>
+        </AppText>
         <Button
           label="Go back"
           onPress={() => {

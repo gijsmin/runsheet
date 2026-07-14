@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "./button";
+import { useAccessibilitySettings } from "./use-accessibility-settings";
 
 type DialogAction = {
   label: string;
@@ -34,6 +35,7 @@ export const Dialog = ({
   onDismiss,
 }: DialogProps) => {
   const { theme } = useTheme();
+  const { reduceMotion } = useAccessibilitySettings();
   const headingRef = useRef<Text>(null);
   const focusHeading = () => {
     const handle = findNodeHandle(headingRef.current);
@@ -41,7 +43,7 @@ export const Dialog = ({
   };
   return (
     <Modal
-      animationType="fade"
+      animationType={reduceMotion ? "none" : "fade"}
       onShow={focusHeading}
       onRequestClose={onDismiss}
       transparent
