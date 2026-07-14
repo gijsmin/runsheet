@@ -97,6 +97,13 @@ export type AssignItemInput = {
    * addition to item.assign.
    */
   approvalIntent?: InputMaybe<AssignItemApprovalIntent>;
+  /**
+   * Replay-safe client dedupe key (a client-generated UUID). Without it, a retry
+   * after a lost response creates a second set of copies — this is the only item
+   * mutation that isn't idempotent by construction, so an offline client that
+   * queues assignments must send one.
+   */
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
   eventDateId?: InputMaybe<Scalars['ID']['input']>;
   itemId: Scalars['ID']['input'];
   quantity?: InputMaybe<Scalars['Int']['input']>;

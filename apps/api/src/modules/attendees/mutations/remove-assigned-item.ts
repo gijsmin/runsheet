@@ -5,8 +5,8 @@ import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordAssignedItemRemoved } from "../activity";
 import { buildAssignedItemActivityLookups } from "../helpers/assigned-item-activity-meta";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 import { requireAssignedItemForMutation } from "../helpers/references";
-import { toAttendeeParent } from "../mapper";
 
 /**
  * Removes an assigned item (`item.assign`; soft-delete, sets `deleted_at`). The
@@ -56,5 +56,6 @@ export const removeAssignedItemResolver: NonNullable<
     });
   });
 
-  return toAttendeeParent(attendee);
+  ctx.loaders.assignedItemsByAttendeeId.clear(attendee.id);
+  return freshAttendeeParent(ctx, attendee.id);
 };

@@ -14,7 +14,12 @@ import { recordAssignedItemCreated } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
 import { resolveAssignableItem } from "../helpers/assign-eligibility";
 import { formatActivityEventDateLabel } from "../helpers/assigned-item-activity-meta";
-import { toAttendeeParent } from "../mapper";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
+import {
+  type AttendeeIdempotencyArgs,
+  runWithAttendeeIdempotency,
+  withAttendeeIdempotencyRace,
+} from "../helpers/idempotency";
 
 /**
  * Internal assignment of an item to an attendee (`item.assign`). Eligibility is
@@ -31,6 +36,10 @@ import { toAttendeeParent } from "../mapper";
  * before any write, so a denied approve writes no rows and no activity. Each
  * created row records `assigned_item.created`. All rows + activity commit in one
  * transaction.
+ *
+ * Alone among the item mutations, this one is not idempotent by construction: a
+ * retry after a lost response would create a second set of copies. A replayed
+ * `clientOperationId` therefore returns the attendee without assigning again.
  */
 export const assignItemResolver: NonNullable<
   MutationResolvers["assignItem"]
@@ -80,61 +89,85 @@ export const assignItemResolver: NonNullable<
 
   assertEventEditable(event);
 
-  await ctx.db.transaction(async ({ repos }) => {
-    const locked = await repos.attendees.lockById(attendee.id);
-    if (!locked || locked.deletedAt !== null) {
-      throw new ApiError("NOT_FOUND", "Attendee not found");
-    }
-    const { item } = await resolveAssignableItem({
-      repos,
-      attendee: locked,
+  const idempotency: AttendeeIdempotencyArgs = {
+    repos: ctx.repos,
+    workspaceId,
+    userId: actorUserId,
+    clientOperationId: parsed.clientOperationId,
+    operationType: "assignItem",
+    // The stored status is derived from the caller's permissions, not the input,
+    // so it stays out of the identity — the same request from the same client is
+    // the same operation whatever it resolved to.
+    payload: {
+      attendeeId,
       itemId: parsed.itemId,
       eventDateId,
-    });
+      quantity: parsed.quantity,
+      approvalIntent: parsed.approvalIntent ?? null,
+    },
+  };
 
-    const row: CreateAssignedItemInput = {
-      workspaceId,
-      eventId: event.id,
-      attendeeId: locked.id,
-      itemId: item.id,
-      eventDateId,
-      status,
-      createdBy: actorUserId,
-    };
-    // One row = one unit (spec 0029): quantity N expands to N identical rows.
-    const created = await repos.assignedItems.createMany(
-      Array.from({ length: parsed.quantity }, () => row),
-    );
-    // Child-table write: move the attendee's offline-sync watermark with it.
-    await repos.attendees.touch(locked.id, { updatedBy: actorUserId });
+  const outcome = await withAttendeeIdempotencyRace(idempotency, () =>
+    ctx.db.transaction(async ({ repos }) =>
+      runWithAttendeeIdempotency({ ...idempotency, repos }, async () => {
+        const locked = await repos.attendees.lockById(attendee.id);
+        if (!locked || locked.deletedAt !== null) {
+          throw new ApiError("NOT_FOUND", "Attendee not found");
+        }
+        const { item } = await resolveAssignableItem({
+          repos,
+          attendee: locked,
+          itemId: parsed.itemId,
+          eventDateId,
+        });
 
-    // One group id for the whole quantity-N assign, plus the item/date snapshot,
-    // so the per-unit `created` rows collapse to one grouped Activity row.
-    const eventDate = eventDateId
-      ? await repos.eventDates.findById(eventDateId)
-      : null;
-    const eventDateLabel = formatActivityEventDateLabel(
-      eventDate,
-      event.timezone,
-    );
-    const groupId = randomUUID();
+        const row: CreateAssignedItemInput = {
+          workspaceId,
+          eventId: event.id,
+          attendeeId: locked.id,
+          itemId: item.id,
+          eventDateId,
+          status,
+          createdBy: actorUserId,
+        };
+        // One row = one unit (spec 0029): quantity N expands to N identical rows.
+        const created = await repos.assignedItems.createMany(
+          Array.from({ length: parsed.quantity }, () => row),
+        );
+        // Child-table write: move the attendee's offline-sync watermark with it.
+        await repos.attendees.touch(locked.id, { updatedBy: actorUserId });
 
-    for (const assigned of created) {
-      await recordAssignedItemCreated(repos, {
-        workspaceId,
-        eventId: event.id,
-        actorUserId,
-        attendeeId: locked.id,
-        assignedItemId: assigned.id,
-        itemId: item.id,
-        itemName: item.name,
-        eventDateId,
-        eventDateLabel,
-        groupId,
-        status: assigned.status,
-      });
-    }
-  });
+        // One group id for the whole quantity-N assign, plus the item/date
+        // snapshot, so the per-unit `created` rows collapse to one Activity row.
+        const eventDate = eventDateId
+          ? await repos.eventDates.findById(eventDateId)
+          : null;
+        const eventDateLabel = formatActivityEventDateLabel(
+          eventDate,
+          event.timezone,
+        );
+        const groupId = randomUUID();
 
-  return toAttendeeParent(attendee);
+        for (const assigned of created) {
+          await recordAssignedItemCreated(repos, {
+            workspaceId,
+            eventId: event.id,
+            actorUserId,
+            attendeeId: locked.id,
+            assignedItemId: assigned.id,
+            itemId: item.id,
+            itemName: item.name,
+            eventDateId,
+            eventDateLabel,
+            groupId,
+            status: assigned.status,
+          });
+        }
+        return { attendeeId: locked.id };
+      }),
+    ),
+  );
+
+  ctx.loaders.assignedItemsByAttendeeId.clear(attendee.id);
+  return freshAttendeeParent(ctx, outcome.attendeeId);
 };

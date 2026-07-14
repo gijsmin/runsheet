@@ -12,6 +12,7 @@ import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { toAttendeeParent } from "../mapper";
 import { buildAssignedItemActivityLookups } from "./assigned-item-activity-meta";
 import { isAllowedAssignedItemTransition } from "./assigned-item-transitions";
+import { freshAttendeeParent } from "./fresh-attendee";
 import { requireAssignedItemsForMutation } from "./references";
 
 /** Per-id activity writer (e.g. `recordAssignedItemApproved`). */
@@ -144,5 +145,5 @@ export const applyAssignedItemsStatus = async (
   // Clear the per-request loader cache here, after the transaction commits.
   ctx.loaders.assignedItemsByAttendeeId.clear(attendee.id);
 
-  return toAttendeeParent(attendee);
+  return freshAttendeeParent(ctx, attendee.id);
 };
