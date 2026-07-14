@@ -23,7 +23,9 @@ export const useEventGuestlists = (
   eventId: string | null,
 ): readonly GuestlistSummary[] => {
   const query = useLocalQuery(
-    (db) =>
+    // Definitions parse inside the query so the JSON work happens once per
+    // invalidation, not on every render of the subscribing screen.
+    (db): GuestlistSummary[] =>
       eventId
         ? db
             .select({
@@ -35,15 +37,16 @@ export const useEventGuestlists = (
             .where(eq(guestlists.eventId, eventId))
             .orderBy(asc(guestlists.sortOrder))
             .all()
+            .map((row) => ({
+              id: row.id,
+              name: row.name,
+              customFields: parseCustomFields(row.customFieldsJson),
+            }))
         : [],
     [eventId],
     eventId ? [`attendees:${eventId}`, `events:${eventId}`] : [],
   );
-  return (query.data ?? []).map((row) => ({
-    id: row.id,
-    name: row.name,
-    customFields: parseCustomFields(row.customFieldsJson),
-  }));
+  return query.data ?? [];
 };
 
 /** The event's dates, oldest first. */
