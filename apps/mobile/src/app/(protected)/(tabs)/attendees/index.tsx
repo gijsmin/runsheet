@@ -1,7 +1,12 @@
-import { FlashList } from "@shopify/flash-list";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { memo, useCallback, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { FlashList, type FlashListRef } from "@shopify/flash-list";
+import {
+  Stack,
+  useLocalSearchParams,
+  useRouter,
+  useScrollToTop,
+} from "expo-router";
+import { memo, useCallback, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { useLocalQuery } from "@/db/use-local-query";
 import type { AttendeeListRowModel } from "@/features/attendees/attendee.types";
@@ -53,6 +58,9 @@ export default function AttendeesScreen() {
   const syncStatus = useSyncStatus();
   const { notice } = useLocalSearchParams<{ notice?: string }>();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Re-tapping the Attendees tab (or the iOS status bar) scrolls back to top.
+  const listRef = useRef<FlashListRef<AttendeeListRowModel>>(null);
+  useScrollToTop(listRef);
 
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
   const attendeeCounts = useLocalQuery<ReadonlyMap<string, number>>(
@@ -109,6 +117,10 @@ export default function AttendeesScreen() {
     [router],
   );
 
+  const scrollToTop = useCallback(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }, []);
+
   const renderRow = useCallback(
     ({ item }: { item: AttendeeListRowModel }) => (
       <AttendeeListRowItem onPress={openDetail} row={item} />
@@ -121,6 +133,18 @@ export default function AttendeesScreen() {
       <Stack.Screen
         options={{
           title: "Attendees",
+          headerTitle: () => (
+            <Pressable
+              accessibilityLabel="Attendees, tap to scroll to top"
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={scrollToTop}
+            >
+              <AppText color="text" variant="navTitle">
+                Attendees
+              </AppText>
+            </Pressable>
+          ),
           ...(canCreate
             ? {
                 headerRight: () => (
@@ -218,6 +242,7 @@ export default function AttendeesScreen() {
           <FlashList
             data={list.rows}
             keyExtractor={keyExtractor}
+            ref={listRef}
             ListEmptyComponent={
               <ListEmpty detail={emptyDetail} title={emptyTitle} />
             }
