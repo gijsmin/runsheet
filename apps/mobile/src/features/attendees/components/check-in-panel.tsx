@@ -1,9 +1,9 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
-import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
+import { AppText } from "@/ui/text";
 import type { EventDateRow } from "../hooks/use-attendee-detail";
 import { useCheckInAction } from "../hooks/use-check-in-action";
 import { formatEventDate } from "../lib/format-event-date";
@@ -28,7 +28,6 @@ export const CheckInPanel = ({
   timezone,
   primaryDateId,
 }: CheckInPanelProps) => {
-  const { theme } = useTheme();
   const permissions = useEventPermissions(detail.eventId);
   const { checkIn, undo } = useCheckInAction({
     localId: detail.localId,
@@ -63,15 +62,7 @@ export const CheckInPanel = ({
         return (
           <View key={date.id || "event"} style={styles.row}>
             <View style={styles.rowInfo}>
-              <Text
-                style={{
-                  color: theme.colors.text,
-                  fontSize: theme.fontSize.body,
-                  fontWeight: "500",
-                }}
-              >
-                {label}
-              </Text>
+              <AppText variant="listPrimary">{label}</AppText>
               {activeCheckIn ? (
                 <>
                   <Status
@@ -82,18 +73,13 @@ export const CheckInPanel = ({
                         : `Checked in${activeCheckIn.checkedInByName ? ` by ${activeCheckIn.checkedInByName}` : ""}`
                     }
                   />
-                  <Text
-                    style={{
-                      color: theme.colors.secondaryText,
-                      fontSize: theme.fontSize.small,
-                    }}
-                  >
+                  <AppText color="secondaryText" variant="caption">
                     {formatEventDate(
                       activeCheckIn.checkedInAt,
                       timezone ?? "UTC",
                       { dateStyle: "medium", timeStyle: "short" },
                     )}
-                  </Text>
+                  </AppText>
                 </>
               ) : (
                 <Status kind="neutral" label="Not checked in" />

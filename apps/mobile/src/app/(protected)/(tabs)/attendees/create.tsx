@@ -94,6 +94,10 @@ export default function CreateAttendeeScreen() {
         <AttendeeForm
           dates={dates}
           guestlists={guestlists}
+          // Guestlists/dates load async via useLocalQuery; re-init the form
+          // once they arrive so the single-option defaults actually apply
+          // (the form captures initialValues once on mount).
+          key={`${eventId}:${guestlists.length}:${dates.length}`}
           initialValues={{
             name: "",
             email: "",

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
@@ -10,10 +10,10 @@ import { parseConflictRecord } from "@/sync/conflict-repository";
 import type { OutboxRow } from "@/sync/outbox-types";
 import { refreshOutboxCounts } from "@/sync/push-runner";
 import { runSync } from "@/sync/sync-coordinator";
-import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { Section } from "@/ui/section";
+import { AppText } from "@/ui/text";
 import { useAttendeeSyncIssues } from "../hooks/use-attendee-sync-issues";
 import {
   discardFailedOperation,
@@ -67,7 +67,6 @@ export const AttendeeSyncIssuesCard = ({
   eventId,
   onChanged,
 }: AttendeeSyncIssuesProps) => {
-  const { theme } = useTheme();
   const { state } = useAuth();
   const { workspace } = useActiveWorkspace();
   const permissions = useEventPermissions(eventId);
@@ -120,20 +119,18 @@ export const AttendeeSyncIssuesCard = ({
       <Section title="Changes that need attention">
         {conflict ? (
           <View style={styles.card}>
-            <Text
-              style={{
-                color: theme.colors.text,
-                fontSize: theme.fontSize.body,
-                fontWeight: "600",
-              }}
-            >
+            <AppText variant="bodyEmphasis">
               {!parsedConflict
                 ? "We can't show the saved choices"
                 : deletedRemotely
                   ? "This attendee was removed elsewhere"
                   : "This attendee was changed elsewhere"}
-            </Text>
-            <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
+            </AppText>
+            <AppText
+              color="secondaryText"
+              style={styles.copy}
+              variant="secondaryBody"
+            >
               {!parsedConflict
                 ? "Your changes are still on this device, but Runsheet can't safely compare them with the latest information. Ask a workspace manager to contact support before removing any downloaded data."
                 : deletedRemotely
@@ -141,7 +138,7 @@ export const AttendeeSyncIssuesCard = ({
                     ? "You changed this attendee on this device after it was removed elsewhere. Restore it with your changes, or remove this copy from the device."
                     : "You changed this attendee on this device after it was removed elsewhere. Remove this copy from the device to continue."
                   : "You and someone else changed the same details. Choose whether to keep your changes or their latest changes."}
-            </Text>
+            </AppText>
             {parsedConflict ? (
               <View style={styles.actions}>
                 {!deletedRemotely ? (
@@ -195,18 +192,16 @@ export const AttendeeSyncIssuesCard = ({
         ) : null}
         {failedOperations.map((operation) => (
           <View key={operation.id} style={styles.card}>
-            <Text
-              style={{
-                color: theme.colors.destructive,
-                fontSize: theme.fontSize.body,
-                fontWeight: "600",
-              }}
-            >
+            <AppText color="destructive" variant="bodyEmphasis">
               {OPERATION_LABELS[operation.type] ?? "Change"} couldn't be saved
-            </Text>
-            <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
+            </AppText>
+            <AppText
+              color="secondaryText"
+              style={styles.copy}
+              variant="secondaryBody"
+            >
               {failureCopy(operation)}
-            </Text>
+            </AppText>
             <View style={styles.actions}>
               <Button
                 label="Try again"
