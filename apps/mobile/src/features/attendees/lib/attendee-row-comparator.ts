@@ -14,6 +14,7 @@ export const attendeeListRowPropsEqual = (
   previous.row.localId === next.row.localId &&
   previous.row.name === next.row.name &&
   previous.row.displayId === next.row.displayId &&
+  previous.row.guestlistId === next.row.guestlistId &&
   previous.row.guestlistName === next.row.guestlistName &&
   previous.row.guestlistColor === next.row.guestlistColor &&
   previous.row.status === next.row.status &&

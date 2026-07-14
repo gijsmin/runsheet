@@ -93,6 +93,7 @@ export type AttendeeListRowModel = {
   localId: string;
   name: string;
   displayId: string | null;
+  guestlistId: string | null;
   guestlistName: string | null;
   guestlistColor: string | null;
   status: AttendeeStatusValue;

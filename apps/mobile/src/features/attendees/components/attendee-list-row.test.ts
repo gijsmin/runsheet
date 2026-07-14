@@ -6,6 +6,7 @@ const row: AttendeeListRowModel = {
   localId: "a-1",
   name: "Ada",
   displayId: "VIP-1",
+  guestlistId: "gl-1",
   guestlistName: "VIP",
   guestlistColor: null,
   status: "APPROVED",

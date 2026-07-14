@@ -1,8 +1,11 @@
 import { memo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
+import { Icon } from "@/ui/icon";
 import { Status } from "@/ui/status";
-import { rowSubtitle, rowSyncBadge } from "../lib/attendee-presentation";
+import { AppText } from "@/ui/text";
+import { guestlistBarColor } from "../lib/guestlist-color";
+import { rowMeta, rowSyncBadge } from "../lib/attendee-presentation";
 import {
   type AttendeeListRowProps,
   attendeeListRowPropsEqual,
@@ -14,72 +17,65 @@ const BADGE_LABELS = {
   failed: "Needs attention",
 } as const;
 
-/** Compact operational row: identity left, check-in state right. Memoized — one check-in re-renders one row. */
+/** Compact operational row: guestlist marker, identity, check-in + sync state. Memoized — one check-in re-renders one row. */
 export const AttendeeListRowItem = memo(
   ({ row, onPress }: AttendeeListRowProps) => {
     const { theme } = useTheme();
     const badge = rowSyncBadge(row.syncStatus, row.deletedRemotely);
+    const barColor = guestlistBarColor(
+      row.guestlistId,
+      row.guestlistColor,
+      theme.scheme,
+      theme.colors.mutedText,
+    );
+    const label = `${row.name}${row.guestlistName ? `, ${row.guestlistName}` : ""}${
+      row.checkedIn ? ", checked in" : ""
+    }`;
 
     return (
       <Pressable
-        accessibilityLabel={`${row.name}${row.checkedIn ? ", checked in" : ""}`}
+        accessibilityLabel={label}
         accessibilityRole="button"
         onPress={() => onPress(row.localId)}
         style={({ pressed }) => [
           styles.row,
           {
             borderBottomColor: theme.colors.border,
-            minHeight: theme.listRowMinHeight,
+            minHeight: theme.listRowMinHeightCompact,
+            paddingHorizontal: theme.layout.rowInsetH,
           },
           pressed && { backgroundColor: theme.colors.pressedRow },
         ]}
       >
-        <View
-          style={[
-            styles.checkDot,
-            {
-              backgroundColor: row.checkedIn
-                ? theme.colors.success
-                : "transparent",
-              borderColor: row.checkedIn
-                ? theme.colors.success
-                : theme.colors.strongBorder,
-            },
-          ]}
-        />
+        <View style={[styles.marker, { backgroundColor: barColor }]} />
         <View style={styles.body}>
-          <Text
-            numberOfLines={1}
-            style={{
-              color: theme.colors.text,
-              fontSize: theme.fontSize.body,
-              fontWeight: "500",
-            }}
-          >
+          <AppText numberOfLines={1} variant="listPrimary">
             {row.name}
-          </Text>
-          <Text
+          </AppText>
+          <AppText
+            color="secondaryText"
             numberOfLines={1}
-            style={{
-              color: theme.colors.secondaryText,
-              fontSize: theme.fontSize.caption,
-              marginTop: 2,
-            }}
+            style={styles.meta}
+            variant="listSecondary"
           >
-            {rowSubtitle(row)}
-            {row.status === "PENDING"
-              ? " · awaiting approval"
-              : row.status === "DECLINED"
-                ? " · declined"
-                : ""}
-          </Text>
+            {rowMeta(row)}
+          </AppText>
         </View>
-        {badge ? (
-          <Status
-            kind={badge === "failed" ? "destructive" : badge}
-            label={BADGE_LABELS[badge]}
-          />
-        ) : null}
+        <View style={styles.trailing}>
+          {row.checkedIn ? (
+            <Icon
+              color={theme.colors.success}
+              name="checkmark-circle"
+              size="lg"
+            />
+          ) : null}
+          {badge ? (
+            <Status
+              kind={badge === "failed" ? "destructive" : badge}
+              label={BADGE_LABELS[badge]}
+            />
+          ) : null}
+        </View>
       </Pressable>
     );
   },
@@ -90,18 +86,14 @@ AttendeeListRowItem.displayName = "AttendeeListRowItem";
 
 const styles = StyleSheet.create({
   body: { flex: 1 },
-  checkDot: {
-    borderRadius: 6,
-    borderWidth: 1.5,
-    height: 12,
-    width: 12,
-  },
+  marker: { borderRadius: 2, height: 32, width: 4 },
+  meta: { marginTop: 2 },
   row: {
     alignItems: "center",
     borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
+  trailing: { alignItems: "flex-end", gap: 2 },
 });

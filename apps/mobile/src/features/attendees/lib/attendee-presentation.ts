@@ -56,6 +56,22 @@ export const rowSubtitle = (row: {
   return parts.join(" · ");
 };
 
+/**
+ * Full metadata line for a list row: `DISPLAY-ID · Guestlist`, plus a
+ * lifecycle suffix for non-approved attendees (approved shows nothing, keeping
+ * the common case clean). Kept pure so the row stays a thin renderer.
+ */
+export const rowMeta = (row: {
+  displayId: string | null;
+  guestlistName: string | null;
+  status: AttendeeStatusValue;
+}): string => {
+  const base = rowSubtitle(row);
+  if (row.status === "PENDING") return `${base} · awaiting approval`;
+  if (row.status === "DECLINED") return `${base} · declined`;
+  return base;
+};
+
 export type StatusFilterValue = "all" | AttendeeStatusValue | "checked-in";
 
 export const STATUS_FILTERS: readonly {

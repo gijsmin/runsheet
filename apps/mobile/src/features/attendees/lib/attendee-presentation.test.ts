@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   deriveLifecycleStage,
+  rowMeta,
   rowSubtitle,
   rowSyncBadge,
 } from "./attendee-presentation";
@@ -92,5 +93,19 @@ describe("rowSubtitle", () => {
     expect(rowSubtitle({ displayId: "GA-1", guestlistName: null })).toBe(
       "GA-1",
     );
+  });
+});
+
+describe("rowMeta", () => {
+  it("appends a lifecycle suffix only for non-approved attendees", () => {
+    expect(
+      rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "APPROVED" }),
+    ).toBe("VIP-1 · VIP");
+    expect(
+      rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "PENDING" }),
+    ).toBe("VIP-1 · VIP · awaiting approval");
+    expect(
+      rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "DECLINED" }),
+    ).toBe("VIP-1 · VIP · declined");
   });
 });
