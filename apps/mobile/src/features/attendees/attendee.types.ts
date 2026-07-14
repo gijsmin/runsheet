@@ -12,12 +12,13 @@ type SyncCustomFieldValueNode = {
   value: unknown;
 };
 
-type SyncAssignedItemNode = {
+export type SyncAssignedItemNode = {
   id: string;
   status: string;
   issuedAt: string | null;
+  createdAt: string;
   eventDate: { id: string } | null;
-  item: { id: string; name: string; category: string };
+  item: { id: string; name: string; category: string; color: string | null };
 };
 
 type SyncCheckInNode = {
@@ -43,7 +44,13 @@ export type SyncAttendeeNode = {
   guestlist: { id: string };
   eventDates: readonly { id: string }[];
   customFieldValues: readonly SyncCustomFieldValueNode[];
-  assignedItems: readonly SyncAssignedItemNode[];
+  /**
+   * Absent — not empty — when the viewer can't read items. The server *throws*
+   * on this field without `item.view` or `item.assign`, which would fail the
+   * whole roster sync, so it is requested behind `@include`. Undefined means
+   * "we didn't ask", and the local rows must be left alone.
+   */
+  assignedItems?: readonly SyncAssignedItemNode[] | undefined;
   checkIns: readonly SyncCheckInNode[];
 };
 

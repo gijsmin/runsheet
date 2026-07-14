@@ -22,6 +22,6 @@ export const featureFlags: FeatureFlags = {
   mobileResponsiveShell: true,
   mobileTabletSplitView: false,
   mobileGlassChrome: true,
-  mobileItemManagement: false,
+  mobileItemManagement: true,
   mobileAttendeeApproval: true,
 };

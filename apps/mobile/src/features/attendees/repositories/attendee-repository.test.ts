@@ -38,8 +38,14 @@ const node = (
       id: `ai-${id}`,
       status: "APPROVED",
       issuedAt: null,
+      createdAt: "2026-07-01T09:00:00.000Z",
       eventDate: { id: "d-1" },
-      item: { id: "item-1", name: "Wristband", category: "ACCESS" },
+      item: {
+        id: "item-1",
+        name: "Wristband",
+        category: "ACCESS",
+        color: null,
+      },
     },
   ],
   checkIns: [

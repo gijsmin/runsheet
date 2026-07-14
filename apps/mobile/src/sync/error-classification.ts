@@ -49,8 +49,14 @@ export const classifyDispatchError = (
     case "sessionExpired":
       return "auth";
     case "validation":
-    case "notFound":
       return "permanent";
+    case "notFound":
+      // A unit the server has already dropped is the removal's desired end
+      // state, not a failure — a partially-applied removal must be able to
+      // replay. Anything else genuinely missing is a visible failure.
+      return operationType === "ITEM_REMOVE"
+        ? "success_equivalent"
+        : "permanent";
     case "forbidden":
       // Permanent until the user's access changes; copy explains that.
       return "permanent";

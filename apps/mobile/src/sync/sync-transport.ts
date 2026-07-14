@@ -5,6 +5,7 @@ import {
   SyncEventsOverview,
   WorkspacePermissions,
 } from "@/features/attendees/graphql/sync-operations";
+import { SyncEventItems } from "@/features/items/graphql/item-operations";
 import type { ResultOf } from "@/graphql";
 import { AppError, fromCombinedError } from "@/lib/app-error";
 import type { SyncTransport } from "./sync-transport.types";
@@ -131,9 +132,9 @@ export const createSyncTransport = (
     };
   },
 
-  fetchEventChanges: async (eventId, after, first) => {
+  fetchEventChanges: async (eventId, after, first, withItems) => {
     const result = await getClient()
-      .query(SyncEventChanges, { eventId, after, first })
+      .query(SyncEventChanges, { eventId, after, first, withItems })
       .toPromise();
     if (result.error) throw fromCombinedError(result.error);
     const connection = result.data?.mobileEventChanges;
@@ -154,17 +155,47 @@ export const createSyncTransport = (
           eventDate: checkIn.eventDate ?? null,
           checkedInBy: checkIn.checkedInBy ?? null,
         })),
-        assignedItems: edge.node.assignedItems.map((item) => ({
-          id: item.id,
-          status: item.status,
-          issuedAt: item.issuedAt ?? null,
-          eventDate: item.eventDate ?? null,
-          item: item.item,
-        })),
+        // Left undefined when unasked — an empty list would read as "this
+        // attendee has no items" and delete the operator's own rows.
+        ...(edge.node.assignedItems
+          ? {
+              assignedItems: edge.node.assignedItems.map((item) => ({
+                id: item.id,
+                status: item.status,
+                issuedAt: item.issuedAt ?? null,
+                createdAt: item.createdAt,
+                eventDate: item.eventDate ?? null,
+                item: { ...item.item, color: item.item.color ?? null },
+              })),
+            }
+          : {}),
       })),
       endCursor: connection.pageInfo.endCursor ?? null,
       hasNextPage: connection.pageInfo.hasNextPage,
     };
+  },
+
+  fetchEventItems: async (eventId) => {
+    const result = await getClient()
+      .query(SyncEventItems, { eventId })
+      .toPromise();
+    if (result.error) throw fromCombinedError(result.error);
+    return (result.data?.event?.items ?? []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      category: item.category,
+      color: item.color ?? null,
+      icon: item.icon ?? null,
+      appliesToMode: item.appliesToMode,
+      assignmentScope: item.assignmentScope,
+      status: item.status,
+      sortOrder: item.sortOrder,
+      updatedAt: item.updatedAt,
+      dates: item.dates.map((date) => ({ id: date.id })),
+      targetGuestlists: item.targetGuestlists.map((guestlist) => ({
+        id: guestlist.id,
+      })),
+    }));
   },
 
   fetchWorkspacePermissions: async (workspaceSlug) => {

@@ -4,6 +4,11 @@ import { graphql } from "@/graphql";
  * Sync-layer documents. Selections mirror the SQLite schema exactly — the
  * pull stores every field it fetches, nothing more. `Sync*` names keep the
  * merged persisted-operations manifest collision-free with the dashboard.
+ *
+ * `assignedItems` is requested behind `$withItems`: the server *throws* on
+ * that field for a viewer holding neither `item.view` nor `item.assign`, and a
+ * thrown field would null the edge and fail the entire roster sync. Every
+ * operation spreading this fragment therefore declares the variable.
  */
 
 export const SyncAttendee = graphql(`
@@ -31,10 +36,11 @@ export const SyncAttendee = graphql(`
       }
       value
     }
-    assignedItems {
+    assignedItems @include(if: $withItems) {
       id
       status
       issuedAt
+      createdAt
       eventDate {
         id
       }
@@ -42,6 +48,7 @@ export const SyncAttendee = graphql(`
         id
         name
         category
+        color
       }
     }
     checkIns {
@@ -60,7 +67,12 @@ export const SyncAttendee = graphql(`
 
 const SyncEventChangesDocument = graphql(
   `
-  query SyncEventChanges($eventId: ID!, $after: String, $first: Int!) {
+  query SyncEventChanges(
+    $eventId: ID!
+    $after: String
+    $first: Int!
+    $withItems: Boolean!
+  ) {
     mobileEventChanges(eventId: $eventId, after: $after, first: $first) {
       edges {
         cursor

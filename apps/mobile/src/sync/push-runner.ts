@@ -9,6 +9,12 @@ import {
   applyAckNode,
 } from "@/features/attendees/repositories/attendee-ack";
 import { recomputeSyncStatusInTx } from "@/features/attendees/repositories/attendee-write-repository";
+import { eventCanReadItems } from "@/features/items/lib/item-permissions";
+import {
+  clearItemIntent,
+  ITEM_OPERATION_TYPES,
+  mergeAssignedItems,
+} from "@/features/items/repositories/assigned-item-repository";
 import { AppError, fromFetchFailure, isAppError } from "@/lib/app-error";
 import { devLog } from "@/lib/dev-log";
 import { MAX_DELIVERY_ATTEMPTS, nextAttemptAtIso } from "./backoff";
@@ -32,6 +38,8 @@ import type {
   AttendeeCreatePayload,
   AttendeeUpdatePayload,
   CheckInPayload,
+  ItemAssignPayload,
+  ItemUnitsPayload,
   OutboxRow,
 } from "./outbox-types";
 import { parseBaseline, parsePayload } from "./outbox-types";
@@ -48,17 +56,26 @@ const serverIdFor = (db: AppDb, operation: OutboxRow): string | null => {
   return rows[0]?.serverId ?? null;
 };
 
+/**
+ * Every mutation returns the attendee, and the response carries `assignedItems`
+ * only if we ask. Asking without `item.view` or `item.assign` makes the server
+ * throw on the field and fail the entire send, so the answer comes from the
+ * event's last-synced permissions.
+ */
 const dispatch = async (
   db: AppDb,
   transport: PushTransport,
   operation: OutboxRow,
 ): Promise<SyncAttendeeNode> => {
+  const withItems = eventCanReadItems(db, operation.eventId);
+
   switch (operation.type) {
     case "ATTENDEE_CREATE":
       return transport.createAttendee({
         eventId: operation.eventId,
         clientOperationId: operation.idempotencyKey,
         input: parsePayload<AttendeeCreatePayload>(operation),
+        withItems,
       });
     case "ATTENDEE_UPDATE": {
       const serverId = serverIdFor(db, operation);
@@ -68,22 +85,32 @@ const dispatch = async (
         clientOperationId: operation.idempotencyKey,
         expectedVersion: parseBaseline(operation)?.baseVersion ?? null,
         input: parsePayload<AttendeeUpdatePayload>(operation),
+        withItems,
       });
     }
     case "ATTENDEE_RESTORE": {
       const serverId = serverIdFor(db, operation);
       if (!serverId) throw missingServerId(operation);
-      return transport.restoreAttendee({ attendeeServerId: serverId });
+      return transport.restoreAttendee({
+        attendeeServerId: serverId,
+        withItems,
+      });
     }
     case "ATTENDEE_APPROVE": {
       const serverId = serverIdFor(db, operation);
       if (!serverId) throw missingServerId(operation);
-      return transport.approveAttendee({ attendeeServerId: serverId });
+      return transport.approveAttendee({
+        attendeeServerId: serverId,
+        withItems,
+      });
     }
     case "ATTENDEE_DECLINE": {
       const serverId = serverIdFor(db, operation);
       if (!serverId) throw missingServerId(operation);
-      return transport.declineAttendee({ attendeeServerId: serverId });
+      return transport.declineAttendee({
+        attendeeServerId: serverId,
+        withItems,
+      });
     }
     case "CHECK_IN": {
       const serverId = serverIdFor(db, operation);
@@ -92,6 +119,7 @@ const dispatch = async (
         attendeeServerId: serverId,
         clientOperationId: operation.idempotencyKey,
         eventDateId: parsePayload<CheckInPayload>(operation).eventDateId,
+        withItems,
       });
     }
     case "CHECK_IN_UNDO": {
@@ -101,6 +129,58 @@ const dispatch = async (
         attendeeServerId: serverId,
         clientOperationId: operation.idempotencyKey,
         eventDateId: parsePayload<CheckInPayload>(operation).eventDateId,
+        withItems,
+      });
+    }
+    case "ITEM_ASSIGN": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.assignItem({
+        attendeeServerId: serverId,
+        clientOperationId: operation.idempotencyKey,
+        input: parsePayload<ItemAssignPayload>(operation),
+        withItems,
+      });
+    }
+    case "ITEM_REMOVE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return removeUnits(
+        transport,
+        parsePayload<ItemUnitsPayload>(operation).unitIds,
+        withItems,
+      );
+    }
+    case "ITEM_APPROVE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.approveAssignedItems({
+        assignedItemIds: parsePayload<ItemUnitsPayload>(operation).unitIds,
+        withItems,
+      });
+    }
+    case "ITEM_DECLINE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.declineAssignedItems({
+        assignedItemIds: parsePayload<ItemUnitsPayload>(operation).unitIds,
+        withItems,
+      });
+    }
+    case "ITEM_ISSUE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.issueAssignedItems({
+        assignedItemIds: parsePayload<ItemUnitsPayload>(operation).unitIds,
+        withItems,
+      });
+    }
+    case "ITEM_UNDO_ISSUE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.undoIssueAssignedItems({
+        assignedItemIds: parsePayload<ItemUnitsPayload>(operation).unitIds,
+        withItems,
       });
     }
     default:
@@ -117,6 +197,37 @@ const dispatch = async (
         },
       });
   }
+};
+
+/**
+ * `removeAssignedItem` takes one unit at a time, so a multi-unit removal is a
+ * short sequence. A unit the server has already dropped answers NOT_FOUND — on a
+ * replay of a partially-applied removal that is the desired end state, not a
+ * failure, so it is skipped. If nothing was left to remove, the whole operation
+ * is a no-op and the classifier acknowledges it (`notFound` + ITEM_REMOVE).
+ */
+const removeUnits = async (
+  transport: PushTransport,
+  unitIds: readonly string[],
+  withItems: boolean,
+): Promise<SyncAttendeeNode> => {
+  let latest: SyncAttendeeNode | null = null;
+  for (const assignedItemId of unitIds) {
+    try {
+      latest = await transport.removeAssignedItem({
+        assignedItemId,
+        withItems,
+      });
+    } catch (cause) {
+      if (isAppError(cause) && cause.category === "notFound") continue;
+      throw cause;
+    }
+  }
+  if (latest) return latest;
+  throw new AppError({
+    category: "notFound",
+    message: "These items were already removed",
+  });
 };
 
 const missingServerId = (operation: OutboxRow): AppError =>
@@ -148,6 +259,18 @@ const acknowledge = (
       if (operation.type === "ATTENDEE_CREATE") {
         retargetEntity(tx, operation.entityLocalId, node.id);
       }
+    }
+    // Retire this operation's local item intent before adopting the response,
+    // or the merge would protect the very rows the server just superseded.
+    if (ITEM_OPERATION_TYPES.has(operation.type)) {
+      clearItemIntent(tx, operation);
+    }
+    if (node) {
+      mergeAssignedItems(
+        tx,
+        { workspaceId: operation.workspaceId, eventId: operation.eventId },
+        [{ localId: operation.entityLocalId, node }],
+      );
     }
     const acknowledgedVersion = node?.version ?? null;
     const nextUpdate = remaining.find(

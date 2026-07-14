@@ -83,6 +83,7 @@ const pagedTransport = (pages: ChangesPage[]): SyncTransport => {
       if (!page) throw new Error("no more pages");
       return page;
     }),
+    fetchEventItems: vi.fn(async () => []),
     fetchWorkspacePermissions: vi.fn(async () => null),
   };
 };

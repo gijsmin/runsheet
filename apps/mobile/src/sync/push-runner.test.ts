@@ -80,6 +80,18 @@ const okTransport = (
     }),
   ),
   undoCheckIn: vi.fn(async () => serverNode("srv-new")),
+  assignItem: vi.fn(async () => serverNode("srv-new", { version: 3 })),
+  removeAssignedItem: vi.fn(async () => serverNode("srv-new", { version: 3 })),
+  approveAssignedItems: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
+  declineAssignedItems: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
+  issueAssignedItems: vi.fn(async () => serverNode("srv-new", { version: 3 })),
+  undoIssueAssignedItems: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
   ...overrides,
 });
 
@@ -545,7 +557,7 @@ describe("runPush", () => {
     createLocal(db);
     // Simulates an app rollback: a newer build queued a type this one lacks.
     db.update(outboxOperations)
-      .set({ type: "ITEM_ASSIGN" as unknown as OutboxOperationType })
+      .set({ type: "ITEM_TELEPORT" as unknown as OutboxOperationType })
       .run();
     const transport = okTransport();
 

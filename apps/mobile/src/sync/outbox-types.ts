@@ -34,6 +34,26 @@ export type CheckInPayload = {
 };
 
 /**
+ * Payload of ITEM_ASSIGN. `unitLocalIds` are the client-side rows this assign
+ * materialized: they hold the operator's optimistic quantity until the server's
+ * real units land, at which point the ack deletes them.
+ */
+export type ItemAssignPayload = {
+  itemId: string;
+  eventDateId: string | null;
+  quantity: number;
+  approvalIntent: "PENDING_REVIEW" | "APPROVED" | null;
+  unitLocalIds: readonly string[];
+};
+
+/**
+ * Payload of every other item operation. These address SERVER unit ids — a unit
+ * still awaiting its assign has none, which is why the UI won't let you issue or
+ * approve one.
+ */
+export type ItemUnitsPayload = { unitIds: readonly string[] };
+
+/**
  * Pre-edit snapshot of the fields an update touched, plus the server version
  * the edit was based on — the anchor for conflict detection.
  */
@@ -56,6 +76,10 @@ const updatePayloadSchema = z
     eventDateIds: z.array(z.string().min(1)).optional(),
     customFieldValues: z.array(customFieldValueSchema).optional(),
   })
+  .strict();
+
+const itemUnitsSchema = z
+  .object({ unitIds: z.array(z.string().min(1)).min(1) })
   .strict();
 
 const payloadSchemas = {
@@ -92,6 +116,24 @@ const payloadSchemas = {
         .optional(),
     })
     .strict(),
+  // The only item mutation that isn't idempotent server-side, hence the
+  // clientOperationId the transport sends with it.
+  ITEM_ASSIGN: z
+    .object({
+      itemId: z.string().min(1),
+      eventDateId: z.string().min(1).nullable(),
+      quantity: z.number().int().min(1).max(250),
+      approvalIntent: z.enum(["PENDING_REVIEW", "APPROVED"]).nullable(),
+      unitLocalIds: z.array(z.string().min(1)).min(1),
+    })
+    .strict(),
+  ITEM_REMOVE: itemUnitsSchema,
+  // Approve/decline no-op at the target status; the plural issue/undo-issue skip
+  // ineligible rows. All four are safe to replay, so none carries an operation id.
+  ITEM_APPROVE: itemUnitsSchema,
+  ITEM_DECLINE: itemUnitsSchema,
+  ITEM_ISSUE: itemUnitsSchema,
+  ITEM_UNDO_ISSUE: itemUnitsSchema,
 } satisfies Record<OutboxOperationType, z.ZodType>;
 
 const baselineSchema = z
@@ -117,7 +159,12 @@ const corruptOutbox = (row: OutboxRow, cause?: unknown): AppError =>
 export const operationKeyFor = (
   type: OutboxOperationType,
   entityLocalId: string,
-  eventDateId?: string | null,
+  /**
+   * Check-in: the event date. Item operations: `${itemId}:${eventDateId}`, the
+   * grouped row's identity — so a burst of taps on one row's stepper coalesces
+   * into a single operation instead of a queue of one-unit sends.
+   */
+  scope?: string | null,
 ): string => {
   switch (type) {
     case "ATTENDEE_CREATE":
@@ -128,9 +175,21 @@ export const operationKeyFor = (
       return `${type}:${entityLocalId}`;
     case "CHECK_IN":
     case "CHECK_IN_UNDO":
-      return `${type}:${entityLocalId}:${eventDateId ?? ""}`;
+    case "ITEM_ASSIGN":
+    case "ITEM_REMOVE":
+    case "ITEM_APPROVE":
+    case "ITEM_DECLINE":
+    case "ITEM_ISSUE":
+    case "ITEM_UNDO_ISSUE":
+      return `${type}:${entityLocalId}:${scope ?? ""}`;
   }
 };
+
+/** The grouped row an item operation belongs to; pairs with `operationKeyFor`. */
+export const itemGroupScope = (
+  itemId: string,
+  eventDateId: string | null,
+): string => `${itemId}:${eventDateId ?? ""}`;
 
 export const parsePayload = <T>(row: OutboxRow): T => {
   try {

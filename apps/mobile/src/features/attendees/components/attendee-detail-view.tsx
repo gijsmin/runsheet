@@ -4,6 +4,8 @@ import { Linking, StyleSheet, View } from "react-native";
 import { featureFlags } from "@/config/feature-flags";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
+import { AttendeeItemsSection } from "@/features/items/components/attendee-items-section";
+import { canReadItems } from "@/features/items/lib/item-permissions";
 import { userMessage } from "@/lib/app-error";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
@@ -239,6 +241,18 @@ export const AttendeeDetailView = ({
             : {})}
         />
 
+        {featureFlags.mobileItemManagement && canReadItems(permissions) ? (
+          <AttendeeItemsSection
+            attendeeEventDateIds={detail.eventDateIds}
+            attendeeLocalId={detail.localId}
+            dates={dates}
+            eventId={detail.eventId}
+            guestlistId={detail.guestlist.id}
+            permissions={permissions}
+            timezone={timezone}
+          />
+        ) : null}
+
         <Section title="Contact">
           <ListRow
             subtitle={detail.email ?? "No email"}
@@ -257,19 +271,6 @@ export const AttendeeDetailView = ({
           customFields={detail.guestlist.customFields}
           values={detail.customFieldValues}
         />
-
-        {detail.assignedItems.length > 0 ? (
-          <Section title="Items">
-            {detail.assignedItems.map((item, index) => (
-              <ListRow
-                key={item.id}
-                separator={index < detail.assignedItems.length - 1}
-                subtitle={`${item.status.toLowerCase()}${item.issuedAt ? " · issued" : ""}`}
-                title={item.itemName}
-              />
-            ))}
-          </Section>
-        ) : null}
       </Screen>
 
       <Dialog

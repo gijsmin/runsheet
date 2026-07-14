@@ -17,6 +17,8 @@ import {
   upsertEventScope,
   upsertEventsOverview,
 } from "@/features/events/repositories/event-repository";
+import { canReadItems } from "@/features/items/lib/item-permissions";
+import { replaceEventItems } from "@/features/items/repositories/item-catalog-repository";
 import { traceOperation } from "@/observability/tracing";
 import { countOutbox, hasActiveAttendeeCreate } from "./outbox-repository";
 import type { SyncTransport } from "./sync-transport.types";
@@ -77,6 +79,22 @@ export const runPull = async (
     scopePayload.guestlists.map((guestlist) => [guestlist.id, guestlist.name]),
   );
 
+  // `Event.items` is gated on `item.view` alone, and `Attendee.assignedItems`
+  // *throws* without `item.view` or `item.assign` — so both are decided from the
+  // permissions the scope pull just handed us, before anything asks for them.
+  const permissions = scopePayload.event.permissions;
+  const withItems = canReadItems(permissions);
+  if (permissions.includes("item.view")) {
+    const itemNodes = await transport.fetchEventItems(scope.eventId);
+    if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
+    replaceEventItems(
+      db,
+      { workspaceId: scope.workspaceId, eventId: scope.eventId },
+      itemNodes,
+    );
+    emitInvalidation(`attendees:${scope.eventId}`);
+  }
+
   const meta = getEventSyncMeta(db, scope.workspaceId, scope.eventId);
   const startedFromBeginning =
     meta.changesCursor === null || meta.fullSnapshotGeneration !== null;
@@ -96,6 +114,7 @@ export const runPull = async (
       scope.eventId,
       cursor,
       PAGE_SIZE,
+      withItems,
     );
     if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
     page += 1;

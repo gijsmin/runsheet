@@ -8,6 +8,7 @@ import {
   guestlists,
   outboxOperations,
 } from "@/db/schema";
+import { mergeAssignedItems } from "@/features/items/repositories/assigned-item-repository";
 import { recordConflict } from "@/sync/conflict-repository";
 import { planDirtyRowMerge } from "@/sync/merge";
 import { listOperationsForEntity } from "@/sync/outbox-repository";
@@ -534,25 +535,7 @@ const adoptDirtyRemoteChildren = (
       .run();
   }
 
-  tx.delete(assignedItems).where(eq(assignedItems.attendeeId, localId)).run();
-  if (node.assignedItems.length > 0) {
-    tx.insert(assignedItems)
-      .values(
-        node.assignedItems.map((item) => ({
-          id: item.id,
-          attendeeId: localId,
-          workspaceId: scope.workspaceId,
-          eventId: scope.eventId,
-          itemId: item.item.id,
-          itemName: item.item.name,
-          itemCategory: item.item.category,
-          eventDateId: item.eventDate?.id ?? null,
-          status: item.status,
-          issuedAt: item.issuedAt,
-        })),
-      )
-      .run();
-  }
+  mergeAssignedItems(tx, scope, [{ localId, node }]);
 
   const locallyUndoneDates = new Set(
     operations
@@ -612,26 +595,7 @@ const replaceCleanChildRows = (
     tx.insert(attendeeCustomFieldValues).values(fieldValues).run();
   }
 
-  tx.delete(assignedItems)
-    .where(inArray(assignedItems.attendeeId, localIds))
-    .run();
-  const items = rows.flatMap(({ localId, node }) =>
-    node.assignedItems.map((item) => ({
-      id: item.id,
-      attendeeId: localId,
-      workspaceId: scope.workspaceId,
-      eventId: scope.eventId,
-      itemId: item.item.id,
-      itemName: item.item.name,
-      itemCategory: item.item.category,
-      eventDateId: item.eventDate?.id ?? null,
-      status: item.status,
-      issuedAt: item.issuedAt,
-    })),
-  );
-  if (items.length > 0) {
-    tx.insert(assignedItems).values(items).run();
-  }
+  mergeAssignedItems(tx, scope, rows);
 
   // Adopt the server's active check-ins wholesale for clean rows; pending
   // local check-ins only exist on rows the caller skipped above.

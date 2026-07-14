@@ -9,7 +9,7 @@ import { SyncAttendee } from "./sync-operations";
 
 const SyncCreateAttendeeDocument = graphql(
   `
-  mutation SyncCreateAttendee($eventId: ID!, $input: CreateAttendeeInput!) {
+  mutation SyncCreateAttendee($eventId: ID!, $input: CreateAttendeeInput!, $withItems: Boolean!) {
     createAttendee(eventId: $eventId, input: $input) {
       ...SyncAttendee
     }
@@ -24,7 +24,7 @@ export const SyncCreateAttendee = graphql.persisted<
 
 const SyncUpdateAttendeeDocument = graphql(
   `
-  mutation SyncUpdateAttendee($attendeeId: ID!, $input: UpdateAttendeeInput!) {
+  mutation SyncUpdateAttendee($attendeeId: ID!, $input: UpdateAttendeeInput!, $withItems: Boolean!) {
     updateAttendee(attendeeId: $attendeeId, input: $input) {
       ...SyncAttendee
     }
@@ -39,7 +39,7 @@ export const SyncUpdateAttendee = graphql.persisted<
 
 const SyncRestoreAttendeeDocument = graphql(
   `
-  mutation SyncRestoreAttendee($attendeeId: ID!) {
+  mutation SyncRestoreAttendee($attendeeId: ID!, $withItems: Boolean!) {
     restoreAttendee(attendeeId: $attendeeId) {
       ...SyncAttendee
     }
@@ -56,7 +56,7 @@ export const SyncRestoreAttendee = graphql.persisted<
 
 const SyncApproveAttendeeDocument = graphql(
   `
-  mutation SyncApproveAttendee($attendeeId: ID!) {
+  mutation SyncApproveAttendee($attendeeId: ID!, $withItems: Boolean!) {
     approveAttendee(attendeeId: $attendeeId) {
       ...SyncAttendee
     }
@@ -65,15 +65,16 @@ const SyncApproveAttendeeDocument = graphql(
   [SyncAttendee],
 );
 
-// No clientOperationId / includeItems: approve is idempotent on the attendee
-// and must not touch items from the floor.
+// No clientOperationId, and never the mutation's own `includeItems` argument:
+// approve is idempotent on the attendee, and must not decide items from the
+// floor. (`$withItems` below only selects the field, it does not approve them.)
 export const SyncApproveAttendee = graphql.persisted<
   typeof SyncApproveAttendeeDocument
 >("SyncApproveAttendee", SyncApproveAttendeeDocument);
 
 const SyncDeclineAttendeeDocument = graphql(
   `
-  mutation SyncDeclineAttendee($attendeeId: ID!) {
+  mutation SyncDeclineAttendee($attendeeId: ID!, $withItems: Boolean!) {
     declineAttendee(attendeeId: $attendeeId) {
       ...SyncAttendee
     }
@@ -88,7 +89,7 @@ export const SyncDeclineAttendee = graphql.persisted<
 
 const SyncCheckInAttendeeDocument = graphql(
   `
-  mutation SyncCheckInAttendee($attendeeId: ID!, $input: CheckInAttendeeInput!) {
+  mutation SyncCheckInAttendee($attendeeId: ID!, $input: CheckInAttendeeInput!, $withItems: Boolean!) {
     checkInAttendee(attendeeId: $attendeeId, input: $input) {
       ...SyncAttendee
     }
@@ -107,6 +108,7 @@ const SyncUndoCheckInDocument = graphql(
     $attendeeId: ID!
     $eventDateId: ID
     $clientOperationId: String
+    $withItems: Boolean!
   ) {
     undoAttendeeCheckIn(
       attendeeId: $attendeeId
