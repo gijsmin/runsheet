@@ -40,12 +40,16 @@ export type PushTransport = {
   restoreAttendee: (
     args: WithItems & { attendeeServerId: string },
   ) => Promise<SyncAttendeeNode>;
-  /** Idempotent; dispatched without the mutation's own includeItems argument. */
+  /**
+   * Idempotent. `includeItems` extends the decision to the attendee's PENDING
+   * item units in the same server transaction (requires `item.approve`);
+   * approved and issued units are never touched.
+   */
   approveAttendee: (
-    args: WithItems & { attendeeServerId: string },
+    args: WithItems & { attendeeServerId: string; includeItems: boolean },
   ) => Promise<SyncAttendeeNode>;
   declineAttendee: (
-    args: WithItems & { attendeeServerId: string },
+    args: WithItems & { attendeeServerId: string; includeItems: boolean },
   ) => Promise<SyncAttendeeNode>;
   checkIn: (
     args: WithItems & {

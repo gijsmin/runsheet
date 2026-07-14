@@ -1,6 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
+  assignedItems,
   attendeeCustomFieldValues,
   attendees,
   checkIns,
@@ -21,9 +22,12 @@ import {
   requeueOperation,
 } from "@/sync/outbox-repository";
 import type {
+  AttendeeDecisionPayload,
   AttendeeUpdatePayload,
   BaselineSnapshot,
   CheckInPayload,
+  ItemAssignPayload,
+  ItemUnitsPayload,
   OutboxRow,
 } from "@/sync/outbox-types";
 import {
@@ -296,8 +300,10 @@ export const resolveConflictTakeServer = (
 /**
  * Discards a terminally-failed operation and rolls the local row back:
  * CREATE removes the offline row entirely, UPDATE restores the baseline
- * fields, CHECK_IN removes the local pending row, UNDO simply drops the op
- * (the next pull restores the server's check-in state).
+ * fields, CHECK_IN removes the local pending row, UNDO restores the undone
+ * check-in, decisions restore the pre-decision status (and un-mark their
+ * item units), and item operations release their units' intent so the next
+ * pull can adopt the server's truth.
  */
 export const discardFailedOperation = (
   db: AppDb,
@@ -412,6 +418,65 @@ export const discardFailedOperation = (
             .onConflictDoNothing()
             .run();
         }
+        break;
+      }
+      case "ATTENDEE_APPROVE":
+      case "ATTENDEE_DECLINE": {
+        const payload = parsePayload<AttendeeDecisionPayload>(operation);
+        tx.update(attendees)
+          .set({ status: payload.previousStatus })
+          .where(eq(attendees.id, operation.entityLocalId))
+          .run();
+        if (payload.markedUnitIds.length > 0) {
+          // Marked units were pending before the decision flipped them.
+          tx.update(assignedItems)
+            .set({ status: "PENDING", pendingOp: null })
+            .where(inArray(assignedItems.id, [...payload.markedUnitIds]))
+            .run();
+        }
+        break;
+      }
+      case "ITEM_ASSIGN": {
+        // The placeholder units exist only on this device.
+        const payload = parsePayload<ItemAssignPayload>(operation);
+        tx.delete(assignedItems)
+          .where(inArray(assignedItems.id, [...payload.unitLocalIds]))
+          .run();
+        break;
+      }
+      case "ITEM_REMOVE": {
+        const payload = parsePayload<ItemUnitsPayload>(operation);
+        tx.update(assignedItems)
+          .set({ deletedLocally: 0, pendingOp: null })
+          .where(inArray(assignedItems.id, [...payload.unitIds]))
+          .run();
+        break;
+      }
+      // Reverting a unit operation restores what its precondition guarantees;
+      // where the prior state is ambiguous the flag alone is lifted and the
+      // next pull adopts the server's truth (rows without intent are replaced
+      // wholesale).
+      case "ITEM_APPROVE":
+      case "ITEM_DECLINE":
+      case "ITEM_ISSUE":
+      case "ITEM_UNDO_ISSUE": {
+        const payload = parsePayload<ItemUnitsPayload>(operation);
+        const revert =
+          operation.type === "ITEM_DECLINE"
+            ? // Decline only ever applies to pending units.
+              { status: "PENDING" as const, pendingOp: null }
+            : operation.type === "ITEM_ISSUE"
+              ? // Issue only ever applies to unissued units.
+                { issuedAt: null, pendingOp: null }
+              : operation.type === "ITEM_UNDO_ISSUE"
+                ? // The unit was issued; the exact timestamp returns with the pull.
+                  { issuedAt: operation.createdAt, pendingOp: null }
+                : // Approve may have reactivated declined/revoked units — ambiguous.
+                  { pendingOp: null };
+        tx.update(assignedItems)
+          .set(revert)
+          .where(inArray(assignedItems.id, [...payload.unitIds]))
+          .run();
         break;
       }
     }

@@ -1,11 +1,55 @@
 import { describe, expect, it } from "vitest";
 import {
+  attendeeDecisionModel,
   checkInActionBarModel,
   deliveryState,
   deriveLifecycleStage,
   rowMeta,
   rowSubtitle,
 } from "./attendee-presentation";
+
+describe("attendeeDecisionModel", () => {
+  it("folds pending items into the decision only with item.approve", () => {
+    expect(
+      attendeeDecisionModel({ canApproveItems: true, pendingItemCount: 3 }),
+    ).toEqual({
+      includeItems: true,
+      note: "Also approves 3 pending items.",
+      declineMessage:
+        "Also declines 3 pending items. Approved and issued items stay untouched.",
+    });
+    expect(
+      attendeeDecisionModel({ canApproveItems: true, pendingItemCount: 1 })
+        .note,
+    ).toBe("Also approves 1 pending item.");
+  });
+
+  it("states honestly that items stay pending without item.approve", () => {
+    expect(
+      attendeeDecisionModel({ canApproveItems: false, pendingItemCount: 2 }),
+    ).toEqual({
+      includeItems: false,
+      note: "Approves the attendee only · 2 pending items stay pending.",
+      declineMessage:
+        "Declining keeps their items untouched. You can approve them again later.",
+    });
+    expect(
+      attendeeDecisionModel({ canApproveItems: false, pendingItemCount: 1 })
+        .note,
+    ).toBe("Approves the attendee only · 1 pending item stays pending.");
+  });
+
+  it("shows no item scope when nothing is pending", () => {
+    expect(
+      attendeeDecisionModel({ canApproveItems: true, pendingItemCount: 0 }),
+    ).toEqual({
+      includeItems: false,
+      note: "This attendee is waiting for approval.",
+      declineMessage:
+        "Declining keeps their items untouched. You can approve them again later.",
+    });
+  });
+});
 
 describe("checkInActionBarModel", () => {
   const dates = [

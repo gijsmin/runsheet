@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
+  assignedItems,
   attendeeCustomFieldValues,
   attendees,
   checkIns,
@@ -20,9 +21,14 @@ import {
   sweepAbsentAttendees,
 } from "@/features/attendees/repositories/attendee-repository";
 import {
+  setAttendeeStatusLocal,
   undoCheckInLocal,
   updateAttendeeLocal,
 } from "@/features/attendees/repositories/attendee-write-repository";
+import {
+  applyUnitOperationLocal,
+  assignItemLocal,
+} from "@/features/items/repositories/assigned-item-write-repository";
 import { makeTestDb } from "@/test/sqlite";
 import { unresolvedConflictForEntity } from "./conflict-repository";
 import {
@@ -391,5 +397,164 @@ describe("failed operation recovery", () => {
         pending: 0,
       }),
     ]);
+  });
+
+  it("restores the pre-decision status and un-marks units when discarding a decision", () => {
+    const db = makeTestDb();
+    db.insert(guestlists)
+      .values({
+        id: "gl-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        name: "VIP",
+        slug: "vip",
+        codePrefix: "VIP",
+        status: "ACTIVE",
+      })
+      .run();
+    applyPulledAttendees(db, scope(1), [
+      node({
+        status: "PENDING",
+        assignedItems: [
+          {
+            id: "u-1",
+            status: "PENDING",
+            issuedAt: null,
+            createdAt: "2026-07-01T00:00:00.000Z",
+            eventDate: null,
+            item: {
+              id: "item-1",
+              name: "Day pass",
+              category: "PASS",
+              color: null,
+            },
+          },
+        ],
+      }),
+    ]);
+    setAttendeeStatusLocal(db, {
+      localId: "srv-1",
+      decision: "approve",
+      includeItems: true,
+      idempotencyKey: "idem-approve",
+    });
+    const [operation] = db.select().from(outboxOperations).all();
+    if (!operation) throw new Error("expected decision operation");
+
+    discardFailedOperation(db, operation);
+
+    expect(getAttendeeDetail(db, "srv-1")?.status).toBe("PENDING");
+    expect(db.select().from(assignedItems).all()[0]).toMatchObject({
+      status: "PENDING",
+      pendingOp: null,
+    });
+  });
+
+  it("rolls item operations back on discard: placeholders vanish, removals and issues revert", () => {
+    const db = makeTestDb();
+    db.insert(guestlists)
+      .values({
+        id: "gl-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        name: "VIP",
+        slug: "vip",
+        codePrefix: "VIP",
+        status: "ACTIVE",
+      })
+      .run();
+    applyPulledAttendees(db, scope(1), [
+      node({
+        assignedItems: [
+          {
+            id: "u-1",
+            status: "APPROVED",
+            issuedAt: null,
+            createdAt: "2026-07-01T00:00:00.000Z",
+            eventDate: null,
+            item: {
+              id: "item-1",
+              name: "Day pass",
+              category: "PASS",
+              color: null,
+            },
+          },
+        ],
+      }),
+    ]);
+    const item = {
+      id: "item-1",
+      name: "Day pass",
+      category: "PASS",
+      color: null,
+    };
+
+    // Discarded assign deletes its placeholder units.
+    assignItemLocal(db, {
+      attendeeLocalId: "srv-1",
+      item,
+      eventDateId: null,
+      quantity: 2,
+      approvalIntent: null,
+      optimisticStatus: "APPROVED",
+      unitLocalIds: ["ph-1", "ph-2"],
+      idempotencyKey: "idem-assign",
+    });
+    const assignOp = db
+      .select()
+      .from(outboxOperations)
+      .where(eq(outboxOperations.type, "ITEM_ASSIGN"))
+      .all()[0];
+    if (!assignOp) throw new Error("expected assign operation");
+    discardFailedOperation(db, assignOp);
+    expect(
+      db
+        .select()
+        .from(assignedItems)
+        .all()
+        .map((unit) => unit.id),
+    ).toEqual(["u-1"]);
+
+    // Discarded remove restores the hidden unit.
+    applyUnitOperationLocal(db, "ITEM_REMOVE", {
+      attendeeLocalId: "srv-1",
+      itemId: "item-1",
+      eventDateId: null,
+      unitIds: ["u-1"],
+      idempotencyKey: "idem-remove",
+    });
+    const removeOp = db
+      .select()
+      .from(outboxOperations)
+      .where(eq(outboxOperations.type, "ITEM_REMOVE"))
+      .all()[0];
+    if (!removeOp) throw new Error("expected remove operation");
+    discardFailedOperation(db, removeOp);
+    expect(db.select().from(assignedItems).all()[0]).toMatchObject({
+      id: "u-1",
+      deletedLocally: 0,
+      pendingOp: null,
+    });
+
+    // Discarded issue reverts the unit to unissued.
+    applyUnitOperationLocal(db, "ITEM_ISSUE", {
+      attendeeLocalId: "srv-1",
+      itemId: "item-1",
+      eventDateId: null,
+      unitIds: ["u-1"],
+      idempotencyKey: "idem-issue",
+    });
+    const issueOp = db
+      .select()
+      .from(outboxOperations)
+      .where(eq(outboxOperations.type, "ITEM_ISSUE"))
+      .all()[0];
+    if (!issueOp) throw new Error("expected issue operation");
+    discardFailedOperation(db, issueOp);
+    expect(db.select().from(assignedItems).all()[0]).toMatchObject({
+      id: "u-1",
+      issuedAt: null,
+      pendingOp: null,
+    });
   });
 });

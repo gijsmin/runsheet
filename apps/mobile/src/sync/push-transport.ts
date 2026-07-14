@@ -105,20 +105,22 @@ export const createPushTransport = (
     return requireAttendee(result.error, result.data?.restoreAttendee);
   },
 
-  approveAttendee: async ({ attendeeServerId, withItems }) => {
+  approveAttendee: async ({ attendeeServerId, includeItems, withItems }) => {
     const result = await getClient()
       .mutation(SyncApproveAttendee, {
         attendeeId: attendeeServerId,
+        includeItems,
         withItems,
       })
       .toPromise();
     return requireAttendee(result.error, result.data?.approveAttendee);
   },
 
-  declineAttendee: async ({ attendeeServerId, withItems }) => {
+  declineAttendee: async ({ attendeeServerId, includeItems, withItems }) => {
     const result = await getClient()
       .mutation(SyncDeclineAttendee, {
         attendeeId: attendeeServerId,
+        includeItems,
         withItems,
       })
       .toPromise();

@@ -12,6 +12,7 @@ import { recomputeSyncStatusInTx } from "@/features/attendees/repositories/atten
 import { eventCanReadItems } from "@/features/items/lib/item-permissions";
 import {
   clearItemIntent,
+  clearUnitIntent,
   ITEM_OPERATION_TYPES,
   mergeAssignedItems,
 } from "@/features/items/repositories/assigned-item-repository";
@@ -36,6 +37,7 @@ import {
 } from "./outbox-repository";
 import type {
   AttendeeCreatePayload,
+  AttendeeDecisionPayload,
   AttendeeUpdatePayload,
   CheckInPayload,
   ItemAssignPayload,
@@ -101,6 +103,8 @@ const dispatch = async (
       if (!serverId) throw missingServerId(operation);
       return transport.approveAttendee({
         attendeeServerId: serverId,
+        includeItems:
+          parsePayload<AttendeeDecisionPayload>(operation).includeItems,
         withItems,
       });
     }
@@ -109,6 +113,8 @@ const dispatch = async (
       if (!serverId) throw missingServerId(operation);
       return transport.declineAttendee({
         attendeeServerId: serverId,
+        includeItems:
+          parsePayload<AttendeeDecisionPayload>(operation).includeItems,
         withItems,
       });
     }
@@ -262,8 +268,20 @@ const acknowledge = (
     }
     // Retire this operation's local item intent before adopting the response,
     // or the merge would protect the very rows the server just superseded.
+    // Unconditional of `node`: a success-equivalent ack carries none.
     if (ITEM_OPERATION_TYPES.has(operation.type)) {
       clearItemIntent(tx, operation);
+    }
+    if (
+      operation.type === "ATTENDEE_APPROVE" ||
+      operation.type === "ATTENDEE_DECLINE"
+    ) {
+      // Only this decision's own marks — a later-queued ITEM_* operation on the
+      // same attendee holds its own intent, which this ack must not release.
+      clearUnitIntent(
+        tx,
+        parsePayload<AttendeeDecisionPayload>(operation).markedUnitIds,
+      );
     }
     if (node) {
       mergeAssignedItems(

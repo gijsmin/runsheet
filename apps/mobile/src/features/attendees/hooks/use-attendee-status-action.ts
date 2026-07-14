@@ -27,10 +27,11 @@ export const useAttendeeStatusAction = (target: StatusTarget) => {
   const user = state.phase === "authenticated" ? state.user : null;
 
   return useCallback(
-    (decision: AttendeeDecision) => {
+    (decision: AttendeeDecision, options: { includeItems: boolean }) => {
       const result = setAttendeeStatusLocal(getDb(), {
         localId: target.localId,
         decision,
+        includeItems: options.includeItems,
         idempotencyKey: newLocalId(),
       });
       if (result !== "applied") return;

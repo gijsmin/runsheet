@@ -41,6 +41,25 @@ export const useAttendeeItems = (
   return { groups: groups.data ?? [], catalog: catalog.data ?? [] };
 };
 
+/**
+ * Pending units for the attendee-decision scope line. Naturally 0 for a viewer
+ * who cannot read items — their pull never carried assigned-item rows.
+ */
+export const usePendingUnitCount = (
+  attendeeLocalId: string,
+  eventId: string | null,
+): number => {
+  const result = useLocalQuery(
+    (db) =>
+      listAssignedUnits(db, attendeeLocalId).filter(
+        (unit) => unit.status === "PENDING",
+      ).length,
+    [attendeeLocalId],
+    eventId ? [`attendees:${eventId}`, "outbox"] : [],
+  );
+  return result.data ?? 0;
+};
+
 type ItemActionTarget = {
   localId: string;
   eventId: string;

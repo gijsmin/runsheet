@@ -84,6 +84,49 @@ export const rowMeta = (row: {
   return base;
 };
 
+/**
+ * Scope of the pending-attendee decision, mirroring the dashboard's combined
+ * decision honestly: one Approve button whose caption names exactly what it
+ * covers. The item part rides only when the operator can approve items AND
+ * pending units exist — the UI never promises items it will not approve.
+ */
+export type AttendeeDecisionModel = {
+  includeItems: boolean;
+  /** Caption under the decision buttons. */
+  note: string;
+  /** Body of the decline confirmation dialog. */
+  declineMessage: string;
+};
+
+export const attendeeDecisionModel = (args: {
+  canApproveItems: boolean;
+  pendingItemCount: number;
+}): AttendeeDecisionModel => {
+  const count = args.pendingItemCount;
+  const items = count === 1 ? "1 pending item" : `${count} pending items`;
+  if (count > 0 && args.canApproveItems) {
+    return {
+      includeItems: true,
+      note: `Also approves ${items}.`,
+      declineMessage: `Also declines ${items}. Approved and issued items stay untouched.`,
+    };
+  }
+  if (count > 0) {
+    return {
+      includeItems: false,
+      note: `Approves the attendee only · ${items} ${count === 1 ? "stays" : "stay"} pending.`,
+      declineMessage:
+        "Declining keeps their items untouched. You can approve them again later.",
+    };
+  }
+  return {
+    includeItems: false,
+    note: "This attendee is waiting for approval.",
+    declineMessage:
+      "Declining keeps their items untouched. You can approve them again later.",
+  };
+};
+
 const ROLE_BLOCKED = "Check-in isn’t allowed for your role.";
 
 /**

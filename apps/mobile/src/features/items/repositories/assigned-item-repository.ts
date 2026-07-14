@@ -138,8 +138,14 @@ export const clearItemIntent = (tx: Tx, operation: OutboxRow): void => {
     tx.delete(assignedItems).where(inArray(assignedItems.id, unitIds)).run();
     return;
   }
+  clearUnitIntent(tx, unitIds);
+};
+
+/** Lifts the intent flag off specific units so pulls and merges may own them again. */
+export const clearUnitIntent = (tx: Tx, unitIds: readonly string[]): void => {
+  if (unitIds.length === 0) return;
   tx.update(assignedItems)
     .set({ pendingOp: null })
-    .where(inArray(assignedItems.id, unitIds))
+    .where(inArray(assignedItems.id, [...unitIds]))
     .run();
 };

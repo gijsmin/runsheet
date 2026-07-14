@@ -34,6 +34,19 @@ export type CheckInPayload = {
 };
 
 /**
+ * Payload of ATTENDEE_APPROVE / ATTENDEE_DECLINE. When the decision includes
+ * items, `markedUnitIds` are the pending units it optimistically flipped —
+ * the ack clears their intent so the server's rows can land, and a discard
+ * restores them to pending. `previousStatus` is the attendee status before
+ * the FIRST decision in a supersede chain, so a discard rolls all the way back.
+ */
+export type AttendeeDecisionPayload = {
+  includeItems: boolean;
+  markedUnitIds: readonly string[];
+  previousStatus: "PENDING" | "APPROVED" | "DECLINED";
+};
+
+/**
  * Payload of ITEM_ASSIGN. `unitLocalIds` are the client-side rows this assign
  * materialized: they hold the operator's optimistic quantity until the server's
  * real units land, at which point the ack deletes them.
@@ -82,6 +95,14 @@ const itemUnitsSchema = z
   .object({ unitIds: z.array(z.string().min(1)).min(1) })
   .strict();
 
+const attendeeDecisionSchema = z
+  .object({
+    includeItems: z.boolean(),
+    markedUnitIds: z.array(z.string().min(1)),
+    previousStatus: z.enum(["PENDING", "APPROVED", "DECLINED"]),
+  })
+  .strict();
+
 const payloadSchemas = {
   ATTENDEE_CREATE: z
     .object({
@@ -96,11 +117,12 @@ const payloadSchemas = {
   // Un-deletes the server row before queued edits replay (deletion conflicts
   // resolved as keep-local). Carries no data; restoreAttendee is idempotent.
   ATTENDEE_RESTORE: z.object({}).strict(),
-  // Floor approval decisions. No data — approve/decline are idempotent on the
-  // attendee (server no-ops at the target status). Dispatched without
-  // includeItems, so declining never touches issued items.
-  ATTENDEE_APPROVE: z.object({}).strict(),
-  ATTENDEE_DECLINE: z.object({}).strict(),
+  // Floor approval decisions — idempotent on the attendee (server no-ops at
+  // the target status). `includeItems` extends the decision to the attendee's
+  // PENDING item units in the same server transaction (approved/issued items
+  // are never touched), matching the dashboard's combined decision.
+  ATTENDEE_APPROVE: attendeeDecisionSchema,
+  ATTENDEE_DECLINE: attendeeDecisionSchema,
   CHECK_IN: z.object({ eventDateId: z.string().min(1).nullable() }).strict(),
   CHECK_IN_UNDO: z
     .object({

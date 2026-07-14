@@ -1,6 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
+  assignedItems,
   attendeeCustomFieldValues,
   attendees,
   checkIns,
@@ -14,6 +15,7 @@ import {
 } from "@/sync/outbox-repository";
 import type {
   AttendeeCreatePayload,
+  AttendeeDecisionPayload,
   AttendeeUpdatePayload,
   BaselineSnapshot,
 } from "@/sync/outbox-types";
@@ -519,12 +521,23 @@ export type SetStatusResult = "applied" | "no-change" | "not-found";
 /**
  * Optimistic floor approval: flips the local status and queues an idempotent
  * ATTENDEE_APPROVE/DECLINE. A still-pending opposite decision is superseded so
- * the queue never carries a contradiction. No includeItems — declining never
- * revokes issued items.
+ * the queue never carries a contradiction.
+ *
+ * With `includeItems` the decision also covers the attendee's pending item
+ * units, exactly like the dashboard's combined decision: their status flips
+ * optimistically and the server resolves them in the same transaction. Units
+ * already owned by another operation (an unacked assign, an in-flight item
+ * review) are left alone — the server's cascade still resolves them and the
+ * pull brings the result. Approved and issued units are never touched.
  */
 export const setAttendeeStatusLocal = (
   db: AppDb,
-  args: { localId: string; decision: AttendeeDecision; idempotencyKey: string },
+  args: {
+    localId: string;
+    decision: AttendeeDecision;
+    includeItems: boolean;
+    idempotencyKey: string;
+  },
 ): SetStatusResult => {
   return db.transaction((tx) => {
     const row = tx
@@ -539,13 +552,52 @@ export const setAttendeeStatusLocal = (
       args.decision === "approve" ? "ATTENDEE_APPROVE" : "ATTENDEE_DECLINE";
     if (row.status === target) return "no-change";
 
+    // Supersede a still-pending opposite decision, and un-mark the units it
+    // flipped — they were pending before it, so pending they become again,
+    // ready for this decision's own marking pass.
+    let previousStatus =
+      row.status as AttendeeDecisionPayload["previousStatus"];
     for (const operation of listOperationsForEntity(tx, args.localId)) {
       if (
         (operation.type === "ATTENDEE_APPROVE" ||
           operation.type === "ATTENDEE_DECLINE") &&
         operation.status === "pending"
       ) {
+        const superseded = parsePayload<AttendeeDecisionPayload>(operation);
+        previousStatus = superseded.previousStatus;
+        if (superseded.markedUnitIds.length > 0) {
+          tx.update(assignedItems)
+            .set({ status: "PENDING", pendingOp: null })
+            .where(inArray(assignedItems.id, [...superseded.markedUnitIds]))
+            .run();
+        }
         deleteOperation(tx, operation.id);
+      }
+    }
+
+    let markedUnitIds: string[] = [];
+    if (args.includeItems) {
+      markedUnitIds = tx
+        .select({ id: assignedItems.id })
+        .from(assignedItems)
+        .where(
+          and(
+            eq(assignedItems.attendeeId, row.id),
+            eq(assignedItems.status, "PENDING"),
+            eq(assignedItems.deletedLocally, 0),
+            isNull(assignedItems.pendingOp),
+          ),
+        )
+        .all()
+        .map((unit) => unit.id);
+      if (markedUnitIds.length > 0) {
+        tx.update(assignedItems)
+          .set({
+            status: target,
+            pendingOp: args.decision,
+          })
+          .where(inArray(assignedItems.id, markedUnitIds))
+          .run();
       }
     }
 
@@ -560,7 +612,11 @@ export const setAttendeeStatusLocal = (
       eventId: row.eventId,
       entityLocalId: row.id,
       entityServerId: row.serverId,
-      payload: {},
+      payload: {
+        includeItems: args.includeItems,
+        markedUnitIds,
+        previousStatus,
+      } satisfies AttendeeDecisionPayload,
       baseline: null,
       idempotencyKey: args.idempotencyKey,
       operationKey: operationKeyFor(type, row.id),

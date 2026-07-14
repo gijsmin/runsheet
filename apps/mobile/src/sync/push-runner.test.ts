@@ -1,13 +1,20 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureAccountIsolation } from "@/db/maintenance";
-import { attendees, checkIns, guestlists, outboxOperations } from "@/db/schema";
+import {
+  assignedItems,
+  attendees,
+  checkIns,
+  guestlists,
+  outboxOperations,
+} from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import { resolveConflictKeepLocal } from "@/features/attendees/repositories/attendee-conflict-actions";
 import { applyPulledAttendees } from "@/features/attendees/repositories/attendee-repository";
 import {
   checkInLocal,
   createAttendeeLocal,
+  setAttendeeStatusLocal,
   undoCheckInLocal,
   updateAttendeeLocal,
 } from "@/features/attendees/repositories/attendee-write-repository";
@@ -768,5 +775,66 @@ describe("runPush", () => {
     await runPush(db, transport, scope);
     expect(transport.checkIn).not.toHaveBeenCalled();
     expect(transport.undoCheckIn).not.toHaveBeenCalled();
+  });
+
+  it("dispatches a combined decision and releases its unit marks on the ack", async () => {
+    const db = makeTestDb();
+    const pendingUnit = {
+      id: "u-1",
+      status: "PENDING",
+      issuedAt: null,
+      createdAt: "2026-07-01T00:00:00.000Z",
+      eventDate: null,
+      item: { id: "item-1", name: "Day pass", category: "PASS", color: null },
+    };
+    applyPulledAttendees(
+      db,
+      {
+        accountId: "user-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        syncGeneration: 1,
+        guestlistNamesById: new Map([["gl-1", "VIP"]]),
+      },
+      [
+        serverNode("srv-1", {
+          status: "PENDING",
+          assignedItems: [pendingUnit],
+        }),
+      ],
+    );
+    setAttendeeStatusLocal(db, {
+      localId: "srv-1",
+      decision: "approve",
+      includeItems: true,
+      idempotencyKey: "idem-approve",
+    });
+
+    const transport = okTransport({
+      approveAttendee: vi.fn(async () =>
+        serverNode("srv-1", {
+          status: "APPROVED",
+          version: 3,
+          assignedItems: [{ ...pendingUnit, status: "APPROVED" }],
+        }),
+      ),
+    });
+    await runPush(db, transport, scope);
+
+    expect(transport.approveAttendee).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attendeeServerId: "srv-1",
+        includeItems: true,
+      }),
+    );
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+    // The mark is gone, so the server's approved row landed in its place.
+    expect(db.select().from(assignedItems).all()).toEqual([
+      expect.objectContaining({
+        id: "u-1",
+        status: "APPROVED",
+        pendingOp: null,
+      }),
+    ]);
   });
 });

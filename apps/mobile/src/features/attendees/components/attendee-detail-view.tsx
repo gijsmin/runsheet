@@ -5,6 +5,7 @@ import { featureFlags } from "@/config/feature-flags";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { AttendeeItemsSection } from "@/features/items/components/attendee-items-section";
+import { usePendingUnitCount } from "@/features/items/hooks/use-attendee-items";
 import { canReadItems } from "@/features/items/lib/item-permissions";
 import { userMessage } from "@/lib/app-error";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
@@ -23,6 +24,7 @@ import { useAttendeeDetail } from "../hooks/use-attendee-detail";
 import { useAttendeeStatusAction } from "../hooks/use-attendee-status-action";
 import { useCheckInAction } from "../hooks/use-check-in-action";
 import {
+  attendeeDecisionModel,
   checkInActionBarModel,
   deliveryState,
 } from "../lib/attendee-presentation";
@@ -59,6 +61,10 @@ export const AttendeeDetailView = ({
     eventId: detail?.eventId ?? "",
     attendeeName: detail?.name ?? "",
   });
+  const pendingItemCount = usePendingUnitCount(
+    localId,
+    detail?.eventId ?? null,
+  );
   const [confirmDecline, setConfirmDecline] = useState(false);
 
   if (error) {
@@ -122,6 +128,10 @@ export const AttendeeDetailView = ({
     featureFlags.mobileAttendeeApproval &&
     detail.status === "PENDING" &&
     (canApprove || canDecline);
+  const decision = attendeeDecisionModel({
+    canApproveItems: permissions.includes("item.approve"),
+    pendingItemCount,
+  });
 
   // Exactly one surface owns the check-in action. A multi-date attendee has no
   // sticky bar at all — its dates own their own rows — so the footer is free for
@@ -129,9 +139,14 @@ export const AttendeeDetailView = ({
   const renderFooter = () => {
     if (showApproval) {
       return (
-        <ActionBar note="This attendee is waiting for approval.">
+        <ActionBar note={decision.note}>
           {canApprove ? (
-            <Button label="Approve" onPress={() => statusAction("approve")} />
+            <Button
+              label="Approve"
+              onPress={() =>
+                statusAction("approve", { includeItems: decision.includeItems })
+              }
+            />
           ) : null}
           {canDecline ? (
             <Button
@@ -245,6 +260,7 @@ export const AttendeeDetailView = ({
           <AttendeeItemsSection
             attendeeEventDateIds={detail.eventDateIds}
             attendeeLocalId={detail.localId}
+            attendeeStatus={detail.status}
             dates={dates}
             eventId={detail.eventId}
             guestlistId={detail.guestlist.id}
@@ -279,7 +295,7 @@ export const AttendeeDetailView = ({
             label: "Decline attendee",
             onPress: () => {
               setConfirmDecline(false);
-              statusAction("decline");
+              statusAction("decline", { includeItems: decision.includeItems });
             },
             variant: "destructive",
           },
@@ -289,7 +305,7 @@ export const AttendeeDetailView = ({
             variant: "secondary",
           },
         ]}
-        message="Declining keeps their items untouched. You can approve them again later."
+        message={decision.declineMessage}
         onDismiss={() => setConfirmDecline(false)}
         title={`Decline ${detail.name}?`}
         visible={confirmDecline}

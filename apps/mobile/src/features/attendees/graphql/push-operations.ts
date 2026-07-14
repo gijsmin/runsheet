@@ -56,8 +56,8 @@ export const SyncRestoreAttendee = graphql.persisted<
 
 const SyncApproveAttendeeDocument = graphql(
   `
-  mutation SyncApproveAttendee($attendeeId: ID!, $withItems: Boolean!) {
-    approveAttendee(attendeeId: $attendeeId) {
+  mutation SyncApproveAttendee($attendeeId: ID!, $includeItems: Boolean, $withItems: Boolean!) {
+    approveAttendee(attendeeId: $attendeeId, includeItems: $includeItems) {
       ...SyncAttendee
     }
   }
@@ -65,17 +65,17 @@ const SyncApproveAttendeeDocument = graphql(
   [SyncAttendee],
 );
 
-// No clientOperationId, and never the mutation's own `includeItems` argument:
-// approve is idempotent on the attendee, and must not decide items from the
-// floor. (`$withItems` below only selects the field, it does not approve them.)
+// No clientOperationId: approve is idempotent on the attendee, and with
+// `includeItems` the server still only resolves PENDING units on a replay.
+// `$includeItems` decides the items; `$withItems` merely selects the field.
 export const SyncApproveAttendee = graphql.persisted<
   typeof SyncApproveAttendeeDocument
 >("SyncApproveAttendee", SyncApproveAttendeeDocument);
 
 const SyncDeclineAttendeeDocument = graphql(
   `
-  mutation SyncDeclineAttendee($attendeeId: ID!, $withItems: Boolean!) {
-    declineAttendee(attendeeId: $attendeeId) {
+  mutation SyncDeclineAttendee($attendeeId: ID!, $includeItems: Boolean, $withItems: Boolean!) {
+    declineAttendee(attendeeId: $attendeeId, includeItems: $includeItems) {
       ...SyncAttendee
     }
   }

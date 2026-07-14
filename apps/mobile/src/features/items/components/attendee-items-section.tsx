@@ -19,6 +19,7 @@ type AttendeeItemsSectionProps = {
   attendeeLocalId: string;
   eventId: string;
   guestlistId: string | null;
+  attendeeStatus: string;
   attendeeEventDateIds: readonly string[];
   dates: readonly EventDateRow[];
   timezone: string;
@@ -33,6 +34,7 @@ export const AttendeeItemsSection = ({
   attendeeLocalId,
   eventId,
   guestlistId,
+  attendeeStatus,
   attendeeEventDateIds,
   dates,
   timezone,
@@ -45,6 +47,10 @@ export const AttendeeItemsSection = ({
   const canAssign = permissions.includes("item.assign");
   const canApprove = permissions.includes("item.approve");
   const canIssue = permissions.includes("item.issue");
+  // While the attendee is pending, the footer decision owns item review — two
+  // competing approval surfaces would race each other. Issuing is independent
+  // of attendee status and stays.
+  const canReviewHere = canApprove && attendeeStatus !== "PENDING";
   const actions = useItemActions({
     localId: attendeeLocalId,
     eventId,
@@ -90,7 +96,7 @@ export const AttendeeItemsSection = ({
         ) : (
           groups.map((group, index) => (
             <ItemRow
-              canApprove={canApprove}
+              canApprove={canReviewHere}
               canAssign={canAssign}
               canIssue={canIssue}
               connected={connected}
