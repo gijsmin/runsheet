@@ -86,7 +86,18 @@ const dispatch = async (
       });
     }
     default:
-      throw new Error(`Unknown outbox operation type: ${operation.type}`);
+      // A rollback can leave operation types this build doesn't know. A plain
+      // Error would classify as offline/retryable and loop forever — quarantine
+      // for explicit review instead, exactly like a corrupt payload.
+      throw new AppError({
+        category: "localDbFailure",
+        code: "CORRUPT_OUTBOX_DATA",
+        message: "A queued change needs a newer app version",
+        details: {
+          reason: "CORRUPT_OUTBOX_DATA",
+          operation: (operation as OutboxRow).type,
+        },
+      });
   }
 };
 

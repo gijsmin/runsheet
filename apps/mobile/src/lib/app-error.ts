@@ -55,7 +55,27 @@ const CODE_CATEGORIES: Partial<Record<ErrorCode, AppErrorCategory>> = {
   CONFLICT: "conflict",
   RATE_LIMITED: "rateLimited",
   INTERNAL_SERVER_ERROR: "serverFailure",
+  // Domain rejections of queued work. Without a mapping they fall into
+  // "unknown", which the push runner retries forever.
+  ASSIGNED_ITEM_DATE_REQUIRED: "validation",
+  ASSIGNED_ITEM_DATE_UNAVAILABLE: "validation",
+  ASSIGNED_ITEM_GUESTLIST_UNAVAILABLE: "validation",
+  ASSIGNED_ITEM_SCOPE_UNAVAILABLE: "validation",
+  ASSIGNED_ITEM_INVALID_TRANSITION: "validation",
+  ATTENDEE_DATE_HAS_ASSIGNED_ITEMS: "validation",
 };
+
+/**
+ * Rejections from the server's persisted-operation allowlist (graphql-yoga
+ * plugin). They carry no `extensions.code`, only these exact messages. They
+ * mean this build's operation isn't deployed server-side — retrying can never
+ * succeed, so they must classify terminal, not "unknown"/retryable.
+ */
+const PERSISTED_OPERATION_REJECTIONS: ReadonlySet<string> = new Set([
+  "PersistedQueryNotFound",
+  "PersistedQueryKeyNotFound",
+  "PersistedQueryOnly",
+]);
 
 const categoryForCode = (code: string): AppErrorCategory =>
   CODE_CATEGORIES[code as ErrorCode] ?? "unknown";
@@ -133,6 +153,14 @@ export const fromCombinedError = (error: CombinedError): AppError => {
   }
   const first = error.graphQLErrors[0] as GraphQLErrorLike | undefined;
   const code = first?.extensions?.code ?? null;
+  if (!code && first && PERSISTED_OPERATION_REJECTIONS.has(first.message)) {
+    return new AppError({
+      category: "validation",
+      message: "The server doesn't recognize this app version's request",
+      code: "PERSISTED_OPERATION_NOT_FOUND",
+      cause: error,
+    });
+  }
   return new AppError({
     category: code ? categoryForCode(code) : "unknown",
     message: first?.message ?? "Unexpected error",

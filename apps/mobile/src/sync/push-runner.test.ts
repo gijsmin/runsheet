@@ -16,6 +16,7 @@ import {
   recordConflict,
   unresolvedConflictForEntity,
 } from "./conflict-repository";
+import type { OutboxOperationType } from "./outbox-types";
 import { runPush } from "./push-runner";
 import type { PushTransport } from "./push-transport.types";
 
@@ -518,6 +519,23 @@ describe("runPush", () => {
     const db = makeTestDb();
     createLocal(db);
     db.update(outboxOperations).set({ payloadJson: "{invalid" }).run();
+    const transport = okTransport();
+
+    await runPush(db, transport, scope);
+
+    expect(transport.createAttendee).not.toHaveBeenCalled();
+    expect(db.select().from(outboxOperations).all()[0]?.status).toBe(
+      "needs_review",
+    );
+  });
+
+  it("quarantines an operation type this build doesn't know", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    // Simulates an app rollback: a newer build queued a type this one lacks.
+    db.update(outboxOperations)
+      .set({ type: "ITEM_ASSIGN" as unknown as OutboxOperationType })
+      .run();
     const transport = okTransport();
 
     await runPush(db, transport, scope);
