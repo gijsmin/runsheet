@@ -1,0 +1,20 @@
+import { isLiquidGlassAvailable } from "expo-glass-effect";
+import { Platform } from "react-native";
+import { featureFlags } from "@/config/feature-flags";
+import { type ChromeSurface, resolveChromeSurface } from "./chrome-surface";
+import { useAccessibilitySettings } from "./use-accessibility-settings";
+
+// Static for the process; the availability check is compiler/OS-version based.
+const liquidGlassAvailable =
+  Platform.OS === "ios" ? isLiquidGlassAvailable() : false;
+
+/** Resolves the live chrome surface, reacting to the reduce-transparency setting. */
+export const useChromeSurface = (): ChromeSurface => {
+  const { reduceTransparency } = useAccessibilitySettings();
+  return resolveChromeSurface({
+    platform: Platform.OS === "android" ? "android" : "ios",
+    glassChromeEnabled: featureFlags.mobileGlassChrome,
+    liquidGlassAvailable,
+    reduceTransparency,
+  });
+};

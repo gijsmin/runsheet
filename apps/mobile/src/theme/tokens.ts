@@ -34,6 +34,9 @@ export type ColorTokens = {
   pendingSync: string;
   conflict: string;
   offline: string;
+  /** Overlay tint composited over blur/glass so chrome text keeps contrast. */
+  surfaceGlass: string;
+  surfaceGlassStrong: string;
 };
 
 export const lightColors: ColorTokens = {
@@ -61,6 +64,8 @@ export const lightColors: ColorTokens = {
   pendingSync: "#f2994a",
   conflict: "#eb5757",
   offline: "#95a2b3",
+  surfaceGlass: "rgba(252,252,253,0.9)",
+  surfaceGlassStrong: "rgba(252,252,253,0.95)",
 };
 
 export const darkColors: ColorTokens = {
@@ -88,6 +93,8 @@ export const darkColors: ColorTokens = {
   pendingSync: "#f2994a",
   conflict: "#eb5757",
   offline: "#62666d",
+  surfaceGlass: "rgba(15,15,16,0.72)",
+  surfaceGlassStrong: "rgba(15,15,16,0.88)",
 };
 
 /** Scheme-independent dimensions. Sizes scale with the OS font settings. */
