@@ -2,10 +2,27 @@ import { describe, expect, it } from "vitest";
 import type { StoredCustomField } from "../attendee.types";
 import {
   isEmptyPatch,
+  isKnownCustomFieldType,
+  pickerPresentation,
   toCreatePayload,
   toUpdatePatch,
   validateAttendeeForm,
 } from "./attendee-form-model";
+
+describe("pickerPresentation", () => {
+  it("uses a sheet only above six options", () => {
+    expect(pickerPresentation(6)).toBe("inline");
+    expect(pickerPresentation(7)).toBe("sheet");
+  });
+});
+
+describe("isKnownCustomFieldType", () => {
+  it("accepts the supported types case-insensitively and rejects others", () => {
+    expect(isKnownCustomFieldType("SELECT")).toBe(true);
+    expect(isKnownCustomFieldType("long_text")).toBe(true);
+    expect(isKnownCustomFieldType("rating")).toBe(false);
+  });
+});
 
 const field = (
   id: string,

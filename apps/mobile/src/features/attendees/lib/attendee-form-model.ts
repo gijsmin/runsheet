@@ -36,6 +36,26 @@ export type ValidatedAttendeeForm = {
 const nameShape = createAttendeeInputSchema.shape.name;
 const emailShape = createAttendeeInputSchema.shape.email;
 
+/** Custom-field types the mobile app can render and validate. */
+export const KNOWN_CUSTOM_FIELD_TYPES = new Set([
+  "text",
+  "long_text",
+  "email",
+  "phone",
+  "number",
+  "date",
+  "select",
+  "multi_select",
+  "checkbox",
+]);
+
+export const isKnownCustomFieldType = (type: string): boolean =>
+  KNOWN_CUSTOM_FIELD_TYPES.has(type.toLowerCase());
+
+/** Option sets larger than this render in a sheet picker, not inline chips. */
+export const pickerPresentation = (optionCount: number): "inline" | "sheet" =>
+  optionCount > 6 ? "sheet" : "inline";
+
 const activeFieldsOf = (
   definitions: readonly StoredCustomField[],
 ): StoredCustomField[] =>
@@ -104,6 +124,8 @@ export const validateAttendeeForm = (args: {
   const customFieldErrors: Record<string, string> = {};
   const normalizedValues: { customFieldId: string; value: unknown }[] = [];
   for (const definition of activeFieldsOf(args.customFields)) {
+    // Unknown types render as an unsupported notice and never submit a value.
+    if (!isKnownCustomFieldType(definition.type)) continue;
     const raw = args.values.customFieldValues[definition.id];
     const normalized = normalizeAttendeeCustomFieldValue({
       type: definition.type.toLowerCase() as Parameters<
