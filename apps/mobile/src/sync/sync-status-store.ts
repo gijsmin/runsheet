@@ -53,6 +53,7 @@ export const useSyncStatus = (): SyncStatus =>
 
 export type SyncBannerState =
   | "offline"
+  | "authenticationPaused"
   | "poorConnection"
   | "syncing"
   | "pending"
@@ -65,9 +66,10 @@ export const describeSyncStatus = (current: SyncStatus): SyncBannerState => {
   if (!current.deviceOnline) return "offline";
   if (current.phase !== "idle") return "syncing";
   if (current.conflictCount > 0) return "conflict";
-  if (current.lastError || current.failedCount > 0 || current.authPaused) {
-    return "failed";
-  }
+  // A paused queue is a distinct, recoverable state — "sign in again", not a
+  // generic failure — so surface it before failed.
+  if (current.authPaused) return "authenticationPaused";
+  if (current.lastError || current.failedCount > 0) return "failed";
   if (!current.apiReachable) return "poorConnection";
   if (current.pendingCount > 0) return "pending";
   return "upToDate";
@@ -75,6 +77,7 @@ export const describeSyncStatus = (current: SyncStatus): SyncBannerState => {
 
 export const SYNC_BANNER_LABELS: Record<SyncBannerState, string> = {
   offline: "Offline — work stays on this device",
+  authenticationPaused: "Sign in again to keep saving",
   poorConnection: "Connection problem — try again",
   syncing: "Saving and checking for updates…",
   pending: "Waiting to save online",

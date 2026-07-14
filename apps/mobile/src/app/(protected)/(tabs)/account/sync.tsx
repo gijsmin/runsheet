@@ -14,6 +14,7 @@ import {
 } from "@/features/events/repositories/event-repository";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { AppError, userMessage } from "@/lib/app-error";
+import { formatRelativeTime } from "@/lib/format-relative-time";
 import { clearBackoffs } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
 import {
@@ -120,7 +121,7 @@ export default function SyncScreen() {
             separator
             subtitle={
               status.lastSyncAt
-                ? new Date(status.lastSyncAt).toLocaleString()
+                ? formatRelativeTime(status.lastSyncAt, Date.now())
                 : "Not yet"
             }
             title="Last saved online"

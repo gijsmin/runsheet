@@ -28,6 +28,13 @@ describe("describeSyncStatus", () => {
     ).toBe("offline");
     expect(describeSyncStatus(status({ phase: "pulling" }))).toBe("syncing");
     expect(describeSyncStatus(status({ conflictCount: 1 }))).toBe("conflict");
+    expect(describeSyncStatus(status({ authPaused: true }))).toBe(
+      "authenticationPaused",
+    );
+    // A paused queue outranks a generic failure.
+    expect(
+      describeSyncStatus(status({ authPaused: true, failedCount: 1 })),
+    ).toBe("authenticationPaused");
     expect(describeSyncStatus(status({ failedCount: 1 }))).toBe("failed");
     expect(describeSyncStatus(status({ apiReachable: false }))).toBe(
       "poorConnection",

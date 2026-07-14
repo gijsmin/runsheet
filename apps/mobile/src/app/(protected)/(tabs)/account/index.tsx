@@ -14,6 +14,7 @@ import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { fromCombinedError, userMessage } from "@/lib/app-error";
+import { formatRelativeTime } from "@/lib/format-relative-time";
 import { clearBackoffs, countOutbox } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
 import { useSyncStatus } from "@/sync/sync-status-store";
@@ -224,7 +225,7 @@ export default function AccountScreen() {
           <ListRow
             subtitle={
               syncStatus.lastSyncAt
-                ? new Date(syncStatus.lastSyncAt).toLocaleString()
+                ? formatRelativeTime(syncStatus.lastSyncAt, Date.now())
                 : "Never"
             }
             title="Last saved online"
@@ -242,7 +243,13 @@ export default function AccountScreen() {
           <ListRow
             left={<Icon name="sync-outline" />}
             onPress={() => router.push("/account/sync")}
-            right={<Icon name="chevron-forward" size="sm" />}
+            right={
+              needsAttentionCount > 0 ? (
+                <Status kind="destructive" label="Needs attention" />
+              ) : (
+                <Icon name="chevron-forward" size="sm" />
+              )
+            }
             subtitle={`${waitingToSaveCount} ${waitingToSaveCount === 1 ? "change" : "changes"} waiting to save · ${needsAttentionCount} ${needsAttentionCount === 1 ? "change needs" : "changes need"} attention`}
             title="Saved data"
           />

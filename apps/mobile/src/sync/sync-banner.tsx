@@ -19,6 +19,7 @@ export const SyncBanner = () => {
 
   const color = {
     offline: theme.colors.offline,
+    authenticationPaused: theme.colors.warning,
     poorConnection: theme.colors.warning,
     syncing: theme.colors.accent,
     pending: theme.colors.pendingSync,
