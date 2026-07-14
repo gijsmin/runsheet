@@ -29,6 +29,7 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     ["expo-sqlite", { useSQLCipher: true }],
+    "@react-native-community/datetimepicker",
     "@sentry/react-native/expo",
     [
       "expo-splash-screen",

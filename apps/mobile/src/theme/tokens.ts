@@ -121,6 +121,54 @@ const dimensions = {
   disabledOpacity: 0.5,
 } as const;
 
+/**
+ * Named typography roles. OS font scaling stays ON everywhere; content roles
+ * honour the full 200% (WCAG 1.4.4) while dense list/chrome roles cap at
+ * 1.4–1.6 so operational rows grow (via minHeight) without clipping.
+ */
+export type TypographyRole =
+  | "screenTitle"
+  | "navTitle"
+  | "sectionTitle"
+  | "body"
+  | "bodyEmphasis"
+  | "secondaryBody"
+  | "caption"
+  | "button"
+  | "input"
+  | "listPrimary"
+  | "listSecondary"
+  | "status";
+
+type TypographyStyle = {
+  fontSize: number;
+  fontWeight: "400" | "500" | "600" | "700";
+  maxFontSizeMultiplier: number;
+};
+
+export const typography: Record<TypographyRole, TypographyStyle> = {
+  screenTitle: { fontSize: 22, fontWeight: "700", maxFontSizeMultiplier: 1.6 },
+  navTitle: { fontSize: 17, fontWeight: "600", maxFontSizeMultiplier: 1.4 },
+  sectionTitle: { fontSize: 12, fontWeight: "600", maxFontSizeMultiplier: 1.6 },
+  body: { fontSize: 15, fontWeight: "400", maxFontSizeMultiplier: 2.0 },
+  bodyEmphasis: { fontSize: 15, fontWeight: "600", maxFontSizeMultiplier: 2.0 },
+  secondaryBody: {
+    fontSize: 15,
+    fontWeight: "400",
+    maxFontSizeMultiplier: 2.0,
+  },
+  caption: { fontSize: 13, fontWeight: "400", maxFontSizeMultiplier: 1.8 },
+  button: { fontSize: 15, fontWeight: "600", maxFontSizeMultiplier: 1.6 },
+  input: { fontSize: 15, fontWeight: "400", maxFontSizeMultiplier: 2.0 },
+  listPrimary: { fontSize: 15, fontWeight: "500", maxFontSizeMultiplier: 1.6 },
+  listSecondary: {
+    fontSize: 13,
+    fontWeight: "400",
+    maxFontSizeMultiplier: 1.6,
+  },
+  status: { fontSize: 13, fontWeight: "400", maxFontSizeMultiplier: 1.6 },
+};
+
 export type ThemeTokens = {
   scheme: ThemeScheme;
   colors: ColorTokens;

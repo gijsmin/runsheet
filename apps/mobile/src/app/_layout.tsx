@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import {
   type ReactNode,
   useCallback,
@@ -112,29 +113,31 @@ function RootLayout() {
   if (boot.phase === "loading") return null;
 
   return (
-    <ThemeProvider>
-      {boot.phase === "error" ? (
-        <LocalStorageRecovery
-          canReset={boot.source === "database"}
-          onRetry={startBoot}
-        />
-      ) : (
-        <NavigationThemeBridge>
-          <DbProvider>
-            <UrqlProvider value={client}>
-              <AuthProvider>
-                <ActiveWorkspaceProvider>
-                  <SyncTriggers />
-                  <SplashGate>
-                    <RootNavigator />
-                  </SplashGate>
-                </ActiveWorkspaceProvider>
-              </AuthProvider>
-            </UrqlProvider>
-          </DbProvider>
-        </NavigationThemeBridge>
-      )}
-    </ThemeProvider>
+    <KeyboardProvider>
+      <ThemeProvider>
+        {boot.phase === "error" ? (
+          <LocalStorageRecovery
+            canReset={boot.source === "database"}
+            onRetry={startBoot}
+          />
+        ) : (
+          <NavigationThemeBridge>
+            <DbProvider>
+              <UrqlProvider value={client}>
+                <AuthProvider>
+                  <ActiveWorkspaceProvider>
+                    <SyncTriggers />
+                    <SplashGate>
+                      <RootNavigator />
+                    </SplashGate>
+                  </ActiveWorkspaceProvider>
+                </AuthProvider>
+              </UrqlProvider>
+            </DbProvider>
+          </NavigationThemeBridge>
+        )}
+      </ThemeProvider>
+    </KeyboardProvider>
   );
 }
 
