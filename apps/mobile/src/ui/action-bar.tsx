@@ -41,7 +41,7 @@ export const ActionBar = ({ children, note }: ActionBarProps) => {
           <AppText
             accessibilityLiveRegion="polite"
             color="secondaryText"
-            role="caption"
+            variant="caption"
             style={styles.note}
           >
             {note}

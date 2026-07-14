@@ -13,6 +13,8 @@ type ListRowProps = {
   disabled?: boolean;
   /** Overrides the accessibility label when the visible text is not enough. */
   accessibilityLabel?: string;
+  /** Role for option rows (radio/checkbox); defaults to button when pressable. */
+  accessibilityRole?: "button" | "radio" | "checkbox";
   /** Draw a separator under the row (all but the last row of a section). */
   separator?: boolean;
 };
@@ -28,16 +30,21 @@ export const ListRow = ({
   destructive = false,
   disabled = false,
   accessibilityLabel,
+  accessibilityRole,
   separator = false,
 }: ListRowProps) => {
   const { theme } = useTheme();
   const titleColor = destructive ? theme.colors.destructive : theme.colors.text;
+  const role = accessibilityRole ?? (onPress ? "button" : undefined);
+  const isChoice = role === "radio" || role === "checkbox";
 
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? title}
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityState={{ disabled, selected }}
+      accessibilityRole={role}
+      accessibilityState={
+        isChoice ? { checked: selected, disabled } : { disabled, selected }
+      }
       disabled={disabled || !onPress}
       onPress={onPress}
       style={({ pressed }) => [
