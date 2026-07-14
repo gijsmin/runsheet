@@ -138,4 +138,20 @@ describe("listAttendees filtering", () => {
       [],
     );
   });
+
+  it("filters to rows with unsynced local work", () => {
+    const db = makeTestDb();
+    seedAttendee(db, "a-1", { syncStatus: "synced" });
+    seedAttendee(db, "a-2", { syncStatus: "pending" });
+    seedAttendee(db, "a-3", { syncStatus: "failed" });
+    expect(
+      listAttendees(db, {
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        pendingSyncOnly: true,
+      })
+        .map((row) => row.localId)
+        .sort(),
+    ).toEqual(["a-2", "a-3"]);
+  });
 });

@@ -1,10 +1,16 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocalQuery } from "@/db/use-local-query";
 import type { AppError } from "@/lib/app-error";
+import { kv } from "@/lib/kv";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { traceCountedOperation } from "@/observability/tracing";
 import type { AttendeeListRowModel } from "../attendee.types";
-import type { StatusFilterValue } from "../lib/attendee-presentation";
+import {
+  type AttendeeFilterModel,
+  DEFAULT_ATTENDEE_FILTER,
+  parseAttendeeFilter,
+  serializeAttendeeFilter,
+} from "../lib/attendee-filter-model";
 import { listAttendees } from "../repositories/attendee-repository";
 
 export type AttendeesListState = {
@@ -12,50 +18,70 @@ export type AttendeesListState = {
   error: AppError | null;
   search: string;
   setSearch: (value: string) => void;
-  statusFilter: StatusFilterValue;
-  setStatusFilter: (value: StatusFilterValue) => void;
-  guestlistFilter: string | null;
-  setGuestlistFilter: (value: string | null) => void;
+  filter: AttendeeFilterModel;
+  setFilter: (value: AttendeeFilterModel) => void;
 };
 
+const filterKey = (eventId: string) => `runsheet.attendeeFilters.${eventId}`;
+
 /**
- * SQLite-backed attendee list state. The search input updates immediately;
- * only the database query is debounced.
+ * SQLite-backed attendee list state. The search input updates immediately; only
+ * the database query is debounced. Sheet filters (status / guestlist /
+ * pending-sync) persist per event via kv, so switching events restores its
+ * last filters and switching back is stable.
  */
 export const useAttendeesList = (
   workspaceId: string | null,
   eventId: string | null,
 ): AttendeesListState => {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilterValue>("all");
-  const [guestlistFilter, setGuestlistFilter] = useState<string | null>(null);
+  const [filter, setFilterState] = useState<AttendeeFilterModel>(
+    DEFAULT_ATTENDEE_FILTER,
+  );
   const debouncedSearch = useDebouncedValue(search, 150);
 
-  const filter = useMemo(() => {
+  useEffect(() => {
+    setFilterState(
+      eventId
+        ? parseAttendeeFilter(kv.get(filterKey(eventId)))
+        : DEFAULT_ATTENDEE_FILTER,
+    );
+  }, [eventId]);
+
+  const setFilter = useCallback(
+    (next: AttendeeFilterModel) => {
+      setFilterState(next);
+      if (eventId) kv.set(filterKey(eventId), serializeAttendeeFilter(next));
+    },
+    [eventId],
+  );
+
+  const listFilter = useMemo(() => {
     if (!workspaceId || !eventId) return null;
     return {
       workspaceId,
       eventId,
       ...(debouncedSearch.trim().length > 0 ? { search: debouncedSearch } : {}),
-      ...(statusFilter !== "all" && statusFilter !== "checked-in"
-        ? { status: statusFilter }
+      ...(filter.status !== "all" && filter.status !== "checked-in"
+        ? { status: filter.status }
         : {}),
-      ...(statusFilter === "checked-in" ? { checkedIn: true } : {}),
-      ...(guestlistFilter ? { guestlistId: guestlistFilter } : {}),
+      ...(filter.status === "checked-in" ? { checkedIn: true } : {}),
+      ...(filter.guestlistId ? { guestlistId: filter.guestlistId } : {}),
+      ...(filter.pendingSyncOnly ? { pendingSyncOnly: true } : {}),
     };
-  }, [workspaceId, eventId, debouncedSearch, statusFilter, guestlistFilter]);
+  }, [workspaceId, eventId, debouncedSearch, filter]);
 
   const query = useLocalQuery(
     (db) =>
-      filter
+      listFilter
         ? traceCountedOperation(
             "mobile.attendee_list.load",
             "db.list_load",
-            () => listAttendees(db, filter),
+            () => listAttendees(db, listFilter),
             { phase: "render" },
           )
         : [],
-    [filter],
+    [listFilter],
     eventId ? [`attendees:${eventId}`] : [],
   );
 
@@ -64,9 +90,7 @@ export const useAttendeesList = (
     error: query.error,
     search,
     setSearch,
-    statusFilter,
-    setStatusFilter,
-    guestlistFilter,
-    setGuestlistFilter,
+    filter,
+    setFilter,
   };
 };

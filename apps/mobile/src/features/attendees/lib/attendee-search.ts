@@ -1,5 +1,5 @@
 import type { SQL } from "drizzle-orm";
-import { and, eq, like, sql } from "drizzle-orm";
+import { and, eq, like, ne, sql } from "drizzle-orm";
 import { attendees, checkIns } from "@/db/schema";
 import type { AttendeeStatusValue } from "../attendee.types";
 
@@ -10,6 +10,8 @@ export type AttendeeListFilter = {
   status?: AttendeeStatusValue;
   checkedIn?: boolean;
   search?: string;
+  /** Only rows with unsynced local work (pending / failed / conflict). */
+  pendingSyncOnly?: boolean;
 };
 
 /** Escapes LIKE wildcards so user input matches literally. */
@@ -40,6 +42,9 @@ export const buildAttendeeListWhere = (filter: AttendeeListFilter): SQL => {
   if (filter.checkedIn !== undefined) {
     const existsActive = sql`EXISTS (SELECT 1 FROM ${checkIns} WHERE ${checkIns.attendeeId} = ${attendees.id})`;
     conditions.push(filter.checkedIn ? existsActive : sql`NOT ${existsActive}`);
+  }
+  if (filter.pendingSyncOnly) {
+    conditions.push(ne(attendees.syncStatus, "synced"));
   }
 
   const combined = and(...conditions);
