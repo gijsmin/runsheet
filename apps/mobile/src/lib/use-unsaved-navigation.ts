@@ -1,42 +1,50 @@
 import { useNavigation } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  type PreventRemoveAction,
+  usePreventRemove,
+} from "@/ui/use-prevent-remove";
 
-/** Intercepts stack, gesture, and Android back navigation while a form is dirty. */
+/**
+ * Confirms before leaving a dirty form. Built on usePreventRemove (not a bare
+ * `beforeRemove` listener) so react-native-screens holds the native screen
+ * until the user decides — a bare listener lets native pop the screen while JS
+ * blocks it, which is unsupported in native-stack and logs "removed natively
+ * but didn't get removed from JS state".
+ *
+ * While dirty, the blocked navigation action is captured and a confirm dialog
+ * is shown. `discard` (and the programmatic `allowNext` used after a
+ * successful save) lift the guard for one navigation by setting `bypass`,
+ * which drops preventRemove to false on the next render; an effect then
+ * replays the captured action past the now-open guard.
+ */
 export const useUnsavedNavigation = (dirty: boolean) => {
   const navigation = useNavigation();
-  const bypassNext = useRef(false);
-  const [pendingAction, setPendingAction] = useState<
-    Parameters<typeof navigation.dispatch>[0] | null
-  >(null);
+  const [pendingAction, setPendingAction] =
+    useState<PreventRemoveAction | null>(null);
+  const [bypass, setBypass] = useState(false);
 
-  useEffect(
-    () =>
-      navigation.addListener("beforeRemove", (event) => {
-        if (bypassNext.current) {
-          bypassNext.current = false;
-          return;
-        }
-        if (!dirty) return;
-        event.preventDefault();
-        setPendingAction(event.data.action);
-      }),
-    [dirty, navigation],
-  );
+  usePreventRemove(dirty && !bypass, ({ data }) => {
+    setPendingAction(data.action);
+  });
 
-  const allowNext = useCallback(() => {
-    bypassNext.current = true;
-  }, []);
-
-  const discard = useCallback(() => {
+  useEffect(() => {
+    if (!bypass) return;
     const action = pendingAction;
     setPendingAction(null);
-    if (action) {
-      bypassNext.current = true;
-      navigation.dispatch(action);
-    }
-  }, [navigation, pendingAction]);
+    setBypass(false);
+    if (action) navigation.dispatch(action);
+  }, [bypass, pendingAction, navigation]);
 
+  const allowNext = useCallback(() => setBypass(true), []);
+  const discard = useCallback(() => setBypass(true), []);
   const stay = useCallback(() => setPendingAction(null), []);
 
-  return { allowNext, discard, stay, visible: pendingAction !== null };
+  return {
+    allowNext,
+    discard,
+    stay,
+    // Suppressed while bypassing so a successful save doesn't flash the dialog.
+    visible: pendingAction !== null && !bypass,
+  };
 };
