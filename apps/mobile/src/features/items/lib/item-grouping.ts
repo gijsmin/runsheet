@@ -34,6 +34,13 @@ export type ItemGroup = {
    */
   removableUnsentIds: readonly string[];
   removableServerIds: readonly string[];
+  /**
+   * Declined-then-revoked units, oldest first — invisible in every count, but
+   * a quantity increase reuses them before creating new rows so a unit's
+   * identity survives a decline + re-grant cycle (the server's reactivation
+   * rule). Only synced units qualify: reactivation addresses server ids.
+   */
+  reactivatableIds: readonly string[];
 };
 
 const groupKey = (unit: AssignedUnit): string =>
@@ -44,29 +51,38 @@ const isSynced = (unit: AssignedUnit): boolean => unit.pendingOp !== "assign";
 
 /**
  * Groups an attendee's units by (item, date). Declined and revoked units are
- * excluded — they are not an assignment any more, and showing them as "0 of 1"
- * would read as an error rather than a decision already taken.
+ * excluded from every visible count — they are not an assignment any more, and
+ * showing them as "0 of 1" would read as an error rather than a decision
+ * already taken — but they ride along as `reactivatableIds` so a quantity
+ * increase can reuse them. A group with nothing visible does not render.
  */
 export const groupAssignedUnits = (
   units: readonly AssignedUnit[],
 ): readonly ItemGroup[] => {
   const groups = new Map<string, AssignedUnit[]>();
   for (const unit of units) {
-    if (unit.status === "DECLINED" || unit.status === "REVOKED") continue;
     const key = groupKey(unit);
     const existing = groups.get(key);
     if (existing) existing.push(unit);
     else groups.set(key, [unit]);
   }
 
-  return [...groups.entries()].map(([key, rows]) => {
+  const models: ItemGroup[] = [];
+  for (const [key, rows] of groups.entries()) {
     // Oldest first, so "issue two of five" always picks the same two — a stable
     // order is the difference between a retry and a divergence.
-    const ordered = [...rows].sort((a, b) =>
+    const all = [...rows].sort((a, b) =>
       a.createdAt === b.createdAt
         ? a.id.localeCompare(b.id)
         : a.createdAt.localeCompare(b.createdAt),
     );
+    const inactive = all.filter(
+      (unit) => unit.status === "DECLINED" || unit.status === "REVOKED",
+    );
+    const ordered = all.filter(
+      (unit) => unit.status !== "DECLINED" && unit.status !== "REVOKED",
+    );
+    if (ordered.length === 0) continue;
     const first = ordered[0];
     const approved = ordered.filter((unit) => unit.status === "APPROVED");
     const issued = approved.filter((unit) => unit.issuedAt !== null);
@@ -75,8 +91,14 @@ export const groupAssignedUnits = (
     const removable = [...ordered]
       .filter((unit) => unit.issuedAt === null)
       .reverse();
+    // Declined before revoked, oldest first within each — the server's
+    // reactivation preference.
+    const reactivatable = [
+      ...inactive.filter((unit) => unit.status === "DECLINED"),
+      ...inactive.filter((unit) => unit.status === "REVOKED"),
+    ].filter(isSynced);
 
-    return {
+    models.push({
       key,
       itemId: first?.itemId ?? "",
       itemName: first?.itemName ?? "",
@@ -101,13 +123,21 @@ export const groupAssignedUnits = (
         .filter((unit) => !isSynced(unit))
         .map((unit) => unit.id),
       removableServerIds: removable.filter(isSynced).map((unit) => unit.id),
-    };
-  });
+      reactivatableIds: reactivatable.map((unit) => unit.id),
+    });
+  }
+  return models;
 };
 
 export type QuantityPlan =
   | { kind: "noop" }
-  | { kind: "assign"; quantity: number }
+  | {
+      kind: "increase";
+      /** Declined/revoked units to restore to approved before creating new ones. */
+      reactivateIds: readonly string[];
+      /** Fresh units to assign after reactivation is exhausted. */
+      assignQuantity: number;
+    }
   | {
       kind: "remove";
       /** Cancel these from the queued assign — the server never saw them. */
@@ -120,18 +150,31 @@ export type QuantityPlan =
  * Turns "make it three" into the operations that get there.
  *
  * The floor is the issued count: an issued wristband is on someone's wrist, and
- * no quantity edit may take it back. Removal prefers units that were never sent
- * — cancelling a queued assign is cheaper and safer than asking the server to
- * delete a row it may not have created yet.
+ * no quantity edit may take it back. An increase reuses declined-then-revoked
+ * units (oldest first) before assigning new ones — the server's reactivation
+ * rule, which preserves each unit's identity — but only when the operator may
+ * approve items, since reactivation is an approval. Removal prefers units that
+ * were never sent — cancelling a queued assign is cheaper and safer than asking
+ * the server to delete a row it may not have created yet.
  */
 export const planQuantityChange = (
   group: ItemGroup,
   target: number,
+  options: { canReactivate: boolean },
 ): QuantityPlan => {
   const safeTarget = Math.max(group.issued, Math.max(0, Math.trunc(target)));
   const delta = safeTarget - group.assigned;
   if (delta === 0) return { kind: "noop" };
-  if (delta > 0) return { kind: "assign", quantity: delta };
+  if (delta > 0) {
+    const reactivateIds = options.canReactivate
+      ? group.reactivatableIds.slice(0, delta)
+      : [];
+    return {
+      kind: "increase",
+      reactivateIds,
+      assignQuantity: delta - reactivateIds.length,
+    };
+  }
 
   const drop = -delta;
   const unsentIds = group.removableUnsentIds.slice(0, drop);

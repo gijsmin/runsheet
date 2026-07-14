@@ -79,10 +79,18 @@ export const classifyDispatchError = (
       if (
         operationType === "ATTENDEE_RESTORE" ||
         operationType === "ATTENDEE_APPROVE" ||
-        operationType === "ATTENDEE_DECLINE"
+        operationType === "ATTENDEE_DECLINE" ||
+        operationType === "ITEM_ASSIGN" ||
+        operationType === "ITEM_REMOVE" ||
+        operationType === "ITEM_APPROVE" ||
+        operationType === "ITEM_DECLINE" ||
+        operationType === "ITEM_ISSUE" ||
+        operationType === "ITEM_UNDO_ISSUE"
       ) {
-        // Domain rejection (e.g. the guestlist was archived) — a visible
-        // failure the user retries or discards, not a client-bug quarantine.
+        // Domain rejection — e.g. an ASSIGNED_ITEM_INVALID_TRANSITION because
+        // another operator moved the unit first, or an archived guestlist.
+        // A visible failure the user retries or discards (discard rolls the
+        // optimistic state back), not a client-bug quarantine.
         return "permanent";
       }
       return "needs_review";

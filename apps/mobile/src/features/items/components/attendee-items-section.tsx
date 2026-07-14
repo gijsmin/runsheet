@@ -61,6 +61,21 @@ export const AttendeeItemsSection = ({
   const [editing, setEditing] = useState<ItemGroup | null>(null);
 
   const itemById = new Map(catalog.map((item) => [item.id, item]));
+  // The bulk action earns its place only when it covers more than any single
+  // row's own control — i.e. eligible units span several groups.
+  const withPending = canIssue && canReviewHere;
+  const involvedGroups = groups.filter(
+    (group) =>
+      group.issuableIds.length + (withPending ? group.pendingIds.length : 0) >
+      0,
+  );
+  const bulkPendingCount = withPending
+    ? involvedGroups.reduce((sum, group) => sum + group.pendingIds.length, 0)
+    : 0;
+  const bulkIssueCount =
+    involvedGroups.reduce((sum, group) => sum + group.issuableIds.length, 0) +
+    bulkPendingCount;
+  const showIssueAll = canIssue && involvedGroups.length > 1;
   const dateLabel = (eventDateId: string | null): string | null => {
     if (!eventDateId) return null;
     const date = dates.find((candidate) => candidate.id === eventDateId);
@@ -111,6 +126,7 @@ export const AttendeeItemsSection = ({
                   `Approved ${group.itemName}`,
                 )
               }
+              onApproveAndIssue={() => actions.approveAndIssue(group)}
               onDecline={() =>
                 actions.unitAction(
                   "ITEM_DECLINE",
@@ -140,11 +156,29 @@ export const AttendeeItemsSection = ({
                   );
                 }
               }}
-              separator={index < groups.length - 1}
+              separator={index < groups.length - 1 || showIssueAll}
               theme={theme}
             />
           ))
         )}
+        {showIssueAll ? (
+          <View style={styles.bulk}>
+            <Button
+              accessibilityLabel={
+                bulkPendingCount > 0
+                  ? "Approve and issue all available items"
+                  : "Issue all remaining items"
+              }
+              label={
+                bulkPendingCount > 0
+                  ? "Approve & issue all available"
+                  : `Issue all (${bulkIssueCount})`
+              }
+              onPress={() => actions.issueAll(groups, withPending)}
+              variant="secondary"
+            />
+          </View>
+        ) : null}
       </Section>
 
       <AddItemSheet
@@ -185,6 +219,7 @@ type ItemRowProps = {
   theme: ReturnType<typeof useTheme>["theme"];
   onEdit: (() => void) | undefined;
   onApprove: () => void;
+  onApproveAndIssue: () => void;
   onDecline: () => void;
   onIssuedChange: (issued: number) => void;
 };
@@ -200,6 +235,7 @@ const ItemRow = ({
   theme,
   onEdit,
   onApprove,
+  onApproveAndIssue,
   onDecline,
   onIssuedChange,
 }: ItemRowProps) => {
@@ -273,14 +309,28 @@ const ItemRow = ({
         ) : null}
       </View>
 
-      {group.awaitingApproval > 0 && canApprove ? (
+      {group.pendingIds.length > 0 && canApprove ? (
         <View style={styles.approval}>
-          <Button
-            accessibilityLabel={`Approve ${group.itemName}`}
-            label="Approve"
-            onPress={onApprove}
-            variant="secondary"
-          />
+          {canIssue ? (
+            // The door-side override: approve and hand over in one tap. The
+            // decline path stays beside it for a rejected request.
+            <Button
+              accessibilityLabel={`Approve and issue ${group.itemName}`}
+              label={
+                group.pendingIds.length > 1
+                  ? `Approve & issue ${group.pendingIds.length}`
+                  : "Approve & issue"
+              }
+              onPress={onApproveAndIssue}
+            />
+          ) : (
+            <Button
+              accessibilityLabel={`Approve ${group.itemName}`}
+              label="Approve"
+              onPress={onApprove}
+              variant="secondary"
+            />
+          )}
           <Button
             accessibilityLabel={`Decline ${group.itemName}`}
             label="Decline"
@@ -296,6 +346,7 @@ const ItemRow = ({
 const styles = StyleSheet.create({
   approval: { flexDirection: "row", gap: 8, justifyContent: "flex-end" },
   body: { flex: 1 },
+  bulk: { paddingHorizontal: 16, paddingVertical: 10 },
   empty: { paddingHorizontal: 16, paddingVertical: 14 },
   identity: {
     alignItems: "center",

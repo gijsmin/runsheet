@@ -58,6 +58,26 @@ describe("groupAssignedUnits", () => {
     ).toEqual([]);
   });
 
+  it("carries declined-then-revoked units as reactivatable, invisible to counts", () => {
+    const group = only([
+      unit({ id: "u-live" }),
+      unit({ id: "u-revoked", status: "REVOKED" }),
+      unit({
+        id: "u-declined",
+        status: "DECLINED",
+        createdAt: "2026-07-01T11:00:00.000Z",
+      }),
+      unit({
+        id: "u-unsent-declined",
+        status: "DECLINED",
+        pendingOp: "assign",
+      }),
+    ]);
+    expect(group.assigned).toBe(1);
+    // Declined before revoked, and never a unit the server has not seen.
+    expect(group.reactivatableIds).toEqual(["u-declined", "u-revoked"]);
+  });
+
   it("won't offer to issue a unit the server has never heard of", () => {
     // Issuing addresses server ids, and a unit assigned offline has none yet.
     const group = only([
@@ -122,6 +142,7 @@ describe("itemGroupSummary", () => {
 });
 
 describe("planQuantityChange", () => {
+  const noReactivate = { canReactivate: false };
   const group = only([
     unit({ id: "u-1", issuedAt: "2026-07-01T12:00:00.000Z" }),
     unit({ id: "u-2" }),
@@ -129,20 +150,45 @@ describe("planQuantityChange", () => {
   ]);
 
   it("assigns the difference when going up", () => {
-    expect(planQuantityChange(group, 5)).toEqual({
-      kind: "assign",
-      quantity: 2,
+    expect(planQuantityChange(group, 5, noReactivate)).toEqual({
+      kind: "increase",
+      reactivateIds: [],
+      assignQuantity: 2,
+    });
+  });
+
+  it("reuses declined-then-revoked units before assigning new ones", () => {
+    const reusable = only([
+      unit({ id: "u-live" }),
+      unit({ id: "u-declined", status: "DECLINED" }),
+      unit({
+        id: "u-revoked",
+        status: "REVOKED",
+        createdAt: "2026-07-01T09:00:00.000Z",
+      }),
+    ]);
+    expect(planQuantityChange(reusable, 4, { canReactivate: true })).toEqual({
+      kind: "increase",
+      reactivateIds: ["u-declined", "u-revoked"],
+      assignQuantity: 1,
+    });
+    // Reactivation is an approval; without the permission it assigns fresh
+    // units and leaves the decided ones alone.
+    expect(planQuantityChange(reusable, 4, noReactivate)).toEqual({
+      kind: "increase",
+      reactivateIds: [],
+      assignQuantity: 3,
     });
   });
 
   it("cancels unsent units before asking the server to remove anything", () => {
     // There is nothing on the server to remove for a unit it never received.
-    expect(planQuantityChange(group, 2)).toEqual({
+    expect(planQuantityChange(group, 2, noReactivate)).toEqual({
       kind: "remove",
       unsentIds: ["u-local"],
       serverIds: [],
     });
-    expect(planQuantityChange(group, 1)).toEqual({
+    expect(planQuantityChange(group, 1, noReactivate)).toEqual({
       kind: "remove",
       unsentIds: ["u-local"],
       serverIds: ["u-2"],
@@ -150,12 +196,12 @@ describe("planQuantityChange", () => {
   });
 
   it("clamps at the issued count — an issued item is already on a wrist", () => {
-    expect(planQuantityChange(group, 0)).toEqual({
+    expect(planQuantityChange(group, 0, noReactivate)).toEqual({
       kind: "remove",
       unsentIds: ["u-local"],
       serverIds: ["u-2"],
     });
-    expect(planQuantityChange(group, -4)).toEqual({
+    expect(planQuantityChange(group, -4, noReactivate)).toEqual({
       kind: "remove",
       unsentIds: ["u-local"],
       serverIds: ["u-2"],
@@ -163,6 +209,8 @@ describe("planQuantityChange", () => {
   });
 
   it("does nothing when nothing changed", () => {
-    expect(planQuantityChange(group, 3)).toEqual({ kind: "noop" });
+    expect(planQuantityChange(group, 3, noReactivate)).toEqual({
+      kind: "noop",
+    });
   });
 });

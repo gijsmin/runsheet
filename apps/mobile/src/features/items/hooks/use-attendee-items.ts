@@ -117,14 +117,34 @@ export const useItemActions = (target: ItemActionTarget) => {
     [target.localId, target.canApprove, settle],
   );
 
-  /** Applies a target quantity to an existing row: assign more, or drop unissued. */
+  /**
+   * Applies a target quantity to an existing row. An increase reactivates
+   * declined/revoked units first (an approval, so only with `item.approve`)
+   * and assigns the remainder; a decrease drops unissued units, cancelling
+   * queued assigns before asking the server to remove anything.
+   */
   const setQuantity = useCallback(
     (group: ItemGroup, item: CatalogItem, quantity: number) => {
-      const plan = planQuantityChange(group, quantity);
+      const plan = planQuantityChange(group, quantity, {
+        canReactivate: target.canApprove,
+      });
       if (plan.kind === "noop") return;
 
-      if (plan.kind === "assign") {
-        assign(item, group.eventDateId, plan.quantity);
+      if (plan.kind === "increase") {
+        if (plan.reactivateIds.length > 0) {
+          applyUnitOperationLocal(getDb(), "ITEM_APPROVE", {
+            attendeeLocalId: target.localId,
+            itemId: group.itemId,
+            eventDateId: group.eventDateId,
+            unitIds: plan.reactivateIds,
+            idempotencyKey: newLocalId(),
+          });
+        }
+        if (plan.assignQuantity > 0) {
+          assign(item, group.eventDateId, plan.assignQuantity);
+          return;
+        }
+        settle(`Added ${plan.reactivateIds.length} ${group.itemName}`);
         return;
       }
       if (plan.unsentIds.length > 0) {
@@ -148,7 +168,76 @@ export const useItemActions = (target: ItemActionTarget) => {
         `Removed ${plan.unsentIds.length + plan.serverIds.length} ${group.itemName}`,
       );
     },
-    [assign, settle, target.localId],
+    [assign, settle, target.localId, target.canApprove],
+  );
+
+  /**
+   * The door-side override: approve a group's pending units and issue every
+   * unit that is (or just became) issuable, in one tap. Two queued operations,
+   * FIFO-ordered so the server approves before it issues — the same
+   * composition the dashboard check-in page performs.
+   */
+  const approveAndIssue = useCallback(
+    (group: ItemGroup) => {
+      const issueIds = [...group.pendingIds, ...group.issuableIds];
+      if (group.pendingIds.length > 0) {
+        applyUnitOperationLocal(getDb(), "ITEM_APPROVE", {
+          attendeeLocalId: target.localId,
+          itemId: group.itemId,
+          eventDateId: group.eventDateId,
+          unitIds: group.pendingIds,
+          idempotencyKey: newLocalId(),
+        });
+      }
+      if (issueIds.length > 0) {
+        applyUnitOperationLocal(getDb(), "ITEM_ISSUE", {
+          attendeeLocalId: target.localId,
+          itemId: group.itemId,
+          eventDateId: group.eventDateId,
+          unitIds: issueIds,
+          idempotencyKey: newLocalId(),
+        });
+      }
+      settle(`Issued ${issueIds.length} ${group.itemName}`);
+    },
+    [target.localId, settle],
+  );
+
+  /**
+   * Issues everything issuable across all groups — and, when the operator may
+   * approve items, folds pending units in first ("Approve & issue all
+   * available"). Each group keeps its own operations so coalescing and replay
+   * behave exactly like single-group actions.
+   */
+  const issueAll = useCallback(
+    (groups: readonly ItemGroup[], withPending: boolean) => {
+      let issuedCount = 0;
+      for (const group of groups) {
+        const pendingIds = withPending ? group.pendingIds : [];
+        const issueIds = [...pendingIds, ...group.issuableIds];
+        if (pendingIds.length > 0) {
+          applyUnitOperationLocal(getDb(), "ITEM_APPROVE", {
+            attendeeLocalId: target.localId,
+            itemId: group.itemId,
+            eventDateId: group.eventDateId,
+            unitIds: pendingIds,
+            idempotencyKey: newLocalId(),
+          });
+        }
+        if (issueIds.length > 0) {
+          applyUnitOperationLocal(getDb(), "ITEM_ISSUE", {
+            attendeeLocalId: target.localId,
+            itemId: group.itemId,
+            eventDateId: group.eventDateId,
+            unitIds: issueIds,
+            idempotencyKey: newLocalId(),
+          });
+          issuedCount += issueIds.length;
+        }
+      }
+      if (issuedCount > 0) settle(`Issued ${issuedCount} items`);
+    },
+    [target.localId, settle],
   );
 
   const unitAction = useCallback(
@@ -171,5 +260,5 @@ export const useItemActions = (target: ItemActionTarget) => {
     [target.localId, settle],
   );
 
-  return { assign, setQuantity, unitAction };
+  return { assign, setQuantity, unitAction, approveAndIssue, issueAll };
 };
