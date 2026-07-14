@@ -1,4 +1,3 @@
-import * as Haptics from "expo-haptics";
 import { useCallback, useRef } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
@@ -9,6 +8,7 @@ import { devLog } from "@/lib/dev-log";
 import { newLocalId } from "@/lib/ids";
 import { refreshOutboxCounts } from "@/sync/push-runner";
 import { runSync } from "@/sync/sync-coordinator";
+import { haptic } from "@/ui/haptics";
 import {
   checkInLocal,
   undoCheckInLocal,
@@ -61,9 +61,7 @@ export const useCheckInAction = (target: CheckInTarget) => {
           checkedInByName: byName,
         });
         if (result === "applied") {
-          void Haptics.notificationAsync(
-            Haptics.NotificationFeedbackType.Success,
-          );
+          haptic.success();
           AccessibilityInfo.announceForAccessibility(
             `Checked in ${target.attendeeName}`,
           );
@@ -91,7 +89,7 @@ export const useCheckInAction = (target: CheckInTarget) => {
           idempotencyKey: newLocalId(),
         });
         if (result === "queued" || result === "cancelled-unsent") {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          haptic.impact();
           AccessibilityInfo.announceForAccessibility(
             `Undid check-in for ${target.attendeeName}`,
           );
