@@ -1,10 +1,11 @@
 import { Stack, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
 import { AttendeeForm } from "@/features/attendees/components/attendee-form";
+import { PermissionLostScreen } from "@/features/attendees/components/permission-lost-screen";
 import {
   useEventDates,
   useEventGuestlists,
@@ -39,15 +40,15 @@ export default function CreateAttendeeScreen() {
     ? canOpenAttendeeRoute(activeEvent.permissions, "create")
     : false;
 
-  useEffect(() => {
-    if (!activeEvent || canCreate) return;
-    router.replace({
-      pathname: "/attendees",
-      params: { notice: "You no longer have permission to add attendees." },
-    });
-  }, [activeEvent, canCreate, router]);
-
-  if (activeEvent && !canCreate) return null;
+  if (activeEvent && !canCreate) {
+    return (
+      <PermissionLostScreen
+        message="You no longer have permission to add attendees."
+        onBeforeLeave={navigationGuard.allowNext}
+        title="New attendee"
+      />
+    );
+  }
 
   if (!activeEvent || !workspace || !accountId) {
     return (

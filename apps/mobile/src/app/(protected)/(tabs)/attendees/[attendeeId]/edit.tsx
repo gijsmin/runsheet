@@ -1,10 +1,11 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
 import { AttendeeForm } from "@/features/attendees/components/attendee-form";
+import { PermissionLostScreen } from "@/features/attendees/components/permission-lost-screen";
 import { useAttendeeDetail } from "@/features/attendees/hooks/use-attendee-detail";
 import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
 import {
@@ -41,21 +42,20 @@ export default function EditAttendeeScreen() {
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
   const canEdit = canOpenAttendeeRoute(permissions, "edit");
 
-  useEffect(() => {
-    if (detail === undefined) return;
-    if (detail && canEdit) return;
-    router.replace({
-      pathname: "/attendees",
-      params: {
-        notice: detail
-          ? "You no longer have permission to edit attendees."
-          : "That attendee is no longer available.",
-      },
-    });
-  }, [detail, canEdit, router]);
-
   if (detail === undefined) return <Screen>{null}</Screen>;
-  if (detail === null || !canEdit) return null;
+  if (detail === null || !canEdit) {
+    return (
+      <PermissionLostScreen
+        message={
+          detail
+            ? "You no longer have permission to edit attendees."
+            : "That attendee is no longer available."
+        }
+        onBeforeLeave={navigationGuard.allowNext}
+        title="Edit attendee"
+      />
+    );
+  }
   if (!workspace || !accountId) {
     return (
       <Screen>
