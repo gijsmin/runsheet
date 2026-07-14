@@ -26,9 +26,20 @@ export const AttendeeListRowItem = memo(
       theme.scheme,
       theme.colors.mutedText,
     );
-    const label = `${row.name}${row.guestlistName ? `, ${row.guestlistName}` : ""}${
-      row.checkedIn ? ", checked in" : ""
-    }`;
+    // Announce the operationally-meaningful fields to VoiceOver, in order.
+    const label = [
+      row.name,
+      row.displayId,
+      row.guestlistName,
+      row.status === "PENDING"
+        ? "awaiting approval"
+        : row.status === "DECLINED"
+          ? "declined"
+          : null,
+      row.checkedIn ? "checked in" : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
 
     return (
       <Pressable

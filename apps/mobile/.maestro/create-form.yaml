@@ -1,0 +1,24 @@
+# Create form: native fields render, input works, and a dirty form is protected
+# from data loss. The Name field autoFocuses.
+#
+# Note: the full discard *dialog* is raised only by a committed pop (header back
+# button). On the dev client that button is covered by the floating dev-menu
+# gear, so it can't be driven here — the dialog logic is covered by unit tests
+# (use-unsaved-navigation). What this flow proves is the safety property: an
+# edge-swipe back on a dirty form is intercepted and the typed data is kept.
+appId: events.runsheet.mobile
+---
+- launchApp
+- assertVisible: "Attendees"
+- tapOn: "Add attendee"
+- assertVisible: "New attendee"
+- assertVisible: "Name"
+- takeScreenshot: 08-create-form
+- tapOn: "Name"
+- inputText: "Maestro Test"
+- takeScreenshot: 09-create-typed
+# Edge-swipe back on the dirty form: the guard cancels the pop and keeps data.
+- back
+- assertVisible: "New attendee"
+- assertVisible: "Maestro Test"
+- takeScreenshot: 10-dirty-guard-held
