@@ -34,19 +34,23 @@ describe("checkInActionBarModel", () => {
     ).toBe("none");
   });
 
-  it("targets the next un-checked date, labelling it when multi-date", () => {
-    expect(
-      checkInActionBarModel({
-        status: "APPROVED",
-        canPerform: true,
-        canUndo: true,
-        dates,
-        checkedInDateIds: new Set(["d1"]),
-      }),
-    ).toEqual({ kind: "checkIn", dateId: "d2", label: "Check in · Sat" });
+  it("hands a multi-date attendee to its rows, whatever is already checked in", () => {
+    // A sticky bar would have to pick one of the dates, and the operator can't
+    // tell which — so there is no sticky bar at all.
+    for (const checkedIn of [[], ["d1"], ["d1", "d2"]]) {
+      expect(
+        checkInActionBarModel({
+          status: "APPROVED",
+          canPerform: true,
+          canUndo: true,
+          dates,
+          checkedInDateIds: new Set(checkedIn),
+        }),
+      ).toEqual({ kind: "rows" });
+    }
   });
 
-  it("uses a plain Check in label for a single date", () => {
+  it("gives a single date one sticky action", () => {
     expect(
       checkInActionBarModel({
         status: "APPROVED",
@@ -56,9 +60,6 @@ describe("checkInActionBarModel", () => {
         checkedInDateIds: new Set(),
       }),
     ).toEqual({ kind: "checkIn", dateId: "d1", label: "Check in" });
-  });
-
-  it("offers undo only for a fully-checked single date", () => {
     expect(
       checkInActionBarModel({
         status: "APPROVED",
@@ -68,19 +69,9 @@ describe("checkInActionBarModel", () => {
         checkedInDateIds: new Set(["d1"]),
       }),
     ).toEqual({ kind: "undo", dateId: "d1", label: "Undo check-in" });
-    // Multi-date fully checked in → no single primary action.
-    expect(
-      checkInActionBarModel({
-        status: "APPROVED",
-        canPerform: true,
-        canUndo: true,
-        dates,
-        checkedInDateIds: new Set(["d1", "d2"]),
-      }).kind,
-    ).toBe("none");
   });
 
-  it("neutralises the action without check-in permission", () => {
+  it("states a reason instead of offering an action the role can't take", () => {
     expect(
       checkInActionBarModel({
         status: "APPROVED",
@@ -90,6 +81,26 @@ describe("checkInActionBarModel", () => {
         checkedInDateIds: new Set(),
       }),
     ).toEqual({ kind: "none", reason: expect.stringContaining("role") });
+    // Undo-only: the rows still own it, so an undo is reachable.
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: false,
+        canUndo: true,
+        dates,
+        checkedInDateIds: new Set(["d1"]),
+      }),
+    ).toEqual({ kind: "rows" });
+    // Single date, checked in, no undo permission: nothing to offer.
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: false,
+        dates: [{ id: "d1", label: "Fri" }],
+        checkedInDateIds: new Set(["d1"]),
+      }),
+    ).toEqual({ kind: "none", reason: "Checked in." });
   });
 
   it("falls back to a single Event target when there are no dates", () => {

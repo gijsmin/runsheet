@@ -121,6 +121,9 @@ export const AttendeeDetailView = ({
     detail.status === "PENDING" &&
     (canApprove || canDecline);
 
+  // Exactly one surface owns the check-in action. A multi-date attendee has no
+  // sticky bar at all — its dates own their own rows — so the footer is free for
+  // the approval decision, which is what actually unblocks check-in.
   const renderFooter = () => {
     if (showApproval) {
       return (
@@ -138,18 +141,7 @@ export const AttendeeDetailView = ({
         </ActionBar>
       );
     }
-    if (action.kind === "none") {
-      return (
-        <ActionBar note={action.reason}>
-          <Button
-            disabled
-            label="Check in"
-            onPress={() => {}}
-            variant="ghost"
-          />
-        </ActionBar>
-      );
-    }
+    if (action.kind !== "checkIn" && action.kind !== "undo") return null;
     return (
       <ActionBar>
         <Button
@@ -228,10 +220,23 @@ export const AttendeeDetailView = ({
         />
 
         <CheckInPanel
+          canPerform={permissions.includes("checkin.perform")}
+          canUndo={permissions.includes("checkin.undo")}
           dates={dates}
           detail={detail}
-          {...(action.kind !== "none" ? { primaryDateId: action.dateId } : {})}
+          mode={
+            action.kind === "rows"
+              ? "rows"
+              : action.kind === "none"
+                ? "blocked"
+                : "sticky"
+          }
+          onCheckIn={checkInAction.checkIn}
+          onUndo={checkInAction.undo}
           timezone={timezone}
+          {...(action.kind === "none" && !showApproval
+            ? { blockedReason: action.reason }
+            : {})}
         />
 
         <Section title="Contact">

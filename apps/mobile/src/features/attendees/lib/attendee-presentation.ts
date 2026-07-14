@@ -84,13 +84,24 @@ export const rowMeta = (row: {
   return base;
 };
 
+const ROLE_BLOCKED = "Check-in isn’t allowed for your role.";
+
 /**
- * The single primary check-in action for the sticky bar. Multi-date attendees
- * target the next un-checked date; the per-date section owns the rest. A `none`
- * action carries a plain-language reason for its neutral disabled button.
+ * Who owns the check-in action.
+ *
+ * `rows` — a multi-date attendee. Every date carries its own action, aligned to
+ * its own row. A single sticky button would have to pick one of the dates, and
+ * the operator cannot tell which; that ambiguity is what this replaces.
+ *
+ * `checkIn` / `undo` — a single-date attendee. The sticky bar owns it, and the
+ * date row shows status only.
+ *
+ * `none` — unavailable, with a plain-language reason. The reason is a line
+ * inside the check-in section, never a faded button pretending to be an action.
  */
 export type CheckInAction =
   | { kind: "none"; reason: string }
+  | { kind: "rows" }
   | { kind: "checkIn"; dateId: string; label: string }
   | { kind: "undo"; dateId: string; label: string };
 
@@ -111,22 +122,21 @@ export const checkInActionBarModel = (args: {
       reason: "Only approved attendees can be checked in.",
     };
   }
+  if (!args.canPerform && !args.canUndo) {
+    return { kind: "none", reason: ROLE_BLOCKED };
+  }
+
   const dates =
     args.dates.length > 0 ? args.dates : [{ id: "", label: "Event" }];
-  const multiDate = dates.length > 1;
-  const next = dates.find((date) => !args.checkedInDateIds.has(date.id));
-  if (next) {
-    if (!args.canPerform) {
-      return { kind: "none", reason: "Check-in isn’t allowed for your role." };
-    }
-    return {
-      kind: "checkIn",
-      dateId: next.id,
-      label: multiDate ? `Check in · ${next.label}` : "Check in",
-    };
+  if (dates.length > 1) return { kind: "rows" };
+
+  const only = dates[0] ?? { id: "", label: "Event" };
+  if (args.checkedInDateIds.has(only.id)) {
+    return args.canUndo
+      ? { kind: "undo", dateId: only.id, label: "Undo check-in" }
+      : { kind: "none", reason: "Checked in." };
   }
-  if (!multiDate && args.canUndo) {
-    return { kind: "undo", dateId: dates[0]?.id ?? "", label: "Undo check-in" };
-  }
-  return { kind: "none", reason: "Checked in." };
+  return args.canPerform
+    ? { kind: "checkIn", dateId: only.id, label: "Check in" }
+    : { kind: "none", reason: ROLE_BLOCKED };
 };

@@ -1,5 +1,4 @@
 import { StyleSheet, View } from "react-native";
-import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { Button } from "@/ui/button";
 import { DeliveryStatus } from "@/ui/delivery-status";
@@ -7,49 +6,51 @@ import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
 import { AppText } from "@/ui/text";
 import type { EventDateRow } from "../hooks/use-attendee-detail";
-import { useCheckInAction } from "../hooks/use-check-in-action";
 import { formatEventDate } from "../lib/format-event-date";
 import type { AttendeeDetailModel } from "../repositories/attendee-repository";
 
 type CheckInPanelProps = {
   detail: AttendeeDetailModel;
   dates: readonly EventDateRow[];
-  timezone?: string;
-  /** The date whose action lives in the sticky bar; its row shows status only. */
-  primaryDateId?: string;
+  timezone: string;
+  /**
+   * `rows` — a multi-date attendee: each date carries its own aligned action.
+   * `sticky` — a single date: the footer owns the action, rows show status only.
+   * `blocked` — no action anywhere; `blockedReason` says why.
+   */
+  mode: "rows" | "sticky" | "blocked";
+  blockedReason?: string;
+  canPerform: boolean;
+  canUndo: boolean;
+  onCheckIn: (eventDateId: string | null) => void;
+  onUndo: (eventDateId: string | null) => void;
 };
 
 /**
- * Check-in state and actions per event date. Every action is an immediate
- * local transaction + durable outbox operation; pending state is visibly
- * distinct from server-confirmed state.
+ * Check-in state per event date. Every action is an immediate local transaction
+ * plus a durable outbox operation — the row flips the moment it is tapped, and
+ * only a blocked delivery adds the offline cloud beside it.
  */
 export const CheckInPanel = ({
   detail,
   dates,
   timezone,
-  primaryDateId,
+  mode,
+  blockedReason,
+  canPerform,
+  canUndo,
+  onCheckIn,
+  onUndo,
 }: CheckInPanelProps) => {
-  const permissions = useEventPermissions(detail.eventId);
   const connected = isConnected(useSyncStatus());
-  const { checkIn, undo } = useCheckInAction({
-    localId: detail.localId,
-    eventId: detail.eventId,
-    attendeeName: detail.name,
-  });
 
-  const canPerform = permissions.includes("checkin.perform");
-  const canUndo = permissions.includes("checkin.undo");
-  const checkInAllowed = detail.status === "APPROVED";
-
-  const attendedDates =
-    dates.length > 0
-      ? dates.filter((date) => detail.eventDateIds.includes(date.id))
-      : [];
-  const rows =
-    attendedDates.length > 0
-      ? attendedDates
-      : [{ id: "", startsAt: "", endsAt: "", name: null } as EventDateRow];
+  const attended = dates.filter((date) =>
+    detail.eventDateIds.includes(date.id),
+  );
+  const rows: readonly EventDateRow[] =
+    attended.length > 0
+      ? attended
+      : [{ id: "", startsAt: "", endsAt: "", name: null }];
 
   return (
     <Section title="Check-in">
@@ -61,7 +62,8 @@ export const CheckInPanel = ({
         const label =
           date.id === ""
             ? "Event"
-            : (date.name ?? formatEventDate(date.startsAt, timezone ?? "UTC"));
+            : (date.name ?? formatEventDate(date.startsAt, timezone));
+
         return (
           <View key={date.id || "event"} style={styles.row}>
             <View style={styles.rowInfo}>
@@ -80,43 +82,58 @@ export const CheckInPanel = ({
                     ) : null}
                   </View>
                   <AppText color="secondaryText" variant="caption">
-                    {formatEventDate(
-                      activeCheckIn.checkedInAt,
-                      timezone ?? "UTC",
-                      { dateStyle: "medium", timeStyle: "short" },
-                    )}
+                    {formatEventDate(activeCheckIn.checkedInAt, timezone, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
                   </AppText>
                 </>
               ) : (
                 <Status kind="neutral" label="Not checked in" />
               )}
             </View>
-            {date.id === primaryDateId
-              ? null
-              : activeCheckIn
-                ? canUndo && (
-                    <Button
-                      label="Undo"
-                      onPress={() => undo(dateId)}
-                      variant="secondary"
-                    />
-                  )
-                : canPerform && (
-                    <Button
-                      disabled={!checkInAllowed}
-                      label="Check in"
-                      onPress={() => checkIn(dateId)}
-                    />
-                  )}
+
+            {mode === "rows" ? (
+              <View style={styles.action}>
+                {activeCheckIn
+                  ? canUndo && (
+                      <Button
+                        accessibilityLabel={`Undo check-in, ${label}`}
+                        label="Undo"
+                        onPress={() => onUndo(dateId)}
+                        variant="secondary"
+                      />
+                    )
+                  : canPerform && (
+                      <Button
+                        accessibilityLabel={`Check in, ${label}`}
+                        label="Check in"
+                        onPress={() => onCheckIn(dateId)}
+                      />
+                    )}
+              </View>
+            ) : null}
           </View>
         );
       })}
+
+      {blockedReason ? (
+        <View style={styles.note}>
+          <AppText color="secondaryText" variant="caption">
+            {blockedReason}
+          </AppText>
+        </View>
+      ) : null}
     </Section>
   );
 };
 
 const styles = StyleSheet.create({
+  // A fixed action column keeps every button on the same left edge, so no button
+  // can look like it belongs to the row above or below it.
+  action: { alignItems: "flex-end", minWidth: 96 },
   checkedIn: { alignItems: "center", flexDirection: "row", gap: 8 },
+  note: { paddingBottom: 12, paddingHorizontal: 16, paddingTop: 4 },
   row: {
     alignItems: "center",
     flexDirection: "row",
