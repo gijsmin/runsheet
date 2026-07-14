@@ -448,6 +448,7 @@ export type CreateAttendeeInput = {
 
 export type CreateAttendeeRemarkInput = {
   body: Scalars['String']['input'];
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type CreateCustomFieldInput = {

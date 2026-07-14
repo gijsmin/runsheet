@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { ensureAccountIsolation } from "@/db/maintenance";
-import { attendees, events, outboxOperations } from "@/db/schema";
+import {
+  attendeeRelations,
+  attendeeRemarks,
+  attendees,
+  events,
+  outboxOperations,
+} from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import { getAttendeeDetail } from "@/features/attendees/repositories/attendee-repository";
 import { createAttendeeLocal } from "@/features/attendees/repositories/attendee-write-repository";
@@ -166,12 +172,16 @@ describe("runPull", () => {
       null,
       100,
       false,
+      false,
+      false,
     );
     expect(transport.fetchEventChanges).toHaveBeenNthCalledWith(
       2,
       "ev-1",
       "c-1",
       100,
+      false,
+      false,
       false,
     );
   });
@@ -200,6 +210,8 @@ describe("runPull", () => {
       "ev-1",
       "c-1",
       100,
+      false,
+      false,
       false,
     );
     expect(db.select().from(attendees).all()).toHaveLength(2);
@@ -315,6 +327,73 @@ describe("runPull", () => {
     expect(db.select().from(attendees).all()).toHaveLength(1);
     expect(db.select().from(outboxOperations).all()).toHaveLength(1);
     expect(restricted.fetchEventChanges).not.toHaveBeenCalled();
+  });
+
+  it("asks for remarks and relations only with their view permissions, evicting on loss", async () => {
+    const db = makeTestDb();
+    const granted = pagedTransport([
+      {
+        nodes: [
+          attendeeNode("a1", {
+            remarks: [
+              {
+                id: "r-1",
+                body: "Gate B",
+                createdAt: "2026-07-02T09:00:00.000Z",
+                updatedAt: "2026-07-02T09:00:00.000Z",
+                createdBy: null,
+                createdByTitle: null,
+              },
+            ],
+            relatedAttendees: [
+              { relationType: "plus_one", attendee: { id: "a2" } },
+            ],
+          }),
+          attendeeNode("a2"),
+        ],
+        endCursor: "c-1",
+        hasNextPage: false,
+      },
+    ]);
+    vi.mocked(granted.fetchEventScope).mockResolvedValue({
+      ...scopePayload,
+      event: {
+        ...scopePayload.event,
+        permissions: [
+          "attendee.view",
+          "attendee.remarks.view",
+          "attendee.related.view",
+        ],
+      },
+    });
+    await runPull(db, granted, pullScope);
+
+    expect(granted.fetchEventChanges).toHaveBeenCalledWith(
+      "ev-1",
+      null,
+      100,
+      false,
+      true,
+      true,
+    );
+    expect(db.select().from(attendeeRemarks).all()).toHaveLength(1);
+    expect(db.select().from(attendeeRelations).all()).toHaveLength(1);
+
+    // Both view permissions revoked: cached copies are a leak — clear them.
+    const revoked = pagedTransport([
+      { nodes: [], endCursor: null, hasNextPage: false },
+    ]);
+    await runPull(db, revoked, pullScope);
+    expect(revoked.fetchEventChanges).toHaveBeenCalledWith(
+      "ev-1",
+      "c-1",
+      100,
+      false,
+      false,
+      false,
+    );
+    expect(db.select().from(attendeeRemarks).all()).toEqual([]);
+    expect(db.select().from(attendeeRelations).all()).toEqual([]);
   });
 
   it("removes events omitted by an authoritative workspace overview", async () => {

@@ -67,6 +67,21 @@ export type ItemAssignPayload = {
 export type ItemUnitsPayload = { unitIds: readonly string[] };
 
 /**
+ * Payload of REMARK_CREATE. `remarkLocalId` is the placeholder row this
+ * compose materialized; the ack drops it and adopts the server's remarks.
+ */
+export type RemarkCreatePayload = {
+  remarkLocalId: string;
+  body: string;
+};
+
+/** Payload of REMARK_UPDATE — targets a SERVER remark id, absolute body. */
+export type RemarkUpdatePayload = {
+  remarkServerId: string;
+  body: string;
+};
+
+/**
  * Pre-edit snapshot of the fields an update touched, plus the server version
  * the edit was based on — the anchor for conflict detection.
  */
@@ -156,6 +171,14 @@ const payloadSchemas = {
   ITEM_DECLINE: itemUnitsSchema,
   ITEM_ISSUE: itemUnitsSchema,
   ITEM_UNDO_ISSUE: itemUnitsSchema,
+  // Create duplicates on a blind replay, so its transport call carries the
+  // operation's idempotency key; update is an absolute body and converges.
+  REMARK_CREATE: z
+    .object({ remarkLocalId: z.string().min(1), body: z.string().min(1) })
+    .strict(),
+  REMARK_UPDATE: z
+    .object({ remarkServerId: z.string().min(1), body: z.string().min(1) })
+    .strict(),
 } satisfies Record<OutboxOperationType, z.ZodType>;
 
 const baselineSchema = z
@@ -203,6 +226,10 @@ export const operationKeyFor = (
     case "ITEM_DECLINE":
     case "ITEM_ISSUE":
     case "ITEM_UNDO_ISSUE":
+    // Remark operations key on the individual remark, so edits to one remark
+    // coalesce while different remarks queue independently.
+    case "REMARK_CREATE":
+    case "REMARK_UPDATE":
       return `${type}:${entityLocalId}:${scope ?? ""}`;
   }
 };

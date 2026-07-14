@@ -9,6 +9,10 @@ import {
   outboxOperations,
 } from "@/db/schema";
 import { mergeAssignedItems } from "@/features/items/repositories/assigned-item-repository";
+import {
+  mergeAttendeeRelations,
+  mergeAttendeeRemarks,
+} from "./attendee-remark-repository";
 import { recordConflict } from "@/sync/conflict-repository";
 import { planDirtyRowMerge } from "@/sync/merge";
 import { listOperationsForEntity } from "@/sync/outbox-repository";
@@ -536,6 +540,8 @@ const adoptDirtyRemoteChildren = (
   }
 
   mergeAssignedItems(tx, scope, [{ localId, node }]);
+  mergeAttendeeRemarks(tx, scope, [{ localId, node }]);
+  mergeAttendeeRelations(tx, scope, [{ localId, node }]);
 
   const locallyUndoneDates = new Set(
     operations
@@ -596,6 +602,8 @@ const replaceCleanChildRows = (
   }
 
   mergeAssignedItems(tx, scope, rows);
+  mergeAttendeeRemarks(tx, scope, rows);
+  mergeAttendeeRelations(tx, scope, rows);
 
   // Adopt the server's active check-ins wholesale for clean rows; pending
   // local check-ins only exist on rows the caller skipped above.

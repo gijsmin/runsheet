@@ -435,6 +435,7 @@ input CreateAttendeeInput {
 
 input CreateAttendeeRemarkInput {
   body: String!
+  clientOperationId: String
 }
 
 input CreateCustomFieldInput {

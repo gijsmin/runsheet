@@ -95,4 +95,26 @@ export type PushTransport = {
   undoIssueAssignedItems: (
     args: WithItems & { assignedItemIds: readonly string[] },
   ) => Promise<SyncAttendeeNode>;
+
+  /**
+   * Remark writes. `withRemarks` mirrors `withItems`: the remarks field throws
+   * without `attendee.remarks.view`, and the ack needs it to swap the local
+   * placeholder for the server's row. Create carries the operation id (a blind
+   * replay would otherwise duplicate the remark); update is an absolute body.
+   */
+  createAttendeeRemark: (
+    args: WithItems & {
+      attendeeServerId: string;
+      clientOperationId: string;
+      body: string;
+      withRemarks: boolean;
+    },
+  ) => Promise<SyncAttendeeNode>;
+  updateAttendeeRemark: (
+    args: WithItems & {
+      remarkServerId: string;
+      body: string;
+      withRemarks: boolean;
+    },
+  ) => Promise<SyncAttendeeNode>;
 };

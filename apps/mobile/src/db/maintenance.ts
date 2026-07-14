@@ -5,11 +5,14 @@ import {
   appMeta,
   assignedItems,
   attendeeCustomFieldValues,
+  attendeeRelations,
+  attendeeRemarks,
   attendees,
   checkIns,
   eventDates,
   events,
   guestlists,
+  items,
   outboxOperations,
   syncConflicts,
   workspaceCache,
@@ -38,8 +41,11 @@ export const wipeAllLocalData = (db: AppDb): void => {
     tx.delete(syncConflicts).run();
     tx.delete(checkIns).run();
     tx.delete(assignedItems).run();
+    tx.delete(attendeeRemarks).run();
+    tx.delete(attendeeRelations).run();
     tx.delete(attendeeCustomFieldValues).run();
     tx.delete(attendees).run();
+    tx.delete(items).run();
     tx.delete(guestlists).run();
     tx.delete(eventDates).run();
     tx.delete(events).run();
@@ -59,6 +65,7 @@ export const evictWorkspaceData = (db: AppDb, workspaceId: string): void => {
       .where(eq(syncConflicts.workspaceId, workspaceId))
       .run();
     tx.delete(attendees).where(eq(attendees.workspaceId, workspaceId)).run();
+    tx.delete(items).where(eq(items.workspaceId, workspaceId)).run();
     tx.delete(guestlists).where(eq(guestlists.workspaceId, workspaceId)).run();
     tx.delete(eventDates).where(eq(eventDates.workspaceId, workspaceId)).run();
     tx.delete(events).where(eq(events.workspaceId, workspaceId)).run();
@@ -79,6 +86,7 @@ export const evictEventData = (db: AppDb, eventId: string): void => {
       .run();
     tx.delete(syncConflicts).where(eq(syncConflicts.eventId, eventId)).run();
     tx.delete(attendees).where(eq(attendees.eventId, eventId)).run();
+    tx.delete(items).where(eq(items.eventId, eventId)).run();
     tx.delete(guestlists).where(eq(guestlists.eventId, eventId)).run();
     tx.delete(eventDates).where(eq(eventDates.eventId, eventId)).run();
     tx.delete(workspaceSyncState)

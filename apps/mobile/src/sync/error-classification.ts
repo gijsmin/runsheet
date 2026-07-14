@@ -85,7 +85,9 @@ export const classifyDispatchError = (
         operationType === "ITEM_APPROVE" ||
         operationType === "ITEM_DECLINE" ||
         operationType === "ITEM_ISSUE" ||
-        operationType === "ITEM_UNDO_ISSUE"
+        operationType === "ITEM_UNDO_ISSUE" ||
+        operationType === "REMARK_CREATE" ||
+        operationType === "REMARK_UPDATE"
       ) {
         // Domain rejection — e.g. an ASSIGNED_ITEM_INVALID_TRANSITION because
         // another operator moved the unit first, or an archived guestlist.

@@ -2,13 +2,18 @@ import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
 import { isLocalDataOwnedBy } from "@/db/maintenance";
-import { attendees, outboxOperations } from "@/db/schema";
+import { attendeeRemarks, attendees, outboxOperations } from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import {
   adoptServerCheckIn,
   applyAckNode,
 } from "@/features/attendees/repositories/attendee-ack";
+import {
+  mergeAttendeeRelations,
+  mergeAttendeeRemarks,
+} from "@/features/attendees/repositories/attendee-remark-repository";
 import { recomputeSyncStatusInTx } from "@/features/attendees/repositories/attendee-write-repository";
+import { eventHasPermission } from "@/features/events/repositories/event-repository";
 import { eventCanReadItems } from "@/features/items/lib/item-permissions";
 import {
   clearItemIntent,
@@ -43,6 +48,8 @@ import type {
   ItemAssignPayload,
   ItemUnitsPayload,
   OutboxRow,
+  RemarkCreatePayload,
+  RemarkUpdatePayload,
 } from "./outbox-types";
 import { parseBaseline, parsePayload } from "./outbox-types";
 import type { PushTransport } from "./push-transport.types";
@@ -189,6 +196,34 @@ const dispatch = async (
         withItems,
       });
     }
+    case "REMARK_CREATE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.createAttendeeRemark({
+        attendeeServerId: serverId,
+        clientOperationId: operation.idempotencyKey,
+        body: parsePayload<RemarkCreatePayload>(operation).body,
+        withItems,
+        withRemarks: eventHasPermission(
+          db,
+          operation.eventId,
+          "attendee.remarks.view",
+        ),
+      });
+    }
+    case "REMARK_UPDATE": {
+      const payload = parsePayload<RemarkUpdatePayload>(operation);
+      return transport.updateAttendeeRemark({
+        remarkServerId: payload.remarkServerId,
+        body: payload.body,
+        withItems,
+        withRemarks: eventHasPermission(
+          db,
+          operation.eventId,
+          "attendee.remarks.view",
+        ),
+      });
+    }
     default:
       // A rollback can leave operation types this build doesn't know. A plain
       // Error would classify as offline/retryable and loop forever — quarantine
@@ -283,12 +318,39 @@ const acknowledge = (
         parsePayload<AttendeeDecisionPayload>(operation).markedUnitIds,
       );
     }
+    if (operation.type === "REMARK_CREATE") {
+      // The placeholder made way for the server's row (in the merged response
+      // below); a response without remarks still clears it — the next pull
+      // carries the server's copy.
+      tx.delete(attendeeRemarks)
+        .where(
+          eq(
+            attendeeRemarks.id,
+            parsePayload<RemarkCreatePayload>(operation).remarkLocalId,
+          ),
+        )
+        .run();
+    }
+    if (operation.type === "REMARK_UPDATE") {
+      tx.update(attendeeRemarks)
+        .set({ pendingOp: null })
+        .where(
+          eq(
+            attendeeRemarks.id,
+            parsePayload<RemarkUpdatePayload>(operation).remarkServerId,
+          ),
+        )
+        .run();
+    }
     if (node) {
-      mergeAssignedItems(
-        tx,
-        { workspaceId: operation.workspaceId, eventId: operation.eventId },
-        [{ localId: operation.entityLocalId, node }],
-      );
+      const scope = {
+        workspaceId: operation.workspaceId,
+        eventId: operation.eventId,
+      };
+      const rows = [{ localId: operation.entityLocalId, node }];
+      mergeAssignedItems(tx, scope, rows);
+      mergeAttendeeRemarks(tx, scope, rows);
+      mergeAttendeeRelations(tx, scope, rows);
     }
     const acknowledgedVersion = node?.version ?? null;
     const nextUpdate = remaining.find(

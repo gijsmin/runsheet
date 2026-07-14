@@ -378,4 +378,122 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
     });
     expectGraphQLErrorCode(second, "CONFLICT");
   });
+
+  it("replays createAttendeeRemark by clientOperationId without a duplicate", async () => {
+    const id = await createAttendee("Replay Subject");
+    const operationId = "0f1e2d3c-4b5a-4978-8675-0123456789ab";
+    const send = () =>
+      postGraphQL<{ createAttendeeRemark: { remarks: RemarkRow[] } }>({
+        app: testApp.app,
+        query: ADD_REMARK,
+        variables: {
+          attendeeId: id,
+          input: { body: "Gate B only", clientOperationId: operationId },
+        },
+        headers: fixture.owner.auth,
+      });
+
+    const first = await send();
+    expectNoGraphQLErrors(first);
+    const replay = await send();
+    expectNoGraphQLErrors(replay);
+    expect(replay.data?.createAttendeeRemark.remarks).toHaveLength(1);
+
+    // The same operation id with a different body is a client bug, not a replay.
+    const mismatch = await postGraphQL({
+      app: testApp.app,
+      query: ADD_REMARK,
+      variables: {
+        attendeeId: id,
+        input: { body: "Different body", clientOperationId: operationId },
+      },
+      headers: fixture.owner.auth,
+    });
+    expectGraphQLErrorCode(mismatch, "CONFLICT");
+  });
+
+  it("bumps the attendee version on every remark and relation write", async () => {
+    const READ_VERSION = /* GraphQL */ `
+      query ReadVersion($id: ID!) {
+        attendee(id: $id) { id version }
+      }
+    `;
+    const ada = await createAttendee("Watermark");
+    const grace = await createAttendee("Counterpart");
+    const versionOf = async (): Promise<number> => {
+      const body = await postGraphQL<{ attendee: { version: number } }>({
+        app: testApp.app,
+        query: READ_VERSION,
+        variables: { id: ada },
+        headers: fixture.owner.auth,
+      });
+      expectNoGraphQLErrors(body);
+      return body.data?.attendee.version ?? -1;
+    };
+
+    // Each write must move the offline-sync watermark (mobileEventChanges
+    // keysets over updated_at), or devices never learn the child changed.
+    let version = await versionOf();
+
+    const added = await postGraphQL<{
+      createAttendeeRemark: { remarks: RemarkRow[] };
+    }>({
+      app: testApp.app,
+      query: ADD_REMARK,
+      variables: { attendeeId: ada, input: { body: "Watermark check" } },
+      headers: fixture.owner.auth,
+    });
+    expectNoGraphQLErrors(added);
+    const remarkId = added.data?.createAttendeeRemark.remarks[0]?.id ?? "";
+    let next = await versionOf();
+    expect(next).toBeGreaterThan(version);
+    version = next;
+
+    expectNoGraphQLErrors(
+      await postGraphQL({
+        app: testApp.app,
+        query: UPDATE_REMARK,
+        variables: { remarkId, input: { body: "Watermark check 2" } },
+        headers: fixture.owner.auth,
+      }),
+    );
+    next = await versionOf();
+    expect(next).toBeGreaterThan(version);
+    version = next;
+
+    expectNoGraphQLErrors(
+      await postGraphQL({
+        app: testApp.app,
+        query: DELETE_REMARK,
+        variables: { remarkId },
+        headers: fixture.owner.auth,
+      }),
+    );
+    next = await versionOf();
+    expect(next).toBeGreaterThan(version);
+    version = next;
+
+    expectNoGraphQLErrors(
+      await postGraphQL({
+        app: testApp.app,
+        query: ADD_RELATED,
+        variables: { attendeeId: ada, input: { relatedAttendeeId: grace } },
+        headers: fixture.owner.auth,
+      }),
+    );
+    next = await versionOf();
+    expect(next).toBeGreaterThan(version);
+    version = next;
+
+    expectNoGraphQLErrors(
+      await postGraphQL({
+        app: testApp.app,
+        query: REMOVE_RELATED,
+        variables: { attendeeId: ada, relatedAttendeeId: grace },
+        headers: fixture.owner.auth,
+      }),
+    );
+    next = await versionOf();
+    expect(next).toBeGreaterThan(version);
+  });
 });

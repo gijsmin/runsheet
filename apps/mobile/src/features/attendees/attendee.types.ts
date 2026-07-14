@@ -28,6 +28,20 @@ type SyncCheckInNode = {
   checkedInBy: { firstName: string | null; lastName: string | null } | null;
 };
 
+export type SyncRemarkNode = {
+  id: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: { firstName: string | null; lastName: string | null } | null;
+  createdByTitle: string | null;
+};
+
+export type SyncRelatedAttendeeNode = {
+  relationType: string | null;
+  attendee: { id: string };
+};
+
 /** Full attendee payload pulled from the server (initial page or change feed). */
 export type SyncAttendeeNode = {
   id: string;
@@ -52,6 +66,10 @@ export type SyncAttendeeNode = {
    */
   assignedItems?: readonly SyncAssignedItemNode[] | undefined;
   checkIns: readonly SyncCheckInNode[];
+  /** Same absent-vs-empty contract as assignedItems, gated `attendee.remarks.view`. */
+  remarks?: readonly SyncRemarkNode[] | undefined;
+  /** Same contract, gated `attendee.related.view`. */
+  relatedAttendees?: readonly SyncRelatedAttendeeNode[] | undefined;
 };
 
 export type SyncGuestlistNode = {

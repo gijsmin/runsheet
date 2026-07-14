@@ -49,6 +49,8 @@ export type SyncTransport = {
     after: string | null,
     first: number,
     withItems: boolean,
+    withRemarks: boolean,
+    withRelated: boolean,
   ) => Promise<ChangesPage>;
   /** The event's item catalog. Only callable with `item.view`. */
   fetchEventItems: (eventId: string) => Promise<readonly SyncItemNode[]>;

@@ -3,6 +3,7 @@ import type { AppDb } from "@/db/client";
 import {
   assignedItems,
   attendeeCustomFieldValues,
+  attendeeRemarks,
   attendees,
   checkIns,
   guestlists,
@@ -29,6 +30,8 @@ import type {
   ItemAssignPayload,
   ItemUnitsPayload,
   OutboxRow,
+  RemarkCreatePayload,
+  RemarkUpdatePayload,
 } from "@/sync/outbox-types";
 import {
   operationKeyFor,
@@ -449,6 +452,23 @@ export const discardFailedOperation = (
         tx.update(assignedItems)
           .set({ deletedLocally: 0, pendingOp: null })
           .where(inArray(assignedItems.id, [...payload.unitIds]))
+          .run();
+        break;
+      }
+      case "REMARK_CREATE": {
+        // The composed remark exists only on this device.
+        const payload = parsePayload<RemarkCreatePayload>(operation);
+        tx.delete(attendeeRemarks)
+          .where(eq(attendeeRemarks.id, payload.remarkLocalId))
+          .run();
+        break;
+      }
+      case "REMARK_UPDATE": {
+        // Release the row; the next pull restores the server's body.
+        const payload = parsePayload<RemarkUpdatePayload>(operation);
+        tx.update(attendeeRemarks)
+          .set({ pendingOp: null })
+          .where(eq(attendeeRemarks.id, payload.remarkServerId))
           .run();
         break;
       }

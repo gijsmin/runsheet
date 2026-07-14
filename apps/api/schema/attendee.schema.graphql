@@ -230,6 +230,7 @@ input SetAttendeeCustomFieldValuesInput {
 
 input CreateAttendeeRemarkInput {
   body: String!
+  clientOperationId: String
 }
 
 input UpdateAttendeeRemarkInput {

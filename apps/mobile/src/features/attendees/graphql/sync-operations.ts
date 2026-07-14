@@ -65,6 +65,11 @@ export const SyncAttendee = graphql(`
   }
 `);
 
+// Remarks and related attendees ride the PULL only (same throw-without-
+// permission contract as assignedItems, hence their own @include flags).
+// They are deliberately NOT part of the shared SyncAttendee fragment: every
+// push document spreads that fragment, and read-only children have nothing to
+// say in a mutation ack — the next pull carries them.
 const SyncEventChangesDocument = graphql(
   `
   query SyncEventChanges(
@@ -72,12 +77,31 @@ const SyncEventChangesDocument = graphql(
     $after: String
     $first: Int!
     $withItems: Boolean!
+    $withRemarks: Boolean!
+    $withRelated: Boolean!
   ) {
     mobileEventChanges(eventId: $eventId, after: $after, first: $first) {
       edges {
         cursor
         node {
           ...SyncAttendee
+          remarks @include(if: $withRemarks) {
+            id
+            body
+            createdAt
+            updatedAt
+            createdBy {
+              firstName
+              lastName
+            }
+            createdByTitle
+          }
+          relatedAttendees @include(if: $withRelated) {
+            relationType
+            attendee {
+              id
+            }
+          }
         }
       }
       pageInfo {

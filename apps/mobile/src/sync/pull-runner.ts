@@ -7,6 +7,10 @@ import {
   isLocalDataOwnedBy,
 } from "@/db/maintenance";
 import {
+  evictEventRelations,
+  evictEventRemarks,
+} from "@/features/attendees/repositories/attendee-remark-repository";
+import {
   applyPulledAttendees,
   sweepAbsentAttendees,
 } from "@/features/attendees/repositories/attendee-repository";
@@ -82,8 +86,11 @@ export const runPull = async (
   // `Event.items` is gated on `item.view` alone, and `Attendee.assignedItems`
   // *throws* without `item.view` or `item.assign` — so both are decided from the
   // permissions the scope pull just handed us, before anything asks for them.
+  // Remarks and relations follow the same throw-without-permission contract.
   const permissions = scopePayload.event.permissions;
   const withItems = canReadItems(permissions);
+  const withRemarks = permissions.includes("attendee.remarks.view");
+  const withRelated = permissions.includes("attendee.related.view");
   if (permissions.includes("item.view")) {
     const itemNodes = await transport.fetchEventItems(scope.eventId);
     if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
@@ -94,6 +101,10 @@ export const runPull = async (
     );
     emitInvalidation(`attendees:${scope.eventId}`);
   }
+  // Losing the view permission actively clears the local copies: cached
+  // internal notes under revoked access are a leak, not a convenience.
+  if (!withRemarks) evictEventRemarks(db, scope.eventId);
+  if (!withRelated) evictEventRelations(db, scope.eventId);
 
   const meta = getEventSyncMeta(db, scope.workspaceId, scope.eventId);
   const startedFromBeginning =
@@ -115,6 +126,8 @@ export const runPull = async (
       cursor,
       PAGE_SIZE,
       withItems,
+      withRemarks,
+      withRelated,
     );
     if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
     page += 1;

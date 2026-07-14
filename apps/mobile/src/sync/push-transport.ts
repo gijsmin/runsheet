@@ -4,10 +4,12 @@ import {
   SyncApproveAttendee,
   SyncCheckInAttendee,
   SyncCreateAttendee,
+  SyncCreateAttendeeRemark,
   SyncDeclineAttendee,
   SyncRestoreAttendee,
   SyncUndoCheckIn,
   SyncUpdateAttendee,
+  SyncUpdateAttendeeRemark,
 } from "@/features/attendees/graphql/push-operations";
 import {
   SyncApproveAssignedItems,
@@ -231,5 +233,40 @@ export const createPushTransport = (
       })
       .toPromise();
     return requireAttendee(result.error, result.data?.undoIssueAssignedItems);
+  },
+
+  createAttendeeRemark: async ({
+    attendeeServerId,
+    clientOperationId,
+    body,
+    withItems,
+    withRemarks,
+  }) => {
+    const result = await getClient()
+      .mutation(SyncCreateAttendeeRemark, {
+        attendeeId: attendeeServerId,
+        input: { body, clientOperationId },
+        withItems,
+        withRemarks,
+      })
+      .toPromise();
+    return requireAttendee(result.error, result.data?.createAttendeeRemark);
+  },
+
+  updateAttendeeRemark: async ({
+    remarkServerId,
+    body,
+    withItems,
+    withRemarks,
+  }) => {
+    const result = await getClient()
+      .mutation(SyncUpdateAttendeeRemark, {
+        remarkId: remarkServerId,
+        input: { body },
+        withItems,
+        withRemarks,
+      })
+      .toPromise();
+    return requireAttendee(result.error, result.data?.updateAttendeeRemark);
   },
 });

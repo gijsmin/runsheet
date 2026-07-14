@@ -29,6 +29,24 @@ export const parsePermissions = (json: string): readonly string[] => {
   }
 };
 
+/**
+ * Whether the event's last-synced permissions include a key. No cached row
+ * answers false: for permission-gated response fields that is "don't ask" —
+ * asking and being refused would fail the whole send.
+ */
+export const eventHasPermission = (
+  db: AppDb,
+  eventId: string,
+  key: string,
+): boolean => {
+  const rows = db
+    .select({ permissionsJson: events.permissionsJson })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .all();
+  return parsePermissions(rows[0]?.permissionsJson ?? "[]").includes(key);
+};
+
 /** Upserts the events overview page for a workspace. */
 export const upsertEventsOverview = (
   db: AppDb,

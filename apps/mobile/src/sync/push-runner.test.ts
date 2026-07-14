@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureAccountIsolation } from "@/db/maintenance";
 import {
   assignedItems,
+  attendeeRemarks,
   attendees,
   checkIns,
   guestlists,
@@ -10,6 +11,7 @@ import {
 } from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import { resolveConflictKeepLocal } from "@/features/attendees/repositories/attendee-conflict-actions";
+import { createRemarkLocal } from "@/features/attendees/repositories/attendee-remark-repository";
 import { applyPulledAttendees } from "@/features/attendees/repositories/attendee-repository";
 import {
   checkInLocal,
@@ -97,6 +99,12 @@ const okTransport = (
   ),
   issueAssignedItems: vi.fn(async () => serverNode("srv-new", { version: 3 })),
   undoIssueAssignedItems: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
+  createAttendeeRemark: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
+  updateAttendeeRemark: vi.fn(async () =>
     serverNode("srv-new", { version: 3 }),
   ),
   ...overrides,
@@ -775,6 +783,61 @@ describe("runPush", () => {
     await runPush(db, transport, scope);
     expect(transport.checkIn).not.toHaveBeenCalled();
     expect(transport.undoCheckIn).not.toHaveBeenCalled();
+  });
+
+  it("swaps a composed remark's placeholder for the server row on the ack", async () => {
+    const db = makeTestDb();
+    applyPulledAttendees(
+      db,
+      {
+        accountId: "user-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        syncGeneration: 1,
+        guestlistNamesById: new Map([["gl-1", "VIP"]]),
+      },
+      [serverNode("srv-1")],
+    );
+    createRemarkLocal(db, {
+      attendeeLocalId: "srv-1",
+      remarkLocalId: "local-r",
+      body: "Radio channel 4",
+      idempotencyKey: "idem-remark",
+    });
+
+    const transport = okTransport({
+      createAttendeeRemark: vi.fn(async () => ({
+        ...serverNode("srv-1", { version: 3 }),
+        remarks: [
+          {
+            id: "srv-remark-1",
+            body: "Radio channel 4",
+            createdAt: "2026-07-01T11:00:00.000Z",
+            updatedAt: "2026-07-01T11:00:00.000Z",
+            createdBy: { firstName: "Door", lastName: "Lead" },
+            createdByTitle: null,
+          },
+        ],
+      })),
+    });
+    await runPush(db, transport, scope);
+
+    expect(transport.createAttendeeRemark).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attendeeServerId: "srv-1",
+        clientOperationId: "idem-remark",
+        body: "Radio channel 4",
+      }),
+    );
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+    expect(db.select().from(attendeeRemarks).all()).toEqual([
+      expect.objectContaining({
+        id: "srv-remark-1",
+        body: "Radio channel 4",
+        createdByName: "Door Lead",
+        pendingOp: null,
+      }),
+    ]);
   });
 
   it("dispatches a combined decision and releases its unit marks on the ack", async () => {

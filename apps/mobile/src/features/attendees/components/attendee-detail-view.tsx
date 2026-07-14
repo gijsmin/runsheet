@@ -30,9 +30,11 @@ import {
 } from "../lib/attendee-presentation";
 import { formatEventDate } from "../lib/format-event-date";
 import { guestlistBarColor } from "../lib/guestlist-color";
+import { AttendeeRemarksSection } from "./attendee-remarks-section";
 import { AttendeeSyncIssuesCard } from "./attendee-sync-issues";
 import { CheckInPanel } from "./check-in-panel";
 import { CustomFieldValuesSection } from "./custom-field-values-section";
+import { RelatedAttendeesSection } from "./related-attendees-section";
 
 type AttendeeDetailViewProps = {
   localId: string;
@@ -269,6 +271,25 @@ export const AttendeeDetailView = ({
           />
         ) : null}
 
+        {permissions.includes("attendee.remarks.view") ? (
+          <AttendeeRemarksSection
+            attendeeLocalId={detail.localId}
+            eventId={detail.eventId}
+            permissions={permissions}
+            timezone={timezone}
+          />
+        ) : null}
+
+        <RelatedAttendeesSection
+          attendeeLocalId={detail.localId}
+          eventId={detail.eventId}
+        />
+
+        <CustomFieldValuesSection
+          customFields={detail.guestlist.customFields}
+          values={detail.customFieldValues}
+        />
+
         <Section title="Contact">
           <ListRow
             subtitle={detail.email ?? "No email"}
@@ -282,11 +303,6 @@ export const AttendeeDetailView = ({
               : {})}
           />
         </Section>
-
-        <CustomFieldValuesSection
-          customFields={detail.guestlist.customFields}
-          values={detail.customFieldValues}
-        />
       </Screen>
 
       <Dialog

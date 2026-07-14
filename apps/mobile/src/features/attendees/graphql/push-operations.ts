@@ -87,6 +87,73 @@ export const SyncDeclineAttendee = graphql.persisted<
   typeof SyncDeclineAttendeeDocument
 >("SyncDeclineAttendee", SyncDeclineAttendeeDocument);
 
+// Remark acks need the remarks list back (to swap the local placeholder for
+// the server's row), but the field throws without `attendee.remarks.view` —
+// so it rides its own flag, like assignedItems does on the shared fragment.
+const SyncCreateAttendeeRemarkDocument = graphql(
+  `
+  mutation SyncCreateAttendeeRemark(
+    $attendeeId: ID!
+    $input: CreateAttendeeRemarkInput!
+    $withItems: Boolean!
+    $withRemarks: Boolean!
+  ) {
+    createAttendeeRemark(attendeeId: $attendeeId, input: $input) {
+      ...SyncAttendee
+      remarks @include(if: $withRemarks) {
+        id
+        body
+        createdAt
+        updatedAt
+        createdBy {
+          firstName
+          lastName
+        }
+        createdByTitle
+      }
+    }
+  }
+`,
+  [SyncAttendee],
+);
+
+export const SyncCreateAttendeeRemark = graphql.persisted<
+  typeof SyncCreateAttendeeRemarkDocument
+>("SyncCreateAttendeeRemark", SyncCreateAttendeeRemarkDocument);
+
+const SyncUpdateAttendeeRemarkDocument = graphql(
+  `
+  mutation SyncUpdateAttendeeRemark(
+    $remarkId: ID!
+    $input: UpdateAttendeeRemarkInput!
+    $withItems: Boolean!
+    $withRemarks: Boolean!
+  ) {
+    updateAttendeeRemark(remarkId: $remarkId, input: $input) {
+      ...SyncAttendee
+      remarks @include(if: $withRemarks) {
+        id
+        body
+        createdAt
+        updatedAt
+        createdBy {
+          firstName
+          lastName
+        }
+        createdByTitle
+      }
+    }
+  }
+`,
+  [SyncAttendee],
+);
+
+// No clientOperationId: setting the same body twice converges, so blind
+// replays are safe. Create is different — it carries one in its input.
+export const SyncUpdateAttendeeRemark = graphql.persisted<
+  typeof SyncUpdateAttendeeRemarkDocument
+>("SyncUpdateAttendeeRemark", SyncUpdateAttendeeRemarkDocument);
+
 const SyncCheckInAttendeeDocument = graphql(
   `
   mutation SyncCheckInAttendee($attendeeId: ID!, $input: CheckInAttendeeInput!, $withItems: Boolean!) {

@@ -132,9 +132,23 @@ export const createSyncTransport = (
     };
   },
 
-  fetchEventChanges: async (eventId, after, first, withItems) => {
+  fetchEventChanges: async (
+    eventId,
+    after,
+    first,
+    withItems,
+    withRemarks,
+    withRelated,
+  ) => {
     const result = await getClient()
-      .query(SyncEventChanges, { eventId, after, first, withItems })
+      .query(SyncEventChanges, {
+        eventId,
+        after,
+        first,
+        withItems,
+        withRemarks,
+        withRelated,
+      })
       .toPromise();
     if (result.error) throw fromCombinedError(result.error);
     const connection = result.data?.mobileEventChanges;
@@ -166,6 +180,27 @@ export const createSyncTransport = (
                 createdAt: item.createdAt,
                 eventDate: item.eventDate ?? null,
                 item: { ...item.item, color: item.item.color ?? null },
+              })),
+            }
+          : {}),
+        // Same undefined-when-unasked contract for the other gated children.
+        ...(edge.node.remarks
+          ? {
+              remarks: edge.node.remarks.map((remark) => ({
+                id: remark.id,
+                body: remark.body,
+                createdAt: remark.createdAt,
+                updatedAt: remark.updatedAt,
+                createdBy: remark.createdBy ?? null,
+                createdByTitle: remark.createdByTitle ?? null,
+              })),
+            }
+          : {}),
+        ...(edge.node.relatedAttendees
+          ? {
+              relatedAttendees: edge.node.relatedAttendees.map((relation) => ({
+                relationType: relation.relationType ?? null,
+                attendee: { id: relation.attendee.id },
               })),
             }
           : {}),

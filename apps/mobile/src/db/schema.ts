@@ -29,7 +29,9 @@ export type OutboxOperationType =
   | "ITEM_APPROVE"
   | "ITEM_DECLINE"
   | "ITEM_ISSUE"
-  | "ITEM_UNDO_ISSUE";
+  | "ITEM_UNDO_ISSUE"
+  | "REMARK_CREATE"
+  | "REMARK_UPDATE";
 
 /** What a local assigned-item row is waiting to have applied on the server. */
 export type AssignedItemPendingOp =
@@ -286,6 +288,55 @@ export const assignedItems = sqliteTable(
     deletedLocally: integer("deleted_locally").notNull().default(0),
   },
   (table) => [index("assigned_items_attendee_idx").on(table.attendeeId)],
+);
+
+/**
+ * Team remarks on an attendee (internal-only text; gated by
+ * `attendee.remarks.view`). `id` doubles as the server id, exactly like
+ * assigned items: a remark composed on the device carries a client uuid and
+ * `pendingOp='create'` until its ack replaces it with the server's row. A pull
+ * never touches a row carrying a `pendingOp`.
+ */
+export const attendeeRemarks = sqliteTable(
+  "attendee_remarks",
+  {
+    id: text("id").primaryKey(),
+    attendeeId: text("attendee_id")
+      .notNull()
+      .references(() => attendees.id, { onDelete: "cascade" }),
+    workspaceId: text("workspace_id").notNull(),
+    eventId: text("event_id").notNull(),
+    body: text("body").notNull(),
+    createdByName: text("created_by_name"),
+    createdByTitle: text("created_by_title"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    pendingOp: text("pending_op").$type<"create" | "update">(),
+  },
+  (table) => [index("attendee_remarks_attendee_idx").on(table.attendeeId)],
+);
+
+/**
+ * Related-attendee links, read-only on the device and mirrored one-directional
+ * exactly as the server reads them (`Attendee.relatedAttendees`). Presentation
+ * joins the locally-synced counterpart attendee row; a counterpart missing
+ * locally (removed remotely, other guestlist filter) simply doesn't render.
+ */
+export const attendeeRelations = sqliteTable(
+  "attendee_relations",
+  {
+    attendeeId: text("attendee_id")
+      .notNull()
+      .references(() => attendees.id, { onDelete: "cascade" }),
+    /** The counterpart's SERVER id — joined against attendees.serverId. */
+    relatedAttendeeServerId: text("related_attendee_server_id").notNull(),
+    relationType: text("relation_type"),
+    workspaceId: text("workspace_id").notNull(),
+    eventId: text("event_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.attendeeId, table.relatedAttendeeServerId] }),
+  ],
 );
 
 /**

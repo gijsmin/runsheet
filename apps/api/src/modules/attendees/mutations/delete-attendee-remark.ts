@@ -2,8 +2,8 @@ import type { MutationResolvers } from "@generated/resolvers";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 import { requireAttendeeRemarkForMutation } from "../helpers/references";
-import { toAttendeeParent } from "../mapper";
 
 /**
  * Soft-deletes an attendee remark (`attendee.remarks.manage`; sets `deleted_at`,
@@ -29,10 +29,14 @@ export const deleteAttendeeRemarkResolver: NonNullable<
   });
   assertEventEditable(event);
 
-  await ctx.repos.attendeeRemarks.softDelete({
-    id: remark.id,
-    updatedBy: ctx.user.id,
+  await ctx.db.transaction(async ({ repos }) => {
+    await repos.attendeeRemarks.softDelete({
+      id: remark.id,
+      updatedBy: ctx.user.id,
+    });
+    // Child-table write: move the attendee's offline-sync watermark with it.
+    await repos.attendees.touch(attendee.id, { updatedBy: ctx.user.id });
   });
 
-  return toAttendeeParent(attendee);
+  return freshAttendeeParent(ctx, attendee.id);
 };
