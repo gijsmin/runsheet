@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme-provider";
 
@@ -52,29 +55,48 @@ export const Screen = ({
       }
     : undefined;
 
-  const body = scroll ? (
-    <ScrollView
-      contentContainerStyle={[
-        padStyle,
-        centered && styles.centeredContent,
-        widthStyle,
-      ]}
-      keyboardShouldPersistTaps="handled"
-      style={styles.fill}
-    >
-      {children}
-    </ScrollView>
-  ) : (
-    <View style={[styles.fill, padStyle, widthStyle]}>{children}</View>
-  );
+  const contentContainerStyle = [
+    padStyle,
+    centered && styles.centeredContent,
+    widthStyle,
+  ];
 
-  const content = form ? (
-    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-      {body}
-    </KeyboardAvoidingView>
-  ) : (
-    body
-  );
+  let content: ReactNode;
+  if (scroll && form) {
+    // Keeps the focused input above the keyboard (auto-scroll), which a plain
+    // KeyboardAvoidingView + ScrollView does not — recommended for forms.
+    content = (
+      <KeyboardAwareScrollView
+        bottomOffset={theme.layout.footerSpacing}
+        contentContainerStyle={contentContainerStyle}
+        keyboardShouldPersistTaps="handled"
+        style={styles.fill}
+      >
+        {children}
+      </KeyboardAwareScrollView>
+    );
+  } else if (scroll) {
+    content = (
+      <ScrollView
+        contentContainerStyle={contentContainerStyle}
+        keyboardShouldPersistTaps="handled"
+        style={styles.fill}
+      >
+        {children}
+      </ScrollView>
+    );
+  } else {
+    const inner = (
+      <View style={[styles.fill, padStyle, widthStyle]}>{children}</View>
+    );
+    content = form ? (
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+        {inner}
+      </KeyboardAvoidingView>
+    ) : (
+      inner
+    );
+  }
 
   return (
     <SafeAreaView

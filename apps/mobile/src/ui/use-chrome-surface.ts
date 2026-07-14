@@ -1,12 +1,18 @@
-import { isLiquidGlassAvailable } from "expo-glass-effect";
+import {
+  isGlassEffectAPIAvailable,
+  isLiquidGlassAvailable,
+} from "expo-glass-effect";
 import { Platform } from "react-native";
 import { featureFlags } from "@/config/feature-flags";
 import { type ChromeSurface, resolveChromeSurface } from "./chrome-surface";
 import { useAccessibilitySettings } from "./use-accessibility-settings";
 
-// Static for the process; the availability check is compiler/OS-version based.
+// Static for the process. isGlassEffectAPIAvailable guards iOS 26 beta builds
+// where the Liquid Glass runtime API is missing and GlassView would crash.
 const liquidGlassAvailable =
-  Platform.OS === "ios" ? isLiquidGlassAvailable() : false;
+  Platform.OS === "ios" &&
+  isLiquidGlassAvailable() &&
+  isGlassEffectAPIAvailable();
 
 /** Resolves the live chrome surface, reacting to the reduce-transparency setting. */
 export const useChromeSurface = (): ChromeSurface => {

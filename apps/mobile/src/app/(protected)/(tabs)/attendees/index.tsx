@@ -38,6 +38,9 @@ const ListEmpty = memo(
 );
 ListEmpty.displayName = "ListEmpty";
 
+// Stable reference — FlashList v2 is sensitive to prop identity.
+const keyExtractor = (item: AttendeeListRowModel) => item.localId;
+
 // Expo Router requires default exports for route files.
 export default function AttendeesScreen() {
   const { theme } = useTheme();
@@ -214,7 +217,7 @@ export default function AttendeesScreen() {
         ) : (
           <FlashList
             data={list.rows}
-            keyExtractor={(item) => item.localId}
+            keyExtractor={keyExtractor}
             ListEmptyComponent={
               <ListEmpty detail={emptyDetail} title={emptyTitle} />
             }
