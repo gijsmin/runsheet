@@ -1,0 +1,255 @@
+import { Stack, useRouter } from "expo-router";
+import { Linking, StyleSheet, View } from "react-native";
+import { useActiveEvent } from "@/features/events/hooks/use-active-event";
+import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
+import { userMessage } from "@/lib/app-error";
+import { useTheme } from "@/theme/theme-provider";
+import { ActionBar } from "@/ui/action-bar";
+import { Button } from "@/ui/button";
+import { IconButton } from "@/ui/icon-button";
+import { ListRow } from "@/ui/list-row";
+import { Screen } from "@/ui/screen";
+import { Section } from "@/ui/section";
+import { Status } from "@/ui/status";
+import { AppText } from "@/ui/text";
+import { useAttendeeDetail } from "../hooks/use-attendee-detail";
+import { useCheckInAction } from "../hooks/use-check-in-action";
+import {
+  checkInActionBarModel,
+  rowSyncBadge,
+} from "../lib/attendee-presentation";
+import { formatEventDate } from "../lib/format-event-date";
+import { guestlistBarColor } from "../lib/guestlist-color";
+import { AttendeeSyncIssuesCard } from "./attendee-sync-issues";
+import { CheckInPanel } from "./check-in-panel";
+import { CustomFieldValuesSection } from "./custom-field-values-section";
+
+const SYNC_BADGE_LABELS = {
+  pending: "Waiting to save",
+  failed: "Needs attention",
+  conflict: "Choose changes",
+} as const;
+
+type AttendeeDetailViewProps = {
+  localId: string;
+  /** Rendered inside a split-view pane — skips the stack header. */
+  embedded?: boolean;
+};
+
+/** The attendee detail body. Owned by the route shell and the tablet split pane. */
+export const AttendeeDetailView = ({
+  localId,
+  embedded = false,
+}: AttendeeDetailViewProps) => {
+  const { theme } = useTheme();
+  const router = useRouter();
+  const { detail, dates, error } = useAttendeeDetail(localId);
+  const { events } = useActiveEvent();
+  const permissions = useEventPermissions(detail?.eventId ?? null);
+  const checkInAction = useCheckInAction({
+    localId,
+    eventId: detail?.eventId ?? "",
+    attendeeName: detail?.name ?? "",
+  });
+
+  if (error) {
+    return (
+      <Screen>
+        <AppText color="destructive">{userMessage(error)}</AppText>
+      </Screen>
+    );
+  }
+  if (detail === undefined) return <Screen>{null}</Screen>;
+  if (detail === null) {
+    return (
+      <Screen>
+        {!embedded ? <Stack.Screen options={{ title: "Attendee" }} /> : null}
+        <View style={styles.missing}>
+          <AppText variant="bodyEmphasis">Attendee not found</AppText>
+          <AppText color="secondaryText" style={styles.missingDetail}>
+            It may have been removed from this event.
+          </AppText>
+        </View>
+      </Screen>
+    );
+  }
+
+  const canEdit = permissions.includes("attendee.update");
+  const badge = rowSyncBadge(detail.syncStatus, detail.deletedRemotely);
+  const timezone =
+    events.find((event) => event.id === detail.eventId)?.timezone ?? "UTC";
+  const markerColor = guestlistBarColor(
+    detail.guestlist.id,
+    null,
+    theme.scheme,
+    theme.colors.mutedText,
+  );
+
+  const attendedDates =
+    dates.length > 0
+      ? dates.filter((date) => detail.eventDateIds.includes(date.id))
+      : [];
+  const action = checkInActionBarModel({
+    status: detail.status,
+    canPerform: permissions.includes("checkin.perform"),
+    canUndo: permissions.includes("checkin.undo"),
+    dates: attendedDates.map((date) => ({
+      id: date.id,
+      label: date.name ?? formatEventDate(date.startsAt, timezone),
+    })),
+    checkedInDateIds: new Set(
+      detail.activeCheckIns.map((checkIn) => checkIn.eventDateId),
+    ),
+  });
+  const toDateId = (dateId: string) => (dateId === "" ? null : dateId);
+
+  const footer =
+    action.kind === "none" ? (
+      <ActionBar note={action.reason}>
+        <Button disabled label="Check in" onPress={() => {}} variant="ghost" />
+      </ActionBar>
+    ) : action.kind === "undo" ? (
+      <ActionBar>
+        <Button
+          label={action.label}
+          onPress={() => checkInAction.undo(toDateId(action.dateId))}
+          variant="secondary"
+        />
+      </ActionBar>
+    ) : (
+      <ActionBar>
+        <Button
+          label={action.label}
+          onPress={() => checkInAction.checkIn(toDateId(action.dateId))}
+        />
+      </ActionBar>
+    );
+
+  return (
+    <>
+      {!embedded ? (
+        <Stack.Screen
+          options={{
+            title: detail.displayId ?? "Attendee",
+            ...(canEdit
+              ? {
+                  headerRight: () => (
+                    <IconButton
+                      accessibilityLabel="Edit attendee"
+                      icon="create-outline"
+                      onPress={() =>
+                        router.push(`/attendees/${detail.localId}/edit`)
+                      }
+                    />
+                  ),
+                }
+              : {}),
+          }}
+        />
+      ) : null}
+      <Screen footer={footer} scroll>
+        <View style={styles.header}>
+          <AppText accessibilityRole="header" variant="screenTitle">
+            {detail.name}
+          </AppText>
+          <View style={styles.identityMeta}>
+            <View style={[styles.dot, { backgroundColor: markerColor }]} />
+            <AppText color="secondaryText" variant="secondaryBody">
+              {[detail.displayId ?? "Saving…", detail.guestlist.name]
+                .filter(Boolean)
+                .join(" · ")}
+            </AppText>
+          </View>
+          <View style={styles.headerStatus}>
+            <Status
+              kind={
+                detail.status === "APPROVED"
+                  ? "success"
+                  : detail.status === "DECLINED"
+                    ? "destructive"
+                    : "neutral"
+              }
+              label={
+                detail.status === "PENDING"
+                  ? "Awaiting approval"
+                  : detail.status === "DECLINED"
+                    ? "Declined"
+                    : "Approved"
+              }
+            />
+            {badge ? (
+              <Status
+                kind={badge === "failed" ? "destructive" : badge}
+                label={SYNC_BADGE_LABELS[badge]}
+              />
+            ) : null}
+          </View>
+        </View>
+
+        <AttendeeSyncIssuesCard
+          eventId={detail.eventId}
+          localId={detail.localId}
+          onChanged={() => {}}
+        />
+
+        <CheckInPanel
+          dates={dates}
+          detail={detail}
+          {...(action.kind !== "none" ? { primaryDateId: action.dateId } : {})}
+          timezone={timezone}
+        />
+
+        <Section title="Contact">
+          <ListRow
+            subtitle={detail.email ?? "No email"}
+            title="Email"
+            {...(detail.email
+              ? {
+                  onPress: () => {
+                    void Linking.openURL(`mailto:${detail.email}`);
+                  },
+                }
+              : {})}
+          />
+        </Section>
+
+        <CustomFieldValuesSection
+          customFields={detail.guestlist.customFields}
+          values={detail.customFieldValues}
+        />
+
+        {detail.assignedItems.length > 0 ? (
+          <Section title="Items">
+            {detail.assignedItems.map((item, index) => (
+              <ListRow
+                key={item.id}
+                separator={index < detail.assignedItems.length - 1}
+                subtitle={`${item.status.toLowerCase()}${item.issuedAt ? " · issued" : ""}`}
+                title={item.itemName}
+              />
+            ))}
+          </Section>
+        ) : null}
+      </Screen>
+    </>
+  );
+};
+
+const styles = StyleSheet.create({
+  dot: { borderRadius: 4, height: 8, width: 8 },
+  header: { marginBottom: 20, marginTop: 8 },
+  headerStatus: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 16,
+    marginTop: 8,
+  },
+  identityMeta: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 4,
+  },
+  missing: { alignItems: "center", paddingTop: 80 },
+  missingDetail: { marginTop: 4 },
+});

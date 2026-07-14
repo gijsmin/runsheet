@@ -13,6 +13,8 @@ type CheckInPanelProps = {
   detail: AttendeeDetailModel;
   dates: readonly EventDateRow[];
   timezone?: string;
+  /** The date whose action lives in the sticky bar; its row shows status only. */
+  primaryDateId?: string;
 };
 
 /**
@@ -24,6 +26,7 @@ export const CheckInPanel = ({
   detail,
   dates,
   timezone,
+  primaryDateId,
 }: CheckInPanelProps) => {
   const { theme } = useTheme();
   const permissions = useEventPermissions(detail.eventId);
@@ -113,21 +116,23 @@ export const CheckInPanel = ({
                 <Status kind="neutral" label="Not checked in" />
               )}
             </View>
-            {activeCheckIn
-              ? canUndo && (
-                  <Button
-                    label="Undo"
-                    onPress={() => undo(dateId)}
-                    variant="secondary"
-                  />
-                )
-              : canPerform && (
-                  <Button
-                    disabled={!checkInAllowed}
-                    label="Check in"
-                    onPress={() => checkIn(dateId)}
-                  />
-                )}
+            {date.id === primaryDateId
+              ? null
+              : activeCheckIn
+                ? canUndo && (
+                    <Button
+                      label="Undo"
+                      onPress={() => undo(dateId)}
+                      variant="secondary"
+                    />
+                  )
+                : canPerform && (
+                    <Button
+                      disabled={!checkInAllowed}
+                      label="Check in"
+                      onPress={() => checkIn(dateId)}
+                    />
+                  )}
           </View>
         );
       })}

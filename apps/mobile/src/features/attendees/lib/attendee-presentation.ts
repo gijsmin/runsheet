@@ -72,6 +72,53 @@ export const rowMeta = (row: {
   return base;
 };
 
+/**
+ * The single primary check-in action for the sticky bar. Multi-date attendees
+ * target the next un-checked date; the per-date section owns the rest. A `none`
+ * action carries a plain-language reason for its neutral disabled button.
+ */
+export type CheckInAction =
+  | { kind: "none"; reason: string }
+  | { kind: "checkIn"; dateId: string; label: string }
+  | { kind: "undo"; dateId: string; label: string };
+
+export const checkInActionBarModel = (args: {
+  status: AttendeeStatusValue;
+  canPerform: boolean;
+  canUndo: boolean;
+  /** Attended dates with display labels; `id === ""` is the no-date event. */
+  dates: readonly { id: string; label: string }[];
+  checkedInDateIds: ReadonlySet<string>;
+}): CheckInAction => {
+  if (args.status === "DECLINED") {
+    return { kind: "none", reason: "This attendee was declined." };
+  }
+  if (args.status === "PENDING") {
+    return {
+      kind: "none",
+      reason: "Only approved attendees can be checked in.",
+    };
+  }
+  const dates =
+    args.dates.length > 0 ? args.dates : [{ id: "", label: "Event" }];
+  const multiDate = dates.length > 1;
+  const next = dates.find((date) => !args.checkedInDateIds.has(date.id));
+  if (next) {
+    if (!args.canPerform) {
+      return { kind: "none", reason: "Check-in isn’t allowed for your role." };
+    }
+    return {
+      kind: "checkIn",
+      dateId: next.id,
+      label: multiDate ? `Check in · ${next.label}` : "Check in",
+    };
+  }
+  if (!multiDate && args.canUndo) {
+    return { kind: "undo", dateId: dates[0]?.id ?? "", label: "Undo check-in" };
+  }
+  return { kind: "none", reason: "Checked in." };
+};
+
 export type StatusFilterValue = "all" | AttendeeStatusValue | "checked-in";
 
 export const STATUS_FILTERS: readonly {

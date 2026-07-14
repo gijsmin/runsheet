@@ -1,10 +1,109 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkInActionBarModel,
   deriveLifecycleStage,
   rowMeta,
   rowSubtitle,
   rowSyncBadge,
 } from "./attendee-presentation";
+
+describe("checkInActionBarModel", () => {
+  const dates = [
+    { id: "d1", label: "Fri" },
+    { id: "d2", label: "Sat" },
+  ];
+
+  it("blocks pending/declined with a reason", () => {
+    expect(
+      checkInActionBarModel({
+        status: "PENDING",
+        canPerform: true,
+        canUndo: true,
+        dates,
+        checkedInDateIds: new Set(),
+      }),
+    ).toEqual({ kind: "none", reason: expect.stringContaining("approved") });
+    expect(
+      checkInActionBarModel({
+        status: "DECLINED",
+        canPerform: true,
+        canUndo: true,
+        dates,
+        checkedInDateIds: new Set(),
+      }).kind,
+    ).toBe("none");
+  });
+
+  it("targets the next un-checked date, labelling it when multi-date", () => {
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: true,
+        dates,
+        checkedInDateIds: new Set(["d1"]),
+      }),
+    ).toEqual({ kind: "checkIn", dateId: "d2", label: "Check in · Sat" });
+  });
+
+  it("uses a plain Check in label for a single date", () => {
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: true,
+        dates: [{ id: "d1", label: "Fri" }],
+        checkedInDateIds: new Set(),
+      }),
+    ).toEqual({ kind: "checkIn", dateId: "d1", label: "Check in" });
+  });
+
+  it("offers undo only for a fully-checked single date", () => {
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: true,
+        dates: [{ id: "d1", label: "Fri" }],
+        checkedInDateIds: new Set(["d1"]),
+      }),
+    ).toEqual({ kind: "undo", dateId: "d1", label: "Undo check-in" });
+    // Multi-date fully checked in → no single primary action.
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: true,
+        dates,
+        checkedInDateIds: new Set(["d1", "d2"]),
+      }).kind,
+    ).toBe("none");
+  });
+
+  it("neutralises the action without check-in permission", () => {
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: false,
+        canUndo: false,
+        dates,
+        checkedInDateIds: new Set(),
+      }),
+    ).toEqual({ kind: "none", reason: expect.stringContaining("role") });
+  });
+
+  it("falls back to a single Event target when there are no dates", () => {
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: true,
+        dates: [],
+        checkedInDateIds: new Set(),
+      }),
+    ).toEqual({ kind: "checkIn", dateId: "", label: "Check in" });
+  });
+});
 
 const ALL_PERMISSIONS = ["checkin.view", "item.view"];
 
