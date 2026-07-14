@@ -1,6 +1,8 @@
 import { Image } from "expo-image";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
+import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
+import { motion } from "@/ui/motion";
 
 const icon = require("../../../../assets/images/splash-icon.png") as number;
 
@@ -8,7 +10,7 @@ const icon = require("../../../../assets/images/splash-icon.png") as number;
 export const AuthScreenHeader = ({ title }: { title: string }) => {
   const { theme } = useTheme();
   return (
-    <View style={styles.container}>
+    <Animated.View entering={motion.riseIn} style={styles.container}>
       <Image
         accessibilityLabel="Runsheet"
         contentFit="contain"
@@ -25,7 +27,7 @@ export const AuthScreenHeader = ({ title }: { title: string }) => {
       >
         {title}
       </Text>
-    </View>
+    </Animated.View>
   );
 };
 

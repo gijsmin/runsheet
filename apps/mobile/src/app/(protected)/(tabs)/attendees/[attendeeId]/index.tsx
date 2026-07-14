@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { AttendeeSyncIssuesCard } from "@/features/attendees/components/attendee-sync-issues";
 import { CheckInPanel } from "@/features/attendees/components/check-in-panel";
 import { CustomFieldValuesSection } from "@/features/attendees/components/custom-field-values-section";
@@ -11,6 +12,7 @@ import { userMessage } from "@/lib/app-error";
 import { useTheme } from "@/theme/theme-provider";
 import { IconButton } from "@/ui/icon-button";
 import { ListRow } from "@/ui/list-row";
+import { motion } from "@/ui/motion";
 import { Screen } from "@/ui/screen";
 import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
@@ -28,20 +30,35 @@ export default function AttendeeDetailScreen() {
   if (error) {
     return (
       <Screen>
-        <Text style={{ color: theme.colors.destructive }}>
-          {userMessage(error)}
-        </Text>
+        <Animated.View entering={motion.fadeIn} style={styles.state}>
+          <Text style={{ color: theme.colors.destructive }}>
+            {userMessage(error)}
+          </Text>
+        </Animated.View>
       </Screen>
     );
   }
 
-  if (detail === undefined) return <Screen>{null}</Screen>;
+  if (detail === undefined) {
+    return (
+      <Screen>
+        <Animated.View
+          accessibilityLabel="Loading attendee"
+          accessibilityRole="progressbar"
+          entering={motion.fadeIn}
+          style={styles.state}
+        >
+          <ActivityIndicator color={theme.colors.accentText} />
+        </Animated.View>
+      </Screen>
+    );
+  }
 
   if (detail === null) {
     return (
       <Screen>
         <Stack.Screen options={{ title: "Attendee" }} />
-        <View style={styles.missing}>
+        <Animated.View entering={motion.fadeIn} style={styles.missing}>
           <Text
             style={{
               color: theme.colors.text,
@@ -54,7 +71,7 @@ export default function AttendeeDetailScreen() {
           <Text style={{ color: theme.colors.secondaryText, marginTop: 4 }}>
             It may have been removed from this event.
           </Text>
-        </View>
+        </Animated.View>
       </Screen>
     );
   }
@@ -84,7 +101,7 @@ export default function AttendeeDetailScreen() {
         }}
       />
       <Screen scroll>
-        <View style={styles.header}>
+        <Animated.View entering={motion.riseIn} style={styles.header}>
           <Text
             accessibilityRole="header"
             style={{
@@ -124,7 +141,7 @@ export default function AttendeeDetailScreen() {
               />
             ) : null}
           </View>
-        </View>
+        </Animated.View>
 
         <AttendeeSyncIssuesCard
           eventId={detail.eventId}
@@ -164,4 +181,5 @@ const styles = StyleSheet.create({
   header: { marginBottom: 20, marginTop: 8 },
   headerStatus: { flexDirection: "row", gap: 16, marginTop: 8 },
   missing: { alignItems: "center", paddingTop: 80 },
+  state: { alignItems: "center", paddingTop: 80 },
 });

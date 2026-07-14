@@ -13,6 +13,7 @@ import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { fromCombinedError, userMessage } from "@/lib/app-error";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
+import { FormError } from "@/ui/form-error";
 import { FormField } from "@/ui/form-field";
 import { Screen } from "@/ui/screen";
 import { TextField } from "@/ui/text-field";
@@ -93,14 +94,7 @@ export default function ForgotPasswordScreen() {
         loading={isSubmitting}
         onPress={() => void submit()}
       />
-      {rootError ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{ color: theme.colors.destructive }}
-        >
-          {rootError}
-        </Text>
-      ) : null}
+      <FormError message={rootError} />
       <Button
         label="Back to sign in"
         onPress={() => router.back()}

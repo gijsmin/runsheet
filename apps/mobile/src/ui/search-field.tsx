@@ -1,7 +1,9 @@
 import { StyleSheet, TextInput, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
+import { motion } from "./motion";
 
 type SearchFieldProps = {
   value: string;
@@ -45,11 +47,13 @@ export const SearchField = ({
         value={value}
       />
       {value.length > 0 ? (
-        <IconButton
-          accessibilityLabel="Clear search"
-          icon="close-circle"
-          onPress={() => onChangeText("")}
-        />
+        <Animated.View entering={motion.zoomIn} exiting={motion.zoomOut}>
+          <IconButton
+            accessibilityLabel="Clear search"
+            icon="close-circle"
+            onPress={() => onChangeText("")}
+          />
+        </Animated.View>
       ) : null}
     </View>
   );

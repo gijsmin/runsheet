@@ -1,6 +1,7 @@
 import { ActivityIndicator, StyleSheet, Text } from "react-native";
+import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
-import { MotionPressable } from "./motion";
+import { MotionPressable, motion } from "./motion";
 
 type ButtonVariant = "primary" | "secondary" | "destructive" | "ghost";
 
@@ -71,17 +72,21 @@ export const Button = ({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={palette.label} size="small" />
+        <Animated.View entering={motion.fadeIn} key="loading">
+          <ActivityIndicator color={palette.label} size="small" />
+        </Animated.View>
       ) : (
-        <Text
-          style={{
-            color: palette.label,
-            fontSize: theme.fontSize.body,
-            fontWeight: "600",
-          }}
-        >
-          {label}
-        </Text>
+        <Animated.View entering={motion.fadeIn} key="label">
+          <Text
+            style={{
+              color: palette.label,
+              fontSize: theme.fontSize.body,
+              fontWeight: "600",
+            }}
+          >
+            {label}
+          </Text>
+        </Animated.View>
       )}
     </MotionPressable>
   );

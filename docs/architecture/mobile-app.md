@@ -8,7 +8,7 @@ SecureStore for credentials.
 
 ```text
 Screen
-  → Runsheet UI wrapper (src/ui, themed by src/theme tokens)
+  → UI primitives (src/ui, themed by src/theme tokens)
   → feature hook / local repository (src/features/*)
   → SQLite transaction (+ durable outbox append)
   → sync coordinator (push → pull, single-flight per workspace+event)
@@ -169,6 +169,13 @@ expo-network; API reachability is refined by actual request outcomes. The
 attendee list stays fully usable while sync fails. Logout inspects the
 outbox and forces an explicit choice when work is pending.
 
+Manual event synchronization is available both from the event selector and
+the attendee list's themed native pull-to-refresh control. Motion uses short
+Reanimated transitions for touch feedback, dialogs, validation, and visible
+state changes, always honoring the system Reduce Motion setting. FlashList
+rows never run entrance animations; only visible-row press feedback is
+animated so virtualization and large-event scrolling stay predictable.
+
 Fresh login/logout resets the urql cache. Bootstrap after login or
 connectivity restoration is network-only; cached bootstrap is used only for
 a restored offline session. Authoritative bootstrap evicts revoked workspace
@@ -251,7 +258,7 @@ non-production Sentry project.
   deterministic regression baseline is documented above.
 - OS background sync is deliberately not promised; the app resumes safely on
   foreground.
-- UI wrappers (`src/ui/Runsheet*`) are RN-primitive backed today. `@expo/ui`
+- UI primitives (`src/ui/*`) are RN-primitive backed today. `@expo/ui`
   was evaluated (its components render inside native `Host` subtrees, which
   fought list virtualization and settings-row sizing at current maturity)
   and removed as an unused dependency; the wrapper layer is the seam for

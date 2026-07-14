@@ -3,7 +3,7 @@ import { type LoginInput, loginInputSchema } from "@runsheet/validation";
 import { Link } from "expo-router";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { loginWithPassword } from "@/auth/session-store";
 import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header";
@@ -12,6 +12,7 @@ import { deviceLabel } from "@/lib/device-label";
 import { resetUrqlClient } from "@/lib/urql-client";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
+import { FormError } from "@/ui/form-error";
 import { FormField } from "@/ui/form-field";
 import { Screen } from "@/ui/screen";
 import { SecureField } from "@/ui/secure-field";
@@ -92,14 +93,7 @@ export default function LoginScreen() {
           </FormField>
         )}
       />
-      {rootError ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[styles.rootError, { color: theme.colors.destructive }]}
-        >
-          {rootError}
-        </Text>
-      ) : null}
+      <FormError message={rootError} />
       <Button
         disabled={!isValid}
         label="Sign in"
@@ -118,6 +112,5 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   link: { marginTop: 20, textAlign: "center" },
-  rootError: { marginBottom: 12 },
   spacer: { height: 48 },
 });

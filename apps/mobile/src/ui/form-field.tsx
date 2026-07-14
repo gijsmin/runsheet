@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
+import { motion } from "./motion";
 
 type FormFieldProps = {
   label: string;
@@ -25,8 +27,11 @@ export const FormField = ({ label, error, children }: FormFieldProps) => {
       </Text>
       {children}
       {error ? (
-        <Text
+        <Animated.Text
           accessibilityLiveRegion="polite"
+          entering={motion.settleIn}
+          exiting={motion.fadeOut}
+          key={error}
           style={{
             color: theme.colors.destructive,
             fontSize: theme.fontSize.caption,
@@ -34,7 +39,7 @@ export const FormField = ({ label, error, children }: FormFieldProps) => {
           }}
         >
           {error}
-        </Text>
+        </Animated.Text>
       ) : null}
     </View>
   );

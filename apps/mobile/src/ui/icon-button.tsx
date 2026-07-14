@@ -1,7 +1,8 @@
 import { StyleSheet } from "react-native";
+import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
 import { Icon, type IconName } from "./icon";
-import { MotionPressable } from "./motion";
+import { MotionPressable, motion } from "./motion";
 
 type IconButtonProps = {
   icon: IconName;
@@ -40,7 +41,9 @@ export const IconButton = ({
         disabled && styles.disabled,
       ]}
     >
-      <Icon color={color} name={icon} />
+      <Animated.View entering={motion.zoomIn} key={icon}>
+        <Icon color={color} name={icon} />
+      </Animated.View>
     </MotionPressable>
   );
 };

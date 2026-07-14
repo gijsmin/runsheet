@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
+import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
+import { motion } from "./motion";
 
 type SectionProps = {
   title?: string;
@@ -11,7 +13,7 @@ type SectionProps = {
 export const Section = ({ title, children }: SectionProps) => {
   const { theme } = useTheme();
   return (
-    <View style={styles.container}>
+    <Animated.View entering={motion.riseIn} style={styles.container}>
       {title ? (
         <Text
           style={[
@@ -25,7 +27,7 @@ export const Section = ({ title, children }: SectionProps) => {
           {title.toUpperCase()}
         </Text>
       ) : null}
-      <View
+      <Animated.View
         style={[
           styles.body,
           {
@@ -36,8 +38,8 @@ export const Section = ({ title, children }: SectionProps) => {
         ]}
       >
         {children}
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 };
 

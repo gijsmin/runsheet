@@ -8,8 +8,10 @@ import {
   Text,
   View,
 } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "./button";
+import { motion } from "./motion";
 
 type DialogAction = {
   label: string;
@@ -34,6 +36,7 @@ export const Dialog = ({
   onDismiss,
 }: DialogProps) => {
   const { theme } = useTheme();
+  const reduceMotion = useReducedMotion();
   const headingRef = useRef<Text>(null);
   const focusHeading = () => {
     const handle = findNodeHandle(headingRef.current);
@@ -41,59 +44,67 @@ export const Dialog = ({
   };
   return (
     <Modal
-      animationType="fade"
+      animationType={reduceMotion ? "none" : "fade"}
       onShow={focusHeading}
       onRequestClose={onDismiss}
       transparent
       visible={visible}
     >
-      <Pressable accessible={false} onPress={onDismiss} style={styles.backdrop}>
+      {visible ? (
         <Pressable
-          accessibilityViewIsModal
-          onPress={(event) => event.stopPropagation()}
-          style={[
-            styles.card,
-            {
-              backgroundColor: theme.colors.elevatedSurface,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radius.lg,
-            },
-          ]}
+          accessible={false}
+          onPress={onDismiss}
+          style={styles.backdrop}
         >
-          <Text
-            accessibilityRole="header"
-            ref={headingRef}
-            style={{
-              color: theme.colors.text,
-              fontSize: theme.fontSize.heading,
-              fontWeight: "600",
-            }}
-          >
-            {title}
-          </Text>
-          {message ? (
-            <Text
-              style={{
-                color: theme.colors.secondaryText,
-                fontSize: theme.fontSize.body,
-                marginTop: 8,
-              }}
+          <Animated.View entering={motion.settleIn} style={styles.cardShell}>
+            <Pressable
+              accessibilityViewIsModal
+              onPress={(event) => event.stopPropagation()}
+              style={[
+                styles.card,
+                {
+                  backgroundColor: theme.colors.elevatedSurface,
+                  borderColor: theme.colors.border,
+                  borderRadius: theme.radius.lg,
+                },
+              ]}
             >
-              {message}
-            </Text>
-          ) : null}
-          <View style={styles.actions}>
-            {actions.map((action) => (
-              <Button
-                key={action.label}
-                label={action.label}
-                onPress={action.onPress}
-                variant={action.variant ?? "secondary"}
-              />
-            ))}
-          </View>
+              <Text
+                accessibilityRole="header"
+                ref={headingRef}
+                style={{
+                  color: theme.colors.text,
+                  fontSize: theme.fontSize.heading,
+                  fontWeight: "600",
+                }}
+              >
+                {title}
+              </Text>
+              {message ? (
+                <Text
+                  style={{
+                    color: theme.colors.secondaryText,
+                    fontSize: theme.fontSize.body,
+                    marginTop: 8,
+                  }}
+                >
+                  {message}
+                </Text>
+              ) : null}
+              <View style={styles.actions}>
+                {actions.map((action) => (
+                  <Button
+                    key={action.label}
+                    label={action.label}
+                    onPress={action.onPress}
+                    variant={action.variant ?? "secondary"}
+                  />
+                ))}
+              </View>
+            </Pressable>
+          </Animated.View>
         </Pressable>
-      </Pressable>
+      ) : null}
     </Modal>
   );
 };
@@ -110,6 +121,6 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: StyleSheet.hairlineWidth,
     padding: 20,
-    width: "100%",
   },
+  cardShell: { width: "100%" },
 });

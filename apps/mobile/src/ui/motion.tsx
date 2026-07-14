@@ -6,13 +6,30 @@ import {
 } from "react-native";
 import Animated, {
   Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  FadeOut,
+  ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
+  ZoomIn,
+  ZoomOut,
 } from "react-native-reanimated";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** Shared short transitions keep motion consistent and honor the OS setting. */
+export const motion = {
+  fadeIn: FadeIn.duration(160).reduceMotion(ReduceMotion.System),
+  fadeOut: FadeOut.duration(100).reduceMotion(ReduceMotion.System),
+  riseIn: FadeInUp.duration(180).reduceMotion(ReduceMotion.System),
+  settleIn: FadeInDown.duration(180).reduceMotion(ReduceMotion.System),
+  zoomIn: ZoomIn.duration(140).reduceMotion(ReduceMotion.System),
+  zoomOut: ZoomOut.duration(100).reduceMotion(ReduceMotion.System),
+} as const;
 
 type MotionPressableProps = ComponentProps<typeof Pressable> & {
   /** Small scale feedback only; layout and color feedback stay with the caller. */

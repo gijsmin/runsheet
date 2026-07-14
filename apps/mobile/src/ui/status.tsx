@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
+import { motion } from "./motion";
 
 type StatusKind =
   | "neutral"
@@ -28,7 +30,11 @@ export const Status = ({ kind, label }: StatusProps) => {
 
   return (
     <View accessibilityLabel={label} style={styles.container}>
-      <View style={[styles.dot, { backgroundColor: dotColor }]} />
+      <Animated.View
+        entering={motion.zoomIn}
+        key={kind}
+        style={[styles.dot, { backgroundColor: dotColor }]}
+      />
       <Text
         style={{
           color: theme.colors.secondaryText,

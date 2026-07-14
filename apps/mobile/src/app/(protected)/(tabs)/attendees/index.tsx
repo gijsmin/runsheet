@@ -1,7 +1,14 @@
 import { FlashList } from "@shopify/flash-list";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Animated from "react-native-reanimated";
 import { useAuth } from "@/auth/auth-provider";
 import { useLocalQuery } from "@/db/use-local-query";
 import type { AttendeeListRowModel } from "@/features/attendees/attendee.types";
@@ -20,6 +27,7 @@ import { useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { IconButton } from "@/ui/icon-button";
+import { motion } from "@/ui/motion";
 import { Screen } from "@/ui/screen";
 import { SearchField } from "@/ui/search-field";
 
@@ -33,6 +41,7 @@ export default function AttendeesScreen() {
   const guestlists = useEventGuestlists(activeEvent?.id ?? null);
   const list = useAttendeesList(workspace?.id ?? null, activeEvent?.id ?? null);
   const syncStatus = useSyncStatus();
+  const [manualRefreshing, setManualRefreshing] = useState(false);
   const { notice } = useLocalSearchParams<{ notice?: string }>();
 
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
@@ -82,6 +91,12 @@ export default function AttendeesScreen() {
     );
   }, [workspace, accountId, activeEvent?.id]);
 
+  const onManualRefresh = useCallback(() => {
+    setManualRefreshing(true);
+    void refresh().finally(() => setManualRefreshing(false));
+  }, [refresh]);
+  const refreshing = manualRefreshing || syncStatus.phase !== "idle";
+
   const openDetail = useCallback(
     (localId: string) => {
       router.push(`/attendees/${localId}`);
@@ -117,24 +132,25 @@ export default function AttendeesScreen() {
       <Screen padded={false}>
         <SyncBanner />
         {notice ? (
-          <View
+          <Animated.View
             accessibilityLiveRegion="polite"
+            entering={motion.settleIn}
             style={[
               styles.notice,
               { backgroundColor: theme.colors.subtleSurface },
             ]}
           >
             <Text style={{ color: theme.colors.secondaryText }}>{notice}</Text>
-          </View>
+          </Animated.View>
         ) : null}
         <View style={styles.controls}>
           <EventSelector
             activeEvent={activeEvent}
             attendeeCounts={attendeeCounts.data ?? new Map<string, number>()}
             events={events}
-            onRefresh={() => void refresh()}
+            onRefresh={onManualRefresh}
             onSelect={selectEvent}
-            refreshing={syncStatus.phase !== "idle"}
+            refreshing={refreshing}
           />
           <SearchField
             accessibilityLabel="Search attendees"
@@ -153,55 +169,71 @@ export default function AttendeesScreen() {
           />
         </View>
         {list.error ? (
-          <View style={styles.emptyState}>
+          <Animated.View entering={motion.fadeIn} style={styles.emptyState}>
             <Text style={{ color: theme.colors.destructive }}>
               {userMessage(list.error)}
             </Text>
             <View style={styles.retry}>
               <Button
                 label="Try again"
-                onPress={() => void refresh()}
+                onPress={onManualRefresh}
                 variant="secondary"
               />
             </View>
-          </View>
+          </Animated.View>
         ) : list.rows === undefined ? (
-          <View
+          <Animated.View
             accessibilityLabel="Loading attendees"
             accessibilityRole="progressbar"
+            entering={motion.fadeIn}
             style={styles.emptyState}
           >
             <ActivityIndicator color={theme.colors.accentText} />
-          </View>
+          </Animated.View>
         ) : (
-          <FlashList
-            data={list.rows}
-            keyExtractor={(item) => item.localId}
-            ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <Text
-                  style={{
-                    color: theme.colors.text,
-                    fontSize: theme.fontSize.body,
-                    fontWeight: "600",
-                  }}
+          <Animated.View entering={motion.fadeIn} style={styles.list}>
+            <FlashList
+              data={list.rows}
+              keyExtractor={(item) => item.localId}
+              ListEmptyComponent={
+                <Animated.View
+                  entering={motion.fadeIn}
+                  key={`${emptyTitle}:${emptyDetail}`}
+                  style={styles.emptyState}
                 >
-                  {emptyTitle}
-                </Text>
-                <Text
-                  style={[
-                    styles.emptyDetail,
-                    { color: theme.colors.secondaryText },
-                  ]}
-                >
-                  {emptyDetail}
-                </Text>
-              </View>
-            }
-            onRefresh={() => void refresh()}
-            refreshing={syncStatus.phase !== "idle"}
-            renderItem={renderRow}
-          />
+                  <Text
+                    style={{
+                      color: theme.colors.text,
+                      fontSize: theme.fontSize.body,
+                      fontWeight: "600",
+                    }}
+                  >
+                    {emptyTitle}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.emptyDetail,
+                      { color: theme.colors.secondaryText },
+                    ]}
+                  >
+                    {emptyDetail}
+                  </Text>
+                </Animated.View>
+              }
+              refreshControl={
+                <RefreshControl
+                  colors={[theme.colors.accent]}
+                  onRefresh={onManualRefresh}
+                  progressBackgroundColor={theme.colors.elevatedSurface}
+                  refreshing={refreshing}
+                  tintColor={theme.colors.accentText}
+                  title={refreshing ? "Syncing…" : "Pull to sync"}
+                  titleColor={theme.colors.secondaryText}
+                />
+              }
+              renderItem={renderRow}
+            />
+          </Animated.View>
         )}
       </Screen>
     </>
@@ -213,6 +245,7 @@ const styles = StyleSheet.create({
   emptyDetail: { marginTop: 4, textAlign: "center" },
   emptyState: { alignItems: "center", padding: 40 },
   filters: { paddingBottom: 8 },
+  list: { flex: 1 },
   notice: { paddingHorizontal: 16, paddingVertical: 10 },
   retry: { marginTop: 12 },
 });

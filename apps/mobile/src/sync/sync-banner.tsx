@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
+import { motion } from "@/ui/motion";
 import {
   describeSyncStatus,
   SYNC_BANNER_LABELS,
@@ -39,8 +41,10 @@ export const SyncBanner = () => {
         : "";
 
   return (
-    <View
+    <Animated.View
       accessibilityLiveRegion="polite"
+      entering={motion.settleIn}
+      key={state}
       style={[styles.banner, { backgroundColor: theme.colors.subtleSurface }]}
     >
       <View style={[styles.dot, { backgroundColor: color }]} />
@@ -53,7 +57,7 @@ export const SyncBanner = () => {
         {SYNC_BANNER_LABELS[state]}
         {detail}
       </Text>
-    </View>
+    </Animated.View>
   );
 };
 

@@ -8,13 +8,14 @@ import {
   Text,
   View,
 } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { IconButton } from "@/ui/icon-button";
 import { ListRow } from "@/ui/list-row";
-import { MotionPressable } from "@/ui/motion";
+import { MotionPressable, motion } from "@/ui/motion";
 import { Section } from "@/ui/section";
 import type { LocalEvent } from "../event.types";
 
@@ -46,6 +47,7 @@ export const EventSelector = ({
   refreshing,
 }: EventSelectorProps) => {
   const { theme } = useTheme();
+  const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<View>(null);
   const headingRef = useRef<Text>(null);
@@ -98,7 +100,7 @@ export const EventSelector = ({
       </MotionPressable>
 
       <Modal
-        animationType="slide"
+        animationType={reduceMotion ? "none" : "slide"}
         onRequestClose={close}
         onShow={focusHeading}
         presentationStyle="pageSheet"
@@ -151,10 +153,12 @@ export const EventSelector = ({
                     }}
                     right={
                       event.id === activeEvent?.id ? (
-                        <Icon
-                          color={theme.colors.accentText}
-                          name="checkmark"
-                        />
+                        <Animated.View entering={motion.zoomIn}>
+                          <Icon
+                            color={theme.colors.accentText}
+                            name="checkmark"
+                          />
+                        </Animated.View>
                       ) : undefined
                     }
                     selected={event.id === activeEvent?.id}

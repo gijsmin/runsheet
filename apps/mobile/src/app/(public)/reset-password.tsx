@@ -14,6 +14,7 @@ import {
 import { fromCombinedError, userMessage } from "@/lib/app-error";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
+import { FormError } from "@/ui/form-error";
 import { FormField } from "@/ui/form-field";
 import { Screen } from "@/ui/screen";
 import { SecureField } from "@/ui/secure-field";
@@ -137,14 +138,7 @@ export default function ResetPasswordScreen() {
           </FormField>
         )}
       />
-      {rootError ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[styles.rootError, { color: theme.colors.destructive }]}
-        >
-          {rootError}
-        </Text>
-      ) : null}
+      <FormError message={rootError} />
       <Button
         disabled={!isValid}
         label="Update password"
@@ -157,6 +151,5 @@ export default function ResetPasswordScreen() {
 
 const styles = StyleSheet.create({
   copy: { marginBottom: 24, textAlign: "center" },
-  rootError: { marginBottom: 12 },
   spacer: { height: 48 },
 });
