@@ -81,7 +81,14 @@ custom-field definitions), `attendees` (local PK = client uuid for offline
 creations, `server_id` filled on ack and never rewritten into the PK;
 `server_version` mirrors the server's concurrency counter; maintained
 `search_text` column for offline search), `attendee_custom_field_values`,
-`assigned_items` (read-only summary), `check_ins` (active rows only, `''`
+`items` (the event's catalog, pulled only with `item.view`),
+`assigned_items` (one row per unit; `id` doubles as the server id — a unit
+assigned on the device carries a client uuid and `pending_op='assign'` until
+its ack replaces it; other unit intents ride `pending_op` and pulls never
+overwrite a row carrying one), `attendee_remarks` (same id-doubling +
+`pending_op` contract for compose/edit), `attendee_relations` (read-only
+links keyed on the counterpart's server id, presentation joins the local
+attendee row), `check_ins` (active rows only, `''`
 sentinel for date-less events), `outbox_operations`, `sync_conflicts`.
 
 Attendee child rows, outbox rows, and conflicts cascade on attendee deletion.
@@ -96,19 +103,46 @@ work.
 
 A user action = one SQLite transaction: validate (shared
 `@runsheet/validation` rules) → apply local rows → append/coalesce an outbox
-operation (`ATTENDEE_CREATE | ATTENDEE_UPDATE | CHECK_IN | CHECK_IN_UNDO`)
-with a fresh `clientOperationId`. A partial-unique index on active operation
-keys is the durable double-tap guard. Edits coalesce only into a
+operation with a fresh `clientOperationId`. The full operation set:
+`ATTENDEE_CREATE | ATTENDEE_UPDATE | ATTENDEE_RESTORE | ATTENDEE_APPROVE |
+ATTENDEE_DECLINE | CHECK_IN | CHECK_IN_UNDO | ITEM_ASSIGN | ITEM_REMOVE |
+ITEM_APPROVE | ITEM_DECLINE | ITEM_ISSUE | ITEM_UNDO_ISSUE | REMARK_CREATE |
+REMARK_UPDATE`. A partial-unique index on active operation
+keys is the durable double-tap guard; item and remark operations key on the
+grouped row / individual remark, so a burst of taps coalesces into one send.
+Edits coalesce only into a
 never-attempted create/update (baselines keep the *original* pre-edit values;
 the idempotency key rotates because the payload changed). Once attempted, the
 envelope is immutable and later edits queue behind it. Undoing a never-sent
-check-in cancels it locally with no network round trip. When an earlier
+check-in cancels it locally with no network round trip; dropping a queued
+assign's quantity to zero deletes the operation the same way. When an earlier
 operation is acknowledged, the next queued update is rebased to the returned
 attendee version before dispatch, so a follow-up edit does not manufacture a
 version conflict after an ambiguous create or update replay. The
 already-checked-in success path carries the attendee's current version in its
 error details for the same reason; clients stop draining until a pull when an
 older API omits that version.
+
+Item semantics mirror the dashboard exactly. The attendee decision
+(`ATTENDEE_APPROVE`/`DECLINE`) carries the dashboard's `includeItems` scope:
+with `item.approve` and pending units present it resolves those units in the
+same server transaction, the footer caption names the exact scope, and the
+decision's own unit marks are released on its ack. Quantity is a plan over
+unit rows — an increase reactivates declined-then-revoked units (oldest
+first, an approval) before assigning fresh ones; a decrease cancels unsent
+units first, then removes unissued server rows newest-first, floored at the
+issued count. Issuing uses the plural batch mutations (they skip ineligible
+rows, making blind replays convergent); "Approve & issue" and "Issue all"
+are client compositions of the same operations, exactly like the dashboard
+check-in page. Only server-acknowledged units are issuable — a unit assigned
+offline waits for its ack ("Saved on this device. Issue after it updates
+online."). `REMARK_CREATE` ships the composer's placeholder with an
+idempotency key (the one remark write that would duplicate on a blind
+replay); edits fold into their own unattempted create, then target the
+server id once synced — only the narrow in-flight window refuses an edit.
+Discarding a terminally-failed operation rolls its local state back:
+placeholders vanish, removals un-hide, issues revert, decisions restore the
+pre-decision status and un-mark their units.
 
 Dispatch is strictly FIFO per entity (which also implements
 blocked-behind-failure). Server-side idempotency (`mutation_receipts`,
@@ -138,9 +172,17 @@ confirmation.
 The server exposes `mobileEventChanges(eventId, after, first)`: a
 microsecond keyset over `(attendees.updated_at, id)` — complete because
 **every** attendee-affecting mutation (core fields, check-in/undo, custom
-field values, dates, assigned-item transitions) bumps `attendees.version` +
-`updated_at`. Nodes are full current state including soft-deleted tombstones
-(`deletedAt`).
+field values, dates, assigned-item transitions, remarks, related-attendee
+links) bumps `attendees.version` + `updated_at`. Nodes are full current
+state including soft-deleted tombstones (`deletedAt`). Permission-gated
+children (`assignedItems`, `remarks`, `relatedAttendees`) are requested via
+`@include` flags computed from the just-fetched event permissions — the
+server throws on those fields without their view keys. The item catalog
+(`Event.items`) is pulled separately, only with `item.view`, and never
+blocks the attendee pull. Losing `attendee.remarks.view` /
+`attendee.related.view` actively evicts the local copies (cached internal
+notes under revoked access are a leak); losing item read access merely stops
+asking.
 
 The pull drains that feed page-by-page (100/page, one transaction per page,
 cursor persisted per page → interrupted downloads resume). A full snapshot
@@ -264,11 +306,19 @@ non-production Sentry project.
 ## Known limitations / follow-ups
 
 - `mutation_receipts` pruning (retention) — backend follow-up.
+- Remark deletion stays a dashboard workflow (mobile composes and edits).
+- Quantity decrease removes units (`removeAssignedItem`, `item.assign`)
+  rather than revoking them like the dashboard's approved-quantity control
+  (`item.approve`) — the door role can undo its own adds; full review
+  semantics live on the dashboard.
+- Related-attendee links are read-only on mobile (no add/edit/remove).
 - Password-reset emails link to the dashboard origin; the app registers
   `runsheet://reset-password?token=…`. Universal links (AASA / Android App
   Links on a Runsheet domain) + a dashboard "Open in Runsheet" hand-off are
   not built.
-- Assigned items sync read-only; issuing stays a dashboard workflow.
+- ~~Assigned items sync read-only; issuing stays a dashboard workflow.~~
+  Superseded: the full item workflow (assign, review, quantity, issue,
+  undo-issue, approve & issue, issue all) runs on-device through the outbox.
 - Realtime SSE refetch hints exist server-side but are not consumed;
   triggers (foreground/connectivity/appends/manual) cover the MVP.
 - Device performance remains part of the external handoff; the host-side

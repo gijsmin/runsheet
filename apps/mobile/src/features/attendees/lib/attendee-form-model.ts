@@ -37,7 +37,7 @@ const nameShape = createAttendeeInputSchema.shape.name;
 const emailShape = createAttendeeInputSchema.shape.email;
 
 /** Custom-field types the mobile app can render and validate. */
-export const KNOWN_CUSTOM_FIELD_TYPES = new Set([
+const KNOWN_CUSTOM_FIELD_TYPES = new Set([
   "text",
   "long_text",
   "email",

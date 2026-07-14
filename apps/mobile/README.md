@@ -1,10 +1,11 @@
 # @runsheet/mobile
 
 Operational companion app for event-floor staff (check-in desks, entrances,
-backstage, accreditation): attendee lookup, creation, editing, and check-in
-that keep working on poor or absent network. Expo (managed workflow, dev
-builds) + Expo Router; SQLite is the on-device source of truth, GraphQL is
-the sync transport.
+backstage, accreditation): attendee lookup, creation, editing, per-date
+check-in, the full item workflow (assign, review, quantity, issue), remarks,
+and related attendees — all of it working on poor or absent network. Expo
+(managed workflow, dev builds) + Expo Router; SQLite is the on-device source
+of truth, GraphQL is the sync transport.
 
 Architecture details: [`docs/architecture/mobile-app.md`](../../docs/architecture/mobile-app.md).
 Scope/spec: [`docs/specs/0040-mobile-companion-app.md`](../../docs/specs/0040-mobile-companion-app.md).
@@ -122,7 +123,12 @@ actions must explain what is removed and ask for confirmation.
 
 ## Known limitations
 
-- Assigned items are a read-only summary (issuing stays in the dashboard).
+- A unit assigned offline is issuable only after its assign is acknowledged
+  (issuing addresses server ids): "Saved on this device. Issue after it
+  updates online."
+- Quantity decrease removes unissued units (`item.assign`); the dashboard's
+  revoke-based approved-quantity review stays a dashboard workflow.
+- Remark deletion and related-attendee editing stay in the dashboard.
 - Password-reset emails link to the dashboard origin; the app handles
   `runsheet://reset-password?token=…` — universal links (AASA / App Links)
   and a dashboard "Open in Runsheet" hand-off are follow-ups.

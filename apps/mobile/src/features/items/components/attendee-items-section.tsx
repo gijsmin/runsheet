@@ -10,7 +10,11 @@ import { Section } from "@/ui/section";
 import { Stepper } from "@/ui/stepper";
 import { AppText } from "@/ui/text";
 import { useAttendeeItems, useItemActions } from "../hooks/use-attendee-items";
-import { type ItemGroup, itemGroupSummary } from "../lib/item-grouping";
+import {
+  type ItemGroup,
+  itemGroupAccessibilityLabel,
+  itemGroupSummary,
+} from "../lib/item-grouping";
 import { AddItemSheet } from "./add-item-sheet";
 import { ItemMarker } from "./item-marker";
 import { ItemQuantitySheet } from "./item-quantity-sheet";
@@ -257,7 +261,7 @@ const ItemRow = ({
       <View style={styles.main}>
         <Pressable
           accessibilityHint={canAssign ? "Change the quantity" : undefined}
-          accessibilityLabel={`${group.itemName}, ${summary.toLowerCase()}`}
+          accessibilityLabel={itemGroupAccessibilityLabel(group)}
           accessibilityRole={onEdit ? "button" : undefined}
           disabled={!onEdit}
           onPress={onEdit}
