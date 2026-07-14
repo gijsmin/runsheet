@@ -1,8 +1,10 @@
 import type { Client, CombinedError } from "urql";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import {
+  SyncApproveAttendee,
   SyncCheckInAttendee,
   SyncCreateAttendee,
+  SyncDeclineAttendee,
   SyncRestoreAttendee,
   SyncUndoCheckIn,
   SyncUpdateAttendee,
@@ -87,6 +89,20 @@ export const createPushTransport = (
       .mutation(SyncRestoreAttendee, { attendeeId: attendeeServerId })
       .toPromise();
     return requireAttendee(result.error, result.data?.restoreAttendee);
+  },
+
+  approveAttendee: async ({ attendeeServerId }) => {
+    const result = await getClient()
+      .mutation(SyncApproveAttendee, { attendeeId: attendeeServerId })
+      .toPromise();
+    return requireAttendee(result.error, result.data?.approveAttendee);
+  },
+
+  declineAttendee: async ({ attendeeServerId }) => {
+    const result = await getClient()
+      .mutation(SyncDeclineAttendee, { attendeeId: attendeeServerId })
+      .toPromise();
+    return requireAttendee(result.error, result.data?.declineAttendee);
   },
 
   checkIn: async ({ attendeeServerId, clientOperationId, eventDateId }) => {

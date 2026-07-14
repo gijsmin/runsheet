@@ -54,6 +54,38 @@ export const SyncRestoreAttendee = graphql.persisted<
   typeof SyncRestoreAttendeeDocument
 >("SyncRestoreAttendee", SyncRestoreAttendeeDocument);
 
+const SyncApproveAttendeeDocument = graphql(
+  `
+  mutation SyncApproveAttendee($attendeeId: ID!) {
+    approveAttendee(attendeeId: $attendeeId) {
+      ...SyncAttendee
+    }
+  }
+`,
+  [SyncAttendee],
+);
+
+// No clientOperationId / includeItems: approve is idempotent on the attendee
+// and must not touch items from the floor.
+export const SyncApproveAttendee = graphql.persisted<
+  typeof SyncApproveAttendeeDocument
+>("SyncApproveAttendee", SyncApproveAttendeeDocument);
+
+const SyncDeclineAttendeeDocument = graphql(
+  `
+  mutation SyncDeclineAttendee($attendeeId: ID!) {
+    declineAttendee(attendeeId: $attendeeId) {
+      ...SyncAttendee
+    }
+  }
+`,
+  [SyncAttendee],
+);
+
+export const SyncDeclineAttendee = graphql.persisted<
+  typeof SyncDeclineAttendeeDocument
+>("SyncDeclineAttendee", SyncDeclineAttendeeDocument);
+
 const SyncCheckInAttendeeDocument = graphql(
   `
   mutation SyncCheckInAttendee($attendeeId: ID!, $input: CheckInAttendeeInput!) {

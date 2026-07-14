@@ -72,6 +72,11 @@ const payloadSchemas = {
   // Un-deletes the server row before queued edits replay (deletion conflicts
   // resolved as keep-local). Carries no data; restoreAttendee is idempotent.
   ATTENDEE_RESTORE: z.object({}).strict(),
+  // Floor approval decisions. No data — approve/decline are idempotent on the
+  // attendee (server no-ops at the target status). Dispatched without
+  // includeItems, so declining never touches issued items.
+  ATTENDEE_APPROVE: z.object({}).strict(),
+  ATTENDEE_DECLINE: z.object({}).strict(),
   CHECK_IN: z.object({ eventDateId: z.string().min(1).nullable() }).strict(),
   CHECK_IN_UNDO: z
     .object({
@@ -118,6 +123,8 @@ export const operationKeyFor = (
     case "ATTENDEE_CREATE":
     case "ATTENDEE_UPDATE":
     case "ATTENDEE_RESTORE":
+    case "ATTENDEE_APPROVE":
+    case "ATTENDEE_DECLINE":
       return `${type}:${entityLocalId}`;
     case "CHECK_IN":
     case "CHECK_IN_UNDO":

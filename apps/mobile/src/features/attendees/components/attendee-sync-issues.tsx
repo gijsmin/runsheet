@@ -32,6 +32,8 @@ const OPERATION_LABELS: Record<string, string> = {
   ATTENDEE_CREATE: "New attendee",
   ATTENDEE_UPDATE: "Attendee changes",
   ATTENDEE_RESTORE: "Restore attendee",
+  ATTENDEE_APPROVE: "Approval",
+  ATTENDEE_DECLINE: "Decline",
   CHECK_IN: "Check-in",
   CHECK_IN_UNDO: "Undo check-in",
 };

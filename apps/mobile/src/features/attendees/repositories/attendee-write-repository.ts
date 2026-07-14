@@ -512,6 +512,64 @@ export const undoCheckInLocal = (
   });
 };
 
+export type AttendeeDecision = "approve" | "decline";
+
+export type SetStatusResult = "applied" | "no-change" | "not-found";
+
+/**
+ * Optimistic floor approval: flips the local status and queues an idempotent
+ * ATTENDEE_APPROVE/DECLINE. A still-pending opposite decision is superseded so
+ * the queue never carries a contradiction. No includeItems — declining never
+ * revokes issued items.
+ */
+export const setAttendeeStatusLocal = (
+  db: AppDb,
+  args: { localId: string; decision: AttendeeDecision; idempotencyKey: string },
+): SetStatusResult => {
+  return db.transaction((tx) => {
+    const row = tx
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, args.localId))
+      .all()[0];
+    if (!row) return "not-found";
+
+    const target = args.decision === "approve" ? "APPROVED" : "DECLINED";
+    const type =
+      args.decision === "approve" ? "ATTENDEE_APPROVE" : "ATTENDEE_DECLINE";
+    if (row.status === target) return "no-change";
+
+    for (const operation of listOperationsForEntity(tx, args.localId)) {
+      if (
+        (operation.type === "ATTENDEE_APPROVE" ||
+          operation.type === "ATTENDEE_DECLINE") &&
+        operation.status === "pending"
+      ) {
+        deleteOperation(tx, operation.id);
+      }
+    }
+
+    tx.update(attendees)
+      .set({ status: target })
+      .where(eq(attendees.id, args.localId))
+      .run();
+    appendOperation(tx, {
+      type,
+      accountId: row.accountId,
+      workspaceId: row.workspaceId,
+      eventId: row.eventId,
+      entityLocalId: row.id,
+      entityServerId: row.serverId,
+      payload: {},
+      baseline: null,
+      idempotencyKey: args.idempotencyKey,
+      operationKey: operationKeyFor(type, row.id),
+    });
+    setSyncStatus(tx, row.id, "pending");
+    return "applied";
+  });
+};
+
 /** synced ← no ops; pending ← active ops; failed ← terminal ops present. */
 export const recomputeSyncStatusInTx = (tx: Tx, localId: string): void => {
   const operations = listOperationsForEntity(tx, localId);

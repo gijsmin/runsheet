@@ -313,12 +313,21 @@ const mergeDirtyRow = (
   row: typeof attendees.$inferSelect,
   node: SyncAttendeeNode,
 ): void => {
+  const operations = listOperationsForEntity(tx, row.id);
+  // A queued approve/decline owns the local status optimistically — don't let a
+  // pull revert it before the decision is acknowledged.
+  const decisionPending = operations.some(
+    (op) =>
+      (op.type === "ATTENDEE_APPROVE" || op.type === "ATTENDEE_DECLINE") &&
+      (op.status === "pending" || op.status === "inflight"),
+  );
+
   tx.update(attendees)
     .set({
       syncGeneration: scope.syncGeneration,
       displayNumber: node.displayNumber,
       displayId: node.displayId,
-      status: node.status,
+      ...(decisionPending ? {} : { status: node.status }),
       source: node.source,
       serverVersion: node.version,
       serverUpdatedAt: node.updatedAt,
@@ -326,8 +335,6 @@ const mergeDirtyRow = (
     })
     .where(eq(attendees.id, row.id))
     .run();
-
-  const operations = listOperationsForEntity(tx, row.id);
 
   if (node.deletedAt !== null) {
     // A queued ATTENDEE_RESTORE owns this tombstone (keep-local on a deletion

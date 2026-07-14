@@ -72,6 +72,16 @@ const dispatch = async (
       if (!serverId) throw missingServerId(operation);
       return transport.restoreAttendee({ attendeeServerId: serverId });
     }
+    case "ATTENDEE_APPROVE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.approveAttendee({ attendeeServerId: serverId });
+    }
+    case "ATTENDEE_DECLINE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.declineAttendee({ attendeeServerId: serverId });
+    }
     case "CHECK_IN": {
       const serverId = serverIdFor(db, operation);
       if (!serverId) throw missingServerId(operation);

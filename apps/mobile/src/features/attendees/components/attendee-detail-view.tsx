@@ -1,11 +1,14 @@
 import { Stack, useRouter } from "expo-router";
+import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
+import { featureFlags } from "@/config/feature-flags";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { userMessage } from "@/lib/app-error";
 import { useTheme } from "@/theme/theme-provider";
 import { ActionBar } from "@/ui/action-bar";
 import { Button } from "@/ui/button";
+import { Dialog } from "@/ui/dialog";
 import { IconButton } from "@/ui/icon-button";
 import { ListRow } from "@/ui/list-row";
 import { Screen } from "@/ui/screen";
@@ -13,6 +16,7 @@ import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
 import { AppText } from "@/ui/text";
 import { useAttendeeDetail } from "../hooks/use-attendee-detail";
+import { useAttendeeStatusAction } from "../hooks/use-attendee-status-action";
 import { useCheckInAction } from "../hooks/use-check-in-action";
 import {
   checkInActionBarModel,
@@ -51,6 +55,12 @@ export const AttendeeDetailView = ({
     eventId: detail?.eventId ?? "",
     attendeeName: detail?.name ?? "",
   });
+  const statusAction = useAttendeeStatusAction({
+    localId,
+    eventId: detail?.eventId ?? "",
+    attendeeName: detail?.name ?? "",
+  });
+  const [confirmDecline, setConfirmDecline] = useState(false);
 
   if (error) {
     return (
@@ -103,27 +113,46 @@ export const AttendeeDetailView = ({
   });
   const toDateId = (dateId: string) => (dateId === "" ? null : dateId);
 
-  const footer =
-    action.kind === "none" ? (
-      <ActionBar note={action.reason}>
-        <Button disabled label="Check in" onPress={() => {}} variant="ghost" />
-      </ActionBar>
-    ) : action.kind === "undo" ? (
-      <ActionBar>
+  const canApprove = permissions.includes("attendee.approve");
+  const canDecline = permissions.includes("attendee.decline");
+  const showApproval =
+    featureFlags.mobileAttendeeApproval &&
+    detail.status === "PENDING" &&
+    (canApprove || canDecline);
+
+  const footer = showApproval ? (
+    <ActionBar note="This attendee is waiting for approval.">
+      {canApprove ? (
+        <Button label="Approve" onPress={() => statusAction("approve")} />
+      ) : null}
+      {canDecline ? (
         <Button
-          label={action.label}
-          onPress={() => checkInAction.undo(toDateId(action.dateId))}
-          variant="secondary"
+          label="Decline"
+          onPress={() => setConfirmDecline(true)}
+          variant="destructive"
         />
-      </ActionBar>
-    ) : (
-      <ActionBar>
-        <Button
-          label={action.label}
-          onPress={() => checkInAction.checkIn(toDateId(action.dateId))}
-        />
-      </ActionBar>
-    );
+      ) : null}
+    </ActionBar>
+  ) : action.kind === "none" ? (
+    <ActionBar note={action.reason}>
+      <Button disabled label="Check in" onPress={() => {}} variant="ghost" />
+    </ActionBar>
+  ) : action.kind === "undo" ? (
+    <ActionBar>
+      <Button
+        label={action.label}
+        onPress={() => checkInAction.undo(toDateId(action.dateId))}
+        variant="secondary"
+      />
+    </ActionBar>
+  ) : (
+    <ActionBar>
+      <Button
+        label={action.label}
+        onPress={() => checkInAction.checkIn(toDateId(action.dateId))}
+      />
+    </ActionBar>
+  );
 
   return (
     <>
@@ -231,6 +260,28 @@ export const AttendeeDetailView = ({
           </Section>
         ) : null}
       </Screen>
+
+      <Dialog
+        actions={[
+          {
+            label: "Decline attendee",
+            onPress: () => {
+              setConfirmDecline(false);
+              statusAction("decline");
+            },
+            variant: "destructive",
+          },
+          {
+            label: "Cancel",
+            onPress: () => setConfirmDecline(false),
+            variant: "secondary",
+          },
+        ]}
+        message="Declining keeps their items untouched. You can approve them again later."
+        onDismiss={() => setConfirmDecline(false)}
+        title={`Decline ${detail.name}?`}
+        visible={confirmDecline}
+      />
     </>
   );
 };

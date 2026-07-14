@@ -20,6 +20,8 @@ export type OutboxOperationType =
   | "ATTENDEE_CREATE"
   | "ATTENDEE_UPDATE"
   | "ATTENDEE_RESTORE"
+  | "ATTENDEE_APPROVE"
+  | "ATTENDEE_DECLINE"
   | "CHECK_IN"
   | "CHECK_IN_UNDO";
 

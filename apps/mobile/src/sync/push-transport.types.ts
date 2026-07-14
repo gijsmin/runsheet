@@ -26,6 +26,13 @@ export type PushTransport = {
   restoreAttendee: (args: {
     attendeeServerId: string;
   }) => Promise<SyncAttendeeNode>;
+  /** Idempotent; dispatched without includeItems (never touches items). */
+  approveAttendee: (args: {
+    attendeeServerId: string;
+  }) => Promise<SyncAttendeeNode>;
+  declineAttendee: (args: {
+    attendeeServerId: string;
+  }) => Promise<SyncAttendeeNode>;
   checkIn: (args: {
     attendeeServerId: string;
     clientOperationId: string;

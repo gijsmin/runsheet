@@ -59,6 +59,12 @@ const okTransport = (
   createAttendee: vi.fn(async () => serverNode("srv-new")),
   updateAttendee: vi.fn(async () => serverNode("srv-new", { version: 3 })),
   restoreAttendee: vi.fn(async () => serverNode("srv-new", { version: 3 })),
+  approveAttendee: vi.fn(async () =>
+    serverNode("srv-new", { status: "APPROVED", version: 3 }),
+  ),
+  declineAttendee: vi.fn(async () =>
+    serverNode("srv-new", { status: "DECLINED", version: 3 }),
+  ),
   checkIn: vi.fn(async ({ eventDateId }) =>
     serverNode("srv-new", {
       checkIns: [

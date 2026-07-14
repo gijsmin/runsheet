@@ -57,7 +57,11 @@ export const classifyDispatchError = (
       ) {
         return "conflict";
       }
-      if (operationType === "ATTENDEE_RESTORE") {
+      if (
+        operationType === "ATTENDEE_RESTORE" ||
+        operationType === "ATTENDEE_APPROVE" ||
+        operationType === "ATTENDEE_DECLINE"
+      ) {
         // Domain rejection (e.g. the guestlist was archived) — a visible
         // failure the user retries or discards, not a client-bug quarantine.
         return "permanent";
