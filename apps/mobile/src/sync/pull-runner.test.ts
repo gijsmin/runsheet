@@ -165,12 +165,14 @@ describe("runPull", () => {
       "ev-1",
       null,
       100,
+      false,
     );
     expect(transport.fetchEventChanges).toHaveBeenNthCalledWith(
       2,
       "ev-1",
       "c-1",
       100,
+      false,
     );
   });
 
@@ -194,7 +196,12 @@ describe("runPull", () => {
       { nodes: [attendeeNode("a2")], endCursor: "c-2", hasNextPage: false },
     ]);
     await runPull(db, resumed, pullScope);
-    expect(resumed.fetchEventChanges).toHaveBeenCalledWith("ev-1", "c-1", 100);
+    expect(resumed.fetchEventChanges).toHaveBeenCalledWith(
+      "ev-1",
+      "c-1",
+      100,
+      false,
+    );
     expect(db.select().from(attendees).all()).toHaveLength(2);
     expect(getEventSyncMeta(db, "ws-1", "ev-1")).toMatchObject({
       syncGeneration: 1,

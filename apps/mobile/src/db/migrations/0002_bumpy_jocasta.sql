@@ -16,9 +16,7 @@ CREATE TABLE `items` (
 );
 --> statement-breakpoint
 CREATE INDEX `items_event_sort_idx` ON `items` (`event_id`,`sort_order`);--> statement-breakpoint
-ALTER TABLE `assigned_items` ADD `server_id` text;--> statement-breakpoint
 ALTER TABLE `assigned_items` ADD `item_color` text;--> statement-breakpoint
-ALTER TABLE `assigned_items` ADD `created_at` text NOT NULL;--> statement-breakpoint
+ALTER TABLE `assigned_items` ADD `created_at` text DEFAULT '' NOT NULL;--> statement-breakpoint
 ALTER TABLE `assigned_items` ADD `pending_op` text;--> statement-breakpoint
-ALTER TABLE `assigned_items` ADD `deleted_locally` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
-CREATE UNIQUE INDEX `assigned_items_server_id_unique` ON `assigned_items` (`server_id`);
+ALTER TABLE `assigned_items` ADD `deleted_locally` integer DEFAULT 0 NOT NULL;

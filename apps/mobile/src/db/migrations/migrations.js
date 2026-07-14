@@ -3,7 +3,7 @@
 import journal from './meta/_journal.json';
 import m0000 from './0000_quiet_red_shift.sql';
 import m0001 from './0001_quick_blue_shield.sql';
-import m0002 from './0002_amusing_marvel_zombies.sql';
+import m0002 from './0002_bumpy_jocasta.sql';
 
   export default {
     journal,
