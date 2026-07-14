@@ -6,20 +6,20 @@ import {
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { useMutation } from "urql";
 import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header";
 import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { fromCombinedError, userMessage } from "@/lib/app-error";
-import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { FormField } from "@/ui/form-field";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
+import { AppText } from "@/ui/text";
 import { TextField } from "@/ui/text-field";
 
 // Expo Router requires default exports for route files.
 export default function ForgotPasswordScreen() {
-  const { theme } = useTheme();
   const router = useRouter();
   const [submitted, setSubmitted] = useState(false);
   const [rootError, setRootError] = useState<string | null>(null);
@@ -46,13 +46,16 @@ export default function ForgotPasswordScreen() {
 
   if (submitted) {
     return (
-      <Screen edges={["top", "left", "right"]}>
-        <View style={styles.spacer} />
+      <Screen
+        centered
+        edges={["top", "left", "right"]}
+        maxContentWidth={CONTENT_MAX_WIDTH.auth}
+      >
         <AuthScreenHeader title="Check your email" />
-        <Text style={[styles.neutral, { color: theme.colors.secondaryText }]}>
+        <AppText color="secondaryText" style={styles.neutral}>
           If an account exists for that address, a password reset link is on its
           way.
-        </Text>
+        </AppText>
         <Button
           label="Back to sign in"
           onPress={() => router.replace("/login")}
@@ -63,8 +66,13 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <Screen edges={["top", "left", "right"]} form scroll>
-      <View style={styles.spacer} />
+    <Screen
+      centered
+      edges={["top", "left", "right"]}
+      form
+      maxContentWidth={CONTENT_MAX_WIDTH.auth}
+      scroll
+    >
       <AuthScreenHeader title="Reset your password" />
       <Controller
         control={control}
@@ -94,12 +102,9 @@ export default function ForgotPasswordScreen() {
         onPress={() => void submit()}
       />
       {rootError ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{ color: theme.colors.destructive }}
-        >
+        <AppText accessibilityLiveRegion="polite" color="destructive">
           {rootError}
-        </Text>
+        </AppText>
       ) : null}
       <Button
         label="Back to sign in"
@@ -112,5 +117,4 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   neutral: { marginBottom: 24, textAlign: "center" },
-  spacer: { height: 48 },
 });

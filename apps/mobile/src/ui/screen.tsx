@@ -87,7 +87,16 @@ export const Screen = ({
     );
   } else {
     const inner = (
-      <View style={[styles.fill, padStyle, widthStyle]}>{children}</View>
+      <View
+        style={[
+          styles.fill,
+          centered && styles.centeredContent,
+          padStyle,
+          widthStyle,
+        ]}
+      >
+        {children}
+      </View>
     );
     content = form ? (
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
