@@ -17,7 +17,12 @@ type ScreenProps = {
   form?: boolean;
   /** Horizontal + vertical padding. Defaults on; disable for edge-to-edge lists. */
   padded?: boolean;
-  /** Safe-area edges to respect. Tab screens usually omit "bottom". */
+  /**
+   * Safe-area edges to respect. The default omits "top" because most screens
+   * sit under a native stack header that already absorbs the top inset —
+   * adding it again produced a blank band below every header. Headerless
+   * screens (auth, workspace select) opt into "top" explicitly.
+   */
   edges?: readonly ("top" | "bottom" | "left" | "right")[];
 };
 
@@ -27,7 +32,7 @@ export const Screen = ({
   scroll = false,
   form = false,
   padded = true,
-  edges = ["top", "left", "right"],
+  edges = ["left", "right"],
 }: ScreenProps) => {
   const { theme } = useTheme();
 

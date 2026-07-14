@@ -60,7 +60,7 @@ export default function ResetPasswordScreen() {
 
   if (!token || screenState === "expired") {
     return (
-      <Screen>
+      <Screen edges={["top", "left", "right"]}>
         <View style={styles.spacer} />
         <AuthScreenHeader title="Link no longer valid" />
         <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
@@ -82,7 +82,7 @@ export default function ResetPasswordScreen() {
 
   if (screenState === "success") {
     return (
-      <Screen>
+      <Screen edges={["top", "left", "right"]}>
         <View style={styles.spacer} />
         <AuthScreenHeader title="Password updated" />
         <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
@@ -94,7 +94,7 @@ export default function ResetPasswordScreen() {
   }
 
   return (
-    <Screen form scroll>
+    <Screen edges={["top", "left", "right"]} form scroll>
       <View style={styles.spacer} />
       <AuthScreenHeader title="Choose a new password" />
       <Controller

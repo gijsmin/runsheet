@@ -53,7 +53,7 @@ export default function LoginScreen() {
   });
 
   return (
-    <Screen form scroll>
+    <Screen edges={["top", "left", "right"]} form scroll>
       <View style={styles.spacer} />
       <AuthScreenHeader title="Sign in to Runsheet" />
       <Controller

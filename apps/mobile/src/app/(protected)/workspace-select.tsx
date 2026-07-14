@@ -10,7 +10,7 @@ export default function WorkspaceSelectScreen() {
   const router = useRouter();
 
   return (
-    <Screen scroll>
+    <Screen edges={["top", "left", "right"]} scroll>
       <View style={styles.header}>
         <Text
           accessibilityRole="header"

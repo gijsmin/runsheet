@@ -46,7 +46,7 @@ export default function ForgotPasswordScreen() {
 
   if (submitted) {
     return (
-      <Screen>
+      <Screen edges={["top", "left", "right"]}>
         <View style={styles.spacer} />
         <AuthScreenHeader title="Check your email" />
         <Text style={[styles.neutral, { color: theme.colors.secondaryText }]}>
@@ -63,7 +63,7 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <Screen form scroll>
+    <Screen edges={["top", "left", "right"]} form scroll>
       <View style={styles.spacer} />
       <AuthScreenHeader title="Reset your password" />
       <Controller
