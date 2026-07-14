@@ -34,6 +34,16 @@ export const deriveLifecycleStage = (args: {
 
 export type AttendeeRowBadge = "pending" | "conflict" | "failed" | null;
 
+/** Labels for the row/detail sync badge — one source for both surfaces. */
+export const ROW_SYNC_BADGE_LABELS: Record<
+  Exclude<AttendeeRowBadge, null>,
+  string
+> = {
+  pending: "Waiting to save",
+  conflict: "Choose changes",
+  failed: "Needs attention",
+};
+
 /** Sync badge shown on a list row; null when fully synchronized. */
 export const rowSyncBadge = (
   syncStatus: AttendeeListRowModel["syncStatus"],

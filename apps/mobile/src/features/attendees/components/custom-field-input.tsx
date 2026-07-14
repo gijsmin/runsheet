@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { DateField } from "@/ui/date-field";
 import { FormField } from "@/ui/form-field";
+import { SelectableChip } from "@/ui/selectable-chip";
 import { SelectField } from "@/ui/select-field";
 import { TextField } from "@/ui/text-field";
 import { AppText } from "@/ui/text";
@@ -17,42 +18,6 @@ type CustomFieldInputProps = {
   value: unknown;
   error?: string | undefined;
   onChange: (value: unknown) => void;
-};
-
-type OptionChipProps = {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  role: "checkbox" | "radio";
-};
-
-const OptionChip = ({ label, selected, onPress, role }: OptionChipProps) => {
-  const { theme } = useTheme();
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole={role}
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={[
-        styles.chip,
-        {
-          backgroundColor: selected
-            ? theme.colors.accentSubtle
-            : theme.colors.subtleSurface,
-          borderColor: selected ? theme.colors.accent : theme.colors.border,
-          borderRadius: theme.radius.md,
-        },
-      ]}
-    >
-      <AppText
-        color={selected ? "accentText" : "secondaryText"}
-        variant="status"
-      >
-        {label}
-      </AppText>
-    </Pressable>
-  );
 };
 
 /** One input per CustomFieldType, driven entirely by the guestlist definition. */
@@ -124,7 +89,7 @@ export const CustomFieldInput = ({
           {options.map((option) => {
             const selected = selectedValues.includes(option.value);
             return (
-              <OptionChip
+              <SelectableChip
                 key={option.value}
                 label={option.label}
                 onPress={() => {
@@ -140,8 +105,8 @@ export const CustomFieldInput = ({
                     );
                   }
                 }}
-                selected={selected}
                 role={type === "SELECT" ? "radio" : "checkbox"}
+                selected={selected}
               />
             );
           })}
@@ -217,13 +182,5 @@ export const CustomFieldInput = ({
 };
 
 const styles = StyleSheet.create({
-  chip: {
-    alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    justifyContent: "center",
-    minHeight: 44,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

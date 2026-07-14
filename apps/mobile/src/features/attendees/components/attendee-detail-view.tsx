@@ -20,6 +20,7 @@ import { useAttendeeStatusAction } from "../hooks/use-attendee-status-action";
 import { useCheckInAction } from "../hooks/use-check-in-action";
 import {
   checkInActionBarModel,
+  ROW_SYNC_BADGE_LABELS,
   rowSyncBadge,
 } from "../lib/attendee-presentation";
 import { formatEventDate } from "../lib/format-event-date";
@@ -27,12 +28,6 @@ import { guestlistBarColor } from "../lib/guestlist-color";
 import { AttendeeSyncIssuesCard } from "./attendee-sync-issues";
 import { CheckInPanel } from "./check-in-panel";
 import { CustomFieldValuesSection } from "./custom-field-values-section";
-
-const SYNC_BADGE_LABELS = {
-  pending: "Waiting to save",
-  failed: "Needs attention",
-  conflict: "Choose changes",
-} as const;
 
 type AttendeeDetailViewProps = {
   localId: string;
@@ -120,39 +115,49 @@ export const AttendeeDetailView = ({
     detail.status === "PENDING" &&
     (canApprove || canDecline);
 
-  const footer = showApproval ? (
-    <ActionBar note="This attendee is waiting for approval.">
-      {canApprove ? (
-        <Button label="Approve" onPress={() => statusAction("approve")} />
-      ) : null}
-      {canDecline ? (
+  const renderFooter = () => {
+    if (showApproval) {
+      return (
+        <ActionBar note="This attendee is waiting for approval.">
+          {canApprove ? (
+            <Button label="Approve" onPress={() => statusAction("approve")} />
+          ) : null}
+          {canDecline ? (
+            <Button
+              label="Decline"
+              onPress={() => setConfirmDecline(true)}
+              variant="destructive"
+            />
+          ) : null}
+        </ActionBar>
+      );
+    }
+    if (action.kind === "none") {
+      return (
+        <ActionBar note={action.reason}>
+          <Button
+            disabled
+            label="Check in"
+            onPress={() => {}}
+            variant="ghost"
+          />
+        </ActionBar>
+      );
+    }
+    return (
+      <ActionBar>
         <Button
-          label="Decline"
-          onPress={() => setConfirmDecline(true)}
-          variant="destructive"
+          label={action.label}
+          onPress={() =>
+            action.kind === "undo"
+              ? checkInAction.undo(toDateId(action.dateId))
+              : checkInAction.checkIn(toDateId(action.dateId))
+          }
+          variant={action.kind === "undo" ? "secondary" : "primary"}
         />
-      ) : null}
-    </ActionBar>
-  ) : action.kind === "none" ? (
-    <ActionBar note={action.reason}>
-      <Button disabled label="Check in" onPress={() => {}} variant="ghost" />
-    </ActionBar>
-  ) : action.kind === "undo" ? (
-    <ActionBar>
-      <Button
-        label={action.label}
-        onPress={() => checkInAction.undo(toDateId(action.dateId))}
-        variant="secondary"
-      />
-    </ActionBar>
-  ) : (
-    <ActionBar>
-      <Button
-        label={action.label}
-        onPress={() => checkInAction.checkIn(toDateId(action.dateId))}
-      />
-    </ActionBar>
-  );
+      </ActionBar>
+    );
+  };
 
   return (
     <>
@@ -176,7 +181,7 @@ export const AttendeeDetailView = ({
           }}
         />
       ) : null}
-      <Screen footer={footer} scroll>
+      <Screen footer={renderFooter()} scroll>
         <View style={styles.header}>
           <AppText accessibilityRole="header" variant="screenTitle">
             {detail.name}
@@ -209,7 +214,7 @@ export const AttendeeDetailView = ({
             {badge ? (
               <Status
                 kind={badge === "failed" ? "destructive" : badge}
-                label={SYNC_BADGE_LABELS[badge]}
+                label={ROW_SYNC_BADGE_LABELS[badge]}
               />
             ) : null}
           </View>

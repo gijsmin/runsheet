@@ -13,6 +13,7 @@ import { useAttendeeDetail } from "@/features/attendees/hooks/use-attendee-detai
 import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
 import {
   isEmptyPatch,
+  OFFLINE_SAVE_NOTE,
   toUpdatePatch,
 } from "@/features/attendees/lib/attendee-form-model";
 import { canOpenAttendeeRoute } from "@/features/attendees/lib/route-permissions";
@@ -30,9 +31,6 @@ import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { Screen } from "@/ui/screen";
 import { AppText } from "@/ui/text";
-
-const OFFLINE_NOTE =
-  "You’re offline — this saves on the device and syncs when you reconnect.";
 
 // Expo Router requires default exports for route files.
 export default function EditAttendeeScreen() {
@@ -97,7 +95,7 @@ export default function EditAttendeeScreen() {
       <Stack.Screen options={{ title: `Edit ${detail.name}` }} />
       <Screen
         footer={
-          <ActionBar {...(deviceOnline ? {} : { note: OFFLINE_NOTE })}>
+          <ActionBar {...(deviceOnline ? {} : { note: OFFLINE_SAVE_NOTE })}>
             <Button
               label="Save changes"
               onPress={() => formRef.current?.submit()}

@@ -1,7 +1,6 @@
-import { Pressable, ScrollView, StyleSheet } from "react-native";
-import { useTheme } from "@/theme/theme-provider";
+import { ScrollView, StyleSheet } from "react-native";
 import { Icon } from "@/ui/icon";
-import { AppText } from "@/ui/text";
+import { SelectableChip } from "@/ui/selectable-chip";
 import {
   type AttendeeFilterModel,
   activeFilterChips,
@@ -17,43 +16,6 @@ type AttendeeFilterBarProps = {
   filter: AttendeeFilterModel;
   onFilter: (filter: AttendeeFilterModel) => void;
   guestlists: readonly GuestlistOption[];
-};
-
-type ChipProps = {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  removable?: boolean;
-};
-
-const Chip = ({ label, selected, onPress, removable = false }: ChipProps) => {
-  const { theme } = useTheme();
-  return (
-    <Pressable
-      accessibilityLabel={removable ? `Remove filter ${label}` : label}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[
-        styles.chip,
-        {
-          backgroundColor: selected
-            ? theme.colors.accentSubtle
-            : theme.colors.subtleSurface,
-          borderColor: selected ? theme.colors.accent : theme.colors.border,
-          borderRadius: theme.radius.md,
-        },
-      ]}
-    >
-      <AppText
-        color={selected ? "accentText" : "secondaryText"}
-        variant="status"
-      >
-        {label}
-      </AppText>
-      {removable ? <Icon name="close" size="sm" /> : null}
-    </Pressable>
-  );
 };
 
 /** Status chip rail plus removable summary chips for the sheet filters. */
@@ -75,7 +37,7 @@ export const AttendeeFilterBar = ({
       showsHorizontalScrollIndicator={false}
     >
       {STATUS_FILTERS.map((option) => (
-        <Chip
+        <SelectableChip
           key={option.value}
           label={option.label}
           onPress={() => setStatus(option.value)}
@@ -83,7 +45,8 @@ export const AttendeeFilterBar = ({
         />
       ))}
       {summary.map((chip) => (
-        <Chip
+        <SelectableChip
+          accessibilityLabel={`Remove filter ${chip.label}`}
           key={chip.key}
           label={chip.label}
           onPress={() =>
@@ -93,8 +56,8 @@ export const AttendeeFilterBar = ({
                 : { ...filter, pendingSyncOnly: false },
             )
           }
-          removable
           selected
+          trailing={<Icon name="close" size="sm" />}
         />
       ))}
     </ScrollView>
@@ -102,15 +65,5 @@ export const AttendeeFilterBar = ({
 };
 
 const styles = StyleSheet.create({
-  chip: {
-    alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: 4,
-    justifyContent: "center",
-    minHeight: 44,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
   content: { flexDirection: "row", gap: 8, paddingHorizontal: 16 },
 });

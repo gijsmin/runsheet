@@ -5,17 +5,15 @@ import { Icon } from "@/ui/icon";
 import { Status } from "@/ui/status";
 import { AppText } from "@/ui/text";
 import { guestlistBarColor } from "../lib/guestlist-color";
-import { rowMeta, rowSyncBadge } from "../lib/attendee-presentation";
+import {
+  ROW_SYNC_BADGE_LABELS,
+  rowMeta,
+  rowSyncBadge,
+} from "../lib/attendee-presentation";
 import {
   type AttendeeListRowProps,
   attendeeListRowPropsEqual,
 } from "../lib/attendee-row-comparator";
-
-const BADGE_LABELS = {
-  pending: "Waiting to save",
-  conflict: "Choose changes",
-  failed: "Needs attention",
-} as const;
 
 /** Compact operational row: guestlist marker, identity, check-in + sync state. Memoized — one check-in re-renders one row. */
 export const AttendeeListRowItem = memo(
@@ -72,7 +70,7 @@ export const AttendeeListRowItem = memo(
           {badge ? (
             <Status
               kind={badge === "failed" ? "destructive" : badge}
-              label={BADGE_LABELS[badge]}
+              label={ROW_SYNC_BADGE_LABELS[badge]}
             />
           ) : null}
         </View>

@@ -7,17 +7,15 @@ import {
 } from "react";
 import {
   AccessibilityInfo,
-  Pressable,
   StyleSheet,
   type TextInput,
   View,
 } from "react-native";
-import { useTheme } from "@/theme/theme-provider";
 import { Dialog } from "@/ui/dialog";
 import { FormField } from "@/ui/form-field";
 import { haptic } from "@/ui/haptics";
+import { SelectableChip } from "@/ui/selectable-chip";
 import { TextField } from "@/ui/text-field";
-import { AppText } from "@/ui/text";
 import type { StoredCustomField } from "../attendee.types";
 import type { EventDateRow } from "../hooks/use-attendee-detail";
 import {
@@ -46,47 +44,6 @@ type AttendeeFormProps = {
 };
 
 export type AttendeeFormHandle = { submit: () => void };
-
-type SelectableChipProps = {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  role: "checkbox" | "radio";
-};
-
-const SelectableChip = ({
-  label,
-  selected,
-  onPress,
-  role,
-}: SelectableChipProps) => {
-  const { theme } = useTheme();
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole={role}
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={[
-        styles.chip,
-        {
-          backgroundColor: selected
-            ? theme.colors.accentSubtle
-            : theme.colors.subtleSurface,
-          borderColor: selected ? theme.colors.accent : theme.colors.border,
-          borderRadius: theme.radius.md,
-        },
-      ]}
-    >
-      <AppText
-        color={selected ? "accentText" : "secondaryText"}
-        variant="status"
-      >
-        {label}
-      </AppText>
-    </Pressable>
-  );
-};
 
 type PendingSwitch = {
   targetId: string;
@@ -324,14 +281,5 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
 AttendeeForm.displayName = "AttendeeForm";
 
 const styles = StyleSheet.create({
-  chip: {
-    alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    justifyContent: "center",
-    minHeight: 44,
-    overflow: "hidden",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

@@ -13,7 +13,10 @@ import {
   useEventDates,
   useEventGuestlists,
 } from "@/features/attendees/hooks/use-event-guestlists";
-import { toCreatePayload } from "@/features/attendees/lib/attendee-form-model";
+import {
+  OFFLINE_SAVE_NOTE,
+  toCreatePayload,
+} from "@/features/attendees/lib/attendee-form-model";
 import { canOpenAttendeeRoute } from "@/features/attendees/lib/route-permissions";
 import { createAttendeeLocal } from "@/features/attendees/repositories/attendee-write-repository";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
@@ -28,9 +31,6 @@ import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { Screen } from "@/ui/screen";
 import { AppText } from "@/ui/text";
-
-const OFFLINE_NOTE =
-  "You’re offline — this saves on the device and syncs when you reconnect.";
 
 // Expo Router requires default exports for route files.
 export default function CreateAttendeeScreen() {
@@ -80,7 +80,7 @@ export default function CreateAttendeeScreen() {
       <Stack.Screen options={{ title: "New attendee" }} />
       <Screen
         footer={
-          <ActionBar {...(deviceOnline ? {} : { note: OFFLINE_NOTE })}>
+          <ActionBar {...(deviceOnline ? {} : { note: OFFLINE_SAVE_NOTE })}>
             <Button
               label="Add attendee"
               onPress={() => formRef.current?.submit()}
