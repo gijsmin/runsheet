@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import appConfig from "../../app.config";
 import packageJson from "../../package.json";
 
 describe("local native build scripts", () => {
@@ -9,5 +10,11 @@ describe("local native build scripts", () => {
     expect(packageJson.scripts[platform]).toContain(
       "SENTRY_DISABLE_AUTO_UPLOAD=true",
     );
+  });
+});
+
+describe("app config", () => {
+  it("leaves orientation unlocked so width classes drive layout", () => {
+    expect(appConfig.orientation).toBe("default");
   });
 });
