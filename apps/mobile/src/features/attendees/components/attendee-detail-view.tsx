@@ -85,7 +85,7 @@ export const AttendeeDetailView = ({
     events.find((event) => event.id === detail.eventId)?.timezone ?? "UTC";
   const markerColor = guestlistBarColor(
     detail.guestlist.id,
-    null,
+    detail.guestlist.color,
     theme.scheme,
     theme.colors.mutedText,
   );

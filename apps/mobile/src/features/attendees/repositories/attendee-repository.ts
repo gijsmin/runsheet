@@ -74,6 +74,7 @@ export type AttendeeDetailModel = {
   guestlist: {
     id: string;
     name: string | null;
+    color: string | null;
     customFields: readonly StoredCustomField[];
   };
   eventDateIds: readonly string[];
@@ -172,6 +173,7 @@ export const getAttendeeDetail = (
     guestlist: {
       id: row.guestlistId,
       name: guestlistRow?.name ?? null,
+      color: guestlistRow?.color ?? null,
       customFields,
     },
     eventDateIds,

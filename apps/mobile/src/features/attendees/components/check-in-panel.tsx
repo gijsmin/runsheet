@@ -51,23 +51,6 @@ export const CheckInPanel = ({
 
   return (
     <Section title="Check-in">
-      {!checkInAllowed ? (
-        <Text
-          style={[
-            styles.notice,
-            {
-              color: theme.colors.secondaryText,
-              fontSize: theme.fontSize.caption,
-            },
-          ]}
-        >
-          Only approved attendees can be checked in
-          {detail.status === "PENDING"
-            ? " — this attendee is waiting for approval"
-            : ""}
-          .
-        </Text>
-      ) : null}
       {rows.map((date) => {
         const activeCheckIn = detail.activeCheckIns.find(
           (candidate) => candidate.eventDateId === date.id,
@@ -141,7 +124,6 @@ export const CheckInPanel = ({
 };
 
 const styles = StyleSheet.create({
-  notice: { paddingHorizontal: 16, paddingTop: 12 },
   row: {
     alignItems: "center",
     flexDirection: "row",
