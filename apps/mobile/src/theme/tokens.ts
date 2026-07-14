@@ -97,6 +97,35 @@ export const darkColors: ColorTokens = {
   surfaceGlassStrong: "rgba(15,15,16,0.88)",
 };
 
+/**
+ * Guestlist identity colors for lists with no server-set color. Data encoding,
+ * not decoration: a stable hash picks one, so a guestlist keeps its color
+ * across devices. Per-scheme so each hue clears ≥3:1 against its surface
+ * (darker on light, lighter on dark) — contrast-test enforced.
+ */
+export const guestlistPalette: Record<ThemeScheme, readonly string[]> = {
+  light: [
+    "#4f5bc4",
+    "#0e7490",
+    "#15803d",
+    "#b45309",
+    "#be123c",
+    "#7c3aed",
+    "#2563eb",
+    "#475569",
+  ],
+  dark: [
+    "#9da5ff",
+    "#5eead4",
+    "#86efac",
+    "#fcd34d",
+    "#fda4af",
+    "#d8b4fe",
+    "#93c5fd",
+    "#cbd5e1",
+  ],
+};
+
 /** Scheme-independent dimensions. Sizes scale with the OS font settings. */
 const dimensions = {
   spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },

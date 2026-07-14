@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio, flattenOver } from "./contrast";
-import { darkColors, lightColors } from "./tokens";
+import { darkColors, guestlistPalette, lightColors } from "./tokens";
 
 describe.each([
   ["light", lightColors],
@@ -36,5 +36,16 @@ describe.each([
     expect(
       contrastRatio(colors.conflict, colors.surface),
     ).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe.each([
+  ["light", lightColors, guestlistPalette.light],
+  ["dark", darkColors, guestlistPalette.dark],
+] as const)("%s guestlist palette", (_scheme, colors, palette) => {
+  it.each(
+    palette.map((hue, index) => [index, hue]),
+  )("hue %i clears ≥3:1 on surface", (_index, hue) => {
+    expect(contrastRatio(hue, colors.surface)).toBeGreaterThanOrEqual(3);
   });
 });
