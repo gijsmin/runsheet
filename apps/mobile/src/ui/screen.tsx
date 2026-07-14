@@ -6,6 +6,7 @@ import {
 } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme-provider";
+import { resolveScreenLayout } from "./screen-layout";
 
 type ScreenProps = {
   children: ReactNode;
@@ -29,7 +30,7 @@ type ScreenProps = {
   /**
    * Pinned action area below the scroll content (sticky Save / primary action).
    * Sits outside the scroll region so it stays reachable; RunsheetActionBar
-   * handles its own keyboard offset.
+   * handles its own keyboard offset and bottom inset.
    */
   footer?: ReactNode;
 };
@@ -46,20 +47,14 @@ export const Screen = ({
   footer,
 }: ScreenProps) => {
   const { theme } = useTheme();
-  const padStyle = padded ? { padding: theme.layout.screenInsetH } : undefined;
-  const widthStyle = maxContentWidth
-    ? {
-        maxWidth: maxContentWidth,
-        width: "100%" as const,
-        alignSelf: "center" as const,
-      }
-    : undefined;
+  const { canvas, column } = resolveScreenLayout({
+    padded,
+    centered,
+    maxContentWidth,
+    screenInset: theme.layout.screenInsetH,
+  });
 
-  const contentContainerStyle = [
-    padStyle,
-    centered && styles.centeredContent,
-    widthStyle,
-  ];
+  const body = column ? <View style={column}>{children}</View> : children;
 
   let content: ReactNode;
   if (scroll && form) {
@@ -68,36 +63,25 @@ export const Screen = ({
     content = (
       <KeyboardAwareScrollView
         bottomOffset={theme.layout.footerSpacing}
-        contentContainerStyle={contentContainerStyle}
+        contentContainerStyle={canvas}
         keyboardShouldPersistTaps="handled"
         style={styles.fill}
       >
-        {children}
+        {body}
       </KeyboardAwareScrollView>
     );
   } else if (scroll) {
     content = (
       <ScrollView
-        contentContainerStyle={contentContainerStyle}
+        contentContainerStyle={canvas}
         keyboardShouldPersistTaps="handled"
         style={styles.fill}
       >
-        {children}
+        {body}
       </ScrollView>
     );
   } else {
-    const inner = (
-      <View
-        style={[
-          styles.fill,
-          centered && styles.centeredContent,
-          padStyle,
-          widthStyle,
-        ]}
-      >
-        {children}
-      </View>
-    );
+    const inner = <View style={[styles.fill, canvas]}>{body}</View>;
     content = form ? (
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         {inner}
@@ -120,5 +104,4 @@ export const Screen = ({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  centeredContent: { flexGrow: 1, justifyContent: "center" },
 });

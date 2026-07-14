@@ -59,7 +59,7 @@ export default function LoginScreen() {
   return (
     <Screen
       centered
-      edges={["top", "left", "right"]}
+      edges={["top", "left", "right", "bottom"]}
       form
       maxContentWidth={CONTENT_MAX_WIDTH.auth}
       scroll

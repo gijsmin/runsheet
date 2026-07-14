@@ -10,6 +10,8 @@ type SelectableChipProps = {
   /** radio/checkbox for option groups; button for filters/removable chips. */
   role?: "button" | "radio" | "checkbox";
   accessibilityLabel?: string;
+  /** Leading identity mark, e.g. a guestlist colour bar. Never the only signal. */
+  leading?: ReactNode;
   /** Trailing adornment, e.g. a remove icon on filter summary chips. */
   trailing?: ReactNode;
 };
@@ -21,6 +23,7 @@ export const SelectableChip = ({
   onPress,
   role = "button",
   accessibilityLabel,
+  leading,
   trailing,
 }: SelectableChipProps) => {
   const { theme } = useTheme();
@@ -42,6 +45,7 @@ export const SelectableChip = ({
         },
       ]}
     >
+      {leading}
       <AppText
         color={selected ? "accentText" : "secondaryText"}
         variant="status"

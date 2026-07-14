@@ -27,6 +27,7 @@ import { useSyncStatus } from "@/sync/sync-status-store";
 import { ActionBar } from "@/ui/action-bar";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { AppText } from "@/ui/text";
 
@@ -78,7 +79,10 @@ export default function CreateAttendeeScreen() {
       <Stack.Screen options={{ title: "New attendee" }} />
       <Screen
         footer={
-          <ActionBar {...(deviceOnline ? {} : { note: OFFLINE_SAVE_NOTE })}>
+          <ActionBar
+            maxContentWidth={CONTENT_MAX_WIDTH.form}
+            {...(deviceOnline ? {} : { note: OFFLINE_SAVE_NOTE })}
+          >
             <Button
               label="Add attendee"
               onPress={() => formRef.current?.submit()}
@@ -86,7 +90,7 @@ export default function CreateAttendeeScreen() {
           </ActionBar>
         }
         form
-        maxContentWidth={640}
+        maxContentWidth={CONTENT_MAX_WIDTH.form}
         scroll
       >
         <AttendeeForm

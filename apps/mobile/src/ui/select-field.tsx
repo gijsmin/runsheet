@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
@@ -7,7 +8,16 @@ import { ListRow } from "./list-row";
 import { RunsheetSheet } from "./sheet";
 import { AppText } from "./text";
 
-export type SelectOption = { value: string; label: string };
+export type SelectOption = {
+  value: string;
+  label: string;
+  /** Second line — e.g. the real date beneath an internal date name. */
+  description?: string;
+  /** Leading identity mark (a guestlist bar, an item swatch). Colour is never the only signal. */
+  marker?: ReactNode;
+  /** Shown instead of the option being selectable; says why it can't be chosen. */
+  disabledReason?: string;
+};
 
 type SelectFieldProps = {
   options: readonly SelectOption[];
@@ -24,21 +34,21 @@ type SelectFieldProps = {
     }
 );
 
+/** Names the choices rather than counting them, until the trigger would overflow. */
+const MAX_NAMED = 3;
+
+const selectedOptions = (props: SelectFieldProps): readonly SelectOption[] =>
+  props.mode === "single"
+    ? props.options.filter((option) => option.value === props.value)
+    : // Filter the options, not the value, so the summary keeps a stable order
+      // no matter which order the choices were tapped in.
+      props.options.filter((option) => props.value.includes(option.value));
+
 const summarize = (props: SelectFieldProps): string | null => {
-  if (props.mode === "single") {
-    return (
-      props.options.find((option) => option.value === props.value)?.label ??
-      null
-    );
-  }
-  if (props.value.length === 0) return null;
-  if (props.value.length === 1) {
-    return (
-      props.options.find((option) => option.value === props.value[0])?.label ??
-      "1 selected"
-    );
-  }
-  return `${props.value.length} selected`;
+  const selected = selectedOptions(props);
+  if (selected.length === 0) return null;
+  if (selected.length > MAX_NAMED) return `${selected.length} selected`;
+  return selected.map((option) => option.label).join(", ");
 };
 
 /**
@@ -51,6 +61,7 @@ export const SelectField = (props: SelectFieldProps) => {
   const [open, setOpen] = useState(false);
   const summary = summarize(props);
   const placeholder = props.placeholder ?? "Select";
+  const [leadOption] = selectedOptions(props);
 
   const isSelected = (value: string) =>
     props.mode === "single"
@@ -90,9 +101,17 @@ export const SelectField = (props: SelectFieldProps) => {
           },
         ]}
       >
-        <AppText color={summary ? "text" : "mutedText"} variant="input">
-          {summary ?? placeholder}
-        </AppText>
+        <View style={styles.triggerBody}>
+          {leadOption?.marker ?? null}
+          <AppText
+            color={summary ? "text" : "mutedText"}
+            numberOfLines={1}
+            style={styles.triggerLabel}
+            variant="input"
+          >
+            {summary ?? placeholder}
+          </AppText>
+        </View>
         <Icon name="chevron-down" size="sm" />
       </Pressable>
 
@@ -113,6 +132,7 @@ export const SelectField = (props: SelectFieldProps) => {
                 accessibilityRole={
                   props.mode === "single" ? "radio" : "checkbox"
                 }
+                disabled={Boolean(option.disabledReason)}
                 key={option.value}
                 onPress={() => toggle(option.value)}
                 right={
@@ -123,6 +143,13 @@ export const SelectField = (props: SelectFieldProps) => {
                 selected={isSelected(option.value)}
                 separator={index < props.options.length - 1}
                 title={option.label}
+                {...(option.marker ? { left: option.marker } : {})}
+                {...((option.disabledReason ?? option.description)
+                  ? {
+                      subtitle:
+                        option.disabledReason ?? option.description ?? "",
+                    }
+                  : {})}
               />
             ))}
           </View>
@@ -141,4 +168,11 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 12,
   },
+  triggerBody: {
+    alignItems: "center",
+    flex: 1,
+    flexDirection: "row",
+    gap: 8,
+  },
+  triggerLabel: { flexShrink: 1 },
 });

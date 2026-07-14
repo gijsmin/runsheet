@@ -14,6 +14,7 @@ import {
 import { Dialog } from "@/ui/dialog";
 import { FormField } from "@/ui/form-field";
 import { haptic } from "@/ui/haptics";
+import { SelectField } from "@/ui/select-field";
 import { SelectableChip } from "@/ui/selectable-chip";
 import { TextField } from "@/ui/text-field";
 import type { StoredCustomField } from "../attendee.types";
@@ -21,16 +22,20 @@ import type { EventDateRow } from "../hooks/use-attendee-detail";
 import {
   type AttendeeFormErrors,
   type AttendeeFormValues,
+  INLINE_DATE_MAX,
+  INLINE_GUESTLIST_MAX,
   type ValidatedAttendeeForm,
   validateAttendeeForm,
 } from "../lib/attendee-form-model";
 import { formatEventDate } from "../lib/format-event-date";
 import { diffGuestlistFieldCarryover } from "../lib/guestlist-carryover";
 import { CustomFieldInput } from "./custom-field-input";
+import { GuestlistMarker } from "./guestlist-marker";
 
 type GuestlistOption = {
   id: string;
   name: string;
+  color: string | null;
   customFields: readonly StoredCustomField[];
 };
 
@@ -184,44 +189,96 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
         </FormField>
 
         <FormField error={errors.guestlistId} label="Guestlist *">
-          <View style={styles.chips}>
-            {effectiveGuestlists.map((guestlist) => (
-              <SelectableChip
-                key={guestlist.id}
-                label={guestlist.name}
-                onPress={() => selectGuestlist(guestlist.id)}
-                selected={values.guestlistId === guestlist.id}
-                role="radio"
-              />
-            ))}
-          </View>
+          {effectiveGuestlists.length > INLINE_GUESTLIST_MAX ? (
+            <SelectField
+              accessibilityLabel="Guestlist"
+              invalid={Boolean(errors.guestlistId)}
+              mode="single"
+              onChange={selectGuestlist}
+              options={effectiveGuestlists.map((guestlist) => ({
+                value: guestlist.id,
+                label: guestlist.name,
+                marker: (
+                  <GuestlistMarker
+                    color={guestlist.color}
+                    guestlistId={guestlist.id}
+                  />
+                ),
+              }))}
+              placeholder="Choose a guestlist"
+              title="Guestlist"
+              value={values.guestlistId}
+            />
+          ) : (
+            <View style={styles.chips}>
+              {effectiveGuestlists.map((guestlist) => (
+                <SelectableChip
+                  accessibilityLabel={`${guestlist.name} guestlist`}
+                  key={guestlist.id}
+                  label={guestlist.name}
+                  leading={
+                    <GuestlistMarker
+                      color={guestlist.color}
+                      guestlistId={guestlist.id}
+                    />
+                  }
+                  onPress={() => selectGuestlist(guestlist.id)}
+                  role="radio"
+                  selected={values.guestlistId === guestlist.id}
+                />
+              ))}
+            </View>
+          )}
         </FormField>
 
         {dates.length > 1 ? (
           <FormField error={errors.eventDateIds} label="Event dates *">
-            <View style={styles.chips}>
-              {dates.map((date) => {
-                const selected = values.eventDateIds.includes(date.id);
-                return (
-                  <SelectableChip
-                    key={date.id}
-                    label={
-                      date.name ?? formatEventDate(date.startsAt, timezone)
-                    }
-                    onPress={() =>
-                      setValues((prev) => ({
-                        ...prev,
-                        eventDateIds: selected
-                          ? prev.eventDateIds.filter((id) => id !== date.id)
-                          : [...prev.eventDateIds, date.id],
-                      }))
-                    }
-                    selected={selected}
-                    role="checkbox"
-                  />
-                );
-              })}
-            </View>
+            {dates.length > INLINE_DATE_MAX ? (
+              <SelectField
+                accessibilityLabel="Event dates"
+                invalid={Boolean(errors.eventDateIds)}
+                mode="multi"
+                onChange={(eventDateIds) =>
+                  setValues((prev) => ({ ...prev, eventDateIds }))
+                }
+                options={dates.map((date) => ({
+                  value: date.id,
+                  label: date.name ?? formatEventDate(date.startsAt, timezone),
+                  // An internal name like "Show 1" tells the operator nothing on
+                  // its own; the real date sits under it.
+                  ...(date.name
+                    ? { description: formatEventDate(date.startsAt, timezone) }
+                    : {}),
+                }))}
+                placeholder="Choose event dates"
+                title="Event dates"
+                value={values.eventDateIds}
+              />
+            ) : (
+              <View style={styles.chips}>
+                {dates.map((date) => {
+                  const selected = values.eventDateIds.includes(date.id);
+                  return (
+                    <SelectableChip
+                      key={date.id}
+                      label={
+                        date.name ?? formatEventDate(date.startsAt, timezone)
+                      }
+                      onPress={() =>
+                        setValues((prev) => ({
+                          ...prev,
+                          eventDateIds: selected
+                            ? prev.eventDateIds.filter((id) => id !== date.id)
+                            : [...prev.eventDateIds, date.id],
+                        }))
+                      }
+                      role="checkbox"
+                      selected={selected}
+                    />
+                  );
+                })}
+              </View>
+            )}
           </FormField>
         ) : null}
 

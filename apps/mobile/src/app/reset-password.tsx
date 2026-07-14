@@ -62,7 +62,7 @@ export default function ResetPasswordScreen() {
     return (
       <Screen
         centered
-        edges={["top", "left", "right"]}
+        edges={["top", "left", "right", "bottom"]}
         maxContentWidth={CONTENT_MAX_WIDTH.auth}
       >
         <AuthScreenHeader title="Link no longer valid" />
@@ -87,7 +87,7 @@ export default function ResetPasswordScreen() {
     return (
       <Screen
         centered
-        edges={["top", "left", "right"]}
+        edges={["top", "left", "right", "bottom"]}
         maxContentWidth={CONTENT_MAX_WIDTH.auth}
       >
         <AuthScreenHeader title="Password updated" />
@@ -102,7 +102,7 @@ export default function ResetPasswordScreen() {
   return (
     <Screen
       centered
-      edges={["top", "left", "right"]}
+      edges={["top", "left", "right", "bottom"]}
       form
       maxContentWidth={CONTENT_MAX_WIDTH.auth}
       scroll

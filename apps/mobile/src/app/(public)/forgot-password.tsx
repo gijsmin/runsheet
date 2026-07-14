@@ -48,7 +48,7 @@ export default function ForgotPasswordScreen() {
     return (
       <Screen
         centered
-        edges={["top", "left", "right"]}
+        edges={["top", "left", "right", "bottom"]}
         maxContentWidth={CONTENT_MAX_WIDTH.auth}
       >
         <AuthScreenHeader title="Check your email" />
@@ -68,7 +68,7 @@ export default function ForgotPasswordScreen() {
   return (
     <Screen
       centered
-      edges={["top", "left", "right"]}
+      edges={["top", "left", "right", "bottom"]}
       form
       maxContentWidth={CONTENT_MAX_WIDTH.auth}
       scroll
