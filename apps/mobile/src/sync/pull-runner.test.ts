@@ -280,6 +280,35 @@ describe("runPull", () => {
     expect(restricted.fetchEventChanges).not.toHaveBeenCalled();
   });
 
+  it("keeps queued work and rows when attendee.view is lost", async () => {
+    const db = makeTestDb();
+    createAttendeeLocal(db, {
+      localId: "local-1",
+      idempotencyKey: "create-1",
+      ...pullScope,
+      input: {
+        guestlistId: "gl-1",
+        name: "Offline attendee",
+        eventDateIds: [],
+        customFieldValues: [],
+      },
+    });
+    // Terminal failure (e.g. forbidden at push) must also block eviction —
+    // discarding it is the user's decision, not sync's.
+    db.update(outboxOperations).set({ status: "failed" }).run();
+    const restricted = pagedTransport([]);
+    vi.mocked(restricted.fetchEventScope).mockResolvedValue({
+      ...scopePayload,
+      event: { ...scopePayload.event, permissions: [] },
+    });
+
+    expect(await runPull(db, restricted, pullScope)).toBe(true);
+
+    expect(db.select().from(attendees).all()).toHaveLength(1);
+    expect(db.select().from(outboxOperations).all()).toHaveLength(1);
+    expect(restricted.fetchEventChanges).not.toHaveBeenCalled();
+  });
+
   it("removes events omitted by an authoritative workspace overview", async () => {
     const db = makeTestDb();
     await runPull(

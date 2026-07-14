@@ -18,7 +18,7 @@ import {
   upsertEventsOverview,
 } from "@/features/events/repositories/event-repository";
 import { traceOperation } from "@/observability/tracing";
-import { hasActiveAttendeeCreate } from "./outbox-repository";
+import { countOutbox, hasActiveAttendeeCreate } from "./outbox-repository";
 import type { SyncTransport } from "./sync-transport.types";
 
 const PAGE_SIZE = 100;
@@ -61,7 +61,14 @@ export const runPull = async (
   emitInvalidation(`events:${scope.workspaceId}`);
 
   if (!scopePayload.event.permissions.includes("attendee.view")) {
-    evictEventAttendeeData(db, scope.eventId);
+    // Eviction also deletes the event's outbox rows. While anything is queued
+    // (or terminally failed and not yet reviewed), keep everything: push will
+    // surface each operation as a forbidden failure the user can resolve, and
+    // a later pull evicts once the queue is empty.
+    const queued = countOutbox(db, { eventId: scope.eventId });
+    if (queued.pending + queued.failed + queued.needsReview === 0) {
+      evictEventAttendeeData(db, scope.eventId);
+    }
     emitInvalidation(`attendees:${scope.eventId}`, "outbox");
     return true;
   }
