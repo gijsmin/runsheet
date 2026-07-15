@@ -184,8 +184,8 @@ export type RelatedAttendeeRowModel = {
   guestlistColor: string | null;
   status: string;
   relationType: string | null;
-  /** Any active check-in on any date — the list rows' definition. */
-  checkedIn: boolean;
+  /** Dates with an active check-in (`""` = the date-less event check-in). */
+  checkedInDateIds: readonly string[];
 };
 
 /**
@@ -237,26 +237,31 @@ export const listRelatedAttendees = (
     .all();
   if (rows.length === 0) return [];
 
-  const checkedInIds = new Set(
-    db
-      .select({ attendeeId: checkIns.attendeeId })
-      .from(checkIns)
-      .where(
-        and(
-          inArray(
-            checkIns.attendeeId,
-            rows.map((row) => row.localId),
-          ),
-          eq(checkIns.workspaceId, scope.workspaceId),
-          eq(checkIns.eventId, scope.eventId),
+  const checkedInDates = new Map<string, string[]>();
+  for (const checkIn of db
+    .select({
+      attendeeId: checkIns.attendeeId,
+      eventDateId: checkIns.eventDateId,
+    })
+    .from(checkIns)
+    .where(
+      and(
+        inArray(
+          checkIns.attendeeId,
+          rows.map((row) => row.localId),
         ),
-      )
-      .all()
-      .map((row) => row.attendeeId),
-  );
+        eq(checkIns.workspaceId, scope.workspaceId),
+        eq(checkIns.eventId, scope.eventId),
+      ),
+    )
+    .all()) {
+    const dates = checkedInDates.get(checkIn.attendeeId) ?? [];
+    dates.push(checkIn.eventDateId);
+    checkedInDates.set(checkIn.attendeeId, dates);
+  }
   return rows.map((row) => ({
     ...row,
-    checkedIn: checkedInIds.has(row.localId),
+    checkedInDateIds: checkedInDates.get(row.localId) ?? [],
   }));
 };
 

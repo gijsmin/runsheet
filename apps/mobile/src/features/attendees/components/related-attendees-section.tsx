@@ -5,7 +5,9 @@ import { useTheme } from "@/theme/theme-provider";
 import { ListRow } from "@/ui/list-row";
 import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
+import type { EventDateRow } from "../hooks/use-attendee-detail";
 import { useRelatedAttendees } from "../hooks/use-attendee-remarks";
+import { formatEventDate } from "../lib/format-event-date";
 import { guestlistBarColor } from "../lib/guestlist-color";
 import { relationTypeLabel } from "../lib/relation-type-label";
 import type { RelatedAttendeeRowModel } from "../repositories/attendee-remark-repository";
@@ -13,6 +15,8 @@ import type { RelatedAttendeeRowModel } from "../repositories/attendee-remark-re
 type RelatedAttendeesSectionProps = {
   attendeeLocalId: string;
   syncScope: OutboxActionScope;
+  dates: readonly EventDateRow[];
+  timezone: string;
 };
 
 /**
@@ -24,6 +28,8 @@ type RelatedAttendeesSectionProps = {
 export const RelatedAttendeesSection = ({
   attendeeLocalId,
   syncScope,
+  dates,
+  timezone,
 }: RelatedAttendeesSectionProps) => {
   const { theme } = useTheme();
   const router = useRouter();
@@ -35,12 +41,30 @@ export const RelatedAttendeesSection = ({
       .filter((part): part is string => part !== null && part.length > 0)
       .join(" · ");
 
+  // Mobile has no active operational date, so a multi-date event says WHICH
+  // date the counterpart is in on — "Checked in" alone would be ambiguous.
+  const checkedInLabel = (row: RelatedAttendeeRowModel): string => {
+    if (dates.length <= 1 || row.checkedInDateIds.length === 0) {
+      return "Checked in";
+    }
+    if (row.checkedInDateIds.length > 1) {
+      return `Checked in · ${row.checkedInDateIds.length} dates`;
+    }
+    const date = dates.find(
+      (candidate) => candidate.id === row.checkedInDateIds[0],
+    );
+    return date
+      ? `Checked in · ${date.name ?? formatEventDate(date.startsAt, timezone)}`
+      : "Checked in";
+  };
+
   const statusChip = (row: RelatedAttendeeRowModel) => {
     if (row.status === "DECLINED")
       return <Status kind="destructive" label="Declined" />;
     if (row.status === "PENDING")
       return <Status kind="neutral" label="Awaiting approval" />;
-    if (row.checkedIn) return <Status kind="success" label="Checked in" />;
+    if (row.checkedInDateIds.length > 0)
+      return <Status kind="success" label={checkedInLabel(row)} />;
     return null;
   };
 

@@ -330,7 +330,9 @@ export const AttendeeDetailView = ({
 
         <RelatedAttendeesSection
           attendeeLocalId={detail.localId}
+          dates={dates}
           syncScope={syncScope}
+          timezone={timezone}
         />
 
         <CustomFieldValuesSection

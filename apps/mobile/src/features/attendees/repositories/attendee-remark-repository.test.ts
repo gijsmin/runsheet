@@ -285,7 +285,7 @@ describe("related attendees", () => {
         guestlistName: "VIP",
         guestlistColor: "#FF0000",
         relationType: "plus_one",
-        checkedIn: true,
+        checkedInDateIds: [""],
       }),
     ]);
   });
