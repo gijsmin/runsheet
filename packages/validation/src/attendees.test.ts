@@ -205,8 +205,14 @@ describe("createAttendeeRemarkInputSchema / updateAttendeeRemarkInputSchema", ()
   });
 
   it("uses the same body rule for updates", () => {
-    expect(updateAttendeeRemarkInputSchema.parse({ body: "edited" })).toEqual({
+    expect(
+      updateAttendeeRemarkInputSchema.parse({
+        body: "edited",
+        clientOperationId: "66666666-6666-4666-8666-666666666666",
+      }),
+    ).toEqual({
       body: "edited",
+      clientOperationId: "66666666-6666-4666-8666-666666666666",
     });
     expect(() => updateAttendeeRemarkInputSchema.parse({ body: "" })).toThrow();
   });

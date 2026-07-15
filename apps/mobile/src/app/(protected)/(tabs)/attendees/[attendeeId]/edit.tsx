@@ -4,7 +4,6 @@ import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { OFFLINE_SAVE_NOTE } from "@/copy/sync-copy";
 import { getDb } from "@/db/client";
-import { emitInvalidation } from "@/db/invalidation";
 import {
   AttendeeForm,
   type AttendeeFormHandle,
@@ -23,9 +22,8 @@ import { useEventPermissions } from "@/features/events/hooks/use-event-permissio
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { newLocalId } from "@/lib/ids";
 import { useUnsavedNavigation } from "@/lib/use-unsaved-navigation";
-import { refreshOutboxCounts } from "@/sync/push-runner";
-import { runSync } from "@/sync/sync-coordinator";
 import { useSyncStatus } from "@/sync/sync-status-store";
+import { useAfterOutboxChange } from "@/sync/use-after-outbox-change";
 import { ActionBar } from "@/ui/action-bar";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
@@ -40,7 +38,18 @@ export default function EditAttendeeScreen() {
   const { state } = useAuth();
   const { workspace } = useActiveWorkspace();
   const { activeEvent } = useActiveEvent();
-  const { detail, dates } = useAttendeeDetail(attendeeId ?? "");
+  const accountId = state.phase === "authenticated" ? state.user?.id : null;
+  const activeScope =
+    accountId && workspace && activeEvent
+      ? {
+          accountId,
+          workspaceId: workspace.id,
+          eventId: activeEvent.id,
+        }
+      : null;
+  const { detail, dates } = useAttendeeDetail(attendeeId ?? "", activeScope);
+  const { afterOutboxChange, isCurrentScope } =
+    useAfterOutboxChange(activeScope);
   const guestlists = useEventGuestlists(detail?.eventId ?? null);
   const permissions = useEventPermissions(detail?.eventId ?? null);
   const [dirty, setDirty] = useState(false);
@@ -48,7 +57,6 @@ export default function EditAttendeeScreen() {
   const formRef = useRef<AttendeeFormHandle>(null);
   const { deviceOnline } = useSyncStatus();
 
-  const accountId = state.phase === "authenticated" ? state.user?.id : null;
   const canEdit = canOpenAttendeeRoute(permissions, "edit");
 
   if (detail === undefined) return <Screen>{null}</Screen>;
@@ -115,6 +123,7 @@ export default function EditAttendeeScreen() {
           guestlists={guestlists}
           initialValues={currentValues}
           onSubmit={(values) => {
+            if (!isCurrentScope) return;
             const patch = toUpdatePatch(values, {
               name: detail.name,
               email: detail.email,
@@ -128,17 +137,7 @@ export default function EditAttendeeScreen() {
                 patch,
                 newIdempotencyKey: newLocalId(),
               });
-              refreshOutboxCounts(getDb());
-              emitInvalidation(`attendees:${detail.eventId}`, "outbox");
-              void runSync(
-                {
-                  accountId,
-                  workspaceId: workspace.id,
-                  workspaceSlug: workspace.slug,
-                  eventId: detail.eventId,
-                },
-                "outbox-append",
-              );
+              afterOutboxChange();
             }
             navigationGuard.allowNext();
             router.back();

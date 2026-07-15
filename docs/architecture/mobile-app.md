@@ -93,9 +93,11 @@ sentinel for date-less events), `outbox_operations`, `sync_conflicts`.
 
 Attendee child rows, outbox rows, and conflicts cascade on attendee deletion.
 Scope/order and scoped-dispatch indexes cover the list and outbox hot paths.
-Every operational row carries account/workspace/event scope and every query
-filters on it. Only the active workspace ID is persisted outside this
-encrypted database. A different account signing in wipes all local data
+Top-level event, attendee, outbox, and conflict rows carry
+account/workspace/event scope; child rows inherit ownership through scoped
+parent/event joins. Every query filters the full active scope. Only the active
+workspace ID is persisted outside this encrypted database. A different account
+signing in wipes all local data
 (`app_meta.last_user_id` guard); the same account re-logging keeps pending
 work.
 
@@ -145,12 +147,14 @@ placeholders vanish, removals un-hide, issues revert, decisions restore the
 pre-decision status and un-mark their units.
 
 Dispatch is strictly FIFO per entity (which also implements
-blocked-behind-failure). Server-side idempotency (`mutation_receipts`,
-unique per workspace + operation id, canonical-JSON payload hash) makes
-replays return the original result, so *every* operation type is safe to
-retry after ambiguous network failures — including creation (no duplicate
-attendees). Push selection is scoped by account + workspace and, for an event
-sync, the selected event. Outcome classification: network-shaped errors
+blocked-behind-failure). Replay-sensitive create, update, decision, check-in,
+item assignment/status/issuing, and remark writes use server-side idempotency
+(`mutation_receipts`, unique per workspace + operation id, canonical-JSON
+payload hash), so ambiguous retries cannot duplicate work or overwrite a later
+inverse action. Restore and item removal remain target-state operations rather
+than receipt-backed operations. Push selection is scoped by account + workspace
+and, for an event sync, the selected event. Outcome classification:
+network-shaped errors
 retry with capped jittered backoff; UNAUTHENTICATED pauses the queue (no
 attempt consumed) until refresh succeeds; validation/not-found are
 permanently visible; FORBIDDEN is permanent until access changes ("access
@@ -179,10 +183,10 @@ children (`assignedItems`, `remarks`, `relatedAttendees`) are requested via
 `@include` flags computed from the just-fetched event permissions — the
 server throws on those fields without their view keys. The item catalog
 (`Event.items`) is pulled separately, only with `item.view`, and never
-blocks the attendee pull. Losing `attendee.remarks.view` /
-`attendee.related.view` actively evicts the local copies (cached internal
-notes under revoked access are a leak); losing item read access merely stops
-asking.
+blocks the attendee pull. Losing attendee, item, check-in, remarks, or
+related-attendee read access actively evicts the corresponding cached
+projection. Permission gains reset the cursor so the newly visible projection
+is fully repopulated.
 
 The pull drains that feed page-by-page (100/page, one transaction per page,
 cursor persisted per page → interrupted downloads resume). A full snapshot
@@ -279,7 +283,7 @@ Non-runtime verification commands:
 ```sh
 pnpm --filter @runsheet/api typecheck
 pnpm --filter @runsheet/api test
-pnpm --filter @runsheet/mobile doctor
+pnpm --filter @runsheet/mobile run doctor
 pnpm --filter @runsheet/mobile typecheck
 pnpm --filter @runsheet/mobile type-coverage
 pnpm --filter @runsheet/mobile lint
@@ -291,7 +295,8 @@ pnpm db:check
 pnpm check
 pnpm lint:promises
 pnpm knip
-VITE_API_URL=https://api.example.invalid pnpm verify
+VITE_API_URL=https://api.example.invalid \
+  EXPO_PUBLIC_API_URL=https://api.example.invalid pnpm verify
 ```
 
 The DB-backed API suite additionally requires `TEST_DATABASE_URL`:

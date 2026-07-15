@@ -1,6 +1,10 @@
 # 0040 — Mobile companion app (attendee management & check-in)
 
-Status: implemented (initial release scope)
+Status: in review
+
+This file describes the current branch implementation, not an approved or
+shipped product commitment. Review is blocked on the decisions listed under
+Open Questions.
 
 ## Goal
 
@@ -9,7 +13,20 @@ reliable attendee lookup, creation, editing, and check-in that keeps working
 under slow, intermittent, or absent network. Not a dashboard port — a
 focused, local-first tool.
 
-## Scope (implemented)
+## Product and domain docs consulted
+
+- `docs/product/mvp.md` — currently lists native mobile and offline check-in as
+  out of scope; owner reconciliation is required.
+- `docs/domains/attendees.md` and `docs/domains/check-in.md` — attendee and
+  check-in lifecycle/permission rules.
+- `docs/domains/items.md` — assigned-item lifecycle and atomic quantity
+  reconciliation. The current client-side quantity flow does not yet implement
+  its canonical decrease rule.
+- `docs/domains/activity.md` — activity naming and metadata safety.
+- `docs/architecture/mobile-app.md` — implementation architecture and native
+  acceptance checklist.
+
+## Current branch implementation
 
 - Expo app `apps/mobile` (`@runsheet/mobile`), managed workflow + dev
   builds, Expo Router, monorepo-integrated (turbo/biome/knip/vitest).
@@ -59,8 +76,9 @@ focused, local-first tool.
 - Universal links / dashboard "Open in Runsheet" reset hand-off.
 - OS background sync guarantees; SSE-driven refetch.
 - Biometric app lock (session boundary structured to allow it later).
-- Screenshot blocking, OTA updates, receipt pruning, native automated E2E,
-  and native-runtime validation on the implementation host.
+- Screenshot blocking, OTA updates, receipt pruning, native E2E coverage beyond
+  the current Maestro flows, and native-runtime validation on the implementation
+  host.
 
 ## Key decisions
 
@@ -74,3 +92,22 @@ focused, local-first tool.
   ported from `packages/ui` values (dark is its own palette).
 
 Details: `docs/architecture/mobile-app.md`.
+
+## Test and rollout state
+
+Static checks, local SQLite suites, API unit suites, Expo export, Expo Doctor,
+and the host-side 5,000-row benchmark are automated. DB-backed integration tests
+require `TEST_DATABASE_URL`. Native release validation remains the external
+handoff checklist in `docs/architecture/mobile-app.md`; no shipped/native-runtime
+claim is made until that evidence exists.
+
+## Open Questions
+
+- **Blocked on product owner:** amend `docs/product/mvp.md` to include this
+  native/offline surface, or defer/remove the branch scope.
+- **Blocked on item-domain decision:** implement the canonical server-atomic
+  approved-quantity reconciliation from `docs/domains/items.md`, or explicitly
+  amend that domain rule. Client-side remove-newest behavior cannot be called
+  dashboard parity while the conflict remains.
+- **Blocked on acceptance ownership:** create the required `docs/tasks/0040-*`
+  acceptance artifact and assign the native iOS/Android handoff evidence.

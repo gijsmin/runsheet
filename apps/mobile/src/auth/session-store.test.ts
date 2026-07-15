@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const secureStore = new Map<string, string>();
 const setItemCalls: Array<{ key: string; value: string }> = [];
 let failSecureStoreWrites = false;
+let failSecureStoreDeletes = false;
 let pauseNextSecureStoreWrite = false;
 let secureStoreWriteStarted: (() => void) | null = null;
 let resumeSecureStoreWrite: (() => void) | null = null;
@@ -23,6 +24,7 @@ vi.mock("expo-secure-store", () => ({
     secureStore.set(key, value);
   },
   deleteItemAsync: async (key: string) => {
+    if (failSecureStoreDeletes) throw new Error("secure store unavailable");
     secureStore.delete(key);
   },
 }));
@@ -67,14 +69,15 @@ const jsonResponse = (status: number, body: unknown): Response =>
   });
 
 beforeEach(async () => {
-  secureStore.clear();
-  setItemCalls.length = 0;
   failSecureStoreWrites = false;
+  failSecureStoreDeletes = false;
   pauseNextSecureStoreWrite = false;
   secureStoreWriteStarted = null;
   resumeSecureStoreWrite = null;
   fetchMock.mockReset();
   await clearSession();
+  secureStore.clear();
+  setItemCalls.length = 0;
 });
 
 describe("restoreSession", () => {
@@ -90,6 +93,23 @@ describe("restoreSession", () => {
     secureStore.set("runsheet.session.v1", "{not json");
     await restoreSession();
     expect(hasSession()).toBe(false);
+  });
+
+  it("rejects a signed-out tombstone and retries its cleanup", async () => {
+    secureStore.set(
+      "runsheet.session.v1",
+      JSON.stringify({ state: "signed-out", version: 1 }),
+    );
+    failSecureStoreDeletes = true;
+
+    await restoreSession();
+    expect(hasSession()).toBe(false);
+    expect(secureStore.has("runsheet.session.v1")).toBe(true);
+
+    failSecureStoreDeletes = false;
+    await restoreSession();
+    expect(hasSession()).toBe(false);
+    expect(secureStore.has("runsheet.session.v1")).toBe(false);
   });
 });
 
@@ -351,5 +371,22 @@ describe("logoutSession", () => {
     await logoutSession();
     expect(hasSession()).toBe(false);
     expect(secureStore.has("runsheet.session.v1")).toBe(false);
+  });
+
+  it("cannot restore credentials when SecureStore deletion fails", async () => {
+    secureStore.set("runsheet.session.v1", JSON.stringify(sessionFixture()));
+    await restoreSession();
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    failSecureStoreDeletes = true;
+
+    await logoutSession();
+    expect(hasSession()).toBe(false);
+    expect(secureStore.get("runsheet.session.v1")).toBe(
+      JSON.stringify({ state: "signed-out", version: 1 }),
+    );
+
+    // Simulate the next boot while cleanup is still unavailable.
+    await restoreSession();
+    expect(hasSession()).toBe(false);
   });
 });

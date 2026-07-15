@@ -4,10 +4,9 @@ import { graphql } from "@/graphql";
 /**
  * Item catalog + assigned-item mutations.
  *
- * `assignItem` is the only one that isn't idempotent by construction, so it is
- * the only one carrying a clientOperationId. Approve/decline no-op at their
- * target status, and the PLURAL issue/undo-issue silently skip ineligible rows
- * — the SINGULAR forms reject a replay, so the outbox must never use them.
+ * Reversible mutations carry the outbox operation id so a lost-response retry
+ * cannot overwrite a later opposite action. The outbox uses PLURAL issue and
+ * undo-issue; their singular forms reject already-applied state.
  *
  * Every mutation returns the attendee, and the pull's merge adopts it, so one
  * round trip both applies the change and refreshes the whole roster row.
@@ -85,9 +84,13 @@ const SyncApproveAssignedItemsDocument = graphql(
   `
   mutation SyncApproveAssignedItems(
     $assignedItemIds: [ID!]!
+    $clientOperationId: String
     $withItems: Boolean!
   ) {
-    approveAssignedItems(assignedItemIds: $assignedItemIds) {
+    approveAssignedItems(
+      assignedItemIds: $assignedItemIds
+      clientOperationId: $clientOperationId
+    ) {
       ...SyncAttendee
     }
   }
@@ -103,9 +106,13 @@ const SyncDeclineAssignedItemsDocument = graphql(
   `
   mutation SyncDeclineAssignedItems(
     $assignedItemIds: [ID!]!
+    $clientOperationId: String
     $withItems: Boolean!
   ) {
-    declineAssignedItems(assignedItemIds: $assignedItemIds) {
+    declineAssignedItems(
+      assignedItemIds: $assignedItemIds
+      clientOperationId: $clientOperationId
+    ) {
       ...SyncAttendee
     }
   }
@@ -121,9 +128,10 @@ const SyncIssueAssignedItemsDocument = graphql(
   `
   mutation SyncIssueAssignedItems(
     $assignedItemIds: [ID!]!
+    $clientOperationId: String
     $withItems: Boolean!
   ) {
-    issueAssignedItems(assignedItemIds: $assignedItemIds) {
+    issueAssignedItems(assignedItemIds: $assignedItemIds, clientOperationId: $clientOperationId) {
       ...SyncAttendee
     }
   }
@@ -139,9 +147,10 @@ const SyncUndoIssueAssignedItemsDocument = graphql(
   `
   mutation SyncUndoIssueAssignedItems(
     $assignedItemIds: [ID!]!
+    $clientOperationId: String
     $withItems: Boolean!
   ) {
-    undoIssueAssignedItems(assignedItemIds: $assignedItemIds) {
+    undoIssueAssignedItems(assignedItemIds: $assignedItemIds, clientOperationId: $clientOperationId) {
       ...SyncAttendee
     }
   }

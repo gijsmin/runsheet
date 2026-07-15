@@ -62,15 +62,26 @@ export const replaceEventItems = (
   });
 };
 
+/** Removes the cached item catalog after `item.view` is revoked. */
+export const evictEventItems = (db: AppDb, eventId: string): void => {
+  db.delete(items).where(eq(items.eventId, eventId)).run();
+};
+
 /** Active, attendee-assignable items of an event, in the operator's sort order. */
 export const listAssignableItems = (
   db: AppDb,
-  eventId: string,
+  scope: { workspaceId: string; eventId: string },
 ): readonly CatalogItem[] =>
   db
     .select()
     .from(items)
-    .where(and(eq(items.eventId, eventId), eq(items.status, "ACTIVE")))
+    .where(
+      and(
+        eq(items.workspaceId, scope.workspaceId),
+        eq(items.eventId, scope.eventId),
+        eq(items.status, "ACTIVE"),
+      ),
+    )
     .orderBy(asc(items.sortOrder), asc(items.name))
     .all()
     // An item scoped to orders only is not assignable to an attendee at all.

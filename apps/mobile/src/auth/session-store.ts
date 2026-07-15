@@ -10,13 +10,14 @@ import { devLog } from "@/lib/dev-log";
 import { env } from "@/lib/env";
 
 /**
- * The only module that touches SecureStore. Owns the native session lifecycle:
- * restore, login, single-flight refresh with rotation-safe persistence, and
- * logout. The access token lives in memory during operation; the persisted
- * blob exists solely so a restart can restore the session.
+ * The only module that stores auth credentials in SecureStore. Owns the native
+ * session lifecycle: restore, login, single-flight refresh with rotation-safe
+ * persistence, and logout. The access token lives in memory during operation;
+ * the persisted blob exists solely so a restart can restore the session.
  */
 
 const SESSION_KEY = "runsheet.session.v1";
+const SESSION_TOMBSTONE = JSON.stringify({ state: "signed-out", version: 1 });
 /** Refresh slightly before real expiry so in-flight requests don't race it. */
 const ACCESS_EXPIRY_SKEW_MS = 30_000;
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -68,10 +69,19 @@ const parseStoredSession = (raw: string): StoredSession | null => {
 export const restoreSession = (): Promise<void> =>
   serializeSessionMutation(async () => {
     const raw = await SecureStore.getItemAsync(SESSION_KEY);
-    const restored = raw ? parseStoredSession(raw) : null;
-    if (raw && !restored) await SecureStore.deleteItemAsync(SESSION_KEY);
+    const restored =
+      raw && raw !== SESSION_TOMBSTONE ? parseStoredSession(raw) : null;
     current = restored;
     sessionGeneration += 1;
+    if (raw && !restored) {
+      try {
+        await SecureStore.deleteItemAsync(SESSION_KEY);
+      } catch {
+        // A tombstone or corrupt blob is already fail-closed. Retry cleanup on
+        // the next restore instead of letting old credentials become current.
+        devLog("session.cleanup.pending", {});
+      }
+    }
     devLog("session.restore", { present: current !== null });
   });
 
@@ -119,12 +129,33 @@ const setSession = (
 export const clearSession = (expected?: SessionIdentity): Promise<boolean> =>
   serializeSessionMutation(async () => {
     if (expected && !isCurrentSession(expected)) return false;
+    let tombstoned = false;
+    try {
+      await SecureStore.setItemAsync(SESSION_KEY, SESSION_TOMBSTONE, {
+        keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+      });
+      tombstoned = true;
+    } catch {
+      // SecureStore may reject writes while still allowing deletion. Deletion
+      // is an equally durable signed-out state, so use it as the fallback.
+      try {
+        await SecureStore.deleteItemAsync(SESSION_KEY);
+      } catch (cause) {
+        sessionGeneration += 1;
+        current = null;
+        throw localDbFailure("The secure session could not be removed", cause);
+      }
+    }
     sessionGeneration += 1;
     current = null;
-    try {
-      await SecureStore.deleteItemAsync(SESSION_KEY);
-    } catch (cause) {
-      throw localDbFailure("The secure session could not be removed", cause);
+    if (tombstoned) {
+      try {
+        await SecureStore.deleteItemAsync(SESSION_KEY);
+      } catch {
+        // The raw credentials are already gone. Restore rejects the tombstone
+        // and retries this cleanup without resurrecting the session.
+        devLog("session.cleanup.pending", {});
+      }
     }
     return true;
   });

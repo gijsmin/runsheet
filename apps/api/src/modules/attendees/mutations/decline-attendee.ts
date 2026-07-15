@@ -14,10 +14,11 @@ import { applyAttendeeDecision } from "../helpers/attendee-decision-items";
  */
 export const declineAttendeeResolver: NonNullable<
   MutationResolvers["declineAttendee"]
-> = (_parent, { attendeeId, includeItems }, ctx) =>
+> = (_parent, { attendeeId, includeItems, clientOperationId }, ctx) =>
   applyAttendeeDecision(ctx, {
     attendeeId,
     includeItems,
+    clientOperationId,
     target: "declined",
     attendeePermissionKey: "attendee.decline",
     recordAttendee: recordAttendeeDeclined,

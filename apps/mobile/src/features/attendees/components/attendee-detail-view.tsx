@@ -1,12 +1,14 @@
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
+import { useAuth } from "@/auth/auth-provider";
 import { featureFlags } from "@/config/feature-flags";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { AttendeeItemsSection } from "@/features/items/components/attendee-items-section";
 import { usePendingUnitCount } from "@/features/items/hooks/use-attendee-items";
 import { canReadItems } from "@/features/items/lib/item-permissions";
+import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { userMessage } from "@/lib/app-error";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
@@ -49,23 +51,52 @@ export const AttendeeDetailView = ({
 }: AttendeeDetailViewProps) => {
   const { theme } = useTheme();
   const router = useRouter();
-  const { detail, dates, error } = useAttendeeDetail(localId);
-  const { events } = useActiveEvent();
+  const { state } = useAuth();
+  const { workspace } = useActiveWorkspace();
+  const { events, activeEvent } = useActiveEvent();
+  const accountId = state.phase === "authenticated" ? state.user?.id : null;
+  const activeScope =
+    accountId && workspace && activeEvent
+      ? {
+          accountId,
+          workspaceId: workspace.id,
+          eventId: activeEvent.id,
+        }
+      : null;
+  const { detail, dates, error } = useAttendeeDetail(localId, activeScope);
   const connected = isConnected(useSyncStatus());
   const permissions = useEventPermissions(detail?.eventId ?? null);
   const checkInAction = useCheckInAction({
     localId,
-    eventId: detail?.eventId ?? "",
     attendeeName: detail?.name ?? "",
+    syncScope: detail
+      ? {
+          accountId: detail.accountId,
+          workspaceId: detail.workspaceId,
+          eventId: detail.eventId,
+        }
+      : null,
   });
   const statusAction = useAttendeeStatusAction({
     localId,
-    eventId: detail?.eventId ?? "",
     attendeeName: detail?.name ?? "",
+    syncScope: detail
+      ? {
+          accountId: detail.accountId,
+          workspaceId: detail.workspaceId,
+          eventId: detail.eventId,
+        }
+      : null,
   });
   const pendingItemCount = usePendingUnitCount(
     localId,
-    detail?.eventId ?? null,
+    detail
+      ? {
+          accountId: detail.accountId,
+          workspaceId: detail.workspaceId,
+          eventId: detail.eventId,
+        }
+      : null,
   );
   const [confirmDecline, setConfirmDecline] = useState(false);
 
@@ -134,6 +165,11 @@ export const AttendeeDetailView = ({
     canApproveItems: permissions.includes("item.approve"),
     pendingItemCount,
   });
+  const syncScope = {
+    accountId: detail.accountId,
+    workspaceId: detail.workspaceId,
+    eventId: detail.eventId,
+  };
 
   // Exactly one surface owns the check-in action. A multi-date attendee has no
   // sticky bar at all — its dates own their own rows — so the footer is free for
@@ -233,9 +269,9 @@ export const AttendeeDetailView = ({
         </View>
 
         <AttendeeSyncIssuesCard
-          eventId={detail.eventId}
           localId={detail.localId}
           onChanged={() => {}}
+          syncScope={syncScope}
         />
 
         <CheckInPanel
@@ -264,9 +300,9 @@ export const AttendeeDetailView = ({
             attendeeLocalId={detail.localId}
             attendeeStatus={detail.status}
             dates={dates}
-            eventId={detail.eventId}
             guestlistId={detail.guestlist.id}
             permissions={permissions}
+            syncScope={syncScope}
             timezone={timezone}
           />
         ) : null}
@@ -274,15 +310,15 @@ export const AttendeeDetailView = ({
         {permissions.includes("attendee.remarks.view") ? (
           <AttendeeRemarksSection
             attendeeLocalId={detail.localId}
-            eventId={detail.eventId}
             permissions={permissions}
+            syncScope={syncScope}
             timezone={timezone}
           />
         ) : null}
 
         <RelatedAttendeesSection
           attendeeLocalId={detail.localId}
-          eventId={detail.eventId}
+          syncScope={syncScope}
         />
 
         <CustomFieldValuesSection

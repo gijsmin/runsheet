@@ -13,6 +13,7 @@ import type {
  * permissions allow. `false` means "we didn't ask", and the local rows survive.
  */
 type WithItems = { withItems: boolean };
+type WithOperationId = { clientOperationId: string };
 
 /**
  * Server mutations used by the push runner. Attendee writes carry the outbox
@@ -46,10 +47,12 @@ export type PushTransport = {
    * approved and issued units are never touched.
    */
   approveAttendee: (
-    args: WithItems & { attendeeServerId: string; includeItems: boolean },
+    args: WithItems &
+      WithOperationId & { attendeeServerId: string; includeItems: boolean },
   ) => Promise<SyncAttendeeNode>;
   declineAttendee: (
-    args: WithItems & { attendeeServerId: string; includeItems: boolean },
+    args: WithItems &
+      WithOperationId & { attendeeServerId: string; includeItems: boolean },
   ) => Promise<SyncAttendeeNode>;
   checkIn: (
     args: WithItems & {
@@ -81,19 +84,19 @@ export type PushTransport = {
   removeAssignedItem: (
     args: WithItems & { assignedItemId: string },
   ) => Promise<SyncAttendeeNode>;
-  /** Batch status changes; a unit already at the target status is a no-op. */
+  /** Receipt-backed batch status changes. */
   approveAssignedItems: (
-    args: WithItems & { assignedItemIds: readonly string[] },
+    args: WithItems & WithOperationId & { assignedItemIds: readonly string[] },
   ) => Promise<SyncAttendeeNode>;
   declineAssignedItems: (
-    args: WithItems & { assignedItemIds: readonly string[] },
+    args: WithItems & WithOperationId & { assignedItemIds: readonly string[] },
   ) => Promise<SyncAttendeeNode>;
   /** PLURAL on purpose: it skips ineligible units. The singular form rejects a replay. */
   issueAssignedItems: (
-    args: WithItems & { assignedItemIds: readonly string[] },
+    args: WithItems & WithOperationId & { assignedItemIds: readonly string[] },
   ) => Promise<SyncAttendeeNode>;
   undoIssueAssignedItems: (
-    args: WithItems & { assignedItemIds: readonly string[] },
+    args: WithItems & WithOperationId & { assignedItemIds: readonly string[] },
   ) => Promise<SyncAttendeeNode>;
 
   /**
@@ -111,10 +114,11 @@ export type PushTransport = {
     },
   ) => Promise<SyncAttendeeNode>;
   updateAttendeeRemark: (
-    args: WithItems & {
-      remarkServerId: string;
-      body: string;
-      withRemarks: boolean;
-    },
+    args: WithItems &
+      WithOperationId & {
+        remarkServerId: string;
+        body: string;
+        withRemarks: boolean;
+      },
   ) => Promise<SyncAttendeeNode>;
 };

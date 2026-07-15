@@ -1006,13 +1006,13 @@ type Mutation {
   acceptWorkspaceInvitation(input: AcceptWorkspaceInvitationInput!): WorkspaceMembership!
   activateEvent(eventId: ID!): Event!
   addRelatedAttendee(attendeeId: ID!, input: AddRelatedAttendeeInput!): Attendee!
-  approveAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  approveAssignedItems(assignedItemIds: [ID!]!, clientOperationId: String): Attendee!
 
   """
   Approves the attendee. With includeItems, also approves all their pending
   assigned items in the same transaction (requires item.approve).
   """
-  approveAttendee(attendeeId: ID!, includeItems: Boolean): Attendee!
+  approveAttendee(attendeeId: ID!, clientOperationId: String, includeItems: Boolean): Attendee!
   archiveCustomField(customFieldId: ID!): CustomField!
   archiveEvent(eventId: ID!): Event!
   archiveGuestlist(guestlistId: ID!): Guestlist!
@@ -1063,14 +1063,14 @@ type Mutation {
   createTemplate(eventId: ID!, input: CreateTemplateInput!): Template!
   createWorkspace(input: CreateWorkspaceInput!): Workspace!
   deactivateWorkspace(input: DeactivateWorkspaceInput, workspaceId: ID!): DeactivateWorkspacePayload!
-  declineAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  declineAssignedItems(assignedItemIds: [ID!]!, clientOperationId: String): Attendee!
 
   """
   Declines the attendee. With includeItems, also declines all their pending
   assigned items in the same transaction (requires item.approve). Approved,
   issued, and revoked items are never touched.
   """
-  declineAttendee(attendeeId: ID!, includeItems: Boolean): Attendee!
+  declineAttendee(attendeeId: ID!, clientOperationId: String, includeItems: Boolean): Attendee!
   deleteAttendee(attendeeId: ID!): Attendee!
   deleteAttendeeRemark(remarkId: ID!): Attendee!
   deleteEvent(eventId: ID!): Event!
@@ -1080,7 +1080,7 @@ type Mutation {
   grantEventMembership(input: GrantEventMembershipInput!): EventMembership!
   inviteWorkspaceMember(input: InviteWorkspaceMemberInput!, workspaceId: ID!): InviteWorkspaceMemberPayload!
   issueAssignedItem(assignedItemId: ID!): Attendee!
-  issueAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  issueAssignedItems(assignedItemIds: [ID!]!, clientOperationId: String): Attendee!
   leaveWorkspace(workspaceId: ID!): SuccessResponse!
   login(input: LoginInput!): SuccessResponse!
   logout: SuccessResponse!
@@ -1141,7 +1141,7 @@ type Mutation {
   """
   undoAttendeeCheckIn(attendeeId: ID!, clientOperationId: String, eventDateId: ID): Attendee!
   undoIssueAssignedItem(assignedItemId: ID!): Attendee!
-  undoIssueAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  undoIssueAssignedItems(assignedItemIds: [ID!]!, clientOperationId: String): Attendee!
   updateAttendee(attendeeId: ID!, input: UpdateAttendeeInput!): Attendee!
   updateAttendeeRemark(input: UpdateAttendeeRemarkInput!, remarkId: ID!): Attendee!
   updateCustomField(customFieldId: ID!, input: UpdateCustomFieldInput!): CustomField!
@@ -1634,6 +1634,7 @@ input UpdateAttendeeInput {
 
 input UpdateAttendeeRemarkInput {
   body: String!
+  clientOperationId: String
 }
 
 input UpdateCustomFieldInput {

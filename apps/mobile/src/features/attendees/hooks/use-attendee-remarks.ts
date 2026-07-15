@@ -1,45 +1,56 @@
 import { useCallback } from "react";
 import { AccessibilityInfo } from "react-native";
-import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
-import { emitInvalidation } from "@/db/invalidation";
 import { useLocalQuery } from "@/db/use-local-query";
-import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { newLocalId } from "@/lib/ids";
-import { refreshOutboxCounts } from "@/sync/push-runner";
-import { runSync } from "@/sync/sync-coordinator";
+import {
+  type OutboxActionScope,
+  useAfterOutboxChange,
+} from "@/sync/use-after-outbox-change";
 import { haptic } from "@/ui/haptics";
 import {
+  createRemarkLocal,
   listAttendeeRemarks,
   listRelatedAttendees,
   type RelatedAttendeeRowModel,
   type RemarkRowModel,
-  createRemarkLocal,
   updateRemarkLocal,
 } from "../repositories/attendee-remark-repository";
 
 export const useAttendeeRemarks = (
   attendeeLocalId: string,
-  eventId: string | null,
+  scope: OutboxActionScope | null,
 ): readonly RemarkRowModel[] => {
+  const scopeKey = scope
+    ? `${scope.accountId}:${scope.workspaceId}:${scope.eventId}`
+    : null;
   const result = useLocalQuery(
-    (db) => listAttendeeRemarks(db, attendeeLocalId),
-    [attendeeLocalId],
-    eventId ? [`attendees:${eventId}`, "outbox"] : [],
+    (db) => ({
+      scopeKey,
+      rows: scope ? listAttendeeRemarks(db, attendeeLocalId, scope) : [],
+    }),
+    [attendeeLocalId, scopeKey],
+    scope ? [`attendees:${scope.eventId}`, "outbox"] : [],
   );
-  return result.data ?? [];
+  return result.data?.scopeKey === scopeKey ? result.data.rows : [];
 };
 
 export const useRelatedAttendees = (
   attendeeLocalId: string,
-  eventId: string | null,
+  scope: OutboxActionScope | null,
 ): readonly RelatedAttendeeRowModel[] => {
+  const scopeKey = scope
+    ? `${scope.accountId}:${scope.workspaceId}:${scope.eventId}`
+    : null;
   const result = useLocalQuery(
-    (db) => listRelatedAttendees(db, attendeeLocalId),
-    [attendeeLocalId],
-    eventId ? [`attendees:${eventId}`, "outbox"] : [],
+    (db) => ({
+      scopeKey,
+      rows: scope ? listRelatedAttendees(db, attendeeLocalId, scope) : [],
+    }),
+    [attendeeLocalId, scopeKey],
+    scope ? [`attendees:${scope.eventId}`, "outbox"] : [],
   );
-  return result.data ?? [];
+  return result.data?.scopeKey === scopeKey ? result.data.rows : [];
 };
 
 /**
@@ -50,34 +61,24 @@ export const useRelatedAttendees = (
  */
 export const useRemarkActions = (target: {
   localId: string;
-  eventId: string;
+  syncScope: OutboxActionScope;
 }) => {
-  const { state } = useAuth();
-  const { workspace } = useActiveWorkspace();
-  const user = state.phase === "authenticated" ? state.user : null;
+  const { afterOutboxChange, isCurrentScope } = useAfterOutboxChange(
+    target.syncScope,
+  );
 
   const settle = useCallback(
     (announcement: string) => {
       haptic.success();
       AccessibilityInfo.announceForAccessibility(announcement);
-      refreshOutboxCounts(getDb());
-      emitInvalidation(`attendees:${target.eventId}`, "outbox");
-      if (!workspace || !user) return;
-      void runSync(
-        {
-          accountId: user.id,
-          workspaceId: workspace.id,
-          workspaceSlug: workspace.slug,
-          eventId: target.eventId,
-        },
-        "outbox-append",
-      );
+      afterOutboxChange();
     },
-    [target.eventId, workspace, user],
+    [afterOutboxChange],
   );
 
   const create = useCallback(
     (body: string) => {
+      if (!isCurrentScope) return;
       const trimmed = body.trim();
       if (trimmed.length === 0) return;
       createRemarkLocal(getDb(), {
@@ -88,11 +89,12 @@ export const useRemarkActions = (target: {
       });
       settle("Remark added");
     },
-    [target.localId, settle],
+    [target.localId, settle, isCurrentScope],
   );
 
   const update = useCallback(
     (remarkId: string, body: string) => {
+      if (!isCurrentScope) return;
       const trimmed = body.trim();
       if (trimmed.length === 0) return;
       const result = updateRemarkLocal(getDb(), {
@@ -109,7 +111,7 @@ export const useRemarkActions = (target: {
       }
       settle("Remark updated");
     },
-    [target.localId, settle],
+    [target.localId, settle, isCurrentScope],
   );
 
   return { create, update };

@@ -1,4 +1,8 @@
-import type { AssignedItem, AttendeeRemark } from "@runsheet/database";
+import type {
+  AssignedItem,
+  AttendeeRemark,
+  Repositories,
+} from "@runsheet/database";
 import { ApiError } from "@/core/errors/api-error";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { type ResolvedAttendee, requireAttendeeForMutation } from "./access";
@@ -84,6 +88,39 @@ export const requireAssignedItemForMutation = async (
 
 export type ResolvedAssignedItems = ResolvedAttendee & {
   assignedItems: AssignedItem[];
+};
+
+/** Re-loads a validated batch inside a mutation transaction. */
+export const reloadAssignedItemsForMutation = async (
+  repos: Repositories,
+  args: {
+    ids: readonly string[];
+    attendeeId: string;
+    eventId: string;
+    workspaceId: string;
+  },
+): Promise<AssignedItem[]> => {
+  const loaded = await Promise.all(
+    args.ids.map((id) => repos.assignedItems.findById(id)),
+  );
+  const rows: AssignedItem[] = [];
+  for (const row of loaded) {
+    if (!row || row.deletedAt !== null) {
+      throw new ApiError("NOT_FOUND", "Assigned item not found");
+    }
+    if (
+      row.attendeeId !== args.attendeeId ||
+      row.eventId !== args.eventId ||
+      row.workspaceId !== args.workspaceId
+    ) {
+      throw new ApiError(
+        "INTERNAL_SERVER_ERROR",
+        "Assigned item ownership mismatch",
+      );
+    }
+    rows.push(row);
+  }
+  return rows;
 };
 
 /**

@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { useMutation } from "urql";
 import { useAuth } from "@/auth/auth-provider";
 import { savedDataSummary } from "@/copy/sync-copy";
@@ -14,7 +14,7 @@ import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestli
 import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
-import { fromCombinedError, userMessage } from "@/lib/app-error";
+import { fromCombinedError, isAppError, userMessage } from "@/lib/app-error";
 import { formatRelativeTime } from "@/lib/format-relative-time";
 import { clearBackoffs, countOutbox } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
@@ -97,11 +97,20 @@ export default function AccountScreen() {
     failed: needsAttentionCount,
   });
 
-  const performLogout = (discardLocalData: boolean) => {
+  const performLogout = async (discardLocalData: boolean) => {
     setConfirmLogout(false);
-    if (discardLocalData) wipeAllLocalData(getDb());
-    clearActiveWorkspace();
-    void logout();
+    try {
+      await logout();
+      if (discardLocalData) wipeAllLocalData(getDb());
+      clearActiveWorkspace();
+    } catch (cause) {
+      Alert.alert(
+        "Could not log out",
+        isAppError(cause)
+          ? userMessage(cause)
+          : "The secure session could not be removed. Please try again.",
+      );
+    }
   };
 
   const devGuestlists = useEventGuestlists(

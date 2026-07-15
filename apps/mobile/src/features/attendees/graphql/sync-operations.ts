@@ -130,7 +130,6 @@ const SyncEventScopeDocument = graphql(`
       scheduleState
       permissions
       updatedAt
-      attendeeCount
       dates {
         id
         startsAt
@@ -139,7 +138,25 @@ const SyncEventScopeDocument = graphql(`
         isShowDay
       }
     }
-    guestlists(eventId: $eventId) {
+  }
+`);
+
+export const SyncEventScope = graphql.persisted<typeof SyncEventScopeDocument>(
+  "SyncEventScope",
+  SyncEventScopeDocument,
+);
+
+const SyncEventDetailsDocument = graphql(`
+  query SyncEventDetails(
+    $eventId: ID!
+    $withAttendees: Boolean!
+    $withGuestlists: Boolean!
+    $withCustomFields: Boolean!
+  ) {
+    event(id: $eventId) {
+      attendeeCount @include(if: $withAttendees)
+    }
+    guestlists(eventId: $eventId) @include(if: $withGuestlists) {
       id
       name
       slug
@@ -147,7 +164,7 @@ const SyncEventScopeDocument = graphql(`
       color
       status
       sortOrder
-      customFields {
+      customFields @include(if: $withCustomFields) {
         id
         label
         key
@@ -161,10 +178,9 @@ const SyncEventScopeDocument = graphql(`
   }
 `);
 
-export const SyncEventScope = graphql.persisted<typeof SyncEventScopeDocument>(
-  "SyncEventScope",
-  SyncEventScopeDocument,
-);
+export const SyncEventDetails = graphql.persisted<
+  typeof SyncEventDetailsDocument
+>("SyncEventDetails", SyncEventDetailsDocument);
 
 const SyncEventsOverviewDocument = graphql(`
   query SyncEventsOverview(
@@ -181,6 +197,7 @@ const SyncEventsOverviewDocument = graphql(`
           timezone
           status
           scheduleState
+          permissions
           updatedAt
           dates {
             startsAt

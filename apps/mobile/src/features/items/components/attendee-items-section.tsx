@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { EventDateRow } from "@/features/attendees/hooks/use-attendee-detail";
 import { formatEventDate } from "@/features/attendees/lib/format-event-date";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
+import type { OutboxActionScope } from "@/sync/use-after-outbox-change";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { DeliveryStatus } from "@/ui/delivery-status";
@@ -21,13 +22,13 @@ import { ItemQuantitySheet } from "./item-quantity-sheet";
 
 type AttendeeItemsSectionProps = {
   attendeeLocalId: string;
-  eventId: string;
   guestlistId: string | null;
   attendeeStatus: string;
   attendeeEventDateIds: readonly string[];
   dates: readonly EventDateRow[];
   timezone: string;
   permissions: readonly string[];
+  syncScope: OutboxActionScope;
 };
 
 /**
@@ -36,17 +37,17 @@ type AttendeeItemsSectionProps = {
  */
 export const AttendeeItemsSection = ({
   attendeeLocalId,
-  eventId,
   guestlistId,
   attendeeStatus,
   attendeeEventDateIds,
   dates,
   timezone,
   permissions,
+  syncScope,
 }: AttendeeItemsSectionProps) => {
   const { theme } = useTheme();
   const connected = isConnected(useSyncStatus());
-  const { groups, catalog } = useAttendeeItems(attendeeLocalId, eventId);
+  const { groups, catalog } = useAttendeeItems(attendeeLocalId, syncScope);
 
   const canAssign = permissions.includes("item.assign");
   const canApprove = permissions.includes("item.approve");
@@ -57,7 +58,7 @@ export const AttendeeItemsSection = ({
   const canReviewHere = canApprove && attendeeStatus !== "PENDING";
   const actions = useItemActions({
     localId: attendeeLocalId,
-    eventId,
+    syncScope,
     canApprove,
   });
 

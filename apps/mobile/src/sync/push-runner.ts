@@ -13,8 +13,8 @@ import {
   mergeAttendeeRemarks,
 } from "@/features/attendees/repositories/attendee-remark-repository";
 import { recomputeSyncStatusInTx } from "@/features/attendees/repositories/attendee-write-repository";
-import { eventHasPermission } from "@/features/events/repositories/event-repository";
-import { eventCanReadItems } from "@/features/items/lib/item-permissions";
+import { getEventPermissions } from "@/features/events/repositories/event-repository";
+import { canReadItems } from "@/features/items/lib/item-permissions";
 import {
   clearItemIntent,
   clearUnitIntent,
@@ -76,7 +76,8 @@ const dispatch = async (
   transport: PushTransport,
   operation: OutboxRow,
 ): Promise<SyncAttendeeNode> => {
-  const withItems = eventCanReadItems(db, operation.eventId);
+  const permissions = getEventPermissions(db, operation.eventId);
+  const withItems = canReadItems(permissions);
 
   switch (operation.type) {
     case "ATTENDEE_CREATE":
@@ -110,6 +111,7 @@ const dispatch = async (
       if (!serverId) throw missingServerId(operation);
       return transport.approveAttendee({
         attendeeServerId: serverId,
+        clientOperationId: operation.idempotencyKey,
         includeItems:
           parsePayload<AttendeeDecisionPayload>(operation).includeItems,
         withItems,
@@ -120,6 +122,7 @@ const dispatch = async (
       if (!serverId) throw missingServerId(operation);
       return transport.declineAttendee({
         attendeeServerId: serverId,
+        clientOperationId: operation.idempotencyKey,
         includeItems:
           parsePayload<AttendeeDecisionPayload>(operation).includeItems,
         withItems,
@@ -169,6 +172,7 @@ const dispatch = async (
       if (!serverId) throw missingServerId(operation);
       return transport.approveAssignedItems({
         assignedItemIds: parsePayload<ItemUnitsPayload>(operation).unitIds,
+        clientOperationId: operation.idempotencyKey,
         withItems,
       });
     }
@@ -177,6 +181,7 @@ const dispatch = async (
       if (!serverId) throw missingServerId(operation);
       return transport.declineAssignedItems({
         assignedItemIds: parsePayload<ItemUnitsPayload>(operation).unitIds,
+        clientOperationId: operation.idempotencyKey,
         withItems,
       });
     }
@@ -185,6 +190,7 @@ const dispatch = async (
       if (!serverId) throw missingServerId(operation);
       return transport.issueAssignedItems({
         assignedItemIds: parsePayload<ItemUnitsPayload>(operation).unitIds,
+        clientOperationId: operation.idempotencyKey,
         withItems,
       });
     }
@@ -193,6 +199,7 @@ const dispatch = async (
       if (!serverId) throw missingServerId(operation);
       return transport.undoIssueAssignedItems({
         assignedItemIds: parsePayload<ItemUnitsPayload>(operation).unitIds,
+        clientOperationId: operation.idempotencyKey,
         withItems,
       });
     }
@@ -204,24 +211,17 @@ const dispatch = async (
         clientOperationId: operation.idempotencyKey,
         body: parsePayload<RemarkCreatePayload>(operation).body,
         withItems,
-        withRemarks: eventHasPermission(
-          db,
-          operation.eventId,
-          "attendee.remarks.view",
-        ),
+        withRemarks: permissions.includes("attendee.remarks.view"),
       });
     }
     case "REMARK_UPDATE": {
       const payload = parsePayload<RemarkUpdatePayload>(operation);
       return transport.updateAttendeeRemark({
         remarkServerId: payload.remarkServerId,
+        clientOperationId: operation.idempotencyKey,
         body: payload.body,
         withItems,
-        withRemarks: eventHasPermission(
-          db,
-          operation.eventId,
-          "attendee.remarks.view",
-        ),
+        withRemarks: permissions.includes("attendee.remarks.view"),
       });
     }
     default:
@@ -284,6 +284,30 @@ const missingServerId = (operation: OutboxRow): AppError =>
 const dateSentinelOf = (operation: OutboxRow): string =>
   parsePayload<CheckInPayload>(operation).eventDateId ?? "";
 
+/** Unit ids still owned by operations queued after the acknowledgement. */
+const pendingUnitIds = (operations: readonly OutboxRow[]): Set<string> => {
+  const ids = new Set<string>();
+  for (const operation of operations) {
+    if (
+      ITEM_OPERATION_TYPES.has(operation.type) &&
+      operation.type !== "ITEM_ASSIGN"
+    ) {
+      for (const id of parsePayload<ItemUnitsPayload>(operation).unitIds) {
+        ids.add(id);
+      }
+    } else if (
+      operation.type === "ATTENDEE_APPROVE" ||
+      operation.type === "ATTENDEE_DECLINE"
+    ) {
+      for (const id of parsePayload<AttendeeDecisionPayload>(operation)
+        .markedUnitIds) {
+        ids.add(id);
+      }
+    }
+  }
+  return ids;
+};
+
 const acknowledge = (
   db: AppDb,
   operation: OutboxRow,
@@ -292,6 +316,7 @@ const acknowledge = (
   db.transaction((tx) => {
     deleteOperation(tx, operation.id);
     const remaining = listOperationsForEntity(tx, operation.entityLocalId);
+    const laterUnitIds = pendingUnitIds(remaining);
 
     if (node) {
       applyAckNode(tx, operation.entityLocalId, node, {
@@ -305,7 +330,19 @@ const acknowledge = (
     // or the merge would protect the very rows the server just superseded.
     // Unconditional of `node`: a success-equivalent ack carries none.
     if (ITEM_OPERATION_TYPES.has(operation.type)) {
-      clearItemIntent(tx, operation);
+      if (
+        operation.type === "ITEM_ASSIGN" ||
+        operation.type === "ITEM_REMOVE"
+      ) {
+        clearItemIntent(tx, operation);
+      } else {
+        clearUnitIntent(
+          tx,
+          parsePayload<ItemUnitsPayload>(operation).unitIds.filter(
+            (id) => !laterUnitIds.has(id),
+          ),
+        );
+      }
     }
     if (
       operation.type === "ATTENDEE_APPROVE" ||
@@ -315,7 +352,9 @@ const acknowledge = (
       // same attendee holds its own intent, which this ack must not release.
       clearUnitIntent(
         tx,
-        parsePayload<AttendeeDecisionPayload>(operation).markedUnitIds,
+        parsePayload<AttendeeDecisionPayload>(operation).markedUnitIds.filter(
+          (id) => !laterUnitIds.has(id),
+        ),
       );
     }
     if (operation.type === "REMARK_CREATE") {

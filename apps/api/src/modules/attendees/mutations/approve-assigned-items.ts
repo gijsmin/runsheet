@@ -10,9 +10,10 @@ import { applyAssignedItemsStatus } from "../helpers/assigned-item-status";
  */
 export const approveAssignedItemsResolver: NonNullable<
   MutationResolvers["approveAssignedItems"]
-> = (_parent, { assignedItemIds }, ctx) =>
+> = (_parent, { assignedItemIds, clientOperationId }, ctx) =>
   applyAssignedItemsStatus(ctx, {
     assignedItemIds,
+    clientOperationId,
     status: "approved",
     record: recordAssignedItemApproved,
   });

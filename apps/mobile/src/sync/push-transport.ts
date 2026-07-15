@@ -107,22 +107,34 @@ export const createPushTransport = (
     return requireAttendee(result.error, result.data?.restoreAttendee);
   },
 
-  approveAttendee: async ({ attendeeServerId, includeItems, withItems }) => {
+  approveAttendee: async ({
+    attendeeServerId,
+    includeItems,
+    clientOperationId,
+    withItems,
+  }) => {
     const result = await getClient()
       .mutation(SyncApproveAttendee, {
         attendeeId: attendeeServerId,
         includeItems,
+        clientOperationId,
         withItems,
       })
       .toPromise();
     return requireAttendee(result.error, result.data?.approveAttendee);
   },
 
-  declineAttendee: async ({ attendeeServerId, includeItems, withItems }) => {
+  declineAttendee: async ({
+    attendeeServerId,
+    includeItems,
+    clientOperationId,
+    withItems,
+  }) => {
     const result = await getClient()
       .mutation(SyncDeclineAttendee, {
         attendeeId: attendeeServerId,
         includeItems,
+        clientOperationId,
         withItems,
       })
       .toPromise();
@@ -195,40 +207,60 @@ export const createPushTransport = (
     return requireAttendee(result.error, result.data?.removeAssignedItem);
   },
 
-  approveAssignedItems: async ({ assignedItemIds, withItems }) => {
+  approveAssignedItems: async ({
+    assignedItemIds,
+    clientOperationId,
+    withItems,
+  }) => {
     const result = await getClient()
       .mutation(SyncApproveAssignedItems, {
         assignedItemIds: [...assignedItemIds],
+        clientOperationId,
         withItems,
       })
       .toPromise();
     return requireAttendee(result.error, result.data?.approveAssignedItems);
   },
 
-  declineAssignedItems: async ({ assignedItemIds, withItems }) => {
+  declineAssignedItems: async ({
+    assignedItemIds,
+    clientOperationId,
+    withItems,
+  }) => {
     const result = await getClient()
       .mutation(SyncDeclineAssignedItems, {
         assignedItemIds: [...assignedItemIds],
+        clientOperationId,
         withItems,
       })
       .toPromise();
     return requireAttendee(result.error, result.data?.declineAssignedItems);
   },
 
-  issueAssignedItems: async ({ assignedItemIds, withItems }) => {
+  issueAssignedItems: async ({
+    assignedItemIds,
+    clientOperationId,
+    withItems,
+  }) => {
     const result = await getClient()
       .mutation(SyncIssueAssignedItems, {
         assignedItemIds: [...assignedItemIds],
+        clientOperationId,
         withItems,
       })
       .toPromise();
     return requireAttendee(result.error, result.data?.issueAssignedItems);
   },
 
-  undoIssueAssignedItems: async ({ assignedItemIds, withItems }) => {
+  undoIssueAssignedItems: async ({
+    assignedItemIds,
+    clientOperationId,
+    withItems,
+  }) => {
     const result = await getClient()
       .mutation(SyncUndoIssueAssignedItems, {
         assignedItemIds: [...assignedItemIds],
+        clientOperationId,
         withItems,
       })
       .toPromise();
@@ -256,13 +288,14 @@ export const createPushTransport = (
   updateAttendeeRemark: async ({
     remarkServerId,
     body,
+    clientOperationId,
     withItems,
     withRemarks,
   }) => {
     const result = await getClient()
       .mutation(SyncUpdateAttendeeRemark, {
         remarkId: remarkServerId,
-        input: { body },
+        input: { body, clientOperationId },
         withItems,
         withRemarks,
       })

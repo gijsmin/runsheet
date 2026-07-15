@@ -15,10 +15,12 @@ Non-negotiables for this app:
   (`src/features/attendees/repositories/attendee-write-repository.ts`).
   Screens never call server mutations directly.
 - **Auth is the native token flow** (`src/auth/session-store.ts` is the only
-  module touching SecureStore; bearer header via the urql auth exchange). Do
+  owner of auth credentials in SecureStore; the database client separately
+  stores its SQLCipher key; bearer header via the urql auth exchange). Do
   not emulate the dashboard's cookie session.
-- **Workspace and event scoping are mandatory** on every query and every
-  local row; cross-account data is wiped on account switch.
+- **Workspace and event scoping are mandatory** on every query. Top-level rows
+  carry account/workspace/event scope; child rows inherit it through scoped
+  parents. Cross-account data is wiped on account switch.
 - **Platform UI is consumed only through the Runsheet wrappers in
   `src/ui/`** — feature code never imports RN primitives for common controls
   or any `@expo/ui` API directly. The wrappers are currently RN-primitive

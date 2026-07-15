@@ -1,13 +1,12 @@
 import { useCallback } from "react";
 import { AccessibilityInfo } from "react-native";
-import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
-import { emitInvalidation } from "@/db/invalidation";
 import { useLocalQuery } from "@/db/use-local-query";
-import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { newLocalId } from "@/lib/ids";
-import { refreshOutboxCounts } from "@/sync/push-runner";
-import { runSync } from "@/sync/sync-coordinator";
+import {
+  type OutboxActionScope,
+  useAfterOutboxChange,
+} from "@/sync/use-after-outbox-change";
 import { haptic } from "@/ui/haptics";
 import type { CatalogItem } from "../item.types";
 import {
@@ -26,19 +25,33 @@ import { listAssignableItems } from "../repositories/item-catalog-repository";
 /** An attendee's items, grouped, plus the catalog the Add sheet offers. */
 export const useAttendeeItems = (
   attendeeLocalId: string,
-  eventId: string | null,
+  scope: OutboxActionScope | null,
 ): { groups: readonly ItemGroup[]; catalog: readonly CatalogItem[] } => {
+  const scopeKey = scope
+    ? `${scope.accountId}:${scope.workspaceId}:${scope.eventId}`
+    : null;
   const groups = useLocalQuery(
-    (db) => groupAssignedUnits(listAssignedUnits(db, attendeeLocalId)),
-    [attendeeLocalId],
-    eventId ? [`attendees:${eventId}`, "outbox"] : [],
+    (db) => ({
+      scopeKey,
+      rows: scope
+        ? groupAssignedUnits(listAssignedUnits(db, attendeeLocalId, scope))
+        : [],
+    }),
+    [attendeeLocalId, scopeKey],
+    scope ? [`attendees:${scope.eventId}`, "outbox"] : [],
   );
   const catalog = useLocalQuery(
-    (db) => (eventId ? listAssignableItems(db, eventId) : []),
-    [eventId],
-    eventId ? [`attendees:${eventId}`] : [],
+    (db) => ({
+      scopeKey,
+      rows: scope ? listAssignableItems(db, scope) : [],
+    }),
+    [scopeKey],
+    scope ? [`attendees:${scope.eventId}`] : [],
   );
-  return { groups: groups.data ?? [], catalog: catalog.data ?? [] };
+  return {
+    groups: groups.data?.scopeKey === scopeKey ? groups.data.rows : [],
+    catalog: catalog.data?.scopeKey === scopeKey ? catalog.data.rows : [],
+  };
 };
 
 /**
@@ -47,22 +60,29 @@ export const useAttendeeItems = (
  */
 export const usePendingUnitCount = (
   attendeeLocalId: string,
-  eventId: string | null,
+  scope: OutboxActionScope | null,
 ): number => {
+  const scopeKey = scope
+    ? `${scope.accountId}:${scope.workspaceId}:${scope.eventId}`
+    : null;
   const result = useLocalQuery(
-    (db) =>
-      listAssignedUnits(db, attendeeLocalId).filter(
-        (unit) => unit.status === "PENDING",
-      ).length,
-    [attendeeLocalId],
-    eventId ? [`attendees:${eventId}`, "outbox"] : [],
+    (db) => ({
+      scopeKey,
+      count: scope
+        ? listAssignedUnits(db, attendeeLocalId, scope).filter(
+            (unit) => unit.status === "PENDING",
+          ).length
+        : 0,
+    }),
+    [attendeeLocalId, scopeKey],
+    scope ? [`attendees:${scope.eventId}`, "outbox"] : [],
   );
-  return result.data ?? 0;
+  return result.data?.scopeKey === scopeKey ? result.data.count : 0;
 };
 
 type ItemActionTarget = {
   localId: string;
-  eventId: string;
+  syncScope: OutboxActionScope;
   /** Whether the operator may create already-approved units. */
   canApprove: boolean;
 };
@@ -74,32 +94,22 @@ type ItemActionTarget = {
  * operation, because the outbox keys item operations by that row.
  */
 export const useItemActions = (target: ItemActionTarget) => {
-  const { state } = useAuth();
-  const { workspace } = useActiveWorkspace();
-  const user = state.phase === "authenticated" ? state.user : null;
+  const { afterOutboxChange, isCurrentScope } = useAfterOutboxChange(
+    target.syncScope,
+  );
 
   const settle = useCallback(
     (announcement: string) => {
       haptic.success();
       AccessibilityInfo.announceForAccessibility(announcement);
-      refreshOutboxCounts(getDb());
-      emitInvalidation(`attendees:${target.eventId}`, "outbox");
-      if (!workspace || !user) return;
-      void runSync(
-        {
-          accountId: user.id,
-          workspaceId: workspace.id,
-          workspaceSlug: workspace.slug,
-          eventId: target.eventId,
-        },
-        "outbox-append",
-      );
+      afterOutboxChange();
     },
-    [target.eventId, workspace, user],
+    [afterOutboxChange],
   );
 
   const assign = useCallback(
     (item: CatalogItem, eventDateId: string | null, quantity: number) => {
+      if (!isCurrentScope) return;
       assignItemLocal(getDb(), {
         attendeeLocalId: target.localId,
         item,
@@ -114,7 +124,7 @@ export const useItemActions = (target: ItemActionTarget) => {
       });
       settle(`Added ${quantity} ${item.name}`);
     },
-    [target.localId, target.canApprove, settle],
+    [target.localId, target.canApprove, settle, isCurrentScope],
   );
 
   /**
@@ -125,6 +135,7 @@ export const useItemActions = (target: ItemActionTarget) => {
    */
   const setQuantity = useCallback(
     (group: ItemGroup, item: CatalogItem, quantity: number) => {
+      if (!isCurrentScope) return;
       const plan = planQuantityChange(group, quantity, {
         canReactivate: target.canApprove,
       });
@@ -168,7 +179,7 @@ export const useItemActions = (target: ItemActionTarget) => {
         `Removed ${plan.unsentIds.length + plan.serverIds.length} ${group.itemName}`,
       );
     },
-    [assign, settle, target.localId, target.canApprove],
+    [assign, settle, target.localId, target.canApprove, isCurrentScope],
   );
 
   /**
@@ -179,6 +190,7 @@ export const useItemActions = (target: ItemActionTarget) => {
    */
   const approveAndIssue = useCallback(
     (group: ItemGroup) => {
+      if (!isCurrentScope) return;
       const issueIds = [...group.pendingIds, ...group.issuableIds];
       if (group.pendingIds.length > 0) {
         applyUnitOperationLocal(getDb(), "ITEM_APPROVE", {
@@ -200,7 +212,7 @@ export const useItemActions = (target: ItemActionTarget) => {
       }
       settle(`Issued ${issueIds.length} ${group.itemName}`);
     },
-    [target.localId, settle],
+    [target.localId, settle, isCurrentScope],
   );
 
   /**
@@ -211,6 +223,7 @@ export const useItemActions = (target: ItemActionTarget) => {
    */
   const issueAll = useCallback(
     (groups: readonly ItemGroup[], withPending: boolean) => {
+      if (!isCurrentScope) return;
       let issuedCount = 0;
       for (const group of groups) {
         const pendingIds = withPending ? group.pendingIds : [];
@@ -237,7 +250,7 @@ export const useItemActions = (target: ItemActionTarget) => {
       }
       if (issuedCount > 0) settle(`Issued ${issuedCount} items`);
     },
-    [target.localId, settle],
+    [target.localId, settle, isCurrentScope],
   );
 
   const unitAction = useCallback(
@@ -247,6 +260,7 @@ export const useItemActions = (target: ItemActionTarget) => {
       unitIds: readonly string[],
       announcement: string,
     ) => {
+      if (!isCurrentScope) return;
       if (unitIds.length === 0) return;
       applyUnitOperationLocal(getDb(), type, {
         attendeeLocalId: target.localId,
@@ -257,7 +271,7 @@ export const useItemActions = (target: ItemActionTarget) => {
       });
       settle(announcement);
     },
-    [target.localId, settle],
+    [target.localId, settle, isCurrentScope],
   );
 
   return { assign, setQuantity, unitAction, approveAndIssue, issueAll };

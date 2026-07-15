@@ -15,6 +15,8 @@ Event guestlist SaaS in a pnpm monorepo.
 - External: `@runsheet/external` — Vite, React, TanStack Router, TanStack Query.
   Non-credentialed public runtime for attendee personal links (briefing
   `/b/:accessKey`; `/a` `/f` `/o` reserved). Renders its own template renderer.
+- Mobile: `@runsheet/mobile` — Expo Router, React Native, local-first encrypted
+  SQLite, and persisted GraphQL sync for event-floor operations.
 - Packages: `@runsheet/config`, `@runsheet/database`, `@runsheet/pubsub`,
   `@runsheet/billing`, `@runsheet/email`,
   `@runsheet/builder`, `@runsheet/ui`, `@runsheet/i18n`, `@runsheet/i18n2`,
@@ -39,8 +41,10 @@ pnpm codegen
 pnpm dev
 ```
 
-`pnpm dev` starts the API, worker, web, dashboard, and external through Turbo. Run
-only the API process and email/billing background work will not progress.
+`pnpm dev` starts the API, worker, web, dashboard, external, and mobile Metro
+through Turbo. Run only the API process and email/billing background work will
+not progress. Mobile requires an installed development build; Expo Go is not
+supported.
 
 URLs:
 
@@ -92,16 +96,17 @@ Route metadata and emitted Pages assets control indexing behavior.
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm dev` | Run all apps (API, worker, web, dashboard, external) through Turbo. |
+| `pnpm dev` | Run all apps, including mobile Metro, through Turbo. |
 | `pnpm dev:api` | Run just the API. |
 | `pnpm --filter @runsheet/worker dev` | Run just the worker. |
 | `pnpm dev:web` | Run the marketing site on port 3400. |
 | `pnpm dev:dashboard` | Run the dashboard on port 3300. |
 | `pnpm dev:external` | Run the external public app on port 3401. |
+| `pnpm dev:mobile` | Start Metro for an installed mobile development build. |
 | `pnpm storybook` | Run dashboard Storybook on port 6006, restarting it if it exits unexpectedly. |
 | `pnpm build` | Build all workspaces. |
 | `pnpm typecheck` | Run `gql.tada check`, then TypeScript checks. |
-| `pnpm codegen` | Run API GraphQL codegen, dashboard route generation, dashboard gql.tada environment generation, and web route generation. |
+| `pnpm codegen` | Regenerate API GraphQL, dashboard/mobile gql.tada and persisted-operation artifacts, plus app route trees. |
 | `pnpm codegen:check` | Regenerate committed artifacts and fail if they drift. |
 | `pnpm test` / `pnpm test:unit` | Run unit and non-DB workspace tests. |
 | `pnpm test:integration` | Run DB/app-backed API integration tests. |
@@ -159,6 +164,13 @@ apps/
       lib/                  # api client, queries, access-key, env, cn
       components/           # external-state-page, powered-by-runsheet, template-renderer/
       routeTree.gen.ts      # committed TanStack Router generated artifact
+  mobile/
+    graphql-env.d.ts        # committed gql.tada introspection
+    src/
+      app/                  # Expo Router routes
+      db/                   # encrypted SQLite schema + generated migrations
+      features/             # local-first feature repositories and UI
+      sync/                 # pull, push, outbox, and conflict handling
 packages/
   database/                 # Drizzle schema, migrations, repos, DB provider
   pubsub/                   # provider-agnostic messaging (topics, envelope, Valkey provider)

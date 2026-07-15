@@ -18,9 +18,9 @@ import { beforeEach, expect, it } from "vitest";
 
 /**
  * Attendee record versioning + the mobileEventChanges incremental feed:
- * version starts at 1 and bumps on every attendee-affecting mutation (core row,
- * check-in/undo — but not a no-op undo —, custom-field values, dates, assigned
- * items); the feed keysets over (updatedAt, id) with a stable opaque cursor,
+ * version starts at 1 and bumps for core row, check-in/undo (but not a no-op
+ * undo), custom-field, date, and assigned-item creation mutations; the feed
+ * keysets over (updatedAt, id) with a stable opaque cursor,
  * surfaces soft-deleted tombstones, re-yields re-touched rows after a stored
  * cursor, and enforces attendee.view + cursor/page-size validation.
  */
@@ -156,7 +156,7 @@ describeWithTestApp("mobileEventChanges (resolver)", (getTestApp) => {
     return row?.version ?? -1;
   };
 
-  it("starts at version 1 and bumps on every attendee-affecting mutation (not on a no-op undo)", async () => {
+  it("bumps for core, check-in, custom-field, date, and item-assignment writes", async () => {
     const id = await createAttendee("Subject");
     expect(await dbVersion(id)).toBe(1);
 

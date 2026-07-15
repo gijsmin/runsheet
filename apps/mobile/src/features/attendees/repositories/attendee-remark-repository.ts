@@ -26,7 +26,7 @@ import type {
 import { recomputeSyncStatusInTx } from "./attendee-write-repository";
 
 type Tx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
-type Scope = { workspaceId: string; eventId: string };
+export type AttendeeChildScope = { workspaceId: string; eventId: string };
 
 const authorName = (
   author: { firstName: string | null; lastName: string | null } | null,
@@ -39,7 +39,7 @@ const authorName = (
 };
 
 const toRemarkRow = (
-  scope: Scope,
+  scope: AttendeeChildScope,
   attendeeLocalId: string,
   node: SyncRemarkNode,
 ) => ({
@@ -63,7 +63,7 @@ const toRemarkRow = (
  */
 export const mergeAttendeeRemarks = (
   tx: Tx,
-  scope: Scope,
+  scope: AttendeeChildScope,
   rows: readonly { localId: string; node: SyncAttendeeNode }[],
 ): void => {
   const known = rows.filter((row) => row.node.remarks !== undefined);
@@ -92,7 +92,7 @@ export const mergeAttendeeRemarks = (
 /** Wholesale replace — relations are read-only on the device, no intent to protect. */
 export const mergeAttendeeRelations = (
   tx: Tx,
-  scope: Scope,
+  scope: AttendeeChildScope,
   rows: readonly { localId: string; node: SyncAttendeeNode }[],
 ): void => {
   const known = rows.filter((row) => row.node.relatedAttendees !== undefined);
@@ -150,11 +150,18 @@ export type RemarkRowModel = {
 export const listAttendeeRemarks = (
   db: AppDb,
   attendeeLocalId: string,
+  scope: AttendeeChildScope,
 ): readonly RemarkRowModel[] =>
   db
     .select()
     .from(attendeeRemarks)
-    .where(eq(attendeeRemarks.attendeeId, attendeeLocalId))
+    .where(
+      and(
+        eq(attendeeRemarks.attendeeId, attendeeLocalId),
+        eq(attendeeRemarks.workspaceId, scope.workspaceId),
+        eq(attendeeRemarks.eventId, scope.eventId),
+      ),
+    )
     .orderBy(desc(attendeeRemarks.createdAt), desc(attendeeRemarks.id))
     .all()
     .map((row) => ({
@@ -189,6 +196,7 @@ export type RelatedAttendeeRowModel = {
 export const listRelatedAttendees = (
   db: AppDb,
   attendeeLocalId: string,
+  scope: AttendeeChildScope,
 ): readonly RelatedAttendeeRowModel[] => {
   const rows = db
     .select({
@@ -204,10 +212,27 @@ export const listRelatedAttendees = (
     .from(attendeeRelations)
     .innerJoin(
       attendees,
-      eq(attendees.serverId, attendeeRelations.relatedAttendeeServerId),
+      and(
+        eq(attendees.serverId, attendeeRelations.relatedAttendeeServerId),
+        eq(attendees.workspaceId, scope.workspaceId),
+        eq(attendees.eventId, scope.eventId),
+      ),
     )
-    .leftJoin(guestlists, eq(guestlists.id, attendees.guestlistId))
-    .where(eq(attendeeRelations.attendeeId, attendeeLocalId))
+    .leftJoin(
+      guestlists,
+      and(
+        eq(guestlists.id, attendees.guestlistId),
+        eq(guestlists.workspaceId, scope.workspaceId),
+        eq(guestlists.eventId, scope.eventId),
+      ),
+    )
+    .where(
+      and(
+        eq(attendeeRelations.attendeeId, attendeeLocalId),
+        eq(attendeeRelations.workspaceId, scope.workspaceId),
+        eq(attendeeRelations.eventId, scope.eventId),
+      ),
+    )
     .orderBy(attendees.name, attendees.id)
     .all();
   if (rows.length === 0) return [];
@@ -217,9 +242,13 @@ export const listRelatedAttendees = (
       .select({ attendeeId: checkIns.attendeeId })
       .from(checkIns)
       .where(
-        inArray(
-          checkIns.attendeeId,
-          rows.map((row) => row.localId),
+        and(
+          inArray(
+            checkIns.attendeeId,
+            rows.map((row) => row.localId),
+          ),
+          eq(checkIns.workspaceId, scope.workspaceId),
+          eq(checkIns.eventId, scope.eventId),
         ),
       )
       .all()

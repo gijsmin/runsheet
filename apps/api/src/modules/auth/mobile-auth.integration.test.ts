@@ -51,7 +51,11 @@ const postJson = async (
     payload: JSON.stringify(payload),
     remoteAddress: options.remoteAddress ?? nextSyntheticIp(),
   });
-  return { status: res.statusCode, body: res.json() as unknown };
+  return {
+    status: res.statusCode,
+    body: res.json() as unknown,
+    headers: res.headers,
+  };
 };
 
 const registerVerifiedUser = async (
@@ -109,12 +113,14 @@ describeWithTestApp("mobile native auth", (getTestApp) => {
     const testApp = getTestApp();
     const { email } = await registerVerifiedUser(testApp);
 
-    const { status, body } = await mobileLogin(testApp.app, {
+    const { status, body, headers } = await mobileLogin(testApp.app, {
       email,
       password: TEST_FIXTURE_PASSWORD,
       deviceName: "Door 3 iPhone",
     });
     expect(status).toBe(200);
+    expect(headers["cache-control"]).toBe("no-store");
+    expect(headers.pragma).toBe("no-cache");
     const session = body as MobileSession;
     expect(session.accessToken.length).toBeGreaterThan(20);
     expect(session.refreshToken.length).toBeGreaterThan(20);
@@ -195,6 +201,8 @@ describeWithTestApp("mobile native auth", (getTestApp) => {
       sessionId: first.sessionId,
     });
     expect(refreshed.status).toBe(200);
+    expect(refreshed.headers["cache-control"]).toBe("no-store");
+    expect(refreshed.headers.pragma).toBe("no-cache");
     const second = refreshed.body as MobileSession;
     expect(second.userId).toBe(first.userId);
     expect(second.sessionId).toBe(first.sessionId);
@@ -299,6 +307,19 @@ describeWithTestApp("mobile native auth", (getTestApp) => {
     });
     const expiredMe = await meViaBearer(testApp.app, expired.token);
     expect(expiredMe.errors?.[0]?.extensions?.code).toBe("UNAUTHENTICATED");
+
+    const logout = await postJson(
+      testApp.app,
+      "/auth/mobile/logout",
+      {},
+      { headers: { authorization: `Bearer ${expired.token}` } },
+    );
+    expect(logout.status).toBe(200);
+    const refresh = await postJson(testApp.app, "/auth/mobile/refresh", {
+      refreshToken: session.refreshToken,
+      sessionId: session.sessionId,
+    });
+    expect(refresh.status).toBe(401);
   });
 
   it("rejects conflicting cookie and bearer identities", async () => {

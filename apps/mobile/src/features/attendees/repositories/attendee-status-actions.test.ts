@@ -100,7 +100,7 @@ describe("setAttendeeStatusLocal", () => {
       }),
     ).toBe("applied");
 
-    expect(getAttendeeDetail(db, "srv-1")?.status).toBe("APPROVED");
+    expect(getAttendeeDetail(db, "srv-1", scope(1))?.status).toBe("APPROVED");
     const ops = db.select().from(outboxOperations).all();
     expect(ops.map((op) => op.type)).toEqual(["ATTENDEE_APPROVE"]);
     expect(decisionPayload(db)).toEqual({
@@ -125,12 +125,40 @@ describe("setAttendeeStatusLocal", () => {
       includeItems: false,
       idempotencyKey: "idem-2",
     });
-    expect(getAttendeeDetail(db, "srv-1")?.status).toBe("DECLINED");
+    expect(getAttendeeDetail(db, "srv-1", scope(1))?.status).toBe("DECLINED");
     const ops = db.select().from(outboxOperations).all();
     expect(ops.map((op) => op.type)).toEqual(["ATTENDEE_DECLINE"]);
     // The rollback anchor survives the supersede: the attendee was PENDING
     // before the first decision, not APPROVED.
     expect(decisionPayload(db).previousStatus).toBe("PENDING");
+  });
+
+  it("queues behind an opposite decision after delivery was attempted", () => {
+    const db = setup();
+    setAttendeeStatusLocal(db, {
+      localId: "srv-1",
+      decision: "approve",
+      includeItems: false,
+      idempotencyKey: "idem-1",
+    });
+    db.update(outboxOperations)
+      .set({ attemptCount: 1, lastAttemptAt: "2026-07-01T00:00:00.000Z" })
+      .run();
+
+    setAttendeeStatusLocal(db, {
+      localId: "srv-1",
+      decision: "decline",
+      includeItems: false,
+      idempotencyKey: "idem-2",
+    });
+
+    expect(
+      db
+        .select()
+        .from(outboxOperations)
+        .all()
+        .map((operation) => operation.type),
+    ).toEqual(["ATTENDEE_APPROVE", "ATTENDEE_DECLINE"]);
   });
 
   it("no-ops when already at the target status", () => {
@@ -162,7 +190,7 @@ describe("setAttendeeStatusLocal", () => {
     applyPulledAttendees(db, scope(2), [
       node({ status: "PENDING", version: 2 }),
     ]);
-    expect(getAttendeeDetail(db, "srv-1")?.status).toBe("APPROVED");
+    expect(getAttendeeDetail(db, "srv-1", scope(1))?.status).toBe("APPROVED");
   });
 
   it("includeItems marks the pending units and records them in the payload", () => {

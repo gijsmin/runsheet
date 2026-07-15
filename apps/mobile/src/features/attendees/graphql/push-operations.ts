@@ -2,9 +2,9 @@ import { graphql } from "@/graphql";
 import { SyncAttendee } from "./sync-operations";
 
 /**
- * Outbox mutations. Every call carries clientOperationId — the server stores
- * a receipt per (workspace, id) and replays return the original result, so
- * the push runner may retry any of these after an ambiguous network failure.
+ * Outbox mutations. Creates and concurrency-sensitive writes carry
+ * clientOperationId; remaining state-setting mutations are idempotent by
+ * behavior, so every document is safe to replay after an ambiguous failure.
  */
 
 const SyncCreateAttendeeDocument = graphql(
@@ -56,8 +56,8 @@ export const SyncRestoreAttendee = graphql.persisted<
 
 const SyncApproveAttendeeDocument = graphql(
   `
-  mutation SyncApproveAttendee($attendeeId: ID!, $includeItems: Boolean, $withItems: Boolean!) {
-    approveAttendee(attendeeId: $attendeeId, includeItems: $includeItems) {
+  mutation SyncApproveAttendee($attendeeId: ID!, $includeItems: Boolean, $clientOperationId: String, $withItems: Boolean!) {
+    approveAttendee(attendeeId: $attendeeId, includeItems: $includeItems, clientOperationId: $clientOperationId) {
       ...SyncAttendee
     }
   }
@@ -65,17 +65,17 @@ const SyncApproveAttendeeDocument = graphql(
   [SyncAttendee],
 );
 
-// No clientOperationId: approve is idempotent on the attendee, and with
-// `includeItems` the server still only resolves PENDING units on a replay.
 // `$includeItems` decides the items; `$withItems` merely selects the field.
+// The operation id prevents a lost-response retry from resolving units that
+// became pending only after the original decision committed.
 export const SyncApproveAttendee = graphql.persisted<
   typeof SyncApproveAttendeeDocument
 >("SyncApproveAttendee", SyncApproveAttendeeDocument);
 
 const SyncDeclineAttendeeDocument = graphql(
   `
-  mutation SyncDeclineAttendee($attendeeId: ID!, $includeItems: Boolean, $withItems: Boolean!) {
-    declineAttendee(attendeeId: $attendeeId, includeItems: $includeItems) {
+  mutation SyncDeclineAttendee($attendeeId: ID!, $includeItems: Boolean, $clientOperationId: String, $withItems: Boolean!) {
+    declineAttendee(attendeeId: $attendeeId, includeItems: $includeItems, clientOperationId: $clientOperationId) {
       ...SyncAttendee
     }
   }

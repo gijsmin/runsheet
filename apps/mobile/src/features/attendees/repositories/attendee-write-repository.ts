@@ -478,6 +478,8 @@ export const undoCheckInLocal = (
       (op) =>
         op.type === "CHECK_IN" &&
         op.status === "pending" &&
+        op.attemptCount === 0 &&
+        op.lastAttemptAt === null &&
         op.operationKey === operationKeyFor("CHECK_IN", args.localId, sentinel),
     );
 
@@ -561,7 +563,9 @@ export const setAttendeeStatusLocal = (
       if (
         (operation.type === "ATTENDEE_APPROVE" ||
           operation.type === "ATTENDEE_DECLINE") &&
-        operation.status === "pending"
+        operation.status === "pending" &&
+        operation.attemptCount === 0 &&
+        operation.lastAttemptAt === null
       ) {
         const superseded = parsePayload<AttendeeDecisionPayload>(operation);
         previousStatus = superseded.previousStatus;

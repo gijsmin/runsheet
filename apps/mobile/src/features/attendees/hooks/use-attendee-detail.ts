@@ -1,10 +1,10 @@
-import { asc, eq } from "drizzle-orm";
-import { useEffect, useState } from "react";
+import { and, asc, eq } from "drizzle-orm";
 import { eventDates } from "@/db/schema";
 import { useLocalQuery } from "@/db/use-local-query";
 import type { AppError } from "@/lib/app-error";
 import {
   type AttendeeDetailModel,
+  type AttendeeDetailScope,
   getAttendeeDetail,
 } from "../repositories/attendee-repository";
 
@@ -22,15 +22,17 @@ export type AttendeeDetailState = {
   reload: () => void;
 };
 
-/** Attendee detail + the event's dates, straight from SQLite. */
-export const useAttendeeDetail = (localId: string): AttendeeDetailState => {
-  // The invalidation scope is event-keyed, and the event id is only known
-  // after the first read — subscribe in a second phase once it lands.
-  const [scopeEventId, setScopeEventId] = useState<string | null>(null);
-
+/** Attendee detail + dates, restricted to the active account/workspace/event. */
+export const useAttendeeDetail = (
+  localId: string,
+  scope: AttendeeDetailScope | null,
+): AttendeeDetailState => {
+  const scopeKey = scope
+    ? `${scope.accountId}:${scope.workspaceId}:${scope.eventId}`
+    : null;
   const query = useLocalQuery(
     (db) => {
-      const detail = getAttendeeDetail(db, localId);
+      const detail = scope ? getAttendeeDetail(db, localId, scope) : null;
       const dates = detail
         ? db
             .select({
@@ -40,26 +42,30 @@ export const useAttendeeDetail = (localId: string): AttendeeDetailState => {
               name: eventDates.name,
             })
             .from(eventDates)
-            .where(eq(eventDates.eventId, detail.eventId))
+            .where(
+              and(
+                eq(eventDates.workspaceId, scope?.workspaceId ?? ""),
+                eq(eventDates.eventId, detail.eventId),
+              ),
+            )
             .orderBy(asc(eventDates.startsAt))
             .all()
         : [];
-      return { detail, dates };
+      return { scopeKey, detail, dates };
     },
-    [localId],
-    scopeEventId ? [`attendees:${scopeEventId}`] : [],
+    [localId, scopeKey],
+    scope ? [`attendees:${scope.eventId}`] : [],
   );
 
-  const detailEventId = query.data?.detail?.eventId ?? null;
-  useEffect(() => {
-    if (detailEventId && detailEventId !== scopeEventId) {
-      setScopeEventId(detailEventId);
-    }
-  }, [detailEventId, scopeEventId]);
-
+  // useLocalQuery updates in an effect. Ignore one render of stale data when
+  // active scope changes so an old workspace/event never flashes or acts.
+  const current =
+    scopeKey !== null && query.data?.scopeKey === scopeKey
+      ? query.data
+      : undefined;
   return {
-    detail: query.data?.detail,
-    dates: query.data?.dates ?? [],
+    detail: current?.detail,
+    dates: current?.dates ?? [],
     error: query.error,
     reload: query.reload,
   };

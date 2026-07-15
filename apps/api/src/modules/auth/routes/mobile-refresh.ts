@@ -82,6 +82,8 @@ export const mobileRefreshRoute: FastifyPluginAsync<
         refreshToken: newRaw,
         refreshExpiresAt: newExpiresAt,
       });
+      reply.header("Cache-Control", "no-store");
+      reply.header("Pragma", "no-cache");
       return reply.send(payload);
     },
   );

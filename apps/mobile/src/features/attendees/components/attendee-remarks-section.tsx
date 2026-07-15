@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
+import type { OutboxActionScope } from "@/sync/use-after-outbox-change";
+import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { DeliveryStatus } from "@/ui/delivery-status";
 import { Section } from "@/ui/section";
 import { RunsheetSheet } from "@/ui/sheet";
 import { AppText } from "@/ui/text";
 import { TextField } from "@/ui/text-field";
-import { useTheme } from "@/theme/theme-provider";
 import {
   useAttendeeRemarks,
   useRemarkActions,
@@ -17,9 +18,9 @@ import type { RemarkRowModel } from "../repositories/attendee-remark-repository"
 
 type AttendeeRemarksSectionProps = {
   attendeeLocalId: string;
-  eventId: string;
   timezone: string;
   permissions: readonly string[];
+  syncScope: OutboxActionScope;
 };
 
 const REMARK_MAX_LENGTH = 4000;
@@ -31,14 +32,14 @@ const REMARK_MAX_LENGTH = 4000;
  */
 export const AttendeeRemarksSection = ({
   attendeeLocalId,
-  eventId,
   timezone,
   permissions,
+  syncScope,
 }: AttendeeRemarksSectionProps) => {
   const { theme } = useTheme();
   const connected = isConnected(useSyncStatus());
-  const remarks = useAttendeeRemarks(attendeeLocalId, eventId);
-  const actions = useRemarkActions({ localId: attendeeLocalId, eventId });
+  const remarks = useAttendeeRemarks(attendeeLocalId, syncScope);
+  const actions = useRemarkActions({ localId: attendeeLocalId, syncScope });
   const canManage = permissions.includes("attendee.remarks.manage");
   const [editing, setEditing] = useState<{
     remark: RemarkRowModel | null;

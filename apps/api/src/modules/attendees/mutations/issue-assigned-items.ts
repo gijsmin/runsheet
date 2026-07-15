@@ -9,5 +9,9 @@ import { applyIssueAssignedItems } from "../helpers/assigned-item-issuing";
  */
 export const issueAssignedItemsResolver: NonNullable<
   MutationResolvers["issueAssignedItems"]
-> = (_parent, { assignedItemIds }, ctx) =>
-  applyIssueAssignedItems(ctx, { assignedItemIds, rejectIneligible: false });
+> = (_parent, { assignedItemIds, clientOperationId }, ctx) =>
+  applyIssueAssignedItems(ctx, {
+    assignedItemIds,
+    clientOperationId,
+    rejectIneligible: false,
+  });

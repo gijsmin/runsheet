@@ -104,7 +104,7 @@ describe("pull-time conflict handling on dirty rows", () => {
     const conflict = unresolvedConflictForEntity(db, "srv-1");
     expect(conflict).not.toBeNull();
     expect(JSON.parse(conflict?.fieldsJson ?? "[]")).toEqual(["name"]);
-    const detail = getAttendeeDetail(db, "srv-1");
+    const detail = getAttendeeDetail(db, "srv-1", scope(1));
     // Local value preserved, never silently overwritten.
     expect(detail?.name).toBe("Local Rename");
     expect(detail?.syncStatus).toBe("conflict");
@@ -120,9 +120,44 @@ describe("pull-time conflict handling on dirty rows", () => {
     expect(op).toBeDefined();
     if (!op) throw new Error("expected op");
     expect(parseBaseline(op)?.baseVersion).toBe(3);
-    const detail = getAttendeeDetail(db, "srv-1");
+    const detail = getAttendeeDetail(db, "srv-1", scope(1));
     expect(detail?.name).toBe("Local Rename");
     expect(detail?.serverVersion).toBe(3);
+  });
+
+  it("preserves fields from every queued immutable update during pull", () => {
+    const db = setup();
+    db.update(outboxOperations)
+      .set({ attemptCount: 1, lastAttemptAt: "2026-07-01T10:00:00.000Z" })
+      .run();
+    updateAttendeeLocal(db, {
+      localId: "srv-1",
+      patch: { email: "later@example.test" },
+      newIdempotencyKey: "idem-2",
+    });
+
+    applyPulledAttendees(db, scope(2), [node({ version: 3 })]);
+
+    const detail = getAttendeeDetail(db, "srv-1", scope(1));
+    expect(detail?.name).toBe("Local Rename");
+    expect(detail?.email).toBe("later@example.test");
+    expect(db.select().from(outboxOperations).all()).toHaveLength(2);
+  });
+
+  it("does not auto-requeue a permanently failed update after a server bump", () => {
+    const db = setup();
+    db.update(outboxOperations)
+      .set({ status: "failed", lastErrorCategory: "validation" })
+      .run();
+    db.update(attendees).set({ syncStatus: "failed" }).run();
+
+    applyPulledAttendees(db, scope(2), [node({ version: 3 })]);
+
+    const [operation] = db.select().from(outboxOperations).all();
+    if (!operation) throw new Error("expected failed operation");
+    expect(operation?.status).toBe("failed");
+    expect(parseBaseline(operation)?.baseVersion).toBe(1);
+    expect(getAttendeeDetail(db, "srv-1", scope(1))?.syncStatus).toBe("failed");
   });
 
   it("keep-local rebases and requeues; take-server adopts and drops the edit", () => {
@@ -140,7 +175,9 @@ describe("pull-time conflict handling on dirty rows", () => {
     if (!op) throw new Error("expected op");
     expect(op.status).toBe("pending");
     expect(parseBaseline(op)?.baseVersion).toBe(2);
-    expect(getAttendeeDetail(db, "srv-1")?.syncStatus).toBe("pending");
+    expect(getAttendeeDetail(db, "srv-1", scope(1))?.syncStatus).toBe(
+      "pending",
+    );
 
     // Now produce a second conflict and take the server side.
     applyPulledAttendees(db, scope(3), [
@@ -150,9 +187,11 @@ describe("pull-time conflict handling on dirty rows", () => {
     if (!second) throw new Error("expected second conflict");
     resolveConflictTakeServer(db, second);
 
-    expect(getAttendeeDetail(db, "srv-1")?.name).toBe("Server Rename 2");
+    expect(getAttendeeDetail(db, "srv-1", scope(1))?.name).toBe(
+      "Server Rename 2",
+    );
     expect(db.select().from(outboxOperations).all()).toEqual([]);
-    expect(getAttendeeDetail(db, "srv-1")?.syncStatus).toBe("synced");
+    expect(getAttendeeDetail(db, "srv-1", scope(1))?.syncStatus).toBe("synced");
     const conflictRows = db.select().from(syncConflicts).all();
     expect(conflictRows.every((row) => row.resolvedAt !== null)).toBe(true);
   });
@@ -174,7 +213,7 @@ describe("pull-time conflict handling on dirty rows", () => {
     // Taking the server side removes the row entirely.
     if (!conflict) throw new Error("expected conflict");
     resolveConflictTakeServer(db, conflict);
-    expect(getAttendeeDetail(db, "srv-1")).toBeNull();
+    expect(getAttendeeDetail(db, "srv-1", scope(1))).toBeNull();
   });
 
   it("keep-local on a deletion queues a restore ahead of the edit", () => {
@@ -291,7 +330,7 @@ describe("pull-time conflict handling on dirty rows", () => {
 
     resolveConflictTakeServer(db, conflict);
 
-    const detail = getAttendeeDetail(db, "srv-1");
+    const detail = getAttendeeDetail(db, "srv-1", scope(1));
     expect(detail?.name).toBe("Server Rename");
     expect(detail?.email).toBe("local@example.test");
     const [operation] = db.select().from(outboxOperations).all();
@@ -448,7 +487,7 @@ describe("failed operation recovery", () => {
 
     discardFailedOperation(db, operation);
 
-    expect(getAttendeeDetail(db, "srv-1")?.status).toBe("PENDING");
+    expect(getAttendeeDetail(db, "srv-1", scope(1))?.status).toBe("PENDING");
     expect(db.select().from(assignedItems).all()[0]).toMatchObject({
       status: "PENDING",
       pendingOp: null,

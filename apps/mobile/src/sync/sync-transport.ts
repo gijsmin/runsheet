@@ -1,6 +1,7 @@
 import type { Client, OperationResult } from "urql";
 import {
   SyncEventChanges,
+  SyncEventDetails,
   SyncEventScope,
   SyncEventsOverview,
   WorkspacePermissions,
@@ -63,6 +64,7 @@ export const createSyncTransport = (
           timezone: node.timezone,
           status: node.status,
           scheduleState: node.scheduleState ?? null,
+          permissions: node.permissions,
           firstStartsAt: firstStartsAtOf(node.dates),
           updatedAt: node.updatedAt,
         })),
@@ -91,6 +93,23 @@ export const createSyncTransport = (
         message: "Event no longer exists",
       });
     }
+    const withAttendees = event.permissions.includes("attendee.view");
+    const withGuestlists = event.permissions.includes("guestlist.view");
+    const withCustomFields = event.permissions.includes(
+      "guestlist.custom_fields.view",
+    );
+    const details =
+      withAttendees || withGuestlists
+        ? await getClient()
+            .query(SyncEventDetails, {
+              eventId,
+              withAttendees,
+              withGuestlists,
+              withCustomFields,
+            })
+            .toPromise()
+        : null;
+    if (details?.error) throw fromCombinedError(details.error);
     return {
       event: {
         id: event.id,
@@ -109,7 +128,7 @@ export const createSyncTransport = (
           isShowDay: date.isShowDay,
         })),
       },
-      guestlists: (result.data?.guestlists ?? []).map((guestlist) => ({
+      guestlists: (details?.data?.guestlists ?? []).map((guestlist) => ({
         id: guestlist.id,
         name: guestlist.name,
         slug: guestlist.slug,
@@ -117,7 +136,7 @@ export const createSyncTransport = (
         color: guestlist.color ?? null,
         status: guestlist.status,
         sortOrder: guestlist.sortOrder,
-        customFields: guestlist.customFields.map((field) => ({
+        customFields: (guestlist.customFields ?? []).map((field) => ({
           id: field.id,
           label: field.label,
           key: field.key,
@@ -128,7 +147,7 @@ export const createSyncTransport = (
           status: field.status,
         })),
       })),
-      attendeeCount: event.attendeeCount ?? 0,
+      attendeeCount: details?.data?.event?.attendeeCount ?? 0,
     };
   },
 

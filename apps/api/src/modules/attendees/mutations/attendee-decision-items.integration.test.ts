@@ -34,15 +34,15 @@ const CREATE = /* GraphQL */ `
   }
 `;
 const APPROVE = /* GraphQL */ `
-  mutation Approve($id: ID!, $includeItems: Boolean) {
-    approveAttendee(attendeeId: $id, includeItems: $includeItems) {
+  mutation Approve($id: ID!, $includeItems: Boolean, $clientOperationId: String) {
+    approveAttendee(attendeeId: $id, includeItems: $includeItems, clientOperationId: $clientOperationId) {
       id status assignedItems { id status }
     }
   }
 `;
 const DECLINE = /* GraphQL */ `
-  mutation Decline($id: ID!, $includeItems: Boolean) {
-    declineAttendee(attendeeId: $id, includeItems: $includeItems) {
+  mutation Decline($id: ID!, $includeItems: Boolean, $clientOperationId: String) {
+    declineAttendee(attendeeId: $id, includeItems: $includeItems, clientOperationId: $clientOperationId) {
       id status assignedItems { id status }
     }
   }
@@ -121,7 +121,11 @@ describeWithTestApp("combined attendee decision (resolver)", (getTestApp) => {
 
   const mutate = (
     query: string,
-    variables: { id: string; includeItems?: boolean },
+    variables: {
+      id: string;
+      includeItems?: boolean;
+      clientOperationId?: string;
+    },
     headers = fixture.owner.auth,
   ) =>
     postGraphQL<
@@ -183,6 +187,24 @@ describeWithTestApp("combined attendee decision (resolver)", (getTestApp) => {
 
     expect(await statusOf(latePending.id)).toBe("approved");
     // The attendee transition happened once — no duplicate on the re-run.
+    expect(await activityByType("attendee.approved")).toHaveLength(1);
+    expect(await activityByType("assigned_item.approved")).toHaveLength(1);
+  });
+
+  it("replays one decision without resolving items that became pending later", async () => {
+    const originalPending = await seedRow("pending");
+    const variables = {
+      id: attendeeId,
+      includeItems: true,
+      clientOperationId: "77777777-7777-4777-8777-777777777777",
+    };
+
+    expectNoGraphQLErrors(await mutate(APPROVE, variables));
+    const laterPending = await seedRow("pending");
+    expectNoGraphQLErrors(await mutate(APPROVE, variables));
+
+    expect(await statusOf(originalPending.id)).toBe("approved");
+    expect(await statusOf(laterPending.id)).toBe("pending");
     expect(await activityByType("attendee.approved")).toHaveLength(1);
     expect(await activityByType("assigned_item.approved")).toHaveLength(1);
   });

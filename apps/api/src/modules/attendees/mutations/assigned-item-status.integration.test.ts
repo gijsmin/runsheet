@@ -31,15 +31,21 @@ const CREATE = /* GraphQL */ `
 `;
 const STATUS_MUTATIONS = {
   approve: /* GraphQL */ `
-    mutation Approve($ids: [ID!]!) {
-      approveAssignedItems(assignedItemIds: $ids) {
+    mutation Approve($ids: [ID!]!, $clientOperationId: String) {
+      approveAssignedItems(
+        assignedItemIds: $ids
+        clientOperationId: $clientOperationId
+      ) {
         id assignedItems { id status }
       }
     }
   `,
   decline: /* GraphQL */ `
-    mutation Decline($ids: [ID!]!) {
-      declineAssignedItems(assignedItemIds: $ids) {
+    mutation Decline($ids: [ID!]!, $clientOperationId: String) {
+      declineAssignedItems(
+        assignedItemIds: $ids
+        clientOperationId: $clientOperationId
+      ) {
         id assignedItems { id status }
       }
     }
@@ -114,11 +120,12 @@ describeWithTestApp(
       mutation: keyof typeof STATUS_MUTATIONS,
       ids: string[],
       headers = fixture.owner.auth,
+      clientOperationId?: string,
     ) =>
       postGraphQL<Record<string, { assignedItems: AssignedRow[] }>>({
         app: testApp.app,
         query: STATUS_MUTATIONS[mutation],
-        variables: { ids },
+        variables: { ids, clientOperationId },
         headers,
       });
 
@@ -293,6 +300,22 @@ describeWithTestApp(
       const body = await mutate("approve", [revoked.id]);
       expectNoGraphQLErrors(body);
       expect(await statusOf(revoked.id)).toBe("approved");
+    });
+
+    it("replays approval exactly once after a later revoke", async () => {
+      const pending = await seedRow("pending");
+      const operationId = "4cc0faf6-0f81-47ff-9f2a-4a6705205069";
+      expectNoGraphQLErrors(
+        await mutate("approve", [pending.id], fixture.owner.auth, operationId),
+      );
+      expectNoGraphQLErrors(await mutate("revoke", [pending.id]));
+      expect(await statusOf(pending.id)).toBe("revoked");
+
+      expectNoGraphQLErrors(
+        await mutate("approve", [pending.id], fixture.owner.auth, operationId),
+      );
+      expect(await statusOf(pending.id)).toBe("revoked");
+      expect(await activityByType("assigned_item.approved")).toHaveLength(1);
     });
 
     it("rejects an illegal approved -> declined transition (approved may only be revoked)", async () => {

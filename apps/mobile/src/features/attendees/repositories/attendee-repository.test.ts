@@ -72,7 +72,7 @@ describe("applyPulledAttendees", () => {
     const db = makeTestDb();
     applyPulledAttendees(db, scope(1), [node("srv-1")]);
 
-    const detail = getAttendeeDetail(db, "srv-1");
+    const detail = getAttendeeDetail(db, "srv-1", scope(1));
     expect(detail?.serverId).toBe("srv-1");
     expect(detail?.displayId).toBe("VIP-7");
     expect(detail?.customFieldValues.get("cf-1")).toBe("Stage crew");
@@ -92,6 +92,33 @@ describe("applyPulledAttendees", () => {
     expect(rows[0]?.searchText).toContain("vip");
   });
 
+  it("rejects attendee detail reads outside the active scope", () => {
+    const db = makeTestDb();
+    applyPulledAttendees(db, scope(1), [node("srv-1")]);
+
+    expect(
+      getAttendeeDetail(db, "srv-1", {
+        accountId: "user-other",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+      }),
+    ).toBeNull();
+    expect(
+      getAttendeeDetail(db, "srv-1", {
+        accountId: "user-1",
+        workspaceId: "ws-other",
+        eventId: "ev-1",
+      }),
+    ).toBeNull();
+    expect(
+      getAttendeeDetail(db, "srv-1", {
+        accountId: "user-1",
+        workspaceId: "ws-1",
+        eventId: "ev-other",
+      }),
+    ).toBeNull();
+  });
+
   it("updates existing clean rows and replaces child rows", () => {
     const db = makeTestDb();
     applyPulledAttendees(db, scope(1), [node("srv-1")]);
@@ -104,7 +131,7 @@ describe("applyPulledAttendees", () => {
       }),
     ]);
 
-    const detail = getAttendeeDetail(db, "srv-1");
+    const detail = getAttendeeDetail(db, "srv-1", scope(1));
     expect(detail?.name).toBe("Ada L.");
     expect(detail?.serverVersion).toBe(3);
     expect(detail?.activeCheckIns).toEqual([]);
@@ -122,12 +149,12 @@ describe("applyPulledAttendees", () => {
       node("srv-1", { name: "Server Name" }),
     ]);
 
-    const detail = getAttendeeDetail(db, "srv-1");
+    const detail = getAttendeeDetail(db, "srv-1", scope(1));
     expect(detail?.name).toBe("Local Edit");
 
     // Generation was bumped, so the sweep must not delete the dirty row.
     sweepAbsentAttendees(db, { eventId: "ev-1", syncGeneration: 2 });
-    expect(getAttendeeDetail(db, "srv-1")).not.toBeNull();
+    expect(getAttendeeDetail(db, "srv-1", scope(1))).not.toBeNull();
   });
 
   it("removes clean rows for tombstones", () => {
@@ -136,7 +163,7 @@ describe("applyPulledAttendees", () => {
     applyPulledAttendees(db, scope(2), [
       node("srv-1", { deletedAt: "2026-07-02T00:00:00.000Z" }),
     ]);
-    expect(getAttendeeDetail(db, "srv-1")).toBeNull();
+    expect(getAttendeeDetail(db, "srv-1", scope(1))).toBeNull();
     expect(db.select().from(checkIns).all()).toEqual([]);
     expect(db.select().from(assignedItems).all()).toEqual([]);
   });
@@ -155,9 +182,9 @@ describe("sweepAbsentAttendees", () => {
     sweepAbsentAttendees(db, { eventId: "ev-1", syncGeneration: 2 });
 
     // Clean row: removed with its children.
-    expect(getAttendeeDetail(db, "srv-1")).toBeNull();
+    expect(getAttendeeDetail(db, "srv-1", scope(1))).toBeNull();
     // Dirty row: kept and flagged for conflict review.
-    const dirty = getAttendeeDetail(db, "srv-2");
+    const dirty = getAttendeeDetail(db, "srv-2", scope(1));
     expect(dirty).not.toBeNull();
     expect(dirty?.deletedRemotely).toBe(true);
     expect(dirty?.syncStatus).toBe("conflict");
@@ -170,7 +197,7 @@ describe("sweepAbsentAttendees", () => {
     });
 
     resolveConflictTakeServer(db, conflict);
-    expect(getAttendeeDetail(db, "srv-2")).toBeNull();
+    expect(getAttendeeDetail(db, "srv-2", scope(1))).toBeNull();
   });
 });
 

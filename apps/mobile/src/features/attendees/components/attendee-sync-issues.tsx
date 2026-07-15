@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
-import { emitInvalidation } from "@/db/invalidation";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
-import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { newLocalId } from "@/lib/ids";
 import { parseConflictRecord } from "@/sync/conflict-repository";
 import type { OutboxRow } from "@/sync/outbox-types";
-import { refreshOutboxCounts } from "@/sync/push-runner";
-import { runSync } from "@/sync/sync-coordinator";
+import {
+  type OutboxActionScope,
+  useAfterOutboxChange,
+} from "@/sync/use-after-outbox-change";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { Section } from "@/ui/section";
@@ -24,7 +23,7 @@ import {
 
 type AttendeeSyncIssuesProps = {
   localId: string;
-  eventId: string;
+  syncScope: OutboxActionScope;
   onChanged: () => void;
 };
 
@@ -68,15 +67,17 @@ const failureCopy = (operation: OutboxRow): string => {
 /** Visible terminal sync problems with explicit recovery actions. */
 export const AttendeeSyncIssuesCard = ({
   localId,
-  eventId,
+  syncScope,
   onChanged,
 }: AttendeeSyncIssuesProps) => {
-  const { state } = useAuth();
-  const { workspace } = useActiveWorkspace();
-  const permissions = useEventPermissions(eventId);
+  const permissions = useEventPermissions(syncScope.eventId);
   const { failedOperations, conflict } = useAttendeeSyncIssues(
     localId,
-    eventId,
+    syncScope,
+  );
+  const { afterOutboxChange, isCurrentScope } = useAfterOutboxChange(
+    syncScope,
+    "retry",
   );
   const [discardOperation, setDiscardOperation] = useState<OutboxRow | null>(
     null,
@@ -85,22 +86,11 @@ export const AttendeeSyncIssuesCard = ({
 
   if (failedOperations.length === 0 && !conflict) return null;
 
-  const accountId = state.phase === "authenticated" ? state.user?.id : null;
-  const afterAction = (syncNow = false) => {
-    refreshOutboxCounts(getDb());
-    emitInvalidation(`attendees:${eventId}`, "outbox");
+  const mutate = (action: () => void, syncNow = false) => {
+    if (!isCurrentScope) return;
+    action();
+    afterOutboxChange(syncNow);
     onChanged();
-    if (syncNow && accountId && workspace) {
-      void runSync(
-        {
-          accountId,
-          workspaceId: workspace.id,
-          workspaceSlug: workspace.slug,
-          eventId,
-        },
-        "retry",
-      );
-    }
   };
 
   const parsedConflict = conflict ? parseConflictRecord(conflict) : null;
@@ -114,8 +104,7 @@ export const AttendeeSyncIssuesCard = ({
     const operation = discardOperation;
     setDiscardOperation(null);
     if (!operation) return;
-    discardFailedOperation(getDb(), operation);
-    afterAction();
+    mutate(() => discardFailedOperation(getDb(), operation));
   };
 
   return (
@@ -150,8 +139,10 @@ export const AttendeeSyncIssuesCard = ({
                     accessibilityLabel="Keep my attendee changes and try updating online again"
                     label="Keep my changes"
                     onPress={() => {
-                      resolveConflictKeepLocal(getDb(), conflict);
-                      afterAction(true);
+                      mutate(
+                        () => resolveConflictKeepLocal(getDb(), conflict),
+                        true,
+                      );
                     }}
                     variant="secondary"
                   />
@@ -161,10 +152,11 @@ export const AttendeeSyncIssuesCard = ({
                     accessibilityLabel="Restore this attendee and keep the changes made on this device"
                     label="Restore and keep my changes"
                     onPress={() => {
-                      resolveConflictKeepLocal(getDb(), conflict, {
-                        restoreIdempotencyKey: newLocalId(),
-                      });
-                      afterAction(true);
+                      mutate(() => {
+                        resolveConflictKeepLocal(getDb(), conflict, {
+                          restoreIdempotencyKey: newLocalId(),
+                        });
+                      }, true);
                     }}
                     variant="secondary"
                   />
@@ -185,8 +177,7 @@ export const AttendeeSyncIssuesCard = ({
                       setConfirmRemoteRemoval(true);
                       return;
                     }
-                    resolveConflictTakeServer(getDb(), conflict);
-                    afterAction();
+                    mutate(() => resolveConflictTakeServer(getDb(), conflict));
                   }}
                   variant="secondary"
                 />
@@ -211,8 +202,10 @@ export const AttendeeSyncIssuesCard = ({
               <Button
                 label="Try again"
                 onPress={() => {
-                  retryFailedOperation(getDb(), operation.id);
-                  afterAction(true);
+                  mutate(
+                    () => retryFailedOperation(getDb(), operation.id),
+                    true,
+                  );
                 }}
                 variant="secondary"
               />
@@ -262,8 +255,7 @@ export const AttendeeSyncIssuesCard = ({
             onPress: () => {
               setConfirmRemoteRemoval(false);
               if (!conflict) return;
-              resolveConflictTakeServer(getDb(), conflict);
-              afterAction();
+              mutate(() => resolveConflictTakeServer(getDb(), conflict));
             },
             variant: "destructive",
           },

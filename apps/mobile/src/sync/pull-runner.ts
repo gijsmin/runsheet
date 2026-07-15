@@ -12,19 +12,27 @@ import {
 } from "@/features/attendees/repositories/attendee-remark-repository";
 import {
   applyPulledAttendees,
+  evictEventCheckIns,
   sweepAbsentAttendees,
 } from "@/features/attendees/repositories/attendee-repository";
 import {
+  getEventPermissions,
   getEventSyncMeta,
   listEventIdsForWorkspace,
+  resetEventSyncCursor,
   saveEventSyncMeta,
   upsertEventScope,
   upsertEventsOverview,
 } from "@/features/events/repositories/event-repository";
 import { canReadItems } from "@/features/items/lib/item-permissions";
-import { replaceEventItems } from "@/features/items/repositories/item-catalog-repository";
+import { evictEventAssignedItems } from "@/features/items/repositories/assigned-item-repository";
+import {
+  evictEventItems,
+  replaceEventItems,
+} from "@/features/items/repositories/item-catalog-repository";
+import { AppError } from "@/lib/app-error";
 import { traceOperation } from "@/observability/tracing";
-import { countOutbox, hasActiveAttendeeCreate } from "./outbox-repository";
+import { hasActiveAttendeeCreate } from "./outbox-repository";
 import type { SyncTransport } from "./sync-transport.types";
 
 const PAGE_SIZE = 100;
@@ -35,6 +43,47 @@ export type PullScope = {
   accountId: string;
   workspaceId: string;
   eventId: string;
+};
+
+const reconcileProjectionPermissions = (
+  db: AppDb,
+  scope: { workspaceId: string; eventId: string },
+  previous: readonly string[],
+  next: readonly string[],
+): void => {
+  const hadAttendees = previous.includes("attendee.view");
+  const hasAttendees = next.includes("attendee.view");
+  if (!hasAttendees) {
+    evictEventAttendeeData(db, scope.eventId);
+    return;
+  }
+
+  const hadItems = canReadItems(previous);
+  const hasItems = canReadItems(next);
+  const projections = [
+    [hadItems, hasItems],
+    [
+      previous.includes("attendee.remarks.view"),
+      next.includes("attendee.remarks.view"),
+    ],
+    [
+      previous.includes("attendee.related.view"),
+      next.includes("attendee.related.view"),
+    ],
+    [previous.includes("checkin.view"), next.includes("checkin.view")],
+  ] as const;
+
+  if (hadItems && !hasItems) evictEventAssignedItems(db, scope.eventId);
+  if (previous.includes("item.view") && !next.includes("item.view")) {
+    evictEventItems(db, scope.eventId);
+  }
+  if (previous.includes("checkin.view") && !next.includes("checkin.view")) {
+    evictEventCheckIns(db, scope.eventId);
+  }
+  if (projections.some(([had, has]) => !had && has)) {
+    resetEventSyncCursor(db, scope.workspaceId, scope.eventId);
+  }
+  if (!hadAttendees) resetEventSyncCursor(db, scope.workspaceId, scope.eventId);
 };
 
 /**
@@ -56,6 +105,7 @@ export const runPull = async (
   ) {
     return false;
   }
+  const previousPermissions = getEventPermissions(db, scope.eventId);
   const scopePayload = await transport.fetchEventScope(scope.eventId);
   if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
   upsertEventScope(
@@ -65,16 +115,14 @@ export const runPull = async (
     scopePayload.guestlists,
   );
   emitInvalidation(`events:${scope.workspaceId}`);
+  reconcileProjectionPermissions(
+    db,
+    scope,
+    previousPermissions,
+    scopePayload.event.permissions,
+  );
 
   if (!scopePayload.event.permissions.includes("attendee.view")) {
-    // Eviction also deletes the event's outbox rows. While anything is queued
-    // (or terminally failed and not yet reviewed), keep everything: push will
-    // surface each operation as a forbidden failure the user can resolve, and
-    // a later pull evicts once the queue is empty.
-    const queued = countOutbox(db, { eventId: scope.eventId });
-    if (queued.pending + queued.failed + queued.needsReview === 0) {
-      evictEventAttendeeData(db, scope.eventId);
-    }
     emitInvalidation(`attendees:${scope.eventId}`, "outbox");
     return true;
   }
@@ -130,6 +178,15 @@ export const runPull = async (
       withRelated,
     );
     if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
+    if (
+      (result.nodes.length > 0 || result.hasNextPage) &&
+      (result.endCursor === null || result.endCursor === cursor)
+    ) {
+      throw new AppError({
+        category: "serverFailure",
+        message: "Change feed pagination did not advance",
+      });
+    }
     page += 1;
     onProgress?.({
       page,
@@ -189,6 +246,12 @@ export const runWorkspacePull = async (
   scope: { accountId: string; workspaceId: string; workspaceSlug: string },
 ): Promise<boolean> => {
   const previousEventIds = listEventIdsForWorkspace(db, scope.workspaceId);
+  const previousPermissions = new Map(
+    previousEventIds.map((eventId) => [
+      eventId,
+      getEventPermissions(db, eventId),
+    ]),
+  );
   const nodes = await transport.fetchEventsOverview(scope.workspaceSlug);
   if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
   upsertEventsOverview(
@@ -198,6 +261,14 @@ export const runWorkspacePull = async (
   );
   emitInvalidation(`events:${scope.workspaceId}`);
   const currentEventIds = new Set(nodes.map((node) => node.id));
+  for (const node of nodes) {
+    reconcileProjectionPermissions(
+      db,
+      { workspaceId: scope.workspaceId, eventId: node.id },
+      previousPermissions.get(node.id) ?? [],
+      node.permissions,
+    );
+  }
   for (const eventId of previousEventIds) {
     if (!currentEventIds.has(eventId)) evictEventData(db, eventId);
   }

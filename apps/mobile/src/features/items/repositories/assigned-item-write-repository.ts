@@ -274,10 +274,6 @@ export const cancelUnsentAssignLocal = (
   if (args.unitLocalIds.length === 0) return;
   db.transaction((tx) => {
     const dropped = new Set(args.unitLocalIds);
-    tx.delete(assignedItems)
-      .where(inArray(assignedItems.id, [...dropped]))
-      .run();
-
     const key = operationKeyFor(
       "ITEM_ASSIGN",
       args.attendeeLocalId,
@@ -286,6 +282,10 @@ export const cancelUnsentAssignLocal = (
     const operations = listOperationsForEntity(tx, args.attendeeLocalId);
     const pending = unattempted(operations, "ITEM_ASSIGN", key);
     if (!pending) return;
+
+    tx.delete(assignedItems)
+      .where(inArray(assignedItems.id, [...dropped]))
+      .run();
 
     const payload = parsePayload<ItemAssignPayload>(pending);
     const remaining = payload.unitLocalIds.filter((id) => !dropped.has(id));

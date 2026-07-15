@@ -94,11 +94,11 @@ Screen → Runsheet UI wrapper → feature hook → local repository
   merged into SQLite.
 - Every write is one transaction: validate → local rows → outbox operation.
   Kill the app after commit and nothing is lost.
-- The outbox drains strictly FIFO per entity; every mutation carries a
-  `clientOperationId`, and the server's receipt table makes replays return
-  the original result — ambiguous network failures are safely retried for
-  all operation types, including creation. Once an operation has been
-  attempted its payload and key are immutable; later edits queue behind it.
+- The outbox drains strictly FIFO per entity. Replay-sensitive writes carry a
+  `clientOperationId`; the server receipt makes ambiguous retries exactly-once,
+  including creation and reversible decisions. Restore and item removal use
+  target-state semantics. Once an operation has been attempted its payload and
+  key are immutable; later edits queue behind it.
 - Sync triggers: login, workspace/event change, app foreground, connectivity
   restoration, pull-to-refresh, every outbox append, manual retry. Single
   flight per (workspace, event) with a trailing rerun; no background-OS sync

@@ -1,3 +1,4 @@
+import { activityLog } from "@runsheet/database";
 import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
 import {
@@ -11,6 +12,7 @@ import {
   postGraphQL,
   registerGraphQLUser,
 } from "@test/helpers/graphql";
+import { and, eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 
 /**
@@ -449,17 +451,46 @@ describeWithTestApp("attendee remarks + related (resolver)", (getTestApp) => {
     expect(next).toBeGreaterThan(version);
     version = next;
 
+    const updateVariables = {
+      remarkId,
+      input: {
+        body: "Watermark check 2",
+        clientOperationId: "88888888-8888-4888-8888-888888888888",
+      },
+    };
     expectNoGraphQLErrors(
       await postGraphQL({
         app: testApp.app,
         query: UPDATE_REMARK,
-        variables: { remarkId, input: { body: "Watermark check 2" } },
+        variables: updateVariables,
         headers: fixture.owner.auth,
       }),
     );
     next = await versionOf();
     expect(next).toBeGreaterThan(version);
     version = next;
+
+    // A lost-response retry is receipt-backed: no second version bump/activity.
+    expectNoGraphQLErrors(
+      await postGraphQL({
+        app: testApp.app,
+        query: UPDATE_REMARK,
+        variables: updateVariables,
+        headers: fixture.owner.auth,
+      }),
+    );
+    expect(await versionOf()).toBe(version);
+    const remarkUpdates = await testApp
+      .getDb()
+      .select()
+      .from(activityLog)
+      .where(
+        and(
+          eq(activityLog.type, "attendee.remark_updated"),
+          eq(activityLog.targetId, ada),
+        ),
+      );
+    expect(remarkUpdates).toHaveLength(1);
 
     expectNoGraphQLErrors(
       await postGraphQL({

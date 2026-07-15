@@ -26,9 +26,12 @@ export type CreateAttendeeRemarkInput = z.infer<
   typeof createAttendeeRemarkInputSchema
 >;
 
-/** Input for `updateAttendeeRemark`. */
+/** Input for `updateAttendeeRemark`, including optional replay protection. */
 export const updateAttendeeRemarkInputSchema = z
-  .object({ body: attendeeRemarkBodySchema })
+  .object({
+    body: attendeeRemarkBodySchema,
+    clientOperationId: clientOperationIdSchema.optional(),
+  })
   .strict();
 
 export type UpdateAttendeeRemarkInput = z.infer<

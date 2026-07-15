@@ -28,7 +28,7 @@ const scopePayload: EventScopePayload = {
     timezone: "Europe/Amsterdam",
     status: "ACTIVE",
     scheduleState: "CURRENT",
-    permissions: ["attendee.view", "checkin.perform"],
+    permissions: ["attendee.view", "checkin.view", "checkin.perform"],
     updatedAt: "2026-07-01T00:00:00.000Z",
     dates: [
       {
@@ -186,6 +186,23 @@ describe("runPull", () => {
     );
   });
 
+  it("fails closed when a change-feed page does not advance", async () => {
+    const db = makeTestDb();
+    const transport = pagedTransport([
+      {
+        nodes: [attendeeNode("a1")],
+        endCursor: null,
+        hasNextPage: true,
+      },
+    ]);
+
+    await expect(runPull(db, transport, pullScope)).rejects.toThrow(
+      "Change feed pagination did not advance",
+    );
+
+    expect(db.select().from(attendees).all()).toEqual([]);
+  });
+
   it("resumes an interrupted drain from the stored cursor", async () => {
     const db = makeTestDb();
     const failing = pagedTransport([
@@ -275,8 +292,8 @@ describe("runPull", () => {
       pullScope,
     );
 
-    expect(getAttendeeDetail(db, "a2")).toBeNull();
-    expect(getAttendeeDetail(db, "a1")).not.toBeNull();
+    expect(getAttendeeDetail(db, "a2", pullScope)).toBeNull();
+    expect(getAttendeeDetail(db, "a1", pullScope)).not.toBeNull();
   });
 
   it("evicts attendee data immediately after attendee.view is lost", async () => {
@@ -300,7 +317,7 @@ describe("runPull", () => {
     expect(restricted.fetchEventChanges).not.toHaveBeenCalled();
   });
 
-  it("keeps queued work and rows when attendee.view is lost", async () => {
+  it("evicts queued work and rows when attendee.view is lost", async () => {
     const db = makeTestDb();
     createAttendeeLocal(db, {
       localId: "local-1",
@@ -313,8 +330,7 @@ describe("runPull", () => {
         customFieldValues: [],
       },
     });
-    // Terminal failure (e.g. forbidden at push) must also block eviction —
-    // discarding it is the user's decision, not sync's.
+    // Confirmed permission revocation fails closed, including terminal intent.
     db.update(outboxOperations).set({ status: "failed" }).run();
     const restricted = pagedTransport([]);
     vi.mocked(restricted.fetchEventScope).mockResolvedValue({
@@ -324,8 +340,8 @@ describe("runPull", () => {
 
     expect(await runPull(db, restricted, pullScope)).toBe(true);
 
-    expect(db.select().from(attendees).all()).toHaveLength(1);
-    expect(db.select().from(outboxOperations).all()).toHaveLength(1);
+    expect(db.select().from(attendees).all()).toEqual([]);
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
     expect(restricted.fetchEventChanges).not.toHaveBeenCalled();
   });
 
@@ -360,7 +376,7 @@ describe("runPull", () => {
       event: {
         ...scopePayload.event,
         permissions: [
-          "attendee.view",
+          ...scopePayload.event.permissions,
           "attendee.remarks.view",
           "attendee.related.view",
         ],
@@ -394,6 +410,49 @@ describe("runPull", () => {
     );
     expect(db.select().from(attendeeRemarks).all()).toEqual([]);
     expect(db.select().from(attendeeRelations).all()).toEqual([]);
+
+    const regained = pagedTransport([
+      {
+        nodes: [
+          attendeeNode("a1", {
+            remarks: [
+              {
+                id: "remark-1",
+                body: "Visible again",
+                createdAt: "2026-07-01T00:00:00.000Z",
+                updatedAt: "2026-07-01T00:00:00.000Z",
+                createdBy: null,
+                createdByTitle: null,
+              },
+            ],
+            relatedAttendees: [],
+          }),
+        ],
+        endCursor: "c-2",
+        hasNextPage: false,
+      },
+    ]);
+    vi.mocked(regained.fetchEventScope).mockResolvedValue({
+      ...scopePayload,
+      event: {
+        ...scopePayload.event,
+        permissions: [
+          ...scopePayload.event.permissions,
+          "attendee.remarks.view",
+          "attendee.related.view",
+        ],
+      },
+    });
+    await runPull(db, regained, pullScope);
+    expect(regained.fetchEventChanges).toHaveBeenCalledWith(
+      "ev-1",
+      null,
+      100,
+      false,
+      true,
+      true,
+    );
+    expect(db.select().from(attendeeRemarks).all()).toHaveLength(1);
   });
 
   it("removes events omitted by an authoritative workspace overview", async () => {
@@ -418,6 +477,52 @@ describe("runPull", () => {
     expect(db.select().from(attendees).all()).toEqual([]);
   });
 
+  it("evicts inactive event attendee data when workspace refresh confirms permission loss", async () => {
+    const db = makeTestDb();
+    await runPull(
+      db,
+      pagedTransport([
+        { nodes: [attendeeNode("a1")], endCursor: "c-1", hasNextPage: false },
+      ]),
+      pullScope,
+    );
+    createAttendeeLocal(db, {
+      localId: "queued-local",
+      idempotencyKey: "queued-op",
+      ...pullScope,
+      input: {
+        guestlistId: "gl-1",
+        name: "Queued attendee",
+        eventDateIds: [],
+        customFieldValues: [],
+      },
+    });
+    const transport = pagedTransport([]);
+    vi.mocked(transport.fetchEventsOverview).mockResolvedValue([
+      {
+        id: "ev-1",
+        slug: "event",
+        name: "Event",
+        timezone: "Europe/Amsterdam",
+        status: "ACTIVE",
+        scheduleState: "CURRENT",
+        permissions: ["event.view"],
+        firstStartsAt: null,
+        updatedAt: "2026-07-02T00:00:00.000Z",
+      },
+    ]);
+
+    await runWorkspacePull(db, transport, {
+      accountId: "user-1",
+      workspaceId: "ws-1",
+      workspaceSlug: "workspace",
+    });
+
+    expect(db.select().from(events).all()).toHaveLength(1);
+    expect(db.select().from(attendees).all()).toEqual([]);
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+  });
+
   it("loads every event page before evicting omitted local data", async () => {
     const db = makeTestDb();
     ensureAccountIsolation(db, "user-1");
@@ -428,6 +533,7 @@ describe("runPull", () => {
       timezone: "Europe/Amsterdam",
       status: "ACTIVE",
       scheduleState: "CURRENT",
+      permissions: ["attendee.view"],
       updatedAt: "2026-07-01T00:00:00.000Z",
       dates: [] as { startsAt: string }[],
     }));

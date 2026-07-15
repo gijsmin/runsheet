@@ -439,12 +439,12 @@ pnpm --filter @runsheet/mobile test
 pnpm --filter @runsheet/mobile typecheck
 pnpm --filter @runsheet/mobile type-coverage
 pnpm --filter @runsheet/mobile lint
-pnpm --filter @runsheet/mobile doctor
+pnpm --filter @runsheet/mobile run doctor
 pnpm --filter @runsheet/mobile benchmark
 pnpm --filter @runsheet/mobile export
 ```
 
-Expected: all pass; benchmark remains below the documented 100 ms list/search p95 and 150 ms merge p95 budgets; Expo exports iOS and Android bundles.
+Expected: all pass; benchmark remains below the documented 50 ms list/search p95 and 250 ms merge p95 budgets; Expo exports iOS and Android bundles.
 
 - [ ] **Step 3: Run generated-code and repository verification**
 

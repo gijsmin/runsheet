@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
+import type { OutboxActionScope } from "@/sync/use-after-outbox-change";
 import { useTheme } from "@/theme/theme-provider";
 import { ListRow } from "@/ui/list-row";
 import { Section } from "@/ui/section";
@@ -11,7 +12,7 @@ import type { RelatedAttendeeRowModel } from "../repositories/attendee-remark-re
 
 type RelatedAttendeesSectionProps = {
   attendeeLocalId: string;
-  eventId: string;
+  syncScope: OutboxActionScope;
 };
 
 /**
@@ -22,11 +23,11 @@ type RelatedAttendeesSectionProps = {
  */
 export const RelatedAttendeesSection = ({
   attendeeLocalId,
-  eventId,
+  syncScope,
 }: RelatedAttendeesSectionProps) => {
   const { theme } = useTheme();
   const router = useRouter();
-  const related = useRelatedAttendees(attendeeLocalId, eventId);
+  const related = useRelatedAttendees(attendeeLocalId, syncScope);
   if (related.length === 0) return null;
 
   const subtitle = (row: RelatedAttendeeRowModel): string =>

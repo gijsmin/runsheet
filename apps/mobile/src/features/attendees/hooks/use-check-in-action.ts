@@ -2,12 +2,12 @@ import { useCallback, useRef } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
-import { emitInvalidation } from "@/db/invalidation";
-import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { devLog } from "@/lib/dev-log";
 import { newLocalId } from "@/lib/ids";
-import { refreshOutboxCounts } from "@/sync/push-runner";
-import { runSync } from "@/sync/sync-coordinator";
+import {
+  type OutboxActionScope,
+  useAfterOutboxChange,
+} from "@/sync/use-after-outbox-change";
 import { haptic } from "@/ui/haptics";
 import {
   checkInLocal,
@@ -16,8 +16,8 @@ import {
 
 type CheckInTarget = {
   localId: string;
-  eventId: string;
   attendeeName: string;
+  syncScope: OutboxActionScope | null;
 };
 
 /**
@@ -27,30 +27,19 @@ type CheckInTarget = {
  */
 export const useCheckInAction = (target: CheckInTarget) => {
   const { state } = useAuth();
-  const { workspace } = useActiveWorkspace();
   const busyRef = useRef(false);
+  const { afterOutboxChange, isCurrentScope } = useAfterOutboxChange(
+    target.syncScope,
+  );
 
   const user = state.phase === "authenticated" ? state.user : null;
   const byName = user
     ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.email
     : null;
 
-  const kickPush = useCallback(() => {
-    if (!workspace || !user) return;
-    void runSync(
-      {
-        accountId: user.id,
-        workspaceId: workspace.id,
-        workspaceSlug: workspace.slug,
-        eventId: target.eventId,
-      },
-      "outbox-append",
-    );
-  }, [workspace, user, target.eventId]);
-
   const checkIn = useCallback(
     (eventDateId: string | null) => {
-      if (busyRef.current) return;
+      if (!isCurrentScope || busyRef.current) return;
       busyRef.current = true;
       try {
         const result = checkInLocal(getDb(), {
@@ -65,9 +54,7 @@ export const useCheckInAction = (target: CheckInTarget) => {
           AccessibilityInfo.announceForAccessibility(
             `Checked in ${target.attendeeName}`,
           );
-          refreshOutboxCounts(getDb());
-          emitInvalidation(`attendees:${target.eventId}`, "outbox");
-          kickPush();
+          afterOutboxChange();
         } else {
           devLog("checkin.skipped", { result });
         }
@@ -75,12 +62,18 @@ export const useCheckInAction = (target: CheckInTarget) => {
         busyRef.current = false;
       }
     },
-    [target.localId, target.eventId, target.attendeeName, byName, kickPush],
+    [
+      target.localId,
+      target.attendeeName,
+      byName,
+      afterOutboxChange,
+      isCurrentScope,
+    ],
   );
 
   const undo = useCallback(
     (eventDateId: string | null) => {
-      if (busyRef.current) return;
+      if (!isCurrentScope || busyRef.current) return;
       busyRef.current = true;
       try {
         const result = undoCheckInLocal(getDb(), {
@@ -93,15 +86,13 @@ export const useCheckInAction = (target: CheckInTarget) => {
           AccessibilityInfo.announceForAccessibility(
             `Undid check-in for ${target.attendeeName}`,
           );
-          refreshOutboxCounts(getDb());
-          emitInvalidation(`attendees:${target.eventId}`, "outbox");
-          if (result === "queued") kickPush();
+          afterOutboxChange(result === "queued");
         }
       } finally {
         busyRef.current = false;
       }
     },
-    [target.localId, target.eventId, target.attendeeName, kickPush],
+    [target.localId, target.attendeeName, afterOutboxChange, isCurrentScope],
   );
 
   return { checkIn, undo };

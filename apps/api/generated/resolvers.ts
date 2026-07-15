@@ -1214,11 +1214,13 @@ export type MutationAddRelatedAttendeeArgs = {
 
 export type MutationApproveAssignedItemsArgs = {
   assignedItemIds: Array<Scalars['ID']['input']>;
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
 };
 
 
 export type MutationApproveAttendeeArgs = {
   attendeeId: Scalars['ID']['input'];
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
   includeItems?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -1400,11 +1402,13 @@ export type MutationDeactivateWorkspaceArgs = {
 
 export type MutationDeclineAssignedItemsArgs = {
   assignedItemIds: Array<Scalars['ID']['input']>;
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
 };
 
 
 export type MutationDeclineAttendeeArgs = {
   attendeeId: Scalars['ID']['input'];
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
   includeItems?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -1452,6 +1456,7 @@ export type MutationIssueAssignedItemArgs = {
 
 export type MutationIssueAssignedItemsArgs = {
   assignedItemIds: Array<Scalars['ID']['input']>;
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -1677,6 +1682,7 @@ export type MutationUndoIssueAssignedItemArgs = {
 
 export type MutationUndoIssueAssignedItemsArgs = {
   assignedItemIds: Array<Scalars['ID']['input']>;
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -2470,6 +2476,7 @@ export type UpdateAttendeeInput = {
 
 export type UpdateAttendeeRemarkInput = {
   body: Scalars['String']['input'];
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdateCustomFieldInput = {

@@ -9,7 +9,6 @@ import {
 import type { RemarkCreatePayload } from "@/sync/outbox-types";
 import { makeTestDb } from "@/test/sqlite";
 import type { SyncAttendeeNode } from "../attendee.types";
-import { applyPulledAttendees } from "./attendee-repository";
 import {
   createRemarkLocal,
   evictEventRemarks,
@@ -17,6 +16,7 @@ import {
   listRelatedAttendees,
   updateRemarkLocal,
 } from "./attendee-remark-repository";
+import { applyPulledAttendees } from "./attendee-repository";
 
 const scope = (generation: number) => ({
   accountId: "user-1",
@@ -78,7 +78,7 @@ describe("remark pull merge", () => {
     applyPulledAttendees(db, scope(1), [
       node({ remarks: [remarkNode("r-1", "Gate B only")] }),
     ]);
-    expect(listAttendeeRemarks(db, "srv-1")).toEqual([
+    expect(listAttendeeRemarks(db, "srv-1", scope(1))).toEqual([
       expect.objectContaining({
         id: "r-1",
         body: "Gate B only",
@@ -87,6 +87,12 @@ describe("remark pull merge", () => {
         pendingOp: null,
       }),
     ]);
+    expect(
+      listAttendeeRemarks(db, "srv-1", {
+        workspaceId: "ws-other",
+        eventId: "ev-1",
+      }),
+    ).toEqual([]);
 
     // A compose not yet acknowledged survives the next pull.
     createRemarkLocal(db, {
@@ -98,19 +104,19 @@ describe("remark pull merge", () => {
     applyPulledAttendees(db, scope(2), [
       node({ version: 2, remarks: [remarkNode("r-1", "Gate B only")] }),
     ]);
-    expect(listAttendeeRemarks(db, "srv-1").map((remark) => remark.id)).toEqual(
-      ["local-r", "r-1"],
-    );
+    expect(
+      listAttendeeRemarks(db, "srv-1", scope(1)).map((remark) => remark.id),
+    ).toEqual(["local-r", "r-1"]);
 
     // remarks undefined = the field wasn't requested; nothing is touched.
     applyPulledAttendees(db, scope(3), [node({ version: 3 })]);
-    expect(listAttendeeRemarks(db, "srv-1")).toHaveLength(2);
+    expect(listAttendeeRemarks(db, "srv-1", scope(1))).toHaveLength(2);
 
     // remarks [] = the server really has none; synced rows go, intent stays.
     applyPulledAttendees(db, scope(4), [node({ version: 4, remarks: [] })]);
-    expect(listAttendeeRemarks(db, "srv-1").map((remark) => remark.id)).toEqual(
-      ["local-r"],
-    );
+    expect(
+      listAttendeeRemarks(db, "srv-1", scope(1)).map((remark) => remark.id),
+    ).toEqual(["local-r"]);
   });
 
   it("evicts local remarks when the view permission is gone", () => {
@@ -143,7 +149,7 @@ describe("remark local writes", () => {
       remarkLocalId: "local-r",
       body: "Needs a chaperone",
     });
-    expect(listAttendeeRemarks(db, "srv-1")[0]).toMatchObject({
+    expect(listAttendeeRemarks(db, "srv-1", scope(1))[0]).toMatchObject({
       id: "local-r",
       pendingOp: "create",
     });
@@ -177,7 +183,9 @@ describe("remark local writes", () => {
     expect(
       JSON.parse(operations[0]?.payloadJson ?? "{}") as RemarkCreatePayload,
     ).toMatchObject({ body: "Second draft" });
-    expect(listAttendeeRemarks(db, "srv-1")[0]?.body).toBe("Second draft");
+    expect(listAttendeeRemarks(db, "srv-1", scope(1))[0]?.body).toBe(
+      "Second draft",
+    );
   });
 
   it("refuses to edit a remark whose create is already in flight", () => {
@@ -199,7 +207,9 @@ describe("remark local writes", () => {
         idempotencyKey: "idem-r2",
       }),
     ).toBe("not-editable");
-    expect(listAttendeeRemarks(db, "srv-1")[0]?.body).toBe("Sent already");
+    expect(listAttendeeRemarks(db, "srv-1", scope(1))[0]?.body).toBe(
+      "Sent already",
+    );
   });
 
   it("queues a REMARK_UPDATE against a synced remark's server id", () => {
@@ -223,7 +233,7 @@ describe("remark local writes", () => {
       remarkServerId: "r-1",
       body: "Corrected",
     });
-    expect(listAttendeeRemarks(db, "srv-1")[0]).toMatchObject({
+    expect(listAttendeeRemarks(db, "srv-1", scope(1))[0]).toMatchObject({
       body: "Corrected",
       pendingOp: "update",
     });
@@ -232,7 +242,9 @@ describe("remark local writes", () => {
     applyPulledAttendees(db, scope(2), [
       node({ version: 2, remarks: [remarkNode("r-1", "Original")] }),
     ]);
-    expect(listAttendeeRemarks(db, "srv-1")[0]?.body).toBe("Corrected");
+    expect(listAttendeeRemarks(db, "srv-1", scope(1))[0]?.body).toBe(
+      "Corrected",
+    );
   });
 });
 
@@ -265,7 +277,7 @@ describe("related attendees", () => {
       .run();
 
     // srv-ghost was never synced locally — the join is the tombstone handling.
-    expect(listRelatedAttendees(db, "srv-1")).toEqual([
+    expect(listRelatedAttendees(db, "srv-1", scope(1))).toEqual([
       expect.objectContaining({
         localId: "srv-2",
         name: "Grace",

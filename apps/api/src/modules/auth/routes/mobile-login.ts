@@ -95,6 +95,8 @@ export const mobileLoginRoute: FastifyPluginAsync<
         refreshToken,
         refreshExpiresAt,
       });
+      reply.header("Cache-Control", "no-store");
+      reply.header("Pragma", "no-cache");
       return reply.send(payload);
     },
   );

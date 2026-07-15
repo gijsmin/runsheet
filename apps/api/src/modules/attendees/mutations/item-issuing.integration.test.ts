@@ -36,8 +36,14 @@ const ISSUE = /* GraphQL */ `
   }
 `;
 const ISSUE_MANY = /* GraphQL */ `
-  mutation IssueMany($assignedItemIds: [ID!]!) {
-    issueAssignedItems(assignedItemIds: $assignedItemIds) {
+  mutation IssueMany(
+    $assignedItemIds: [ID!]!
+    $clientOperationId: String
+  ) {
+    issueAssignedItems(
+      assignedItemIds: $assignedItemIds
+      clientOperationId: $clientOperationId
+    ) {
       id assignedItems { id issuedAt issueSource }
     }
   }
@@ -50,8 +56,14 @@ const UNDO_ISSUE = /* GraphQL */ `
   }
 `;
 const UNDO_ISSUE_MANY = /* GraphQL */ `
-  mutation UndoIssueMany($assignedItemIds: [ID!]!) {
-    undoIssueAssignedItems(assignedItemIds: $assignedItemIds) {
+  mutation UndoIssueMany(
+    $assignedItemIds: [ID!]!
+    $clientOperationId: String
+  ) {
+    undoIssueAssignedItems(
+      assignedItemIds: $assignedItemIds
+      clientOperationId: $clientOperationId
+    ) {
       id assignedItems { id issuedAt }
     }
   }
@@ -263,6 +275,73 @@ describeWithTestApp("item-issuing mutations (resolver)", (getTestApp) => {
     );
     expect(await issuedAtOf(issued)).toBeNull(); // reverted
     expect(await issuedAtOf(notIssued)).toBeNull(); // skipped (was never issued)
+  });
+
+  it("replays grouped issue exactly once after a later undo", async () => {
+    const id = await seedAssigned();
+    const variables = {
+      assignedItemIds: [id],
+      clientOperationId: "36b5cac3-8d4a-43b8-ae5b-4dd900a752d4",
+    };
+
+    expectNoGraphQLErrors(
+      await postGraphQL({
+        app: testApp.app,
+        query: ISSUE_MANY,
+        variables,
+        headers: fixture.owner.auth,
+      }),
+    );
+    expectNoGraphQLErrors(
+      await postGraphQL({
+        app: testApp.app,
+        query: UNDO_ISSUE,
+        variables: { assignedItemId: id },
+        headers: fixture.owner.auth,
+      }),
+    );
+    expect(await issuedAtOf(id)).toBeNull();
+
+    expectNoGraphQLErrors(
+      await postGraphQL({
+        app: testApp.app,
+        query: ISSUE_MANY,
+        variables,
+        headers: fixture.owner.auth,
+      }),
+    );
+    expect(await issuedAtOf(id)).toBeNull();
+    expect(await issuedActivity()).toHaveLength(1);
+  });
+
+  it("replays grouped undo exactly once after a later issue", async () => {
+    const id = await seedAssigned();
+    expectNoGraphQLErrors(await issue(id));
+    const variables = {
+      assignedItemIds: [id],
+      clientOperationId: "fd72b7ba-4e72-4637-9cb3-3f01aa55e557",
+    };
+
+    expectNoGraphQLErrors(
+      await postGraphQL({
+        app: testApp.app,
+        query: UNDO_ISSUE_MANY,
+        variables,
+        headers: fixture.owner.auth,
+      }),
+    );
+    expectNoGraphQLErrors(await issue(id));
+    expect(await issuedAtOf(id)).not.toBeNull();
+
+    expectNoGraphQLErrors(
+      await postGraphQL({
+        app: testApp.app,
+        query: UNDO_ISSUE_MANY,
+        variables,
+        headers: fixture.owner.auth,
+      }),
+    );
+    expect(await issuedAtOf(id)).not.toBeNull();
   });
 
   it("rejects issue and undo-issue on an archived event and writes nothing", async () => {

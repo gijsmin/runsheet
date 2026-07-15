@@ -4,6 +4,9 @@ import type {
   AttendeeStatus,
   Repositories,
 } from "@runsheet/database";
+import { clientOperationIdSchema } from "@runsheet/validation";
+import { ApiError } from "@/core/errors/api-error";
+import { parseInput } from "@/core/errors/validation";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
@@ -14,6 +17,11 @@ import {
   type AssignedItemActivityLookups,
   buildAssignedItemActivityLookups,
 } from "./assigned-item-activity-meta";
+import {
+  type AttendeeIdempotencyArgs,
+  runWithAttendeeIdempotency,
+  withAttendeeIdempotencyRace,
+} from "./idempotency";
 
 /** Per-id activity writer (`recordAssignedItemApproved`/`Declined`). */
 type RecordDecisionActivity = (
@@ -45,7 +53,7 @@ type RecordAttendeeDecisionActivity = (
   },
 ) => Promise<void>;
 
-/** The attendee's pending rows + audit snapshots, loaded before the transaction. */
+/** The attendee's pending rows + audit snapshots. */
 type PendingItemsDecision = {
   rows: AssignedItem[];
   lookups: AssignedItemActivityLookups;
@@ -126,10 +134,8 @@ const writePendingItemsDecision = async (
  *
  * - `includeItems` without `item.approve` fails closed (FORBIDDEN); the
  *   dashboard only sends it when the viewer holds the key.
- * - Idempotent on the attendee: already at `target` records no duplicate
- *   attendee activity, but `includeItems` still resolves pending items
- *   (recovery from partial/older states). Early-returns only when the
- *   attendee is at `target` AND nothing is pending.
+ * - A client operation id makes an ambiguous retry exactly-once. A later
+ *   intentional call with a new id may still resolve newly pending items.
  * - Item activity rows share one `groupId`; approved/issued/revoked/declined
  *   rows are never touched (only `pending` is selected).
  */
@@ -138,6 +144,7 @@ export const applyAttendeeDecision = async (
   args: {
     attendeeId: string;
     includeItems: boolean | null | undefined;
+    clientOperationId: string | null | undefined;
     target: Extract<AttendeeStatus, "approved" | "declined">;
     attendeePermissionKey: "attendee.approve" | "attendee.decline";
     recordAttendee: RecordAttendeeDecisionActivity;
@@ -164,57 +171,83 @@ export const applyAttendeeDecision = async (
   }
   assertEventEditable(event);
 
-  const decision = args.includeItems
-    ? await loadPendingItemsDecision(ctx.repos, {
-        attendeeId: attendee.id,
-        timezone: event.timezone,
-      })
-    : null;
+  const actorUserId = ctx.user.id;
+  const clientOperationId =
+    args.clientOperationId == null
+      ? undefined
+      : parseInput(clientOperationIdSchema, args.clientOperationId);
+  const idempotency: AttendeeIdempotencyArgs = {
+    repos: ctx.repos,
+    workspaceId,
+    userId: actorUserId,
+    clientOperationId,
+    operationType:
+      args.target === "approved" ? "approveAttendee" : "declineAttendee",
+    payload: {
+      attendeeId: args.attendeeId,
+      includeItems: args.includeItems === true,
+    },
+  };
+  const applied = { itemRows: false };
 
-  if (attendee.status === args.target && !decision?.rows.length) {
-    return toAttendeeParent(attendee);
-  }
+  const outcome = await withAttendeeIdempotencyRace(idempotency, () =>
+    ctx.db.transaction(async ({ repos }) =>
+      runWithAttendeeIdempotency({ ...idempotency, repos }, async () => {
+        const locked = await repos.attendees.lockById(attendee.id);
+        if (!locked || locked.deletedAt !== null) {
+          throw new ApiError("NOT_FOUND", "Attendee not found");
+        }
+        const decision = args.includeItems
+          ? await loadPendingItemsDecision(repos, {
+              attendeeId: locked.id,
+              timezone: event.timezone,
+            })
+          : null;
+        applied.itemRows = (decision?.rows.length ?? 0) > 0;
 
-  const updated = await ctx.db.transaction(async ({ repos }) => {
-    let row = attendee;
-    if (attendee.status !== args.target) {
-      row = await repos.attendees.update(attendee.id, {
-        status: args.target,
-        updatedBy: ctx.user.id,
-      });
-      await args.recordAttendee(repos, {
-        workspaceId,
-        eventId: event.id,
-        actorUserId: ctx.user.id,
-        attendeeId: attendee.id,
-        fromStatus: attendee.status,
-        toStatus: row.status,
-      });
-    }
-    if (decision) {
-      await writePendingItemsDecision(repos, {
-        decision,
-        status: args.target,
-        record: args.recordItem,
-        workspaceId,
-        eventId: event.id,
-        actorUserId: ctx.user.id,
-        attendeeId: attendee.id,
-      });
-      // Already-at-target + pending items: only child rows changed, so move
-      // the offline-sync watermark here (the status branch bumps via update).
-      if (attendee.status === args.target) {
-        row = await repos.attendees.touch(attendee.id, {
-          updatedBy: ctx.user.id,
-        });
-      }
-    }
-    return row;
-  });
+        if (locked.status !== args.target) {
+          const updated = await repos.attendees.update(locked.id, {
+            status: args.target,
+            updatedBy: actorUserId,
+          });
+          await args.recordAttendee(repos, {
+            workspaceId,
+            eventId: event.id,
+            actorUserId,
+            attendeeId: locked.id,
+            fromStatus: locked.status,
+            toStatus: updated.status,
+          });
+        }
+        if (decision && decision.rows.length > 0) {
+          await writePendingItemsDecision(repos, {
+            decision,
+            status: args.target,
+            record: args.recordItem,
+            workspaceId,
+            eventId: event.id,
+            actorUserId,
+            attendeeId: locked.id,
+          });
+          // Already-at-target + child writes need their own sync watermark.
+          if (locked.status === args.target) {
+            await repos.attendees.touch(locked.id, {
+              updatedBy: actorUserId,
+            });
+          }
+        }
+        return { attendeeId: locked.id };
+      }),
+    ),
+  );
 
-  if (decision?.rows.length) {
+  if (applied.itemRows) {
     ctx.loaders.assignedItemsByAttendeeId.clear(attendee.id);
   }
 
-  return toAttendeeParent(updated);
+  const current = await ctx.repos.attendees.findById(outcome.attendeeId);
+  if (!current || current.deletedAt !== null) {
+    throw new ApiError("NOT_FOUND", "Attendee not found");
+  }
+  return toAttendeeParent(current);
 };

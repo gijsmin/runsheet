@@ -4,16 +4,26 @@ import type {
   AssignedItemStatus,
   Repositories,
 } from "@runsheet/database";
+import { clientOperationIdSchema } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
+import { parseInput } from "@/core/errors/validation";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
-import { toAttendeeParent } from "../mapper";
+import type { toAttendeeParent } from "../mapper";
 import { buildAssignedItemActivityLookups } from "./assigned-item-activity-meta";
 import { isAllowedAssignedItemTransition } from "./assigned-item-transitions";
 import { freshAttendeeParent } from "./fresh-attendee";
-import { requireAssignedItemsForMutation } from "./references";
+import {
+  type AttendeeIdempotencyArgs,
+  runWithAttendeeIdempotency,
+  withAttendeeIdempotencyRace,
+} from "./idempotency";
+import {
+  reloadAssignedItemsForMutation,
+  requireAssignedItemsForMutation,
+} from "./references";
 
 /** Per-id activity writer (e.g. `recordAssignedItemApproved`). */
 type RecordStatusActivity = (
@@ -62,12 +72,13 @@ export const applyAssignedItemsStatus = async (
   ctx: GraphQLContext,
   args: {
     assignedItemIds: readonly string[];
+    clientOperationId?: string | null | undefined;
     status: AssignedItemStatus;
     record: RecordStatusActivity;
   },
 ): Promise<ReturnType<typeof toAttendeeParent>> => {
   requireAuth(ctx);
-  const { attendee, event, workspaceId, assignedItems } =
+  const { attendee, event, workspaceId } =
     await requireAssignedItemsForMutation(ctx, args.assignedItemIds);
 
   await requireEventPermission(ctx, {
@@ -79,71 +90,94 @@ export const applyAssignedItemsStatus = async (
 
   const target = args.status;
   const actorUserId = ctx.user.id;
+  const assignedItemIds = [...new Set(args.assignedItemIds)].sort();
+  const clientOperationId =
+    args.clientOperationId == null
+      ? undefined
+      : parseInput(clientOperationIdSchema, args.clientOperationId);
+  const operationType =
+    target === "approved"
+      ? "approveAssignedItems"
+      : target === "declined"
+        ? "declineAssignedItems"
+        : target === "revoked"
+          ? "revokeAssignedItems"
+          : "restoreAssignedItems";
+  const idempotency: AttendeeIdempotencyArgs = {
+    repos: ctx.repos,
+    workspaceId,
+    userId: actorUserId,
+    clientOperationId,
+    operationType,
+    payload: { assignedItemIds },
+  };
+  let changed = false;
 
-  // Source status comes from the rows already loaded by
-  // `requireAssignedItemsForMutation`, so the transition check below needs no
-  // extra read.
-  const toUpdate: AssignedItem[] = [];
-  for (const row of assignedItems) {
-    if (row.status === target) continue; // idempotent no-op
-    if (!isAllowedAssignedItemTransition(row.status, target)) {
-      throw new ApiError(
-        "ASSIGNED_ITEM_INVALID_TRANSITION",
-        `Cannot change an assigned item from ${row.status} to ${target}`,
-      );
-    }
-    // Issued copies are locked (0035): the issue must be undone (revoke-issued)
-    // before the assignment status can be revoked. Server-side backstop — the UI
-    // already excludes issued copies from every revoke control.
-    if (target === "revoked" && row.issuedAt !== null) {
-      throw new ApiError(
-        "ASSIGNED_ITEM_INVALID_TRANSITION",
-        "Cannot revoke an issued assigned item; undo the issue first",
-      );
-    }
-    toUpdate.push(row);
-  }
+  const outcome = await withAttendeeIdempotencyRace(idempotency, () =>
+    ctx.db.transaction(async ({ repos }) =>
+      runWithAttendeeIdempotency({ ...idempotency, repos }, async () => {
+        const locked = await repos.attendees.lockById(attendee.id);
+        if (!locked || locked.deletedAt !== null) {
+          throw new ApiError("NOT_FOUND", "Attendee not found");
+        }
+        const assignedItems = await reloadAssignedItemsForMutation(repos, {
+          ids: assignedItemIds,
+          attendeeId: locked.id,
+          eventId: event.id,
+          workspaceId,
+        });
+        const toUpdate: AssignedItem[] = [];
+        for (const row of assignedItems) {
+          if (row.status === target) continue;
+          if (!isAllowedAssignedItemTransition(row.status, target)) {
+            throw new ApiError(
+              "ASSIGNED_ITEM_INVALID_TRANSITION",
+              `Cannot change an assigned item from ${row.status} to ${target}`,
+            );
+          }
+          if (target === "revoked" && row.issuedAt !== null) {
+            throw new ApiError(
+              "ASSIGNED_ITEM_INVALID_TRANSITION",
+              "Cannot revoke an issued assigned item; undo the issue first",
+            );
+          }
+          toUpdate.push(row);
+        }
+        if (toUpdate.length === 0) return { attendeeId: locked.id };
 
-  // Every row was a no-op: nothing to write, the cached statuses are still
-  // accurate, so return without touching the DB or the loader cache.
-  if (toUpdate.length === 0) {
-    return toAttendeeParent(attendee);
-  }
+        const lookups = await buildAssignedItemActivityLookups(repos, {
+          itemIds: toUpdate.map((row) => row.itemId),
+          eventDateIds: toUpdate.map((row) => row.eventDateId),
+          timezone: event.timezone,
+        });
+        const updated = await repos.assignedItems.updateStatusByIds({
+          ids: toUpdate.map((row) => row.id),
+          status: target,
+        });
+        if (updated.length === 0) return { attendeeId: locked.id };
 
-  const ids = toUpdate.map((row) => row.id);
+        changed = true;
+        await repos.attendees.touch(locked.id, { updatedBy: actorUserId });
+        const groupId = randomUUID();
+        for (const item of updated) {
+          await args.record(repos, {
+            workspaceId,
+            eventId: event.id,
+            actorUserId,
+            attendeeId: locked.id,
+            assignedItemId: item.id,
+            itemId: item.itemId,
+            itemName: lookups.itemNameFor(item.itemId),
+            eventDateId: item.eventDateId,
+            eventDateLabel: lookups.eventDateLabelFor(item.eventDateId),
+            groupId,
+          });
+        }
+        return { attendeeId: locked.id };
+      }),
+    ),
+  );
 
-  // Item/date snapshots for the changed rows (two id-batched reads), plus one
-  // group id shared by every row in this status operation so the frontend
-  // collapses them.
-  const lookups = await buildAssignedItemActivityLookups(ctx.repos, {
-    itemIds: toUpdate.map((row) => row.itemId),
-    eventDateIds: toUpdate.map((row) => row.eventDateId),
-    timezone: event.timezone,
-  });
-  const groupId = randomUUID();
-
-  await ctx.db.transaction(async ({ repos }) => {
-    await repos.assignedItems.updateStatusByIds({ ids, status: target });
-    // Child-table write: move the attendee's offline-sync watermark with it.
-    await repos.attendees.touch(attendee.id, { updatedBy: actorUserId });
-    for (const item of toUpdate) {
-      await args.record(repos, {
-        workspaceId,
-        eventId: event.id,
-        actorUserId,
-        attendeeId: attendee.id,
-        assignedItemId: item.id,
-        itemId: item.itemId,
-        itemName: lookups.itemNameFor(item.itemId),
-        eventDateId: item.eventDateId,
-        eventDateLabel: lookups.eventDateLabelFor(item.eventDateId),
-        groupId,
-      });
-    }
-  });
-
-  // Clear the per-request loader cache here, after the transaction commits.
-  ctx.loaders.assignedItemsByAttendeeId.clear(attendee.id);
-
-  return freshAttendeeParent(ctx, attendee.id);
+  if (changed) ctx.loaders.assignedItemsByAttendeeId.clear(attendee.id);
+  return freshAttendeeParent(ctx, outcome.attendeeId);
 };

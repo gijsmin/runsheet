@@ -20,6 +20,7 @@ import {
   undoCheckInLocal,
   updateAttendeeLocal,
 } from "@/features/attendees/repositories/attendee-write-repository";
+import { applyUnitOperationLocal } from "@/features/items/repositories/assigned-item-write-repository";
 import { AppError } from "@/lib/app-error";
 import { makeTestDb } from "@/test/sqlite";
 import { MAX_DELIVERY_ATTEMPTS } from "./backoff";
@@ -798,6 +799,37 @@ describe("runPush", () => {
     expect(transport.undoCheckIn).not.toHaveBeenCalled();
   });
 
+  it("queues undo after a check-in delivery was attempted", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    await runPush(db, okTransport(), scope);
+    checkInLocal(db, {
+      localId: "local-1",
+      eventDateId: null,
+      checkInLocalId: "local-checkin-1",
+      idempotencyKey: "idem-checkin",
+      checkedInByName: "Me",
+    });
+    db.update(outboxOperations)
+      .set({ attemptCount: 1, lastAttemptAt: "2026-07-01T00:00:00.000Z" })
+      .run();
+
+    expect(
+      undoCheckInLocal(db, {
+        localId: "local-1",
+        eventDateId: null,
+        idempotencyKey: "idem-undo",
+      }),
+    ).toBe("queued");
+    expect(
+      db
+        .select()
+        .from(outboxOperations)
+        .all()
+        .map((operation) => operation.type),
+    ).toEqual(["CHECK_IN", "CHECK_IN_UNDO"]);
+  });
+
   it("swaps a composed remark's placeholder for the server row on the ack", async () => {
     const db = makeTestDb();
     applyPulledAttendees(
@@ -900,6 +932,7 @@ describe("runPush", () => {
     expect(transport.approveAttendee).toHaveBeenCalledWith(
       expect.objectContaining({
         attendeeServerId: "srv-1",
+        clientOperationId: "idem-approve",
         includeItems: true,
       }),
     );
@@ -912,5 +945,71 @@ describe("runPush", () => {
         pendingOp: null,
       }),
     ]);
+  });
+
+  it("preserves a later issue intent when the earlier approval is acknowledged", async () => {
+    const db = makeTestDb();
+    const pendingUnit = {
+      id: "u-1",
+      status: "PENDING",
+      issuedAt: null,
+      createdAt: "2026-07-01T00:00:00.000Z",
+      eventDate: null,
+      item: { id: "item-1", name: "Day pass", category: "PASS", color: null },
+    };
+    applyPulledAttendees(
+      db,
+      {
+        accountId: "user-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        syncGeneration: 1,
+        guestlistNamesById: new Map(),
+      },
+      [serverNode("srv-1", { assignedItems: [pendingUnit] })],
+    );
+    applyUnitOperationLocal(db, "ITEM_APPROVE", {
+      attendeeLocalId: "srv-1",
+      itemId: "item-1",
+      eventDateId: null,
+      unitIds: ["u-1"],
+      idempotencyKey: "approve-1",
+    });
+    applyUnitOperationLocal(db, "ITEM_ISSUE", {
+      attendeeLocalId: "srv-1",
+      itemId: "item-1",
+      eventDateId: null,
+      unitIds: ["u-1"],
+      idempotencyKey: "issue-1",
+    });
+    const transport = okTransport({
+      approveAssignedItems: vi.fn(async () =>
+        serverNode("srv-1", {
+          assignedItems: [{ ...pendingUnit, status: "APPROVED" }],
+        }),
+      ),
+      issueAssignedItems: vi.fn(async () => {
+        throw new AppError({ category: "offline", message: "offline" });
+      }),
+    });
+
+    await runPush(db, transport, scope);
+
+    expect(transport.approveAssignedItems).toHaveBeenCalledWith(
+      expect.objectContaining({ clientOperationId: "approve-1" }),
+    );
+    expect(db.select().from(assignedItems).all()[0]).toMatchObject({
+      id: "u-1",
+      status: "APPROVED",
+      pendingOp: "issue",
+    });
+    expect(db.select().from(assignedItems).all()[0]?.issuedAt).not.toBeNull();
+    expect(
+      db
+        .select()
+        .from(outboxOperations)
+        .all()
+        .map((operation) => operation.type),
+    ).toEqual(["ITEM_ISSUE"]);
   });
 });

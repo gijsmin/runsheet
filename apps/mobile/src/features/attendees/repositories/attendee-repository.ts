@@ -9,10 +9,6 @@ import {
   outboxOperations,
 } from "@/db/schema";
 import { mergeAssignedItems } from "@/features/items/repositories/assigned-item-repository";
-import {
-  mergeAttendeeRelations,
-  mergeAttendeeRemarks,
-} from "./attendee-remark-repository";
 import { recordConflict } from "@/sync/conflict-repository";
 import { planDirtyRowMerge } from "@/sync/merge";
 import { listOperationsForEntity } from "@/sync/outbox-repository";
@@ -28,6 +24,10 @@ import {
   type AttendeeListFilter,
   buildAttendeeListWhere,
 } from "../lib/attendee-search";
+import {
+  mergeAttendeeRelations,
+  mergeAttendeeRemarks,
+} from "./attendee-remark-repository";
 import { buildSearchText, serverNodeToRowValues } from "./attendee-row-mappers";
 
 export const listAttendees = (
@@ -69,6 +69,7 @@ export const listAttendees = (
 
 export type AttendeeDetailModel = {
   localId: string;
+  accountId: string;
   serverId: string | null;
   eventId: string;
   workspaceId: string;
@@ -104,14 +105,28 @@ export type AttendeeDetailModel = {
   serverVersion: number | null;
 };
 
+export type AttendeeDetailScope = {
+  accountId: string;
+  workspaceId: string;
+  eventId: string;
+};
+
 export const getAttendeeDetail = (
   db: AppDb,
   localId: string,
+  scope: AttendeeDetailScope,
 ): AttendeeDetailModel | null => {
   const rows = db
     .select()
     .from(attendees)
-    .where(eq(attendees.id, localId))
+    .where(
+      and(
+        eq(attendees.id, localId),
+        eq(attendees.accountId, scope.accountId),
+        eq(attendees.workspaceId, scope.workspaceId),
+        eq(attendees.eventId, scope.eventId),
+      ),
+    )
     .all();
   const [row] = rows;
   if (!row) return null;
@@ -119,7 +134,13 @@ export const getAttendeeDetail = (
   const guestlistRows = db
     .select()
     .from(guestlists)
-    .where(eq(guestlists.id, row.guestlistId))
+    .where(
+      and(
+        eq(guestlists.id, row.guestlistId),
+        eq(guestlists.workspaceId, scope.workspaceId),
+        eq(guestlists.eventId, scope.eventId),
+      ),
+    )
     .all();
   const guestlistRow = guestlistRows[0] ?? null;
 
@@ -137,7 +158,13 @@ export const getAttendeeDetail = (
   const valueRows = db
     .select()
     .from(attendeeCustomFieldValues)
-    .where(eq(attendeeCustomFieldValues.attendeeId, localId))
+    .where(
+      and(
+        eq(attendeeCustomFieldValues.attendeeId, localId),
+        eq(attendeeCustomFieldValues.workspaceId, scope.workspaceId),
+        eq(attendeeCustomFieldValues.eventId, scope.eventId),
+      ),
+    )
     .all();
   const values = new Map<string, unknown>();
   for (const valueRow of valueRows) {
@@ -150,13 +177,25 @@ export const getAttendeeDetail = (
   const itemRows = db
     .select()
     .from(assignedItems)
-    .where(eq(assignedItems.attendeeId, localId))
+    .where(
+      and(
+        eq(assignedItems.attendeeId, localId),
+        eq(assignedItems.workspaceId, scope.workspaceId),
+        eq(assignedItems.eventId, scope.eventId),
+      ),
+    )
     .all();
 
   const checkInRows = db
     .select()
     .from(checkIns)
-    .where(eq(checkIns.attendeeId, localId))
+    .where(
+      and(
+        eq(checkIns.attendeeId, localId),
+        eq(checkIns.workspaceId, scope.workspaceId),
+        eq(checkIns.eventId, scope.eventId),
+      ),
+    )
     .all();
 
   let eventDateIds: string[] = [];
@@ -168,6 +207,7 @@ export const getAttendeeDetail = (
 
   return {
     localId: row.id,
+    accountId: row.accountId,
     serverId: row.serverId,
     eventId: row.eventId,
     workspaceId: row.workspaceId,
@@ -291,6 +331,11 @@ export const applyPulledAttendees = (
   });
 };
 
+/** Removes cached check-in state after `checkin.view` is revoked. */
+export const evictEventCheckIns = (db: AppDb, eventId: string): void => {
+  db.delete(checkIns).where(eq(checkIns.eventId, eventId)).run();
+};
+
 type Tx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 
 /** True while a queued restore claims the entity's remote deletion. */
@@ -300,6 +345,31 @@ const hasActiveRestore = (operations: readonly OutboxRow[]): boolean =>
       operation.type === "ATTENDEE_RESTORE" &&
       (operation.status === "pending" || operation.status === "inflight"),
   );
+
+const mergeUpdatePatches = (
+  operations: readonly OutboxRow[],
+): AttendeeUpdatePayload => {
+  const merged: AttendeeUpdatePayload = {};
+  const customValues = new Map<string, unknown>();
+  for (const operation of operations) {
+    const patch = parsePayload<AttendeeUpdatePayload>(operation);
+    if (patch.name !== undefined) merged.name = patch.name;
+    if (patch.email !== undefined) merged.email = patch.email;
+    if (patch.guestlistId !== undefined) merged.guestlistId = patch.guestlistId;
+    if (patch.eventDateIds !== undefined) {
+      merged.eventDateIds = patch.eventDateIds;
+    }
+    for (const value of patch.customFieldValues ?? []) {
+      customValues.set(value.customFieldId, value.value);
+    }
+  }
+  if (customValues.size > 0) {
+    merged.customFieldValues = [...customValues].map(
+      ([customFieldId, value]) => ({ customFieldId, value }),
+    );
+  }
+  return merged;
+};
 
 /**
  * Reconciles a pulled node with a row that has pending local work:
@@ -321,6 +391,16 @@ const mergeDirtyRow = (
   node: SyncAttendeeNode,
 ): void => {
   const operations = listOperationsForEntity(tx, row.id);
+  // A dirty row without a durable operation is inconsistent local state. Keep
+  // its values intact instead of guessing which fields are safe to replace;
+  // only retain it in the current pull generation for later recovery.
+  if (operations.length === 0) {
+    tx.update(attendees)
+      .set({ syncGeneration: scope.syncGeneration })
+      .where(eq(attendees.id, row.id))
+      .run();
+    return;
+  }
   // A queued approve/decline owns the local status optimistically — don't let a
   // pull revert it before the decision is acknowledged.
   const decisionPending = operations.some(
@@ -365,18 +445,18 @@ const mergeDirtyRow = (
     return;
   }
 
-  const updateOp = operations.find(
-    (op) =>
-      op.type === "ATTENDEE_UPDATE" &&
-      (op.status === "pending" || op.status === "failed"),
+  const updateOps = operations.filter(
+    (operation) => operation.type === "ATTENDEE_UPDATE",
   );
-  const localPatch = updateOp
+  const updateOp = updateOps[0];
+  const firstPatch = updateOp
     ? parsePayload<AttendeeUpdatePayload>(updateOp)
     : {};
+  const localPatch = mergeUpdatePatches(updateOps);
   const plan = planDirtyRowMerge({
     node,
     baseline: updateOp ? parseBaseline(updateOp) : null,
-    localPatch,
+    localPatch: firstPatch,
     localRow: {
       name: row.name,
       email: row.email,
@@ -413,21 +493,28 @@ const mergeDirtyRow = (
     return;
   }
 
-  if (plan.action === "rebase" && updateOp) {
-    const baseline = parseBaseline(updateOp);
-    tx.update(outboxOperations)
-      .set({
-        baselineJson: JSON.stringify({
-          baseVersion: plan.newBaseVersion,
-          fields: baseline?.fields ?? {},
-        }),
-        // A failed version-conflict retry becomes sendable again after rebase.
-        ...(updateOp.status === "failed"
-          ? { status: "pending", nextAttemptAt: null }
-          : {}),
-      })
-      .where(eq(outboxOperations.id, updateOp.id))
-      .run();
+  const rebasableUpdate =
+    updateOp &&
+    (updateOp.status !== "failed" || updateOp.lastErrorCategory === "conflict")
+      ? updateOp
+      : null;
+  if (plan.action === "rebase") {
+    if (rebasableUpdate) {
+      const baseline = parseBaseline(rebasableUpdate);
+      tx.update(outboxOperations)
+        .set({
+          baselineJson: JSON.stringify({
+            baseVersion: plan.newBaseVersion,
+            fields: baseline?.fields ?? {},
+          }),
+          // A failed version-conflict retry becomes sendable again after rebase.
+          ...(rebasableUpdate.status === "failed"
+            ? { status: "pending", nextAttemptAt: null }
+            : {}),
+        })
+        .where(eq(outboxOperations.id, rebasableUpdate.id))
+        .run();
+    }
     adoptUntouchedServerFields(
       tx,
       scope,
@@ -436,7 +523,7 @@ const mergeDirtyRow = (
       plan.serverFields,
       localPatch,
     );
-    if (updateOp.status === "failed") {
+    if (rebasableUpdate?.status === "failed") {
       tx.update(attendees)
         .set({ syncStatus: "pending" })
         .where(eq(attendees.id, row.id))

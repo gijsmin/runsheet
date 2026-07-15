@@ -73,9 +73,15 @@ describe("assignItemLocal", () => {
   it("materializes one row per unit and marks the attendee unsent", () => {
     assign(db, ["u-1", "u-2"]);
 
-    const units = listAssignedUnits(db, "srv-1");
+    const units = listAssignedUnits(db, "srv-1", scope);
     expect(units).toHaveLength(2);
     expect(units[0]).toMatchObject({ pendingOp: "assign", status: "APPROVED" });
+    expect(
+      listAssignedUnits(db, "srv-1", {
+        workspaceId: "ws-other",
+        eventId: scope.eventId,
+      }),
+    ).toEqual([]);
     expect(operations(db)).toEqual([
       expect.objectContaining({ type: "ITEM_ASSIGN", status: "pending" }),
     ]);
@@ -99,7 +105,7 @@ describe("assignItemLocal", () => {
     // The payload changed, so the operation id must too, or the server rejects
     // the replay as a mismatch.
     expect(operations(db)[0]?.idempotencyKey).toBe("idem-2");
-    expect(listAssignedUnits(db, "srv-1")).toHaveLength(3);
+    expect(listAssignedUnits(db, "srv-1", scope)).toHaveLength(3);
   });
 
   it("queues behind an assign that has already been attempted", () => {
@@ -128,7 +134,7 @@ describe("cancelUnsentAssignLocal", () => {
       unitLocalIds: ["u-3"],
     });
 
-    expect(listAssignedUnits(db, "srv-1")).toHaveLength(2);
+    expect(listAssignedUnits(db, "srv-1", scope)).toHaveLength(2);
     expect(payloadOf<ItemAssignPayload>(db)).toMatchObject({
       quantity: 2,
       unitLocalIds: ["u-1", "u-2"],
@@ -144,13 +150,33 @@ describe("cancelUnsentAssignLocal", () => {
       unitLocalIds: ["u-1"],
     });
 
-    expect(listAssignedUnits(db, "srv-1")).toEqual([]);
+    expect(listAssignedUnits(db, "srv-1", scope)).toEqual([]);
     // The operator added an item and changed their mind; the server never hears.
     expect(operations(db)).toEqual([]);
     expect(
       db.select().from(attendees).where(eq(attendees.id, "srv-1")).all()[0]
         ?.syncStatus,
     ).toBe("synced");
+  });
+
+  it("does not rewrite or delete an assign after delivery was attempted", () => {
+    assign(db, ["u-1"]);
+    db.update(outboxOperations)
+      .set({ attemptCount: 1, lastAttemptAt: "2026-07-01T00:00:00.000Z" })
+      .run();
+
+    cancelUnsentAssignLocal(db, {
+      attendeeLocalId: "srv-1",
+      itemId: item.id,
+      eventDateId: null,
+      unitLocalIds: ["u-1"],
+    });
+
+    expect(listAssignedUnits(db, "srv-1", scope)).toHaveLength(1);
+    expect(payloadOf<ItemAssignPayload>(db)).toMatchObject({
+      quantity: 1,
+      unitLocalIds: ["u-1"],
+    });
   });
 });
 
@@ -188,7 +214,7 @@ describe("applyUnitOperationLocal", () => {
       idempotencyKey: "idem-1",
     });
 
-    const [group] = groupAssignedUnits(listAssignedUnits(db, "srv-1"));
+    const [group] = groupAssignedUnits(listAssignedUnits(db, "srv-1", scope));
     expect(group?.issued).toBe(1);
     expect(operations(db)).toEqual([
       expect.objectContaining({ type: "ITEM_ISSUE" }),
@@ -221,10 +247,9 @@ describe("applyUnitOperationLocal", () => {
       idempotencyKey: "idem-1",
     });
 
-    expect(listAssignedUnits(db, "srv-1").map((unit) => unit.id)).toEqual([
-      "a",
-      "b",
-    ]);
+    expect(
+      listAssignedUnits(db, "srv-1", scope).map((unit) => unit.id),
+    ).toEqual(["a", "b"]);
     // The row survives so the operation can still be retried or discarded.
     expect(
       db.select().from(assignedItems).where(eq(assignedItems.id, "c")).all()[0],

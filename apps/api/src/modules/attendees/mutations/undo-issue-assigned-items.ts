@@ -8,8 +8,9 @@ import { applyUndoIssueAssignedItems } from "../helpers/assigned-item-issuing";
  */
 export const undoIssueAssignedItemsResolver: NonNullable<
   MutationResolvers["undoIssueAssignedItems"]
-> = (_parent, { assignedItemIds }, ctx) =>
+> = (_parent, { assignedItemIds, clientOperationId }, ctx) =>
   applyUndoIssueAssignedItems(ctx, {
     assignedItemIds,
+    clientOperationId,
     rejectIneligible: false,
   });

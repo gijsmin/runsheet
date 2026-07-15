@@ -30,6 +30,7 @@ export type SyncTransport = {
       timezone: string;
       status: string;
       scheduleState: string | null;
+      permissions: readonly string[];
       firstStartsAt: string | null;
       updatedAt: string;
     }[]

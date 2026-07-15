@@ -14,10 +14,10 @@ import { parsePayload } from "@/sync/outbox-types";
 import type { AssignedItemStatus, AssignedUnit } from "../item.types";
 
 type Tx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
-type Scope = { workspaceId: string; eventId: string };
+export type AssignedItemScope = { workspaceId: string; eventId: string };
 
 const toRow = (
-  scope: Scope,
+  scope: AssignedItemScope,
   attendeeLocalId: string,
   node: SyncAssignedItemNode,
 ) => ({
@@ -48,7 +48,7 @@ const toRow = (
  */
 export const mergeAssignedItems = (
   tx: Tx,
-  scope: Scope,
+  scope: AssignedItemScope,
   rows: readonly { localId: string; node: SyncAttendeeNode }[],
 ): void => {
   const known = rows.filter((row) => row.node.assignedItems !== undefined);
@@ -74,10 +74,16 @@ export const mergeAssignedItems = (
   tx.insert(assignedItems).values(values).onConflictDoNothing().run();
 };
 
+/** Removes cached assigned-item state after item read access is revoked. */
+export const evictEventAssignedItems = (db: AppDb, eventId: string): void => {
+  db.delete(assignedItems).where(eq(assignedItems.eventId, eventId)).run();
+};
+
 /** The units of one attendee, oldest first; optimistically removed ones are gone. */
 export const listAssignedUnits = (
   db: AppDb,
   attendeeLocalId: string,
+  scope: AssignedItemScope,
 ): readonly AssignedUnit[] =>
   db
     .select()
@@ -85,6 +91,8 @@ export const listAssignedUnits = (
     .where(
       and(
         eq(assignedItems.attendeeId, attendeeLocalId),
+        eq(assignedItems.workspaceId, scope.workspaceId),
+        eq(assignedItems.eventId, scope.eventId),
         eq(assignedItems.deletedLocally, 0),
       ),
     )
