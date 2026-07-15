@@ -1,4 +1,4 @@
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
@@ -29,6 +29,7 @@ import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
+import { ScreenHeader } from "@/ui/screen-header";
 import { AppText } from "@/ui/text";
 
 // Expo Router requires default exports for route files.
@@ -61,8 +62,11 @@ export default function CreateAttendeeScreen() {
 
   if (!activeEvent || !workspace || !accountId) {
     return (
-      <Screen>
-        <Stack.Screen options={{ title: "New attendee" }} />
+      <Screen edges={["top", "left", "right"]}>
+        <ScreenHeader
+          leading={{ label: "Cancel", onPress: () => router.back() }}
+          title="Add attendee"
+        />
         <View style={styles.empty}>
           <AppText color="secondaryText">
             Choose an event before adding attendees.
@@ -76,8 +80,8 @@ export default function CreateAttendeeScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "New attendee" }} />
       <Screen
+        edges={["top", "left", "right"]}
         footer={
           <ActionBar
             maxContentWidth={CONTENT_MAX_WIDTH.form}
@@ -93,6 +97,10 @@ export default function CreateAttendeeScreen() {
         maxContentWidth={CONTENT_MAX_WIDTH.form}
         scroll
       >
+        <ScreenHeader
+          leading={{ label: "Cancel", onPress: () => router.back() }}
+          title="Add attendee"
+        />
         <AttendeeForm
           dates={dates}
           guestlists={guestlists}
@@ -137,6 +145,10 @@ export default function CreateAttendeeScreen() {
           ref={formRef}
           timezone={activeEvent.timezone}
         />
+        <AppText color="secondaryText" style={styles.helper} variant="caption">
+          The attendee will be added to the selected event and can be checked
+          in once approved.
+        </AppText>
       </Screen>
       <Dialog
         actions={[
@@ -162,4 +174,5 @@ export default function CreateAttendeeScreen() {
 
 const styles = StyleSheet.create({
   empty: { alignItems: "center", paddingTop: 60 },
+  helper: { marginTop: 8 },
 });

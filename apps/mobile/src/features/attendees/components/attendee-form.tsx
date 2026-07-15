@@ -16,6 +16,7 @@ import { FormField } from "@/ui/form-field";
 import { haptic } from "@/ui/haptics";
 import { SelectField } from "@/ui/select-field";
 import { SelectableChip } from "@/ui/selectable-chip";
+import { AppText } from "@/ui/text";
 import { TextField } from "@/ui/text-field";
 import type { StoredCustomField } from "../attendee.types";
 import type { EventDateRow } from "../hooks/use-attendee-detail";
@@ -23,7 +24,6 @@ import {
   type AttendeeFormErrors,
   type AttendeeFormValues,
   INLINE_DATE_MAX,
-  INLINE_GUESTLIST_MAX,
   type ValidatedAttendeeForm,
   validateAttendeeForm,
 } from "../lib/attendee-form-model";
@@ -44,6 +44,8 @@ type AttendeeFormProps = {
   dates: readonly EventDateRow[];
   timezone: string;
   initialValues: AttendeeFormValues;
+  /** Server-issued id shown read-only; absent while creating ("Auto-generated"). */
+  displayId?: string | null;
   onSubmit: (values: ValidatedAttendeeForm) => void;
   onDirtyChange?: (dirty: boolean) => void;
 };
@@ -64,7 +66,15 @@ type PendingSwitch = {
  */
 export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
   (
-    { guestlists, dates, timezone, initialValues, onSubmit, onDirtyChange },
+    {
+      guestlists,
+      dates,
+      timezone,
+      initialValues,
+      displayId,
+      onSubmit,
+      onDirtyChange,
+    },
     ref,
   ) => {
     const [values, setValues] = useState<AttendeeFormValues>(initialValues);
@@ -161,20 +171,50 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
 
     return (
       <View>
-        <FormField error={errors.name} label="Name *">
+        <FormField error={errors.name} label="Name" separator>
           <TextField
             ref={nameRef}
-            accessibilityLabel="Name"
-            autoFocus
+            accessibilityLabel="Name, required"
             invalid={Boolean(errors.name)}
             onChangeText={(name) => setValues((prev) => ({ ...prev, name }))}
             onSubmitEditing={() => emailRef.current?.focus()}
+            placeholder="Full name"
+            plain
             returnKeyType="next"
             value={values.name}
           />
         </FormField>
 
-        <FormField error={errors.email} label="Email">
+        <FormField error={errors.guestlistId} label="Guestlist" separator>
+          <SelectField
+            accessibilityLabel="Guestlist, required"
+            invalid={Boolean(errors.guestlistId)}
+            mode="single"
+            onChange={selectGuestlist}
+            options={effectiveGuestlists.map((guestlist) => ({
+              value: guestlist.id,
+              label: guestlist.name,
+              marker: (
+                <GuestlistMarker
+                  color={guestlist.color}
+                  guestlistId={guestlist.id}
+                />
+              ),
+            }))}
+            placeholder="Select guestlist"
+            plain
+            title="Guestlist"
+            value={values.guestlistId}
+          />
+        </FormField>
+
+        <FormField label="Display ID" separator>
+          <AppText color={displayId ? "text" : "mutedText"} variant="input">
+            {displayId ?? "Auto-generated"}
+          </AppText>
+        </FormField>
+
+        <FormField error={errors.email} label="Email" separator>
           <TextField
             ref={emailRef}
             accessibilityLabel="Email"
@@ -183,56 +223,15 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
             invalid={Boolean(errors.email)}
             keyboardType="email-address"
             onChangeText={(email) => setValues((prev) => ({ ...prev, email }))}
+            placeholder="name@example.com"
+            plain
             returnKeyType="done"
             value={values.email}
           />
         </FormField>
 
-        <FormField error={errors.guestlistId} label="Guestlist *">
-          {effectiveGuestlists.length > INLINE_GUESTLIST_MAX ? (
-            <SelectField
-              accessibilityLabel="Guestlist"
-              invalid={Boolean(errors.guestlistId)}
-              mode="single"
-              onChange={selectGuestlist}
-              options={effectiveGuestlists.map((guestlist) => ({
-                value: guestlist.id,
-                label: guestlist.name,
-                marker: (
-                  <GuestlistMarker
-                    color={guestlist.color}
-                    guestlistId={guestlist.id}
-                  />
-                ),
-              }))}
-              placeholder="Choose a guestlist"
-              title="Guestlist"
-              value={values.guestlistId}
-            />
-          ) : (
-            <View style={styles.chips}>
-              {effectiveGuestlists.map((guestlist) => (
-                <SelectableChip
-                  accessibilityLabel={`${guestlist.name} guestlist`}
-                  key={guestlist.id}
-                  label={guestlist.name}
-                  leading={
-                    <GuestlistMarker
-                      color={guestlist.color}
-                      guestlistId={guestlist.id}
-                    />
-                  }
-                  onPress={() => selectGuestlist(guestlist.id)}
-                  role="radio"
-                  selected={values.guestlistId === guestlist.id}
-                />
-              ))}
-            </View>
-          )}
-        </FormField>
-
         {dates.length > 1 ? (
-          <FormField error={errors.eventDateIds} label="Event dates *">
+          <FormField error={errors.eventDateIds} label="Event dates" separator>
             {dates.length > INLINE_DATE_MAX ? (
               <SelectField
                 accessibilityLabel="Event dates"

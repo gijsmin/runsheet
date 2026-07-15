@@ -1,9 +1,9 @@
-import { StyleSheet, Switch, View } from "react-native";
-import { useTheme } from "@/theme/theme-provider";
+import { StyleSheet, View } from "react-native";
 import { DateField } from "@/ui/date-field";
 import { FormField } from "@/ui/form-field";
 import { SelectField } from "@/ui/select-field";
 import { SelectableChip } from "@/ui/selectable-chip";
+import { AppSwitch } from "@/ui/switch";
 import { AppText } from "@/ui/text";
 import { TextField } from "@/ui/text-field";
 import type { StoredCustomField } from "../attendee.types";
@@ -27,7 +27,6 @@ export const CustomFieldInput = ({
   error,
   onChange,
 }: CustomFieldInputProps) => {
-  const { theme } = useTheme();
   const label = definition.required
     ? `${definition.label} *`
     : definition.label;
@@ -35,7 +34,7 @@ export const CustomFieldInput = ({
 
   if (!isKnownCustomFieldType(definition.type)) {
     return (
-      <FormField label={label}>
+      <FormField label={label} separator>
         <AppText color="mutedText" variant="caption">
           This field type isn’t supported on this app yet. Edit it on the
           dashboard.
@@ -57,12 +56,13 @@ export const CustomFieldInput = ({
 
     if (pickerPresentation(options.length) === "sheet") {
       return (
-        <FormField error={error} label={label}>
+        <FormField error={error} label={label} separator>
           {type === "SELECT" ? (
             <SelectField
               accessibilityLabel={definition.label}
               invalid={Boolean(error)}
               mode="single"
+              plain
               onChange={(next) => onChange(next)}
               options={options}
               title={definition.label}
@@ -73,6 +73,7 @@ export const CustomFieldInput = ({
               accessibilityLabel={definition.label}
               invalid={Boolean(error)}
               mode="multi"
+              plain
               onChange={(next) => onChange(next)}
               options={options}
               title={definition.label}
@@ -84,7 +85,7 @@ export const CustomFieldInput = ({
     }
 
     return (
-      <FormField error={error} label={label}>
+      <FormField error={error} label={label} separator>
         <View style={styles.chips}>
           {options.map((option) => {
             const selected = selectedValues.includes(option.value);
@@ -118,22 +119,21 @@ export const CustomFieldInput = ({
   if (type === "CHECKBOX") {
     const checked = value === true;
     return (
-      <FormField error={error} label={label}>
-        <Switch
-          accessibilityLabel={definition.label}
-          accessibilityRole="switch"
-          accessibilityState={{ checked }}
-          onValueChange={onChange}
-          trackColor={{ true: theme.colors.accent }}
-          value={checked}
-        />
+      <FormField error={error} label={label} separator>
+        <View style={styles.switchRow}>
+          <AppSwitch
+            accessibilityLabel={definition.label}
+            onValueChange={onChange}
+            value={checked}
+          />
+        </View>
       </FormField>
     );
   }
 
   if (type === "DATE") {
     return (
-      <FormField error={error} label={label}>
+      <FormField error={error} label={label} separator>
         <DateField
           accessibilityLabel={definition.label}
           invalid={Boolean(error)}
@@ -154,13 +154,14 @@ export const CustomFieldInput = ({
           : "default";
 
   return (
-    <FormField error={error} label={label}>
+    <FormField error={error} label={label} separator>
       <TextField
         accessibilityLabel={definition.label}
         autoCapitalize={type === "EMAIL" ? "none" : "sentences"}
         invalid={Boolean(error)}
         keyboardType={keyboardType}
         multiline={type === "LONG_TEXT"}
+        plain
         onChangeText={(text) => {
           if (type === "NUMBER") {
             const parsed = Number(text);
@@ -183,4 +184,5 @@ export const CustomFieldInput = ({
 
 const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  switchRow: { alignItems: "flex-start" },
 });

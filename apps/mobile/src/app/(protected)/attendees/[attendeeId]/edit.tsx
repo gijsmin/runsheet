@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
@@ -29,6 +29,7 @@ import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
+import { ScreenHeader } from "@/ui/screen-header";
 import { AppText } from "@/ui/text";
 
 // Expo Router requires default exports for route files.
@@ -75,8 +76,11 @@ export default function EditAttendeeScreen() {
   }
   if (!workspace || !accountId) {
     return (
-      <Screen>
-        <Stack.Screen options={{ title: "Edit attendee" }} />
+      <Screen edges={["top", "left", "right"]}>
+        <ScreenHeader
+          leading={{ label: "Cancel", onPress: () => router.back() }}
+          title="Edit attendee"
+        />
         <View style={styles.empty}>
           <AppText color="secondaryText">
             This attendee is no longer available.
@@ -101,8 +105,8 @@ export default function EditAttendeeScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: `Edit ${detail.name}` }} />
       <Screen
+        edges={["top", "left", "right"]}
         footer={
           <ActionBar
             maxContentWidth={CONTENT_MAX_WIDTH.form}
@@ -118,8 +122,13 @@ export default function EditAttendeeScreen() {
         maxContentWidth={CONTENT_MAX_WIDTH.form}
         scroll
       >
+        <ScreenHeader
+          leading={{ label: "Cancel", onPress: () => router.back() }}
+          title="Edit attendee"
+        />
         <AttendeeForm
           dates={dates}
+          displayId={detail.displayId}
           guestlists={guestlists}
           initialValues={currentValues}
           onSubmit={(values) => {
