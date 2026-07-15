@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio, flattenOver } from "./contrast";
+import { contrastRatio } from "./contrast";
 import { darkColors, guestlistPalette, lightColors } from "./tokens";
 
 describe.each([
@@ -17,15 +17,16 @@ describe.each([
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Glass chrome text must stay legible over the worst-case content behind it.
+  // Colored status text renders at 15pt regular; hold it to the AA large-text
+  // bar (3:1) so a state is never conveyed by an illegibly faint label.
   it.each([
-    ["#ffffff"],
-    ["#000000"],
-  ])("keeps chrome text ≥4.5:1 over glass on %s", (behind) => {
-    const glass = flattenOver(colors.surfaceGlass, behind);
-    expect(contrastRatio(colors.text, glass)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(colors.secondaryText, glass)).toBeGreaterThanOrEqual(
-      4.5,
+    ["success", colors.success],
+    ["pending approval", colors.pendingApproval],
+    ["destructive", colors.destructive],
+    ["pending sync", colors.pendingSync],
+  ])("keeps %s status text ≥3:1 on background", (_label, foreground) => {
+    expect(contrastRatio(foreground, colors.background)).toBeGreaterThanOrEqual(
+      3,
     );
   });
 

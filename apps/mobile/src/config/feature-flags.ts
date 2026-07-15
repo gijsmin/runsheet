@@ -10,8 +10,6 @@ export type FeatureFlags = {
   mobileResponsiveShell: boolean;
   /** List + detail split view at expanded widths. Requires the responsive shell. */
   mobileTabletSplitView: boolean;
-  /** Translucent navigation chrome (tab bar, action bar). Opaque when off. */
-  mobileGlassChrome: boolean;
   /** Attendee item read + write surfaces. */
   mobileItemManagement: boolean;
   /** Attendee approve / decline from the detail screen. */
@@ -21,7 +19,6 @@ export type FeatureFlags = {
 export const featureFlags: FeatureFlags = {
   mobileResponsiveShell: true,
   mobileTabletSplitView: false,
-  mobileGlassChrome: true,
   mobileItemManagement: true,
   mobileAttendeeApproval: true,
 };

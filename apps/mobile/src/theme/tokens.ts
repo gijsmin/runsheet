@@ -28,73 +28,82 @@ export type ColorTokens = {
   destructiveBackground: string;
   success: string;
   warning: string;
+  /** Amber text for awaiting-approval states (attendees, item units). */
+  pendingApproval: string;
+  /** Fill behind the "Needs review" decision banner. */
+  pendingApprovalSubtle: string;
   inputBackground: string;
   selectedRow: string;
   pressedRow: string;
   pendingSync: string;
   conflict: string;
+  /** Fill behind the inline changed-elsewhere conflict banner. */
+  conflictSubtle: string;
   offline: string;
-  /** Overlay tint composited over blur/glass so chrome text keeps contrast. */
-  surfaceGlass: string;
-  surfaceGlassStrong: string;
+  /** Dim layer behind bottom sheets. */
+  backdrop: string;
 };
 
 export const lightColors: ColorTokens = {
   background: "#fcfcfd",
   surface: "#ffffff",
   elevatedSurface: "#ffffff",
-  subtleSurface: "#f7f7f8",
+  subtleSurface: "#f6f6f8",
   text: "#1c1c1d",
   secondaryText: "#5e5e5e",
-  mutedText: "#6f6f6f",
-  border: "rgba(0,0,0,0.09)",
-  strongBorder: "rgba(0,0,0,0.14)",
-  accent: "#4f5bc4",
-  accentText: "#4f5bc4",
-  accentPressed: "#4348a8",
-  accentSubtle: "#ebecfb",
+  mutedText: "#8f8f97",
+  border: "#e8e8ec",
+  strongBorder: "#d9d9df",
+  accent: "#616acb",
+  accentText: "#616acb",
+  accentPressed: "#4f57ad",
+  accentSubtle: "#ececf8",
   onAccent: "#ffffff",
-  destructive: "#c2362f",
-  destructiveBackground: "#c2362f",
-  success: "#00b86c",
+  destructive: "#b74a35",
+  destructiveBackground: "#b74a35",
+  success: "#438856",
   warning: "#f2c94c",
+  pendingApproval: "#846425",
+  pendingApprovalSubtle: "#faf4e6",
   inputBackground: "#ffffff",
-  selectedRow: "#ebecfb",
+  selectedRow: "#f4f4fb",
   pressedRow: "rgba(0,0,0,0.04)",
-  pendingSync: "#f2994a",
-  conflict: "#eb5757",
+  pendingSync: "#c47c34",
+  conflict: "#b74a35",
+  conflictSubtle: "#f7e9e5",
   offline: "#95a2b3",
-  surfaceGlass: "rgba(252,252,253,0.9)",
-  surfaceGlassStrong: "rgba(252,252,253,0.95)",
+  backdrop: "rgba(0,0,0,0.35)",
 };
 
 export const darkColors: ColorTokens = {
   background: "#0f0f10",
   surface: "#16181f",
   elevatedSurface: "#16181f",
-  subtleSurface: "#08090c",
+  subtleSurface: "#1d1f26",
   text: "#f7f8f8",
   secondaryText: "#d0d6e0",
   mutedText: "#8a8f98",
   border: "#23252a",
   strongBorder: "#2d2f34",
-  accent: "#5662c7",
+  accent: "#5560c0",
   accentText: "#9da5ff",
-  accentPressed: "#4348a8",
-  accentSubtle: "rgba(94,106,210,0.18)",
+  accentPressed: "#4f57ad",
+  accentSubtle: "rgba(97,106,203,0.24)",
   onAccent: "#ffffff",
-  destructive: "#eb5757",
-  destructiveBackground: "#c2362f",
-  success: "#00b86c",
+  destructive: "#e08972",
+  destructiveBackground: "#b74a35",
+  success: "#6fbc87",
   warning: "#f2c94c",
+  pendingApproval: "#d6b567",
+  pendingApprovalSubtle: "rgba(212,180,106,0.14)",
   inputBackground: "#16181f",
-  selectedRow: "rgba(94,106,210,0.18)",
+  selectedRow: "rgba(97,106,203,0.16)",
   pressedRow: "rgba(255,255,255,0.06)",
-  pendingSync: "#f2994a",
-  conflict: "#eb5757",
+  pendingSync: "#d99a55",
+  conflict: "#e08972",
+  conflictSubtle: "rgba(224,137,114,0.14)",
   offline: "#62666d",
-  surfaceGlass: "rgba(15,15,16,0.72)",
-  surfaceGlassStrong: "rgba(15,15,16,0.88)",
+  backdrop: "rgba(0,0,0,0.5)",
 };
 
 /**
@@ -105,13 +114,13 @@ export const darkColors: ColorTokens = {
  */
 export const guestlistPalette: Record<ThemeScheme, readonly string[]> = {
   light: [
-    "#4f5bc4",
-    "#0e7490",
+    "#4673d7",
+    "#4c9c87",
+    "#775ed4",
+    "#c3609a",
+    "#b8862f",
     "#15803d",
-    "#b45309",
     "#be123c",
-    "#7c3aed",
-    "#2563eb",
     "#475569",
   ],
   dark: [
@@ -129,9 +138,11 @@ export const guestlistPalette: Record<ThemeScheme, readonly string[]> = {
 /** Scheme-independent dimensions. Sizes scale with the OS font settings. */
 const dimensions = {
   spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },
-  radius: { sm: 6, md: 8, lg: 12, xl: 16 },
+  radius: { sm: 6, md: 8, lg: 12, xl: 16, sheet: 24, pill: 999 },
   fontSize: { small: 12, caption: 13, body: 15, heading: 17, title: 22 },
   controlHeight: { sm: 36, md: 44 },
+  /** Floating "add" action — 56pt square, radius.xl corners. */
+  fabSize: 56,
   listRowMinHeight: 56,
   /** Compact operational rows (attendee list) — denser than settings rows. */
   listRowMinHeightCompact: 52,
@@ -163,6 +174,7 @@ const dimensions = {
  * 1.4–1.6 so operational rows grow (via minHeight) without clipping.
  */
 export type TypographyRole =
+  | "largeTitle"
   | "screenTitle"
   | "navTitle"
   | "sectionTitle"
@@ -183,26 +195,27 @@ type TypographyStyle = {
 };
 
 export const typography: Record<TypographyRole, TypographyStyle> = {
+  largeTitle: { fontSize: 28, fontWeight: "700", maxFontSizeMultiplier: 1.4 },
   screenTitle: { fontSize: 22, fontWeight: "700", maxFontSizeMultiplier: 1.6 },
   navTitle: { fontSize: 17, fontWeight: "600", maxFontSizeMultiplier: 1.4 },
-  sectionTitle: { fontSize: 12, fontWeight: "600", maxFontSizeMultiplier: 1.6 },
-  body: { fontSize: 15, fontWeight: "400", maxFontSizeMultiplier: 2.0 },
-  bodyEmphasis: { fontSize: 15, fontWeight: "600", maxFontSizeMultiplier: 2.0 },
+  sectionTitle: { fontSize: 15, fontWeight: "400", maxFontSizeMultiplier: 1.6 },
+  body: { fontSize: 17, fontWeight: "400", maxFontSizeMultiplier: 2.0 },
+  bodyEmphasis: { fontSize: 17, fontWeight: "600", maxFontSizeMultiplier: 2.0 },
   secondaryBody: {
     fontSize: 15,
     fontWeight: "400",
     maxFontSizeMultiplier: 2.0,
   },
   caption: { fontSize: 13, fontWeight: "400", maxFontSizeMultiplier: 1.8 },
-  button: { fontSize: 15, fontWeight: "600", maxFontSizeMultiplier: 1.6 },
-  input: { fontSize: 15, fontWeight: "400", maxFontSizeMultiplier: 2.0 },
-  listPrimary: { fontSize: 15, fontWeight: "500", maxFontSizeMultiplier: 1.6 },
+  button: { fontSize: 17, fontWeight: "600", maxFontSizeMultiplier: 1.6 },
+  input: { fontSize: 17, fontWeight: "400", maxFontSizeMultiplier: 2.0 },
+  listPrimary: { fontSize: 17, fontWeight: "600", maxFontSizeMultiplier: 1.6 },
   listSecondary: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: "400",
     maxFontSizeMultiplier: 1.6,
   },
-  status: { fontSize: 13, fontWeight: "400", maxFontSizeMultiplier: 1.6 },
+  status: { fontSize: 15, fontWeight: "400", maxFontSizeMultiplier: 1.6 },
 };
 
 export type ThemeTokens = {
