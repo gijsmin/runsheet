@@ -124,6 +124,28 @@ export const SyncDeclineAssignedItems = graphql.persisted<
   typeof SyncDeclineAssignedItemsDocument
 >("SyncDeclineAssignedItems", SyncDeclineAssignedItemsDocument);
 
+const SyncRevokeAssignedItemsDocument = graphql(
+  `
+  mutation SyncRevokeAssignedItems(
+    $assignedItemIds: [ID!]!
+    $clientOperationId: String
+    $withItems: Boolean!
+  ) {
+    revokeAssignedItems(
+      assignedItemIds: $assignedItemIds
+      clientOperationId: $clientOperationId
+    ) {
+      ...SyncAttendee
+    }
+  }
+`,
+  [SyncAttendee],
+);
+
+export const SyncRevokeAssignedItems = graphql.persisted<
+  typeof SyncRevokeAssignedItemsDocument
+>("SyncRevokeAssignedItems", SyncRevokeAssignedItemsDocument);
+
 const SyncIssueAssignedItemsDocument = graphql(
   `
   mutation SyncIssueAssignedItems(

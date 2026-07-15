@@ -185,6 +185,15 @@ const dispatch = async (
         withItems,
       });
     }
+    case "ITEM_REVOKE": {
+      const serverId = serverIdFor(db, operation);
+      if (!serverId) throw missingServerId(operation);
+      return transport.revokeAssignedItems({
+        assignedItemIds: parsePayload<ItemUnitsPayload>(operation).unitIds,
+        clientOperationId: operation.idempotencyKey,
+        withItems,
+      });
+    }
     case "ITEM_ISSUE": {
       const serverId = serverIdFor(db, operation);
       if (!serverId) throw missingServerId(operation);

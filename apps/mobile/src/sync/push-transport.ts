@@ -16,6 +16,7 @@ import {
   SyncAssignItem,
   SyncDeclineAssignedItems,
   SyncIssueAssignedItems,
+  SyncRevokeAssignedItems,
   SyncRemoveAssignedItem,
   SyncUndoIssueAssignedItems,
 } from "@/features/items/graphql/item-operations";
@@ -235,6 +236,21 @@ export const createPushTransport = (
       })
       .toPromise();
     return requireAttendee(result.error, result.data?.declineAssignedItems);
+  },
+
+  revokeAssignedItems: async ({
+    assignedItemIds,
+    clientOperationId,
+    withItems,
+  }) => {
+    const result = await getClient()
+      .mutation(SyncRevokeAssignedItems, {
+        assignedItemIds: [...assignedItemIds],
+        clientOperationId,
+        withItems,
+      })
+      .toPromise();
+    return requireAttendee(result.error, result.data?.revokeAssignedItems);
   },
 
   issueAssignedItems: async ({

@@ -28,6 +28,7 @@ export type OutboxOperationType =
   | "ITEM_REMOVE"
   | "ITEM_APPROVE"
   | "ITEM_DECLINE"
+  | "ITEM_REVOKE"
   | "ITEM_ISSUE"
   | "ITEM_UNDO_ISSUE"
   | "REMARK_CREATE"
@@ -39,6 +40,7 @@ export type AssignedItemPendingOp =
   | "remove"
   | "approve"
   | "decline"
+  | "revoke"
   | "issue"
   | "undoIssue";
 

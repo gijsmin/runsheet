@@ -478,6 +478,7 @@ export const discardFailedOperation = (
       // wholesale).
       case "ITEM_APPROVE":
       case "ITEM_DECLINE":
+      case "ITEM_REVOKE":
       case "ITEM_ISSUE":
       case "ITEM_UNDO_ISSUE": {
         const payload = parsePayload<ItemUnitsPayload>(operation);
@@ -485,14 +486,17 @@ export const discardFailedOperation = (
           operation.type === "ITEM_DECLINE"
             ? // Decline only ever applies to pending units.
               { status: "PENDING" as const, pendingOp: null }
-            : operation.type === "ITEM_ISSUE"
-              ? // Issue only ever applies to unissued units.
-                { issuedAt: null, pendingOp: null }
-              : operation.type === "ITEM_UNDO_ISSUE"
-                ? // The unit was issued; the exact timestamp returns with the pull.
-                  { issuedAt: operation.createdAt, pendingOp: null }
-                : // Approve may have reactivated declined/revoked units — ambiguous.
-                  { pendingOp: null };
+            : operation.type === "ITEM_REVOKE"
+              ? // Revoke only ever applies to approved (unissued) units.
+                { status: "APPROVED" as const, pendingOp: null }
+              : operation.type === "ITEM_ISSUE"
+                ? // Issue only ever applies to unissued units.
+                  { issuedAt: null, pendingOp: null }
+                : operation.type === "ITEM_UNDO_ISSUE"
+                  ? // The unit was issued; the exact timestamp returns with the pull.
+                    { issuedAt: operation.createdAt, pendingOp: null }
+                  : // Approve may have reactivated declined/revoked units — ambiguous.
+                    { pendingOp: null };
         tx.update(assignedItems)
           .set(revert)
           .where(inArray(assignedItems.id, [...payload.unitIds]))

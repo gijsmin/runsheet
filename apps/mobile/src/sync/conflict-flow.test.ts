@@ -600,6 +600,28 @@ describe("failed operation recovery", () => {
       issuedAt: null,
       pendingOp: null,
     });
+
+    // Discarded revoke restores the approved unit (revoke's precondition).
+    applyUnitOperationLocal(db, "ITEM_REVOKE", {
+      attendeeLocalId: "srv-1",
+      itemId: "item-1",
+      eventDateId: null,
+      unitIds: ["u-1"],
+      idempotencyKey: "idem-revoke",
+    });
+    const revokeOp = db
+      .select()
+      .from(outboxOperations)
+      .where(eq(outboxOperations.type, "ITEM_REVOKE"))
+      .all()[0];
+    if (!revokeOp) throw new Error("expected revoke operation");
+    expect(db.select().from(assignedItems).all()[0]?.status).toBe("REVOKED");
+    discardFailedOperation(db, revokeOp);
+    expect(db.select().from(assignedItems).all()[0]).toMatchObject({
+      id: "u-1",
+      status: "APPROVED",
+      pendingOp: null,
+    });
   });
 
   it("rolls remarks back on discard: the placeholder vanishes, an edit releases the row", () => {

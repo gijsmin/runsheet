@@ -98,6 +98,9 @@ const okTransport = (
   declineAssignedItems: vi.fn(async () =>
     serverNode("srv-new", { version: 3 }),
   ),
+  revokeAssignedItems: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
   issueAssignedItems: vi.fn(async () => serverNode("srv-new", { version: 3 })),
   undoIssueAssignedItems: vi.fn(async () =>
     serverNode("srv-new", { version: 3 }),
@@ -1011,5 +1014,76 @@ describe("runPush", () => {
         .all()
         .map((operation) => operation.type),
     ).toEqual(["ITEM_ISSUE"]);
+  });
+
+  it("dispatches a revoke with its operation id and preserves a later reactivation intent", async () => {
+    const db = makeTestDb();
+    const approvedUnit = {
+      id: "u-1",
+      status: "APPROVED",
+      issuedAt: null,
+      createdAt: "2026-07-01T00:00:00.000Z",
+      eventDate: null,
+      item: { id: "item-1", name: "Day pass", category: "PASS", color: null },
+    };
+    applyPulledAttendees(
+      db,
+      {
+        accountId: "user-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        syncGeneration: 1,
+        guestlistNamesById: new Map(),
+      },
+      [serverNode("srv-1", { assignedItems: [approvedUnit] })],
+    );
+    // Quantity down, then back up, offline: revoke followed by reactivation.
+    applyUnitOperationLocal(db, "ITEM_REVOKE", {
+      attendeeLocalId: "srv-1",
+      itemId: "item-1",
+      eventDateId: null,
+      unitIds: ["u-1"],
+      idempotencyKey: "revoke-1",
+    });
+    applyUnitOperationLocal(db, "ITEM_APPROVE", {
+      attendeeLocalId: "srv-1",
+      itemId: "item-1",
+      eventDateId: null,
+      unitIds: ["u-1"],
+      idempotencyKey: "approve-1",
+    });
+    const transport = okTransport({
+      revokeAssignedItems: vi.fn(async () =>
+        serverNode("srv-1", {
+          assignedItems: [{ ...approvedUnit, status: "REVOKED" }],
+        }),
+      ),
+      approveAssignedItems: vi.fn(async () => {
+        throw new AppError({ category: "offline", message: "offline" });
+      }),
+    });
+
+    await runPush(db, transport, scope);
+
+    expect(transport.revokeAssignedItems).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assignedItemIds: ["u-1"],
+        clientOperationId: "revoke-1",
+      }),
+    );
+    // The revoke's ack must not release the queued reactivation's intent, and
+    // the merge must not overwrite the unit's optimistic APPROVED state.
+    expect(db.select().from(assignedItems).all()[0]).toMatchObject({
+      id: "u-1",
+      status: "APPROVED",
+      pendingOp: "approve",
+    });
+    expect(
+      db
+        .select()
+        .from(outboxOperations)
+        .all()
+        .map((operation) => operation.type),
+    ).toEqual(["ITEM_APPROVE"]);
   });
 });

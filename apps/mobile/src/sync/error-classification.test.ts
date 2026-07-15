@@ -71,6 +71,7 @@ describe("classifyDispatchError", () => {
       "ITEM_REMOVE",
       "ITEM_APPROVE",
       "ITEM_DECLINE",
+      "ITEM_REVOKE",
       "ITEM_ISSUE",
       "ITEM_UNDO_ISSUE",
       "REMARK_CREATE",

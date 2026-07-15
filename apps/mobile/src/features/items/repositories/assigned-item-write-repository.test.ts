@@ -256,6 +256,27 @@ describe("applyUnitOperationLocal", () => {
     ).toMatchObject({ deletedLocally: 1, pendingOp: "remove" });
   });
 
+  it("revokes units optimistically and coalesces a burst into one send", () => {
+    seedServerUnits();
+    for (const [index, unitId] of ["a", "b"].entries()) {
+      applyUnitOperationLocal(db, "ITEM_REVOKE", {
+        attendeeLocalId: "srv-1",
+        itemId: item.id,
+        eventDateId: null,
+        unitIds: [unitId],
+        idempotencyKey: `idem-${index}`,
+      });
+    }
+
+    expect(
+      db.select().from(assignedItems).where(eq(assignedItems.id, "a")).all()[0],
+    ).toMatchObject({ status: "REVOKED", pendingOp: "revoke" });
+    expect(operations(db)).toEqual([
+      expect.objectContaining({ type: "ITEM_REVOKE" }),
+    ]);
+    expect(payloadOf<ItemUnitsPayload>(db).unitIds).toEqual(["a", "b"]);
+  });
+
   it("queues approve ahead of issue so the composition reaches the server in order", () => {
     // Approve & issue is two back-to-back operations; FIFO is what makes the
     // server approve the units before it is asked to issue them.

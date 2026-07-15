@@ -84,6 +84,7 @@ export const classifyDispatchError = (
         operationType === "ITEM_REMOVE" ||
         operationType === "ITEM_APPROVE" ||
         operationType === "ITEM_DECLINE" ||
+        operationType === "ITEM_REVOKE" ||
         operationType === "ITEM_ISSUE" ||
         operationType === "ITEM_UNDO_ISSUE" ||
         operationType === "REMARK_CREATE" ||

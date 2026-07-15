@@ -166,9 +166,13 @@ const payloadSchemas = {
     .strict(),
   ITEM_REMOVE: itemUnitsSchema,
   // Approve/decline no-op at the target status; the plural issue/undo-issue skip
-  // ineligible rows. All four are safe to replay, so none carries an operation id.
+  // ineligible rows. All are receipt-backed: the transport sends the operation's
+  // idempotency key so a lost-response retry can't replay a later-opposite change.
   ITEM_APPROVE: itemUnitsSchema,
   ITEM_DECLINE: itemUnitsSchema,
+  // Quantity decrease on approved units (dashboard parity). Receipt-backed and
+  // a no-op at the target status, so replays converge.
+  ITEM_REVOKE: itemUnitsSchema,
   ITEM_ISSUE: itemUnitsSchema,
   ITEM_UNDO_ISSUE: itemUnitsSchema,
   // Create duplicates on a blind replay, so its transport call carries the
@@ -224,6 +228,7 @@ export const operationKeyFor = (
     case "ITEM_REMOVE":
     case "ITEM_APPROVE":
     case "ITEM_DECLINE":
+    case "ITEM_REVOKE":
     case "ITEM_ISSUE":
     case "ITEM_UNDO_ISSUE":
     // Remark operations key on the individual remark, so edits to one remark

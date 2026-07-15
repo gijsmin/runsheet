@@ -171,6 +171,7 @@ const ITEM_INTENT = {
   ITEM_REMOVE: "remove",
   ITEM_APPROVE: "approve",
   ITEM_DECLINE: "decline",
+  ITEM_REVOKE: "revoke",
   ITEM_ISSUE: "issue",
   ITEM_UNDO_ISSUE: "undoIssue",
 } as const;
@@ -183,6 +184,7 @@ const optimisticPatch = (type: UnitOperationType, at: string) =>
     ITEM_REMOVE: { deletedLocally: 1 },
     ITEM_APPROVE: { status: "APPROVED" },
     ITEM_DECLINE: { status: "DECLINED" },
+    ITEM_REVOKE: { status: "REVOKED" },
     ITEM_ISSUE: { issuedAt: at },
     ITEM_UNDO_ISSUE: { issuedAt: null },
   })[type];

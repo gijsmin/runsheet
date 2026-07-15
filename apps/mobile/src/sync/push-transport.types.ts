@@ -91,6 +91,10 @@ export type PushTransport = {
   declineAssignedItems: (
     args: WithItems & WithOperationId & { assignedItemIds: readonly string[] },
   ) => Promise<SyncAttendeeNode>;
+  /** Quantity decrease: approved (unissued) units back out of the allocation. */
+  revokeAssignedItems: (
+    args: WithItems & WithOperationId & { assignedItemIds: readonly string[] },
+  ) => Promise<SyncAttendeeNode>;
   /** PLURAL on purpose: it skips ineligible units. The singular form rejects a replay. */
   issueAssignedItems: (
     args: WithItems & WithOperationId & { assignedItemIds: readonly string[] },
