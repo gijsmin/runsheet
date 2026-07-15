@@ -11,6 +11,7 @@ import {
   parseAttendeeFilter,
   serializeAttendeeFilter,
 } from "../lib/attendee-filter-model";
+import type { AttendeeListFilter } from "../lib/attendee-search";
 import { listAttendees } from "../repositories/attendee-repository";
 
 export type AttendeesListState = {
@@ -24,6 +25,28 @@ export type AttendeesListState = {
 
 const filterKey = (eventId: string) => `runsheet.attendeeFilters.${eventId}`;
 
+/** Shared translation from sheet model + search + date context to the SQL filter. */
+export const buildListFilter = (args: {
+  workspaceId: string;
+  eventId: string;
+  selectedDateId: string | null;
+  search: string;
+  filter: AttendeeFilterModel;
+}): AttendeeListFilter => ({
+  workspaceId: args.workspaceId,
+  eventId: args.eventId,
+  selectedDateId: args.selectedDateId,
+  ...(args.search.trim().length > 0 ? { search: args.search } : {}),
+  ...(args.filter.approval !== "all" ? { status: args.filter.approval } : {}),
+  ...(args.filter.checkIn !== "all"
+    ? { checkedIn: args.filter.checkIn === "checked-in" }
+    : {}),
+  ...(args.filter.guestlistIds.length > 0
+    ? { guestlistIds: args.filter.guestlistIds }
+    : {}),
+  ...(args.filter.needsAttention ? { needsAttentionOnly: true } : {}),
+});
+
 /**
  * SQLite-backed attendee list state. The search input updates immediately; only
  * the database query is debounced. Every filter lives in the sheet and persists
@@ -33,6 +56,7 @@ const filterKey = (eventId: string) => `runsheet.attendeeFilters.${eventId}`;
 export const useAttendeesList = (
   workspaceId: string | null,
   eventId: string | null,
+  selectedDateId: string | null,
 ): AttendeesListState => {
   const [search, setSearch] = useState("");
   const [filter, setFilterState] = useState<AttendeeFilterModel>(
@@ -58,23 +82,14 @@ export const useAttendeesList = (
 
   const listFilter = useMemo(() => {
     if (!workspaceId || !eventId) return null;
-    return {
+    return buildListFilter({
       workspaceId,
       eventId,
-      ...(debouncedSearch.trim().length > 0 ? { search: debouncedSearch } : {}),
-      ...(filter.status !== "all" ? { status: filter.status } : {}),
-      ...(filter.checkIn !== "all"
-        ? { checkedIn: filter.checkIn === "checked-in" }
-        : {}),
-      ...(filter.guestlistId ? { guestlistId: filter.guestlistId } : {}),
-      ...(filter.delivery === "savedOnDevice"
-        ? { savedOnDeviceOnly: true }
-        : {}),
-      ...(filter.delivery === "needsAttention"
-        ? { needsAttentionOnly: true }
-        : {}),
-    };
-  }, [workspaceId, eventId, debouncedSearch, filter]);
+      selectedDateId,
+      search: debouncedSearch,
+      filter,
+    });
+  }, [workspaceId, eventId, selectedDateId, debouncedSearch, filter]);
 
   const query = useLocalQuery(
     (db) =>

@@ -5,15 +5,18 @@ import { guestlistBarColor } from "../lib/guestlist-color";
 type GuestlistMarkerProps = {
   guestlistId: string | null;
   color: string | null;
-  /** `row` fills a list row's height; `inline` sits beside text and in pickers. */
-  size?: "row" | "inline";
+  /**
+   * `edge` stretches the full row height flush to the screen edge (list rows);
+   * `row` fills a list row's height; `inline` sits beside text and in pickers.
+   */
+  size?: "row" | "inline" | "edge";
 };
 
 /**
- * The guestlist's identity mark, everywhere it appears. A vertical bar — never a
- * dot, which is what approval status uses, and never a glyph, which is what
- * delivery state uses. Colour is supplemental: every caller also names the
- * guestlist in text.
+ * The guestlist's identity mark, everywhere it appears: an edge bar on list
+ * rows, a dot beside text (detail header, pickers, filters) — approval status
+ * is text, and delivery state is a glyph, so the dot stays unambiguous.
+ * Colour is supplemental: every caller also names the guestlist in text.
  */
 export const GuestlistMarker = ({
   guestlistId,
@@ -30,8 +33,9 @@ export const GuestlistMarker = ({
   return (
     <View
       style={[
-        styles.bar,
-        size === "row" ? styles.row : styles.inline,
+        size === "edge" ? styles.edge : styles.bar,
+        size === "row" && styles.row,
+        size === "inline" && styles.inline,
         { backgroundColor: barColor },
       ]}
     />
@@ -40,6 +44,7 @@ export const GuestlistMarker = ({
 
 const styles = StyleSheet.create({
   bar: { borderRadius: 2, width: 4 },
-  inline: { height: 16 },
+  edge: { alignSelf: "stretch", width: 4 },
+  inline: { borderRadius: 5, height: 10, width: 10 },
   row: { height: 32 },
 });

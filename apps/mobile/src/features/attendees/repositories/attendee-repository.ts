@@ -3,7 +3,6 @@ import type { AppDb } from "@/db/client";
 import {
   assignedItems,
   attendeeCustomFieldValues,
-  attendeeRemarks,
   attendees,
   checkIns,
   guestlists,
@@ -23,6 +22,7 @@ import type {
 } from "../attendee.types";
 import {
   type AttendeeListFilter,
+  attendsDateCondition,
   buildAttendeeListWhere,
 } from "../lib/attendee-search";
 import {
@@ -35,6 +35,7 @@ export const listAttendees = (
   db: AppDb,
   filter: AttendeeListFilter,
 ): AttendeeListRowModel[] => {
+  const dateId = filter.selectedDateId ?? "";
   const rows = db
     .select({
       localId: attendees.id,
@@ -46,12 +47,14 @@ export const listAttendees = (
       status: attendees.status,
       syncStatus: attendees.syncStatus,
       deletedRemotely: attendees.deletedRemotely,
-      checkedIn: sql<number>`EXISTS (SELECT 1 FROM ${checkIns} WHERE ${checkIns.attendeeId} = ${attendees.id})`,
-      // Row aggregates for the queue indicators. Naturally 0 for viewers whose
-      // pull carries no item or remark rows — permission-gated at the source.
-      remarkCount: sql<number>`(SELECT COUNT(*) FROM ${attendeeRemarks} WHERE ${attendeeRemarks.attendeeId} = ${attendees.id})`,
-      assignedCount: sql<number>`(SELECT COUNT(*) FROM ${assignedItems} WHERE ${assignedItems.attendeeId} = ${attendees.id} AND ${assignedItems.status} IN ('PENDING', 'APPROVED') AND ${assignedItems.deletedLocally} = 0)`,
-      issuedCount: sql<number>`(SELECT COUNT(*) FROM ${assignedItems} WHERE ${assignedItems.attendeeId} = ${attendees.id} AND ${assignedItems.status} = 'APPROVED' AND ${assignedItems.issuedAt} IS NOT NULL AND ${assignedItems.deletedLocally} = 0)`,
+      // The check-in column is scoped to the selected event date.
+      checkedInAt: sql<
+        string | null
+      >`(SELECT ${checkIns.checkedInAt} FROM ${checkIns} WHERE ${checkIns.attendeeId} = ${attendees.id} AND ${checkIns.eventDateId} = ${dateId})`,
+      checkInPending: sql<
+        number | null
+      >`(SELECT ${checkIns.pending} FROM ${checkIns} WHERE ${checkIns.attendeeId} = ${attendees.id} AND ${checkIns.eventDateId} = ${dateId})`,
+      attendsSelectedDate: attendsDateCondition(dateId).mapWith(Number),
     })
     .from(attendees)
     .leftJoin(guestlists, eq(guestlists.id, attendees.guestlistId))
@@ -67,13 +70,97 @@ export const listAttendees = (
     guestlistName: row.guestlistName,
     guestlistColor: row.guestlistColor,
     status: row.status as AttendeeStatusValue,
-    checkedIn: row.checkedIn === 1,
-    remarkCount: row.remarkCount,
-    assignedCount: row.assignedCount,
-    issuedCount: row.issuedCount,
+    checkedInAt: row.checkedInAt,
+    checkInPending: row.checkInPending === 1,
+    attendsSelectedDate: row.attendsSelectedDate === 1,
     syncStatus: row.syncStatus as AttendeeListRowModel["syncStatus"],
     deletedRemotely: row.deletedRemotely === 1,
   }));
+};
+
+/** Number of matching attendees for a (possibly staged) filter — the sheet's live count. */
+export const countAttendees = (
+  db: AppDb,
+  filter: AttendeeListFilter,
+): number => {
+  const rows = db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(attendees)
+    .where(buildAttendeeListWhere(filter))
+    .all();
+  return rows[0]?.count ?? 0;
+};
+
+export type CheckInStats = {
+  /** Check-ins recorded on the selected date. */
+  checkedIn: number;
+  /** Approved attendees attending the selected date without a check-in on it. */
+  remaining: number;
+};
+
+/** Header counts for the selected event date. */
+export const countCheckInStats = (
+  db: AppDb,
+  scope: {
+    workspaceId: string;
+    eventId: string;
+    selectedDateId: string | null;
+  },
+): CheckInStats => {
+  const dateId = scope.selectedDateId ?? "";
+  const base = and(
+    eq(attendees.workspaceId, scope.workspaceId),
+    eq(attendees.eventId, scope.eventId),
+    eq(attendees.deletedRemotely, 0),
+  );
+  const checkedInRows = db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(attendees)
+    .where(
+      and(
+        base,
+        sql`EXISTS (SELECT 1 FROM ${checkIns} WHERE ${checkIns.attendeeId} = ${attendees.id} AND ${checkIns.eventDateId} = ${dateId})`,
+      ),
+    )
+    .all();
+  const remainingRows = db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(attendees)
+    .where(
+      and(
+        base,
+        eq(attendees.status, "APPROVED"),
+        attendsDateCondition(dateId),
+        sql`NOT EXISTS (SELECT 1 FROM ${checkIns} WHERE ${checkIns.attendeeId} = ${attendees.id} AND ${checkIns.eventDateId} = ${dateId})`,
+      ),
+    )
+    .all();
+  return {
+    checkedIn: checkedInRows[0]?.count ?? 0,
+    remaining: remainingRows[0]?.count ?? 0,
+  };
+};
+
+/** Check-in counts per event date — the date selector's subtitles. */
+export const countCheckInsByDate = (
+  db: AppDb,
+  scope: { workspaceId: string; eventId: string },
+): ReadonlyMap<string, number> => {
+  const rows = db
+    .select({
+      eventDateId: checkIns.eventDateId,
+      count: sql<number>`COUNT(*)`,
+    })
+    .from(checkIns)
+    .where(
+      and(
+        eq(checkIns.workspaceId, scope.workspaceId),
+        eq(checkIns.eventId, scope.eventId),
+      ),
+    )
+    .groupBy(checkIns.eventDateId)
+    .all();
+  return new Map(rows.map((row) => [row.eventDateId, row.count]));
 };
 
 export type AttendeeDetailModel = {

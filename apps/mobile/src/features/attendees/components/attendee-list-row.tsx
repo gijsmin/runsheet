@@ -1,28 +1,48 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import { plural } from "@/copy/plural";
 import { DELIVERY_COPY } from "@/copy/sync-copy";
+import { formatEventDate } from "@/features/attendees/lib/format-event-date";
 import { useTheme } from "@/theme/theme-provider";
 import { DeliveryStatus } from "@/ui/delivery-status";
 import { Icon } from "@/ui/icon";
 import { MotionPressable } from "@/ui/motion";
 import { AppText } from "@/ui/text";
-import { deliveryState, rowMeta } from "../lib/attendee-presentation";
+import {
+  deliveryState,
+  rowMeta,
+  rowRightModel,
+} from "../lib/attendee-presentation";
 import {
   type AttendeeListRowProps,
   attendeeListRowPropsEqual,
 } from "../lib/attendee-row-comparator";
 import { GuestlistMarker } from "./guestlist-marker";
 
-/** Compact operational row: guestlist marker, identity, check-in + delivery state. Memoized — one check-in re-renders one row. */
+const formatCheckInTime = (iso: string, timezone: string): string =>
+  formatEventDate(iso, timezone, {
+    hour: "2-digit",
+    hourCycle: "h23",
+    minute: "2-digit",
+  });
+
+/** Compact operational row: edge guestlist bar, identity, per-date check-in. Memoized — one check-in re-renders one row. */
 export const AttendeeListRowItem = memo(
-  ({ row, connected, onPress }: AttendeeListRowProps) => {
+  ({ row, connected, timezone, onPress }: AttendeeListRowProps) => {
     const { theme } = useTheme();
     const delivery = deliveryState({
       syncStatus: row.syncStatus,
       deletedRemotely: row.deletedRemotely,
       connected,
     });
+    const meta = rowMeta(row);
+    const right = rowRightModel(row, (iso) => formatCheckInTime(iso, timezone));
+    const metaColor =
+      meta.tone === "pendingApproval"
+        ? theme.colors.pendingApproval
+        : meta.tone === "declined"
+          ? theme.colors.destructive
+          : theme.colors.secondaryText;
+
     // Announce the operationally-meaningful fields to VoiceOver, in order. The
     // delivery glyph is colour-only otherwise, so it speaks here too.
     const label = [
@@ -30,16 +50,14 @@ export const AttendeeListRowItem = memo(
       row.displayId,
       row.guestlistName,
       row.status === "PENDING"
-        ? "awaiting approval"
+        ? "pending approval"
         : row.status === "DECLINED"
           ? "declined"
           : null,
-      row.checkedIn ? "checked in" : null,
-      row.assignedCount > 0
-        ? `${row.issuedCount} of ${row.assignedCount} items issued`
-        : null,
-      row.remarkCount > 0
-        ? `${row.remarkCount} ${plural(row.remarkCount, "remark", "remarks")}`
+      right.kind === "checkedIn" ? `checked in at ${right.time}` : null,
+      right.kind === "toGo" ? "to go" : null,
+      right.kind === "checkedIn" && right.pendingSync
+        ? "waiting to save"
         : null,
       delivery === "healthy"
         ? null
@@ -58,8 +76,7 @@ export const AttendeeListRowItem = memo(
           styles.row,
           {
             borderBottomColor: theme.colors.border,
-            minHeight: theme.listRowMinHeightCompact,
-            paddingHorizontal: theme.layout.rowInsetH,
+            minHeight: theme.listRowMinHeight,
           },
           pressed && { backgroundColor: theme.colors.pressedRow },
         ]}
@@ -67,39 +84,47 @@ export const AttendeeListRowItem = memo(
         <GuestlistMarker
           color={row.guestlistColor}
           guestlistId={row.guestlistId}
-          size="row"
+          size="edge"
         />
         <View style={styles.body}>
           <AppText numberOfLines={1} variant="listPrimary">
             {row.name}
           </AppText>
           <AppText
-            color="secondaryText"
             numberOfLines={1}
-            style={styles.meta}
+            style={[styles.meta, { color: metaColor }]}
             variant="listSecondary"
           >
-            {rowMeta(row)}
+            {meta.text}
           </AppText>
         </View>
         <View style={styles.trailing}>
-          {row.assignedCount > 0 ? (
-            <AppText color="secondaryText" variant="caption">
-              {`${row.issuedCount}/${row.assignedCount}`}
+          {right.kind === "checkedIn" ? (
+            <>
+              <Icon color={theme.colors.success} name="checkmark" size="sm" />
+              <AppText
+                style={[styles.time, { color: theme.colors.success }]}
+                variant="listPrimary"
+              >
+                {right.time}
+              </AppText>
+              {right.pendingSync ? (
+                <Icon
+                  color={theme.colors.pendingSync}
+                  name="cloud-outline"
+                  size="sm"
+                />
+              ) : null}
+            </>
+          ) : right.kind === "toGo" ? (
+            <AppText color="secondaryText" variant="body">
+              To go
             </AppText>
-          ) : null}
-          {row.remarkCount > 0 ? (
+          ) : right.kind === "declined" ? (
             <Icon
-              color={theme.colors.mutedText}
-              name="chatbox-outline"
+              color={theme.colors.destructive}
+              name="warning-outline"
               size="sm"
-            />
-          ) : null}
-          {row.checkedIn ? (
-            <Icon
-              color={theme.colors.success}
-              name="checkmark-circle"
-              size="lg"
             />
           ) : null}
           <DeliveryStatus state={delivery} />
@@ -120,7 +145,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: 12,
-    paddingVertical: 6,
+    paddingRight: 16,
+    paddingVertical: 8,
   },
-  trailing: { alignItems: "center", flexDirection: "row", gap: 8 },
+  time: { fontVariant: ["tabular-nums"] },
+  trailing: { alignItems: "center", flexDirection: "row", gap: 6 },
 });

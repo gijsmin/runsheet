@@ -122,11 +122,12 @@ export type AttendeeListRowModel = {
   guestlistName: string | null;
   guestlistColor: string | null;
   status: AttendeeStatusValue;
-  checkedIn: boolean;
-  /** Queue indicators; 0 when the viewer's pull carries no such rows. */
-  remarkCount: number;
-  assignedCount: number;
-  issuedCount: number;
+  /** Check-in on the SELECTED event date; null = not checked in on it. */
+  checkedInAt: string | null;
+  /** That check-in is still waiting to reach the server. */
+  checkInPending: boolean;
+  /** Attends the selected event date (always true for zero-date events). */
+  attendsSelectedDate: boolean;
   syncStatus: "synced" | "pending" | "conflict" | "failed";
   deletedRemotely: boolean;
 };

@@ -1,20 +1,26 @@
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { useLocalQuery } from "@/db/use-local-query";
+import { plural } from "@/copy/plural";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
+import { MotionPressable } from "@/ui/motion";
 import { Section } from "@/ui/section";
+import { SegmentedControl } from "@/ui/segmented-control";
 import { RunsheetSheet } from "@/ui/sheet";
+import { AppSwitch } from "@/ui/switch";
+import { AppText } from "@/ui/text";
 import {
+  APPROVAL_FILTER_OPTIONS,
   type AttendeeFilterModel,
-  activeFilterCount,
   CHECK_IN_FILTER_OPTIONS,
   DEFAULT_ATTENDEE_FILTER,
-  DELIVERY_FILTER_OPTIONS,
-  type FilterOption,
-  STATUS_FILTER_OPTIONS,
+  activeFilterCount,
 } from "../lib/attendee-filter-model";
+import { buildListFilter } from "../hooks/use-attendees-list";
+import { countAttendees } from "../repositories/attendee-repository";
 import { GuestlistMarker } from "./guestlist-marker";
 
 type GuestlistOption = { id: string; name: string; color: string | null };
@@ -25,45 +31,25 @@ type AttendeeFilterSheetProps = {
   filter: AttendeeFilterModel;
   onApply: (filter: AttendeeFilterModel) => void;
   guestlists: readonly GuestlistOption[];
+  /** Context the staged draft is counted against. */
+  workspaceId: string | null;
+  eventId: string | null;
+  selectedDateId: string | null;
+  search: string;
 };
 
-/** Radio group over one filter dimension; the checkmark is the selected state. */
-const OptionGroup = <T,>({
-  options,
-  selected,
-  onSelect,
-}: {
-  options: readonly FilterOption<T>[];
-  selected: T;
-  onSelect: (value: T) => void;
-}) => {
-  const { theme } = useTheme();
-  return (
-    <>
-      {options.map((option, index) => (
-        <ListRow
-          accessibilityRole="radio"
-          compact
-          key={String(option.value)}
-          onPress={() => onSelect(option.value)}
-          right={
-            option.value === selected ? (
-              <Icon color={theme.colors.accentText} name="checkmark" />
-            ) : undefined
-          }
-          selected={option.value === selected}
-          separator={index < options.length - 1}
-          title={option.label}
-        />
-      ))}
-    </>
-  );
-};
+const toggleGuestlist = (
+  ids: readonly string[],
+  guestlistId: string,
+): readonly string[] =>
+  ids.includes(guestlistId)
+    ? ids.filter((id) => id !== guestlistId)
+    : [...ids, guestlistId];
 
 /**
  * The one place attendee filters are set. Changes are staged: dismissing the
- * sheet leaves the list exactly as it was, so a half-made selection can't
- * quietly reshape the roster mid-shift.
+ * sheet leaves the list exactly as it was; the CTA reports live how many
+ * attendees the staged draft matches.
  */
 export const AttendeeFilterSheet = ({
   visible,
@@ -71,6 +57,10 @@ export const AttendeeFilterSheet = ({
   filter,
   onApply,
   guestlists,
+  workspaceId,
+  eventId,
+  selectedDateId,
+  search,
 }: AttendeeFilterSheetProps) => {
   const { theme } = useTheme();
   const [draft, setDraft] = useState(filter);
@@ -79,73 +69,71 @@ export const AttendeeFilterSheet = ({
     if (visible) setDraft(filter);
   }, [visible, filter]);
 
-  const apply = (next: AttendeeFilterModel) => {
-    onApply(next);
+  const draftCount = useLocalQuery(
+    (db) =>
+      visible && workspaceId && eventId
+        ? countAttendees(
+            db,
+            buildListFilter({
+              workspaceId,
+              eventId,
+              selectedDateId,
+              search,
+              filter: draft,
+            }),
+          )
+        : null,
+    [visible, workspaceId, eventId, selectedDateId, search, draft],
+    eventId ? [`attendees:${eventId}`] : [],
+  );
+  const count = draftCount.data ?? null;
+
+  const apply = () => {
+    onApply(draft);
     onClose();
   };
 
   return (
     <RunsheetSheet
       footer={
-        <View style={styles.footer}>
-          <View style={styles.footerButton}>
-            <Button
-              disabled={activeFilterCount(draft) === 0}
-              label="Clear"
-              onPress={() => setDraft(DEFAULT_ATTENDEE_FILTER)}
-              variant="ghost"
-            />
-          </View>
-          <View style={styles.footerButton}>
-            <Button label="Apply" onPress={() => apply(draft)} />
-          </View>
-        </View>
+        <Button
+          label={
+            count === null
+              ? "Show attendees"
+              : `Show ${count} ${plural(count, "attendee", "attendees")}`
+          }
+          onPress={apply}
+        />
+      }
+      headerAccessory={
+        <MotionPressable
+          accessibilityLabel="Reset filters"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: activeFilterCount(draft) === 0 }}
+          disabled={activeFilterCount(draft) === 0}
+          hitSlop={8}
+          onPress={() => setDraft(DEFAULT_ATTENDEE_FILTER)}
+          style={activeFilterCount(draft) === 0 && styles.disabledAction}
+        >
+          <AppText color="accentText" variant="body">
+            Reset
+          </AppText>
+        </MotionPressable>
       }
       onClose={onClose}
       title="Filters"
       visible={visible}
     >
       <ScrollView keyboardShouldPersistTaps="handled">
-        <View style={{ padding: theme.layout.screenInsetH }}>
-          <Section compact title="Approval">
-            <OptionGroup
-              onSelect={(status) => setDraft({ ...draft, status })}
-              options={STATUS_FILTER_OPTIONS}
-              selected={draft.status}
-            />
-          </Section>
-
-          <Section compact title="Check-in">
-            <OptionGroup
-              onSelect={(checkIn) => setDraft({ ...draft, checkIn })}
-              options={CHECK_IN_FILTER_OPTIONS}
-              selected={draft.checkIn}
-            />
-          </Section>
-
+        <View style={{ paddingHorizontal: theme.layout.sheetInsetH }}>
           {guestlists.length > 1 ? (
             <Section compact title="Guestlist">
-              <ListRow
-                accessibilityRole="radio"
-                compact
-                left={<Icon name="apps-outline" size="sm" />}
-                onPress={() => setDraft({ ...draft, guestlistId: null })}
-                right={
-                  draft.guestlistId === null ? (
-                    <Icon color={theme.colors.accentText} name="checkmark" />
-                  ) : undefined
-                }
-                selected={draft.guestlistId === null}
-                separator
-                title="All guestlists"
-              />
               {guestlists.map((guestlist, index) => {
-                const selected = draft.guestlistId === guestlist.id;
+                const selected = draft.guestlistIds.includes(guestlist.id);
                 return (
                   <ListRow
                     accessibilityLabel={`${guestlist.name} guestlist`}
-                    accessibilityRole="radio"
-                    compact
+                    accessibilityRole="checkbox"
                     key={guestlist.id}
                     left={
                       <GuestlistMarker
@@ -154,8 +142,15 @@ export const AttendeeFilterSheet = ({
                       />
                     }
                     onPress={() =>
-                      setDraft({ ...draft, guestlistId: guestlist.id })
+                      setDraft({
+                        ...draft,
+                        guestlistIds: toggleGuestlist(
+                          draft.guestlistIds,
+                          guestlist.id,
+                        ),
+                      })
                     }
+                    plainTitle
                     right={
                       selected ? (
                         <Icon
@@ -164,7 +159,6 @@ export const AttendeeFilterSheet = ({
                         />
                       ) : undefined
                     }
-                    selected={selected}
                     separator={index < guestlists.length - 1}
                     title={guestlist.name}
                   />
@@ -173,13 +167,36 @@ export const AttendeeFilterSheet = ({
             </Section>
           ) : null}
 
-          <Section compact title="Online status">
-            <OptionGroup
-              onSelect={(delivery) => setDraft({ ...draft, delivery })}
-              options={DELIVERY_FILTER_OPTIONS}
-              selected={draft.delivery}
+          <Section compact title="Approval">
+            <SegmentedControl
+              accessibilityLabel="Approval filter"
+              onChange={(approval) => setDraft({ ...draft, approval })}
+              options={APPROVAL_FILTER_OPTIONS}
+              value={draft.approval}
             />
           </Section>
+
+          <Section compact title="Check-in">
+            <SegmentedControl
+              accessibilityLabel="Check-in filter"
+              onChange={(checkIn) => setDraft({ ...draft, checkIn })}
+              options={CHECK_IN_FILTER_OPTIONS}
+              value={draft.checkIn}
+            />
+          </Section>
+
+          <View
+            style={[styles.toggleRow, { borderTopColor: theme.colors.border }]}
+          >
+            <AppText variant="body">Needs attention</AppText>
+            <AppSwitch
+              accessibilityLabel="Only show attendees that need attention"
+              onValueChange={(needsAttention) =>
+                setDraft({ ...draft, needsAttention })
+              }
+              value={draft.needsAttention}
+            />
+          </View>
         </View>
       </ScrollView>
     </RunsheetSheet>
@@ -187,6 +204,12 @@ export const AttendeeFilterSheet = ({
 };
 
 const styles = StyleSheet.create({
-  footer: { flexDirection: "row", gap: 8 },
-  footerButton: { flex: 1 },
+  disabledAction: { opacity: 0.4 },
+  toggleRow: {
+    alignItems: "center",
+    borderTopWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 14,
+  },
 });

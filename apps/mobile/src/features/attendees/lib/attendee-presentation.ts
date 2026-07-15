@@ -69,20 +69,90 @@ export const rowSubtitle = (row: {
 };
 
 /**
- * Full metadata line for a list row: `DISPLAY-ID · Guestlist`, plus a
- * lifecycle suffix for non-approved attendees (approved shows nothing, keeping
- * the common case clean). Kept pure so the row stays a thin renderer.
+ * Full metadata line for a list row. Approved attendees read
+ * `DISPLAY-ID · Guestlist`; non-approved ones replace the guestlist with the
+ * state (`GST-47 · Pending approval`) — on the floor, the state is what the
+ * operator needs before the affiliation. Kept pure so the row stays thin.
  */
 export const rowMeta = (row: {
   displayId: string | null;
   guestlistName: string | null;
   status: AttendeeStatusValue;
-}): string => {
-  const base = rowSubtitle(row);
-  if (row.status === "PENDING") return `${base} · awaiting approval`;
-  if (row.status === "DECLINED") return `${base} · declined`;
-  return base;
+}): { text: string; tone: "neutral" | "pendingApproval" | "declined" } => {
+  const id = row.displayId ?? "New";
+  if (row.status === "PENDING") {
+    return { text: `${id} · Pending approval`, tone: "pendingApproval" };
+  }
+  if (row.status === "DECLINED") {
+    return { text: `${id} · Declined`, tone: "declined" };
+  }
+  return { text: rowSubtitle(row), tone: "neutral" };
 };
+
+/**
+ * The row's trailing check-in cell for the selected event date: the check-in
+ * time, "To go" for approved attendees still expected, a warning mark for
+ * declined ones, or nothing (pending / not attending — the meta line already
+ * carries the state).
+ */
+export type RowRightModel =
+  | { kind: "checkedIn"; time: string; pendingSync: boolean }
+  | { kind: "toGo" }
+  | { kind: "declined" }
+  | { kind: "none" };
+
+export const rowRightModel = (
+  row: Pick<
+    AttendeeListRowModel,
+    "checkedInAt" | "checkInPending" | "attendsSelectedDate" | "status"
+  >,
+  formatTime: (iso: string) => string,
+): RowRightModel => {
+  // An anyway-check-in stays visible even when the attendee isn't on this
+  // date's list or was later declined.
+  if (row.checkedInAt !== null) {
+    return {
+      kind: "checkedIn",
+      time: formatTime(row.checkedInAt),
+      pendingSync: row.checkInPending,
+    };
+  }
+  if (row.status === "DECLINED") return { kind: "declined" };
+  if (row.status === "APPROVED" && row.attendsSelectedDate) {
+    return { kind: "toGo" };
+  }
+  return { kind: "none" };
+};
+
+/**
+ * The line above the list. Unfiltered it reports the date's progress
+ * ("142 checked in · 34 remaining"); with a filter or search active it
+ * reports the result set instead ("34 results · 18 checked in").
+ */
+export const attendeeCountsLine = (args: {
+  filtered: boolean;
+  stats: { checkedIn: number; remaining: number };
+  resultCount: number;
+  resultCheckedIn: number;
+}): {
+  leadCount: number;
+  leadLabel: string;
+  tailCount: number;
+  tailLabel: string;
+} =>
+  args.filtered
+    ? {
+        leadCount: args.resultCount,
+        leadLabel: args.resultCount === 1 ? "result" : "results",
+        tailCount: args.resultCheckedIn,
+        tailLabel: "checked in",
+      }
+    : {
+        leadCount: args.stats.checkedIn,
+        leadLabel: "checked in",
+        tailCount: args.stats.remaining,
+        tailLabel: "remaining",
+      };
 
 /**
  * Scope of the pending-attendee decision, mirroring the dashboard's combined

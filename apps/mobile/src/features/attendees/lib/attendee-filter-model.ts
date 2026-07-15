@@ -1,34 +1,35 @@
 import type { AttendeeStatusValue } from "../attendee.types";
 
-export type StatusFilterValue = "all" | AttendeeStatusValue;
-export type CheckInFilterValue = "all" | "checked-in" | "not-checked-in";
-export type DeliveryFilterValue = "all" | "savedOnDevice" | "needsAttention";
+export type ApprovalFilterValue = "all" | AttendeeStatusValue;
+export type CheckInFilterValue = "all" | "checked-in" | "to-go";
 
 /**
  * Every attendee-list filter, all of them owned by the filter sheet. Search is
  * transient and deliberately not part of this model — it is never persisted.
+ * The check-in dimension is evaluated against the selected event date.
  */
 export type AttendeeFilterModel = {
-  status: StatusFilterValue;
+  /** Multi-select; empty means every guestlist. */
+  guestlistIds: readonly string[];
+  approval: ApprovalFilterValue;
   checkIn: CheckInFilterValue;
-  guestlistId: string | null;
-  delivery: DeliveryFilterValue;
+  needsAttention: boolean;
 };
 
 export const DEFAULT_ATTENDEE_FILTER: AttendeeFilterModel = {
-  status: "all",
+  guestlistIds: [],
+  approval: "all",
   checkIn: "all",
-  guestlistId: null,
-  delivery: "all",
+  needsAttention: false,
 };
 
 export type FilterOption<T> = { value: T; label: string };
 
-export const STATUS_FILTER_OPTIONS: readonly FilterOption<StatusFilterValue>[] =
+export const APPROVAL_FILTER_OPTIONS: readonly FilterOption<ApprovalFilterValue>[] =
   [
     { value: "all", label: "All" },
+    { value: "PENDING", label: "Pending" },
     { value: "APPROVED", label: "Approved" },
-    { value: "PENDING", label: "Awaiting approval" },
     { value: "DECLINED", label: "Declined" },
   ];
 
@@ -36,14 +37,7 @@ export const CHECK_IN_FILTER_OPTIONS: readonly FilterOption<CheckInFilterValue>[
   [
     { value: "all", label: "All" },
     { value: "checked-in", label: "Checked in" },
-    { value: "not-checked-in", label: "Not checked in" },
-  ];
-
-export const DELIVERY_FILTER_OPTIONS: readonly FilterOption<DeliveryFilterValue>[] =
-  [
-    { value: "all", label: "All" },
-    { value: "savedOnDevice", label: "Saved on this device" },
-    { value: "needsAttention", label: "Needs attention" },
+    { value: "to-go", label: "To go" },
   ];
 
 const labelOf = <T>(options: readonly FilterOption<T>[], value: T): string =>
@@ -55,10 +49,9 @@ const isOption = <T>(
 ): value is T => options.some((option) => option.value === value);
 
 /**
- * Safe parse of the persisted model. Filters live per event and survive a
- * relaunch, so an app upgrading mid-shift has to carry an old selection across
- * rather than silently widening the list: the legacy `status: "checked-in"`
- * and `pendingSyncOnly` fields map onto their own dimensions.
+ * Safe parse of the persisted model. Only the current shape is accepted —
+ * legacy saved filters (single guestlist, delivery radio) are discarded to the
+ * default rather than half-translated.
  */
 export const parseAttendeeFilter = (
   raw: string | null,
@@ -71,25 +64,22 @@ export const parseAttendeeFilter = (
     return DEFAULT_ATTENDEE_FILTER;
   }
 
-  const legacyCheckedIn = parsed.status === "checked-in";
+  const guestlistIds = Array.isArray(parsed.guestlistIds)
+    ? parsed.guestlistIds.filter(
+        (id): id is string => typeof id === "string" && id.length > 0,
+      )
+    : null;
+  if (guestlistIds === null) return DEFAULT_ATTENDEE_FILTER;
+
   return {
-    status:
-      !legacyCheckedIn && isOption(STATUS_FILTER_OPTIONS, parsed.status)
-        ? parsed.status
-        : "all",
-    checkIn: legacyCheckedIn
-      ? "checked-in"
-      : isOption(CHECK_IN_FILTER_OPTIONS, parsed.checkIn)
-        ? parsed.checkIn
-        : "all",
-    guestlistId:
-      typeof parsed.guestlistId === "string" ? parsed.guestlistId : null,
-    delivery:
-      parsed.pendingSyncOnly === true
-        ? "savedOnDevice"
-        : isOption(DELIVERY_FILTER_OPTIONS, parsed.delivery)
-          ? parsed.delivery
-          : "all",
+    guestlistIds,
+    approval: isOption(APPROVAL_FILTER_OPTIONS, parsed.approval)
+      ? parsed.approval
+      : "all",
+    checkIn: isOption(CHECK_IN_FILTER_OPTIONS, parsed.checkIn)
+      ? parsed.checkIn
+      : "all",
+    needsAttention: parsed.needsAttention === true,
   };
 };
 
@@ -98,34 +88,34 @@ export const serializeAttendeeFilter = (model: AttendeeFilterModel): string =>
 
 /** Every non-default dimension counts — the badge must not under-report. */
 export const activeFilterCount = (model: AttendeeFilterModel): number =>
-  (model.status === "all" ? 0 : 1) +
+  (model.guestlistIds.length > 0 ? 1 : 0) +
+  (model.approval === "all" ? 0 : 1) +
   (model.checkIn === "all" ? 0 : 1) +
-  (model.guestlistId ? 1 : 0) +
-  (model.delivery === "all" ? 0 : 1);
+  (model.needsAttention ? 1 : 0);
 
-/**
- * One-line recap under the search field ("Approved · Guests"), cleared as a
- * whole. Never a second scrolling row of chips.
- */
+/** Spoken recap for the filter button's accessibility label. */
 export const activeFilterSummary = (
   model: AttendeeFilterModel,
   guestlists: readonly { id: string; name: string }[],
 ): string | null => {
   const parts: string[] = [];
-  if (model.status !== "all") {
-    parts.push(labelOf(STATUS_FILTER_OPTIONS, model.status));
+  if (model.guestlistIds.length > 0) {
+    parts.push(
+      model.guestlistIds
+        .map(
+          (id) =>
+            guestlists.find((guestlist) => guestlist.id === id)?.name ??
+            "Guestlist",
+        )
+        .join(", "),
+    );
+  }
+  if (model.approval !== "all") {
+    parts.push(labelOf(APPROVAL_FILTER_OPTIONS, model.approval));
   }
   if (model.checkIn !== "all") {
     parts.push(labelOf(CHECK_IN_FILTER_OPTIONS, model.checkIn));
   }
-  if (model.guestlistId) {
-    parts.push(
-      guestlists.find((guestlist) => guestlist.id === model.guestlistId)
-        ?.name ?? "Guestlist",
-    );
-  }
-  if (model.delivery !== "all") {
-    parts.push(labelOf(DELIVERY_FILTER_OPTIONS, model.delivery));
-  }
+  if (model.needsAttention) parts.push("Needs attention");
   return parts.length > 0 ? parts.join(" · ") : null;
 };

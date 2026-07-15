@@ -1,10 +1,5 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import {
-  Stack,
-  useLocalSearchParams,
-  useRouter,
-  useScrollToTop,
-} from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { memo, useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -14,7 +9,6 @@ import {
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
-import { useAuth } from "@/auth/auth-provider";
 import { useLocalQuery } from "@/db/use-local-query";
 import type { AttendeeListRowModel } from "@/features/attendees/attendee.types";
 import { AttendeeFilterSheet } from "@/features/attendees/components/attendee-filter-sheet";
@@ -24,18 +18,25 @@ import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestli
 import {
   activeFilterCount,
   activeFilterSummary,
-  DEFAULT_ATTENDEE_FILTER,
 } from "@/features/attendees/lib/attendee-filter-model";
-import { countAttendeesByEvent } from "@/features/attendees/repositories/attendee-repository";
-import { EventSelector } from "@/features/events/components/event-selector";
+import { attendeeCountsLine } from "@/features/attendees/lib/attendee-presentation";
+import {
+  type CheckInStats,
+  countCheckInsByDate,
+  countCheckInStats,
+} from "@/features/attendees/repositories/attendee-repository";
+import { EventDateSelector } from "@/features/events/components/event-date-selector";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
+import { useSelectedEventDate } from "@/features/events/hooks/use-selected-event-date";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
+import { useAuth } from "@/auth/auth-provider";
 import { userMessage } from "@/lib/app-error";
 import { SyncBanner } from "@/sync/sync-banner";
 import { runSync } from "@/sync/sync-coordinator";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
+import { Fab } from "@/ui/fab";
 import { IconButton } from "@/ui/icon-button";
 import { motion } from "@/ui/motion";
 import { Screen } from "@/ui/screen";
@@ -57,32 +58,54 @@ ListEmpty.displayName = "ListEmpty";
 // Stable reference — FlashList v2 is sensitive to prop identity.
 const keyExtractor = (item: AttendeeListRowModel) => item.localId;
 
+const EMPTY_STATS: CheckInStats = { checkedIn: 0, remaining: 0 };
+
 // Expo Router requires default exports for route files.
 export default function AttendeesScreen() {
   const { theme } = useTheme();
   const router = useRouter();
   const { state } = useAuth();
   const { workspace } = useActiveWorkspace();
-  const { events, activeEvent, selectEvent } = useActiveEvent();
+  const { activeEvent } = useActiveEvent();
   const guestlists = useEventGuestlists(activeEvent?.id ?? null);
-  const list = useAttendeesList(workspace?.id ?? null, activeEvent?.id ?? null);
+  const dateContext = useSelectedEventDate(activeEvent);
+  const list = useAttendeesList(
+    workspace?.id ?? null,
+    activeEvent?.id ?? null,
+    dateContext.selectedDateId,
+  );
   const syncStatus = useSyncStatus();
   const [manualRefreshing, setManualRefreshing] = useState(false);
   const { notice } = useLocalSearchParams<{ notice?: string }>();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  // Re-tapping the Attendees tab (or the iOS status bar) scrolls back to top.
   const listRef = useRef<FlashListRef<AttendeeListRowModel>>(null);
-  useScrollToTop(listRef);
 
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
-  const attendeeCounts = useLocalQuery<ReadonlyMap<string, number>>(
+  const eventId = activeEvent?.id ?? null;
+  const workspaceId = workspace?.id ?? null;
+  const timezone = activeEvent?.timezone ?? "UTC";
+
+  const statsQuery = useLocalQuery(
     (db) =>
-      workspace
-        ? countAttendeesByEvent(db, workspace.id)
-        : new Map<string, number>(),
-    [workspace?.id],
-    events.map((event): `attendees:${string}` => `attendees:${event.id}`),
+      workspaceId && eventId
+        ? countCheckInStats(db, {
+            workspaceId,
+            eventId,
+            selectedDateId: dateContext.selectedDateId,
+          })
+        : EMPTY_STATS,
+    [workspaceId, eventId, dateContext.selectedDateId],
+    eventId ? [`attendees:${eventId}`] : [],
   );
+  const dateCountsQuery = useLocalQuery(
+    (db) =>
+      workspaceId && eventId
+        ? countCheckInsByDate(db, { workspaceId, eventId })
+        : new Map<string, number>(),
+    [workspaceId, eventId],
+    eventId ? [`attendees:${eventId}`] : [],
+  );
+
   const canCreate =
     activeEvent?.permissions.includes("attendee.create") ?? false;
   const filterCount = activeFilterCount(list.filter);
@@ -98,7 +121,7 @@ export default function AttendeesScreen() {
         ? "No matches"
         : "No attendees yet";
   const emptyDetail = !activeEvent
-    ? "Choose an event above to load its guestlists."
+    ? "Choose an event under Account to load its guestlists."
     : activeEvent.lastSyncAt === null
       ? syncStatus.deviceOnline
         ? "Check for updates to download this event for offline use."
@@ -145,172 +168,173 @@ export default function AttendeesScreen() {
         connected={connected}
         onPress={openDetail}
         row={item}
+        timezone={timezone}
       />
     ),
-    [openDetail, connected],
+    [openDetail, connected, timezone],
   );
 
+  const rows = list.rows;
+  const counts = attendeeCountsLine({
+    filtered: hasFilters,
+    stats: statsQuery.data ?? EMPTY_STATS,
+    resultCount: rows?.length ?? 0,
+    resultCheckedIn:
+      rows?.filter((row) => row.checkedInAt !== null).length ?? 0,
+  });
+
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: "Attendees",
-          headerTitle: () => (
-            <Pressable
-              accessibilityLabel="Attendees, tap to scroll to top"
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={scrollToTop}
-            >
-              <AppText color="text" variant="navTitle">
-                Attendees
-              </AppText>
-            </Pressable>
-          ),
-          ...(canCreate
-            ? {
-                headerRight: () => (
-                  <IconButton
-                    accessibilityLabel="Add attendee"
-                    icon="add"
-                    onPress={() => router.push("/attendees/create")}
-                  />
-                ),
-              }
-            : {}),
-        }}
-      />
-      <Screen padded={false}>
-        <SyncBanner />
-        {notice ? (
-          <Animated.View
-            accessibilityLiveRegion="polite"
-            entering={motion.settleIn}
-            style={[
-              styles.notice,
-              { backgroundColor: theme.colors.subtleSurface },
-            ]}
+    <Screen edges={["top", "left", "right"]} padded={false}>
+      <SyncBanner />
+      {notice ? (
+        <Animated.View
+          accessibilityLiveRegion="polite"
+          entering={motion.settleIn}
+          style={[
+            styles.notice,
+            { backgroundColor: theme.colors.subtleSurface },
+          ]}
+        >
+          <AppText color="secondaryText">{notice}</AppText>
+        </Animated.View>
+      ) : null}
+      <View style={styles.header}>
+        <View style={styles.titleRow}>
+          <Pressable
+            accessibilityLabel={`${activeEvent?.name ?? "Attendees"}, tap to scroll to top`}
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={scrollToTop}
+            style={styles.titleSlot}
           >
-            <AppText color="secondaryText">{notice}</AppText>
-          </Animated.View>
-        ) : null}
-        <View style={styles.controls}>
-          <View style={styles.toolbarRow}>
-            <View style={styles.eventSlot}>
-              <EventSelector
-                activeEvent={activeEvent}
-                attendeeCounts={
-                  attendeeCounts.data ?? new Map<string, number>()
-                }
-                events={events}
-                onRefresh={onManualRefresh}
-                onSelect={selectEvent}
-                refreshing={refreshing}
-              />
-            </View>
-            <IconButton
-              accessibilityLabel={
-                filterCount > 0 ? `Filters, ${filterCount} active` : "Filters"
-              }
-              badge={filterCount}
-              icon="options-outline"
-              onPress={() => setFiltersOpen(true)}
+            <AppText numberOfLines={1} variant="largeTitle">
+              {activeEvent?.name ?? "Attendees"}
+            </AppText>
+          </Pressable>
+          <IconButton
+            accessibilityLabel="Account"
+            icon="person-outline"
+            onPress={() => router.push("/account")}
+          />
+        </View>
+        <EventDateSelector
+          countsByDate={dateCountsQuery.data ?? new Map<string, number>()}
+          dates={dateContext.dates}
+          onSelect={dateContext.setSelectedDateId}
+          selectedDateId={dateContext.selectedDateId}
+          timezone={timezone}
+        />
+        <View style={styles.searchRow}>
+          <View style={styles.searchSlot}>
+            <SearchField
+              accessibilityLabel="Search attendees"
+              onChangeText={list.setSearch}
+              placeholder="Search attendees"
+              value={list.search}
             />
           </View>
-          <SearchField
-            accessibilityLabel="Search attendees"
-            onChangeText={list.setSearch}
-            placeholder="Search name, email, ID"
-            value={list.search}
+          <IconButton
+            accessibilityLabel={
+              filterSummary
+                ? `Filters, ${filterCount} active: ${filterSummary}`
+                : "Filters"
+            }
+            badge={filterCount}
+            icon="options-outline"
+            onPress={() => setFiltersOpen(true)}
           />
-          {filterSummary ? (
-            <View style={styles.summaryRow}>
-              <AppText
-                color="secondaryText"
-                numberOfLines={1}
-                style={styles.summaryText}
-                variant="caption"
-              >
-                {filterSummary}
-              </AppText>
-              <Pressable
-                accessibilityLabel="Clear all filters"
-                accessibilityRole="button"
-                hitSlop={12}
-                onPress={() => list.setFilter(DEFAULT_ATTENDEE_FILTER)}
-              >
-                <AppText color="accentText" variant="caption">
-                  Clear
-                </AppText>
-              </Pressable>
-            </View>
-          ) : null}
         </View>
-        {list.error ? (
-          <Animated.View entering={motion.fadeIn} style={styles.emptyState}>
-            <AppText color="destructive">{userMessage(list.error)}</AppText>
-            <View style={styles.retry}>
-              <Button
-                label="Try again"
-                onPress={onManualRefresh}
-                variant="secondary"
-              />
-            </View>
-          </Animated.View>
-        ) : list.rows === undefined ? (
-          <Animated.View
-            accessibilityLabel="Loading attendees"
-            accessibilityRole="progressbar"
-            entering={motion.fadeIn}
-            style={styles.emptyState}
-          >
-            <ActivityIndicator color={theme.colors.accentText} />
-          </Animated.View>
-        ) : (
-          <Animated.View entering={motion.fadeIn} style={styles.list}>
-            <FlashList
-              data={list.rows}
-              keyExtractor={keyExtractor}
-              ref={listRef}
-              ListEmptyComponent={
-                <ListEmpty detail={emptyDetail} title={emptyTitle} />
-              }
-              refreshControl={
-                <RefreshControl
-                  colors={[theme.colors.accent]}
-                  onRefresh={onManualRefresh}
-                  progressBackgroundColor={theme.colors.elevatedSurface}
-                  refreshing={refreshing}
-                  tintColor={theme.colors.accentText}
-                  title={refreshing ? "Syncing…" : "Pull to sync"}
-                  titleColor={theme.colors.secondaryText}
-                />
-              }
-              renderItem={renderRow}
+        {activeEvent && activeEvent.lastSyncAt !== null ? (
+          <View accessible style={styles.countsRow}>
+            <AppText color="secondaryText" variant="secondaryBody">
+              <AppText variant="bodyEmphasis">{`${counts.leadCount} `}</AppText>
+              {`${counts.leadLabel} · `}
+              <AppText variant="bodyEmphasis">{`${counts.tailCount} `}</AppText>
+              {counts.tailLabel}
+            </AppText>
+          </View>
+        ) : null}
+      </View>
+      {list.error ? (
+        <Animated.View entering={motion.fadeIn} style={styles.emptyState}>
+          <AppText color="destructive">{userMessage(list.error)}</AppText>
+          <View style={styles.retry}>
+            <Button
+              label="Try again"
+              onPress={onManualRefresh}
+              variant="secondary"
             />
-          </Animated.View>
-        )}
-      </Screen>
+          </View>
+        </Animated.View>
+      ) : rows === undefined ? (
+        <Animated.View
+          accessibilityLabel="Loading attendees"
+          accessibilityRole="progressbar"
+          entering={motion.fadeIn}
+          style={styles.emptyState}
+        >
+          <ActivityIndicator color={theme.colors.accentText} />
+        </Animated.View>
+      ) : (
+        <Animated.View entering={motion.fadeIn} style={styles.list}>
+          <FlashList
+            data={rows}
+            keyExtractor={keyExtractor}
+            ref={listRef}
+            ListEmptyComponent={
+              <ListEmpty detail={emptyDetail} title={emptyTitle} />
+            }
+            refreshControl={
+              <RefreshControl
+                colors={[theme.colors.accent]}
+                onRefresh={onManualRefresh}
+                progressBackgroundColor={theme.colors.elevatedSurface}
+                refreshing={refreshing}
+                tintColor={theme.colors.accentText}
+                title={refreshing ? "Syncing…" : "Pull to sync"}
+                titleColor={theme.colors.secondaryText}
+              />
+            }
+            renderItem={renderRow}
+          />
+        </Animated.View>
+      )}
+      {canCreate ? (
+        <Fab
+          accessibilityLabel="Add attendee"
+          onPress={() => router.push("/attendees/create")}
+        />
+      ) : null}
       <AttendeeFilterSheet
+        eventId={eventId}
         filter={list.filter}
         guestlists={guestlists}
         onApply={list.setFilter}
         onClose={() => setFiltersOpen(false)}
+        search={list.search}
+        selectedDateId={dateContext.selectedDateId}
         visible={filtersOpen}
+        workspaceId={workspaceId}
       />
-    </>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  controls: { gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
+  countsRow: { paddingBottom: 4 },
   emptyDetail: { marginTop: 4, textAlign: "center" },
   emptyState: { alignItems: "center", padding: 40 },
-  eventSlot: { flex: 1 },
+  header: { gap: 12, paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 },
   list: { flex: 1 },
   notice: { paddingHorizontal: 16, paddingVertical: 10 },
   retry: { marginTop: 12 },
-  summaryRow: { alignItems: "center", flexDirection: "row", gap: 12 },
-  summaryText: { flex: 1 },
-  toolbarRow: { alignItems: "center", flexDirection: "row", gap: 8 },
+  searchRow: { alignItems: "center", flexDirection: "row", gap: 8 },
+  searchSlot: { flex: 1 },
+  titleRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "space-between",
+  },
+  titleSlot: { flex: 1 },
 });

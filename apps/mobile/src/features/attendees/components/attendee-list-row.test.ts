@@ -10,10 +10,9 @@ const row: AttendeeListRowModel = {
   guestlistName: "VIP",
   guestlistColor: null,
   status: "APPROVED",
-  checkedIn: false,
-  remarkCount: 0,
-  assignedCount: 0,
-  issuedCount: 0,
+  checkedInAt: null,
+  checkInPending: false,
+  attendsSelectedDate: true,
   syncStatus: "synced",
   deletedRemotely: false,
 };
@@ -22,22 +21,33 @@ describe("attendeeListRowPropsEqual", () => {
   it("ignores object identity but detects a rendered scalar change", () => {
     const onPress = vi.fn();
     const connected = true;
+    const timezone = "Europe/Brussels";
     expect(
       attendeeListRowPropsEqual(
-        { row, connected, onPress },
-        { row: { ...row }, connected, onPress },
+        { row, connected, timezone, onPress },
+        { row: { ...row }, connected, timezone, onPress },
       ),
     ).toBe(true);
     expect(
       attendeeListRowPropsEqual(
-        { row, connected, onPress },
-        { row: { ...row, checkedIn: true }, connected, onPress },
+        { row, connected, timezone, onPress },
+        {
+          row: { ...row, checkedInAt: "2026-07-12T07:05:00Z" },
+          connected,
+          timezone,
+          onPress,
+        },
       ),
     ).toBe(false);
     expect(
       attendeeListRowPropsEqual(
-        { row, connected, onPress },
-        { row: { ...row, issuedCount: 1 }, connected, onPress },
+        { row, connected, timezone, onPress },
+        {
+          row: { ...row, attendsSelectedDate: false },
+          connected,
+          timezone,
+          onPress,
+        },
       ),
     ).toBe(false);
   });
@@ -46,8 +56,8 @@ describe("attendeeListRowPropsEqual", () => {
     const onPress = vi.fn();
     expect(
       attendeeListRowPropsEqual(
-        { row, connected: true, onPress },
-        { row, connected: false, onPress },
+        { row, connected: true, timezone: "UTC", onPress },
+        { row, connected: false, timezone: "UTC", onPress },
       ),
     ).toBe(false);
   });

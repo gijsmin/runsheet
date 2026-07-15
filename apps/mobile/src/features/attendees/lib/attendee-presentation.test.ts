@@ -5,7 +5,9 @@ import {
   checkInPanelModel,
   deliveryState,
   deriveLifecycleStage,
+  attendeeCountsLine,
   rowMeta,
+  rowRightModel,
   rowSubtitle,
 } from "./attendee-presentation";
 
@@ -350,15 +352,92 @@ describe("rowSubtitle", () => {
 });
 
 describe("rowMeta", () => {
-  it("appends a lifecycle suffix only for non-approved attendees", () => {
+  it("shows guestlist for approved, state for everyone else", () => {
     expect(
       rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "APPROVED" }),
-    ).toBe("VIP-1 · VIP");
+    ).toEqual({ text: "VIP-1 \u00b7 VIP", tone: "neutral" });
     expect(
       rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "PENDING" }),
-    ).toBe("VIP-1 · VIP · awaiting approval");
+    ).toEqual({ text: "VIP-1 \u00b7 Pending approval", tone: "pendingApproval" });
     expect(
       rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "DECLINED" }),
-    ).toBe("VIP-1 · VIP · declined");
+    ).toEqual({ text: "VIP-1 \u00b7 Declined", tone: "declined" });
+    expect(
+      rowMeta({ displayId: null, guestlistName: "VIP", status: "PENDING" }).text,
+    ).toBe("New \u00b7 Pending approval");
+  });
+});
+
+describe("rowRightModel", () => {
+  const fmt = (iso: string) => iso.slice(11, 16);
+  const base = {
+    checkedInAt: null,
+    checkInPending: false,
+    attendsSelectedDate: true,
+    status: "APPROVED",
+  } as const;
+
+  it("shows the check-in time, keeping anyway-check-ins visible", () => {
+    expect(
+      rowRightModel(
+        { ...base, checkedInAt: "2026-07-12T07:05:00Z", checkInPending: true },
+        fmt,
+      ),
+    ).toEqual({ kind: "checkedIn", time: "07:05", pendingSync: true });
+    expect(
+      rowRightModel(
+        {
+          ...base,
+          status: "DECLINED",
+          attendsSelectedDate: false,
+          checkedInAt: "2026-07-12T07:05:00Z",
+        },
+        fmt,
+      ).kind,
+    ).toBe("checkedIn");
+  });
+
+  it("marks approved attendees on this date as to go", () => {
+    expect(rowRightModel(base, fmt)).toEqual({ kind: "toGo" });
+    expect(rowRightModel({ ...base, attendsSelectedDate: false }, fmt)).toEqual(
+      { kind: "none" },
+    );
+    expect(rowRightModel({ ...base, status: "PENDING" }, fmt)).toEqual({
+      kind: "none",
+    });
+    expect(rowRightModel({ ...base, status: "DECLINED" }, fmt)).toEqual({
+      kind: "declined",
+    });
+  });
+});
+
+describe("attendeeCountsLine", () => {
+  it("reports date progress unfiltered and result counts when filtered", () => {
+    expect(
+      attendeeCountsLine({
+        filtered: false,
+        stats: { checkedIn: 142, remaining: 34 },
+        resultCount: 0,
+        resultCheckedIn: 0,
+      }),
+    ).toEqual({
+      leadCount: 142,
+      leadLabel: "checked in",
+      tailCount: 34,
+      tailLabel: "remaining",
+    });
+    expect(
+      attendeeCountsLine({
+        filtered: true,
+        stats: { checkedIn: 142, remaining: 34 },
+        resultCount: 34,
+        resultCheckedIn: 18,
+      }),
+    ).toEqual({
+      leadCount: 34,
+      leadLabel: "results",
+      tailCount: 18,
+      tailLabel: "checked in",
+    });
   });
 });

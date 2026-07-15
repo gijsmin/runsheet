@@ -93,6 +93,7 @@ describe("5,000-attendee local performance", () => {
       listAttendees(db, {
         workspaceId: "ws-1",
         eventId: "ev-1",
+        selectedDateId: null,
         ...(index % 2 === 0 ? { search: `attendee ${index}` } : {}),
       });
       durations.push(performance.now() - start);

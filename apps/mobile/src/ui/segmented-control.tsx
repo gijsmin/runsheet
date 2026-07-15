@@ -31,8 +31,7 @@ export const SegmentedControl = <T extends string>({
         styles.container,
         {
           backgroundColor: theme.colors.subtleSurface,
-          borderColor: theme.colors.border,
-          borderRadius: theme.radius.md,
+          borderRadius: theme.radius.lg,
         },
       ]}
     >
@@ -49,14 +48,13 @@ export const SegmentedControl = <T extends string>({
             style={[
               styles.segment,
               {
-                borderRadius: theme.radius.sm,
-                minHeight: theme.controlHeight.sm - 8,
+                borderRadius: theme.radius.md,
+                minHeight: theme.controlHeight.sm,
               },
-              selected && {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.strongBorder,
-                borderWidth: StyleSheet.hairlineWidth,
-              },
+              selected && [
+                styles.selectedSegment,
+                { backgroundColor: theme.colors.surface },
+              ],
             ]}
           >
             <Text
@@ -64,7 +62,7 @@ export const SegmentedControl = <T extends string>({
                 color: selected
                   ? theme.colors.text
                   : theme.colors.secondaryText,
-                fontSize: theme.fontSize.caption,
+                fontSize: theme.fontSize.body,
                 fontWeight: selected ? "600" : "400",
               }}
             >
@@ -79,7 +77,6 @@ export const SegmentedControl = <T extends string>({
 
 const styles = StyleSheet.create({
   container: {
-    borderWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: 2,
     padding: 3,
@@ -89,5 +86,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     paddingVertical: 6,
+  },
+  selectedSegment: {
+    elevation: 2,
+    shadowColor: "#000000",
+    shadowOffset: { height: 1, width: 0 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
   },
 });

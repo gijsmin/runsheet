@@ -20,14 +20,14 @@ const filter = (
 describe("activeFilterCount", () => {
   it("counts every dimension, so the badge never under-reports", () => {
     expect(activeFilterCount(DEFAULT_ATTENDEE_FILTER)).toBe(0);
-    expect(activeFilterCount(filter({ status: "APPROVED" }))).toBe(1);
+    expect(activeFilterCount(filter({ approval: "APPROVED" }))).toBe(1);
     expect(
       activeFilterCount(
         filter({
-          status: "APPROVED",
-          checkIn: "not-checked-in",
-          guestlistId: "gl-1",
-          delivery: "needsAttention",
+          approval: "APPROVED",
+          checkIn: "to-go",
+          guestlistIds: ["gl-1", "gl-2"],
+          needsAttention: true,
         }),
       ),
     ).toBe(4);
@@ -39,18 +39,18 @@ describe("activeFilterSummary", () => {
     expect(activeFilterSummary(DEFAULT_ATTENDEE_FILTER, guestlists)).toBeNull();
     expect(
       activeFilterSummary(
-        filter({ status: "APPROVED", guestlistId: "gl-1" }),
+        filter({ approval: "APPROVED", guestlistIds: ["gl-1"] }),
         guestlists,
       ),
-    ).toBe("Approved · Guests");
+    ).toBe("Guests · Approved");
     expect(
-      activeFilterSummary(filter({ delivery: "needsAttention" }), guestlists),
+      activeFilterSummary(filter({ needsAttention: true }), guestlists),
     ).toBe("Needs attention");
   });
 
   it("survives a guestlist that is no longer downloaded", () => {
     expect(
-      activeFilterSummary(filter({ guestlistId: "gone" }), guestlists),
+      activeFilterSummary(filter({ guestlistIds: ["gone"] }), guestlists),
     ).toBe("Guestlist");
   });
 });
@@ -58,37 +58,36 @@ describe("activeFilterSummary", () => {
 describe("parseAttendeeFilter", () => {
   it("round-trips, and falls back to the default on anything malformed", () => {
     const model = filter({
-      status: "DECLINED",
+      approval: "DECLINED",
       checkIn: "checked-in",
-      guestlistId: "gl-2",
-      delivery: "savedOnDevice",
+      guestlistIds: ["gl-2", "gl-1"],
+      needsAttention: true,
     });
     expect(parseAttendeeFilter(serializeAttendeeFilter(model))).toEqual(model);
     expect(parseAttendeeFilter(null)).toEqual(DEFAULT_ATTENDEE_FILTER);
     expect(parseAttendeeFilter("{not json")).toEqual(DEFAULT_ATTENDEE_FILTER);
     expect(
-      parseAttendeeFilter(JSON.stringify({ status: "bogus", checkIn: 3 })),
+      parseAttendeeFilter(JSON.stringify({ approval: "bogus", checkIn: 3 })),
     ).toEqual(DEFAULT_ATTENDEE_FILTER);
   });
 
-  it("carries a filter persisted by the previous model across the upgrade", () => {
-    // Filters survive a relaunch, per event. Silently widening the roster on an
-    // app update would be worse than any parse error.
+  it("discards filters persisted by the previous model shapes", () => {
+    // The old single-guestlist / delivery-radio shape has no faithful mapping
+    // onto the multi-select model — dropping to the default beats guessing.
     expect(
       parseAttendeeFilter(
         JSON.stringify({ status: "checked-in", pendingSyncOnly: true }),
       ),
-    ).toEqual(
-      filter({
-        status: "all",
-        checkIn: "checked-in",
-        delivery: "savedOnDevice",
-      }),
-    );
+    ).toEqual(DEFAULT_ATTENDEE_FILTER);
     expect(
       parseAttendeeFilter(
-        JSON.stringify({ status: "APPROVED", guestlistId: "gl-1" }),
+        JSON.stringify({
+          status: "APPROVED",
+          checkIn: "all",
+          guestlistId: "gl-1",
+          delivery: "all",
+        }),
       ),
-    ).toEqual(filter({ status: "APPROVED", guestlistId: "gl-1" }));
+    ).toEqual(DEFAULT_ATTENDEE_FILTER);
   });
 });
