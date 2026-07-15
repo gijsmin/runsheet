@@ -108,8 +108,8 @@ A user action = one SQLite transaction: validate (shared
 operation with a fresh `clientOperationId`. The full operation set:
 `ATTENDEE_CREATE | ATTENDEE_UPDATE | ATTENDEE_RESTORE | ATTENDEE_APPROVE |
 ATTENDEE_DECLINE | CHECK_IN | CHECK_IN_UNDO | ITEM_ASSIGN | ITEM_REMOVE |
-ITEM_APPROVE | ITEM_DECLINE | ITEM_ISSUE | ITEM_UNDO_ISSUE | REMARK_CREATE |
-REMARK_UPDATE`. A partial-unique index on active operation
+ITEM_APPROVE | ITEM_DECLINE | ITEM_REVOKE | ITEM_ISSUE | ITEM_UNDO_ISSUE |
+REMARK_CREATE | REMARK_UPDATE`. A partial-unique index on active operation
 keys is the durable double-tap guard; item and remark operations key on the
 grouped row / individual remark, so a burst of taps coalesces into one send.
 Edits coalesce only into a
@@ -131,9 +131,13 @@ with `item.approve` and pending units present it resolves those units in the
 same server transaction, the footer caption names the exact scope, and the
 decision's own unit marks are released on its ack. Quantity is a plan over
 unit rows — an increase reactivates declined-then-revoked units (oldest
-first, an approval) before assigning fresh ones; a decrease cancels unsent
-units first, then removes unissued server rows newest-first, floored at the
-issued count. Issuing uses the plural batch mutations (they skip ineligible
+first, an approval) before assigning fresh ones; a decrease drops the
+least-committed units first: unsent placeholders cancel locally, synced
+pending requests are removed, and approved units are revoked oldest-first
+(`ITEM_REVOKE`, `item.approve` — the dashboard's approved-quantity rule).
+`quantityFloor` holds issued units always and approved units for operators
+without `item.approve`; the sheet copy names whichever lock applies.
+Issuing uses the plural batch mutations (they skip ineligible
 rows, making blind replays convergent); "Approve & issue" and "Issue all"
 are client compositions of the same operations, exactly like the dashboard
 check-in page. Only server-acknowledged units are issuable — a unit assigned
@@ -224,7 +228,10 @@ rules anchored on the server version:
 Resolution is explicit: *Keep local* rebases and requeues with the original
 idempotency key; *Use server* discards only conflicting fields and retains
 unaffected edits. Check-in is idempotent by operation id and undo always
-targets a specific (check-in, event date) — never a blind toggle. Remote
+targets a specific (check-in, event date) — never a blind toggle. The panel
+renders the union of attended and checked-in dates, so a "check in anyway"
+on a non-attended same-event date (offered behind an explicit warning sheet,
+the dashboard's walk-up path) stays visible and undoable. Remote
 deletion is authoritative; pending work becomes a `__deleted__` conflict
 whose only recovery is explicitly discarding the local edit.
 
@@ -319,10 +326,6 @@ non-production Sentry project.
 
 - `mutation_receipts` pruning (retention) — backend follow-up.
 - Remark deletion stays a dashboard workflow (mobile composes and edits).
-- Quantity decrease removes units (`removeAssignedItem`, `item.assign`)
-  rather than revoking them like the dashboard's approved-quantity control
-  (`item.approve`) — the door role can undo its own adds; full review
-  semantics live on the dashboard.
 - Related-attendee links are read-only on mobile (no add/edit/remove).
 - Password-reset emails link to the dashboard origin; the app registers
   `runsheet://reset-password?token=…`. Universal links (AASA / Android App

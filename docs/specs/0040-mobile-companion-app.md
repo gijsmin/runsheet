@@ -19,9 +19,11 @@ focused, local-first tool.
   out of scope; owner reconciliation is required.
 - `docs/domains/attendees.md` and `docs/domains/check-in.md` — attendee and
   check-in lifecycle/permission rules.
-- `docs/domains/items.md` — assigned-item lifecycle and atomic quantity
-  reconciliation. The current client-side quantity flow does not yet implement
-  its canonical decrease rule.
+- `docs/domains/items.md` — assigned-item lifecycle and quantity
+  reconciliation. Mobile implements its decrease rule (revoke oldest-unissued
+  approved units, issued-count floor) via the same client composition the
+  dashboard performs; the doc was amended to describe per-mutation atomicity
+  plus client composition rather than a single server-side operation.
 - `docs/domains/activity.md` — activity naming and metadata safety.
 - `docs/architecture/mobile-app.md` — implementation architecture and native
   acceptance checklist.
@@ -45,15 +47,19 @@ focused, local-first tool.
   SecureStore key and confirmed recovery instead of silent deletion.
 - Screens: login / forgot / reset password (deep link
   `runsheet://reset-password`), workspace selection + switching, attendee
-  tab (FlashList from SQLite, offline search, filters, event selector,
-  detail with per-date check-in + undo, create, edit), account tab
-  (identity, appearance System/Light/Dark, sync screen, guarded logout).
+  tab (FlashList from SQLite, offline search, filters, item-progress and
+  remark-count row indicators, event selector, detail with per-date check-in
+  + undo and "check in anyway" for non-attended same-event dates behind an
+  explicit warning sheet, create, edit), account tab (identity, appearance
+  System/Light/Dark, sync screen, guarded logout).
 - Event-floor workflow on attendee detail (dashboard check-in parity,
   detail order Check-in → Items → Remarks → Related → Custom fields →
   Contact): attendee approve/decline with the dashboard's combined
   `includeItems` scope (explicit caption, decline confirm); the full item
   workflow — catalog-gated Add sheet ("extra item" = the plain assign, as on
-  the dashboard), reactivation-aware quantity, per-group approve/decline
+  the dashboard), reactivation-aware quantity with revoke-based decrease
+  (`ITEM_REVOKE`, oldest-unissued first, issued floor, `item.approve` — the
+  dashboard's approved-quantity rule), per-group approve/decline
   (suppressed while the attendee decision owns review), issue/undo with
   stepper, Approve & issue, Issue all; remarks (view/compose/edit,
   `attendee.remarks.*`, replay-safe create via clientOperationId); read-only
@@ -105,9 +111,30 @@ claim is made until that evidence exists.
 
 - **Blocked on product owner:** amend `docs/product/mvp.md` to include this
   native/offline surface, or defer/remove the branch scope.
-- **Blocked on item-domain decision:** implement the canonical server-atomic
-  approved-quantity reconciliation from `docs/domains/items.md`, or explicitly
-  amend that domain rule. Client-side remove-newest behavior cannot be called
-  dashboard parity while the conflict remains.
-- **Blocked on acceptance ownership:** create the required `docs/tasks/0040-*`
-  acceptance artifact and assign the native iOS/Android handoff evidence.
+- **Resolved (item-domain decision):** mobile mirrors the dashboard's
+  composition — decrease revokes oldest-unissued approved units
+  (`ITEM_REVOKE`, `item.approve`) with the issued-count floor;
+  `removeAssignedItem` gained the server-side issued guard; revoke/restore
+  accept `clientOperationId`. `docs/domains/items.md` was amended to describe
+  per-mutation atomicity plus client composition (invariants unchanged). A
+  single server-atomic reconcile mutation remains a possible later refactor,
+  not a parity gap.
+- **Blocked on device evidence:** execute the runtime matrix in
+  `docs/tasks/0040-mobile-companion-app/01-acceptance-and-device-verification.md`
+  on an Xcode/Android-equipped machine (host-side gates are recorded there
+  and green).
+
+## Divergences by design (vs the dashboard check-in surface)
+
+- Approve → check-in is two explicit taps with a scope caption, not the
+  dashboard's silent attendee-only "Approve & check in" (approval instantly
+  unlocks check-in locally, so no round trip separates the taps).
+- No "active operational date": every attended (or checked-in) date renders
+  its own row with its own action; "check in anyway" offers the remaining
+  same-event dates behind a warning sheet.
+- No revoked-rows list: an optimistic revoke drops the row's count (revoked
+  units stay reactivation candidates), where the dashboard shows revoked
+  chips on its queue surface.
+- The dashboard's in-memory session activity strip is not replicated; the
+  persisted activity log remains a dashboard surface (`attendee.activity.view`).
+- Remark deletion and related-attendee editing stay dashboard workflows.

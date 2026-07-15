@@ -487,17 +487,23 @@ Item-definition permissions introduced by `0027`:
 - item.restore
 - item.reorder
 
-Reserved for future assigned-item, download, check-in, and portal specs:
+Implemented by the assigned-item and check-in specs (0032/0035):
 
-- item.assign
-- item.request
-- item.approve
-- item.decline
-- item.revoke
-- item.issue
+- item.assign — assign and remove assigned items (incl. the check-in
+  surface's "extra item", which is the plain assign)
+- item.approve — the whole review lifecycle: approve, decline, revoke,
+  restore, and quantity reduction of assigned items
+- item.issue — issue and undo-issue
+
+Reserved for future download and portal specs:
+
 - item.download
 - item.activity.view
-- item.extra.add
+
+The finer-grained names once sketched here (`item.request`, `item.decline`,
+`item.revoke`, `item.extra.add`) were collapsed into `item.approve` /
+`item.assign` when 0032 landed and are not part of the implemented catalog
+(`packages/auth/src/permissions/permissions.constants.ts`).
 
 Hard delete (`event.delete`, `partner.delete`, `guestlist.delete`, `attendee.delete`, `item.delete`) is not an MVP product permission. Hard delete is administrative cleanup only.
 
@@ -524,15 +530,17 @@ Reserved for future approval-mode specs.
 - approval.items.manage
 - approval.orders.manage
 
-## Check-in Permissions (future)
+## Check-in Permissions
 
-Reserved for future check-in specs.
+Implemented by the check-in spec (0035):
 
 - checkin.view
 - checkin.perform
 - checkin.undo
-- checkin.items.issue
-- checkin.items.extra_add
+
+Item issuing on the check-in surface is gated by `item.issue` and extra-item
+adds by `item.assign` — the separate `checkin.items.issue` /
+`checkin.items.extra_add` names sketched earlier were never adopted.
 
 ## Report Permissions (future)
 
