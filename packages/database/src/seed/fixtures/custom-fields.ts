@@ -88,3 +88,63 @@ export const pressExtraFields: readonly CustomFieldBlueprint[] = [
     fill: (f) => f.company.name(),
   },
 ];
+
+const NORTHSIDE_CREW_ACCESS = [
+  "General",
+  "Bar",
+  "Backstage",
+  "Rigging",
+  "Production yard",
+] as const;
+
+const NORTHSIDE_GUEST_ACCESS = ["General", "Bar"] as const;
+
+/** Northside crew fields (mobile demo): role, access zones, arrival time. */
+export const northsideCrewFields: readonly CustomFieldBlueprint[] = [
+  {
+    key: "role",
+    label: "Role",
+    type: "text",
+    fill: (f) => f.person.jobTitle(),
+  },
+  {
+    key: "access",
+    label: "Access",
+    type: "multi_select",
+    options: NORTHSIDE_CREW_ACCESS,
+    fill: (f) =>
+      f.helpers.arrayElements([...NORTHSIDE_CREW_ACCESS], { min: 1, max: 2 }),
+  },
+  {
+    key: "arrival",
+    label: "Arrival",
+    type: "text",
+    fillRate: 0.6,
+    fill: (f) =>
+      `${String(f.number.int({ min: 6, max: 11 })).padStart(2, "0")}:${f.helpers.arrayElement(["00", "15", "30", "45"])}`,
+  },
+];
+
+/** Northside guest fields (mobile demo): inviter, access zones, plus-one. */
+export const northsideGuestFields: readonly CustomFieldBlueprint[] = [
+  {
+    key: "invited_by",
+    label: "Invited by",
+    type: "text",
+    fill: (f) => f.person.fullName(),
+  },
+  {
+    key: "access",
+    label: "Access",
+    type: "multi_select",
+    options: NORTHSIDE_GUEST_ACCESS,
+    fill: (f) =>
+      f.helpers.arrayElements([...NORTHSIDE_GUEST_ACCESS], { min: 1, max: 2 }),
+  },
+  {
+    key: "plus_one",
+    label: "Plus one",
+    type: "checkbox",
+    fill: (f) => f.datatype.boolean(),
+  },
+];

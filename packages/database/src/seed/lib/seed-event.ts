@@ -9,6 +9,7 @@ import {
   attendeeRemarks as attendeeRemarksTable,
   attendees as attendeesTable,
   type CustomFieldOption,
+  checkIns as checkInsTable,
   customFields as customFieldsTable,
   eventDates as eventDatesTable,
   events as eventsTable,
@@ -42,7 +43,9 @@ import type {
   CustomFieldValue,
   EventBlueprint,
   ItemBlueprint,
+  NamedAttendeeBlueprint,
 } from "./blueprint";
+import { atTime } from "./calendar";
 import type { SeedContext } from "./context";
 import { generateCustomFieldValue } from "./custom-values";
 
@@ -294,7 +297,7 @@ export const seedEvent = async (
         ? DRAFT_STATUS_WEIGHTS
         : ACTIVE_STATUS_WEIGHTS;
   const totalAttendees = bp.guestlists.reduce(
-    (sum, gl) => sum + gl.attendeeCount,
+    (sum, gl) => sum + gl.attendeeCount + (gl.namedAttendees?.length ?? 0),
     0,
   );
   // Attendees trickle in after the ~6-day setup and up to "now" — except an
@@ -315,6 +318,7 @@ export const seedEvent = async (
     { length: BUCKETS },
     () => [],
   );
+  const namedInfoByName = new Map<string, NamedSeedInfo>();
   let displayNumber = 1;
   let globalIndex = 0;
 
@@ -322,7 +326,12 @@ export const seedEvent = async (
     const guestlistId = guestlistIdByRef.get(gl.ref);
     if (!guestlistId) continue;
     const fields = fieldsByGuestlistId.get(guestlistId) ?? [];
-    for (let i = 0; i < gl.attendeeCount; i++) {
+    // Named demo attendees first (stable display numbers), then the faker fill.
+    const entries: (NamedAttendeeBlueprint | undefined)[] = [
+      ...(gl.namedAttendees ?? []),
+      ...Array.from({ length: gl.attendeeCount }, () => undefined),
+    ];
+    for (const entry of entries) {
       const bucket =
         totalAttendees <= 1
           ? 0
@@ -331,20 +340,28 @@ export const seedEvent = async (
               Math.floor((globalIndex / totalAttendees) * BUCKETS),
             );
       const at = bucketTime(windowStartMs, windowEndMs, bucket);
-      const isBriefingDemo = bp.ref === "festival" && globalIndex === 0;
-      const name = isBriefingDemo ? "Gijs Min" : attendeeName(faker);
-      const email = isBriefingDemo
-        ? "gijs@example.com"
-        : uniqueEmail(name, globalIndex, usedEmails);
-      if (isBriefingDemo) usedEmails.add(email);
-      const status = isBriefingDemo ? "approved" : pickStatus(faker, weights);
+      const isBriefingDemo =
+        bp.ref === "festival" && globalIndex === 0 && !entry;
+      const name =
+        entry?.name ?? (isBriefingDemo ? "Gijs Min" : attendeeName(faker));
+      const email =
+        entry?.email ??
+        (isBriefingDemo
+          ? "gijs@example.com"
+          : uniqueEmail(name, globalIndex, usedEmails));
+      if (entry?.email || isBriefingDemo) usedEmails.add(email);
+      const status =
+        entry?.status ??
+        (isBriefingDemo ? "approved" : pickStatus(faker, weights));
       const forceAll = globalIndex < 2; // showcase attendees attend everything
-      const dateRefs = pickDateRefs(faker, {
-        allRefs: bp.dates.map((d) => d.ref),
-        showRefs: showDateRefs,
-        role: gl.ref,
-        forceAll,
-      });
+      const dateRefs = entry
+        ? [...entry.dateRefs]
+        : pickDateRefs(faker, {
+            allRefs: bp.dates.map((d) => d.ref),
+            showRefs: showDateRefs,
+            role: gl.ref,
+            forceAll,
+          });
       const dateIds = dateRefs
         .map((ref) => dateIdByRef.get(ref))
         .filter((id): id is string => id !== undefined);
@@ -367,6 +384,13 @@ export const seedEvent = async (
         dateIds,
         createdAt: at,
       });
+      if (entry) {
+        namedInfoByName.set(entry.name, {
+          attendeeId: attendee.id,
+          entry,
+          createdAt: at,
+        });
+      }
 
       for (const eventDateId of dateIds) {
         dateLinkRows.push({
@@ -376,10 +400,13 @@ export const seedEvent = async (
         });
       }
       for (const field of fields) {
+        const explicit = entry?.customValues?.[field.bp.key];
         const value =
+          explicit ??
           (isBriefingDemo
             ? briefingDemoCustomValue(field.bp.key)
-            : undefined) ?? generateCustomFieldValue(faker, field.bp);
+            : undefined) ??
+          generateCustomFieldValue(faker, field.bp);
         if (value === undefined) continue;
         valueRows.push({
           workspaceId,
@@ -392,7 +419,10 @@ export const seedEvent = async (
           updatedAt: at,
         });
       }
-      for (const body of pickRemarkBodies(faker)) {
+      const remarkBodies = entry
+        ? (entry.remarks ?? [])
+        : pickRemarkBodies(faker);
+      for (const body of remarkBodies) {
         const remarkAt = new Date(
           Math.min(at.getTime() + 6 * 3_600_000, windowEndMs),
         );
@@ -477,8 +507,14 @@ export const seedEvent = async (
   // Related attendees: connect ~75% of attendees in disjoint pairs. Both
   // directions are inserted (the read side lists only rows where attendee_id is
   // the viewer) so each side sees the connection. Backdated + surfaced in the feed.
+  // Named attendees only carry the relations their blueprint declares.
+  const namedIds = new Set(
+    [...namedInfoByName.values()].map((info) => info.attendeeId),
+  );
   const relatedRows: (typeof relatedAttendeesTable.$inferInsert)[] = [];
-  const shuffled = faker.helpers.shuffle([...attendeeInfos]);
+  const shuffled = faker.helpers.shuffle(
+    attendeeInfos.filter((info) => !namedIds.has(info.id)),
+  );
   const connectCount = Math.floor(shuffled.length * 0.75);
   for (let i = 0; i + 1 < connectCount; i += 2) {
     const a = shuffled[i];
@@ -533,7 +569,7 @@ export const seedEvent = async (
     workspaceId,
     eventId: event.id,
     createdBy: actor.userId,
-    attendees: attendeeInfos,
+    attendees: attendeeInfos.filter((info) => !namedIds.has(info.id)),
     itemsByName,
     guestlistItemNames: new Map(
       bp.guestlists.map((gl) => [gl.ref, gl.itemNames]),
@@ -542,6 +578,16 @@ export const seedEvent = async (
   await createAssignmentsBackdated(ctx, assignmentRows, {
     startMs: windowStartMs + (windowEndMs - windowStartMs) / 2,
     endMs: windowEndMs,
+  });
+
+  // --- Named-attendee extras (relations, check-ins, explicit assignments) ---
+  await seedNamedAttendeeExtras(ctx, {
+    bp,
+    eventId: event.id,
+    named: namedInfoByName,
+    itemsByName,
+    dateIdByRef,
+    windowEndMs,
   });
 
   // --- Assigned-item activity showcase (festival only) ---------------------
@@ -606,6 +652,137 @@ const createAssignmentsBackdated = async (
         ids,
         bucketTime(window.startMs, window.endMs, b),
       );
+    }
+  }
+};
+
+type NamedSeedInfo = {
+  attendeeId: string;
+  entry: NamedAttendeeBlueprint;
+  createdAt: Date;
+};
+
+/**
+ * Seeds what a named demo attendee declares beyond its base row: relations to
+ * other named attendees (both directions, like the random pass), check-ins at
+ * fixed local times on their event dates, and explicit item assignments (one
+ * row per unit) with per-unit issuing — all backdated and surfaced in the
+ * activity feed.
+ */
+const seedNamedAttendeeExtras = async (
+  ctx: SeedContext,
+  args: {
+    bp: EventBlueprint;
+    eventId: string;
+    named: ReadonlyMap<string, NamedSeedInfo>;
+    itemsByName: ReadonlyMap<string, SeedItemInfo>;
+    dateIdByRef: ReadonlyMap<string, string>;
+    windowEndMs: number;
+  },
+): Promise<void> => {
+  const { bp, eventId, named, itemsByName, dateIdByRef, windowEndMs } = args;
+
+  for (const info of named.values()) {
+    const { entry, attendeeId } = info;
+
+    for (const rel of entry.related ?? []) {
+      const target = named.get(rel.name);
+      if (!target) continue;
+      const linkAt = new Date(
+        Math.min(
+          Math.max(info.createdAt.getTime(), target.createdAt.getTime()) +
+            3_600_000,
+          windowEndMs,
+        ),
+      );
+      for (const [fromId, toId] of [
+        [attendeeId, target.attendeeId],
+        [target.attendeeId, attendeeId],
+      ] as const) {
+        await ctx.db.insert(relatedAttendeesTable).values({
+          workspaceId: ctx.workspaceId,
+          eventId,
+          attendeeId: fromId,
+          relatedAttendeeId: toId,
+          relationType: rel.relationType,
+          createdBy: ctx.actor.userId,
+          createdAt: linkAt,
+          updatedAt: linkAt,
+        });
+        await activity.attendeeRelatedAdded(ctx, {
+          eventId,
+          attendeeId: fromId,
+          relatedAttendeeId: toId,
+          at: linkAt,
+        });
+      }
+    }
+
+    // Check-ins at fixed local times on the attendee's event dates.
+    let firstCheckInAt: Date | undefined;
+    for (const ci of entry.checkIns ?? []) {
+      const eventDateId = dateIdByRef.get(ci.dateRef);
+      const date = bp.dates.find((d) => d.ref === ci.dateRef);
+      if (!eventDateId || !date) continue;
+      const at = atTime(date.startsAt, ci.hour, ci.minute ?? 0);
+      firstCheckInAt ??= at;
+      const row = await ctx.repos.checkIns.create({
+        workspaceId: ctx.workspaceId,
+        eventId,
+        attendeeId,
+        eventDateId,
+        checkedInAt: at,
+        checkedInByActorType: "user",
+        checkedInByActorId: ctx.actor.userId,
+      });
+      await backdate(ctx.db, checkInsTable, [row.id], at);
+      await activity.checkInPerformed(ctx, {
+        eventId,
+        attendeeId,
+        checkInId: row.id,
+        eventDateId,
+        at,
+      });
+    }
+
+    // Explicit assignments: one row per unit, then issue the first N units.
+    for (const assignment of entry.assignments ?? []) {
+      const item = itemsByName.get(assignment.itemName);
+      if (!item) continue;
+      const eventDateId = assignment.dateRef
+        ? (dateIdByRef.get(assignment.dateRef) ?? null)
+        : null;
+      const assignedAt = new Date(
+        Math.min(info.createdAt.getTime() + 2 * 3_600_000, windowEndMs),
+      );
+      const rows = await ctx.repos.assignedItems.createMany(
+        Array.from({ length: assignment.quantity ?? 1 }, () => ({
+          workspaceId: ctx.workspaceId,
+          eventId,
+          attendeeId,
+          itemId: item.id,
+          eventDateId,
+          status: assignment.status ?? "approved",
+          createdBy: ctx.actor.userId,
+        })),
+      );
+      await backdate(
+        ctx.db,
+        assignedItemsTable,
+        rows.map((r) => r.id),
+        assignedAt,
+      );
+      const issueCount = assignment.issuedQuantity ?? 0;
+      if (issueCount > 0) {
+        await ctx.repos.assignedItems.issueByIds({
+          ids: rows.slice(0, issueCount).map((r) => r.id),
+          issuedByActorType: "user",
+          issuedByActorId: ctx.actor.userId,
+          issueSource: firstCheckInAt ? "check_in" : "internal",
+          issuedAt:
+            firstCheckInAt ?? new Date(assignedAt.getTime() + 3_600_000),
+        });
+      }
     }
   }
 };

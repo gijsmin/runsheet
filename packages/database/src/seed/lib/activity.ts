@@ -214,6 +214,25 @@ export const activity = {
       at: a.at,
     }),
 
+  checkInPerformed: (
+    ctx: SeedContext,
+    a: {
+      eventId: string;
+      attendeeId: string;
+      checkInId: string;
+      eventDateId: string | null;
+      at?: Date;
+    },
+  ) =>
+    emit(ctx, {
+      eventId: a.eventId,
+      type: "checkin.performed",
+      targetType: "attendee",
+      targetId: a.attendeeId,
+      metadata: { check_in_id: a.checkInId, event_date_id: a.eventDateId },
+      at: a.at,
+    }),
+
   assignedItem: (
     ctx: SeedContext,
     a: {

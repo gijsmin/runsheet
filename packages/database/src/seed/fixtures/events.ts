@@ -8,6 +8,8 @@ import {
   artistExtraFields,
   baseCustomFields,
   crewExtraFields,
+  northsideCrewFields,
+  northsideGuestFields,
   pressExtraFields,
 } from "./custom-fields";
 
@@ -283,6 +285,268 @@ const buildFestival = (): EventBlueprint => {
 };
 
 // ---------------------------------------------------------------------------
+// Northside Summer Festival — the mobile-app demo event. Its three dates are
+// anchored to the seed run: build-up yesterday, Show Day 1 today (window
+// covering "now" so the app's Today chip shows), Show Day 2 tomorrow. Every
+// state in the approved mobile designs is reproduced by named attendees with
+// fixed check-ins, custom values, relations, and item assignments.
+// ---------------------------------------------------------------------------
+
+const northsideItems: readonly ItemBlueprint[] = [
+  {
+    name: "Day crew pass",
+    category: "access",
+    assignmentScope: "attendees",
+    dates: "all",
+    guestlistRefs: ["crew", "volunteers"],
+    limit: { mode: "unlimited" },
+    color: "#4673d7",
+    icon: "wristband",
+  },
+  {
+    name: "Meal voucher",
+    category: "voucher",
+    assignmentScope: "attendees",
+    dates: "all",
+    guestlistRefs: ["crew", "volunteers", "artists"],
+    limit: { mode: "per_date", perDate: 5 },
+    color: "#15824B",
+    icon: "meal",
+  },
+  {
+    name: "Drink tokens",
+    category: "voucher",
+    assignmentScope: "attendees",
+    dates: "none",
+    guestlistRefs: [],
+    limit: { mode: "unlimited" },
+    color: "#C8362D",
+    icon: "drink",
+  },
+  {
+    name: "Crew t-shirt",
+    category: "merch",
+    assignmentScope: "attendees",
+    dates: "none",
+    guestlistRefs: ["crew"],
+    limit: { mode: "unlimited" },
+    color: "#475567",
+    icon: "tshirt",
+  },
+  {
+    name: "Rigging certification badge",
+    category: "access",
+    assignmentScope: "attendees",
+    dates: "none",
+    guestlistRefs: ["crew"],
+    limit: { mode: "unlimited" },
+    color: "#A8541C",
+    icon: "key",
+  },
+  {
+    name: "Parking permit",
+    category: "access",
+    assignmentScope: "attendees",
+    dates: "none",
+    guestlistRefs: ["crew"],
+    limit: { mode: "total", total: 2 },
+    color: "#65A30D",
+    icon: "parking",
+  },
+  {
+    name: "VIP wristband",
+    category: "access",
+    assignmentScope: "attendees",
+    dates: "none",
+    guestlistRefs: [],
+    limit: { mode: "unlimited" },
+    color: "#CD9843",
+    icon: "wristband",
+  },
+];
+
+const northsideGuestlists: readonly GuestlistBlueprint[] = [
+  {
+    ref: "crew",
+    name: "Crew",
+    codePrefix: "CRW",
+    color: "#4673d7",
+    attendeeCount: 5,
+    itemNames: ["Day crew pass", "Drink tokens", "Crew t-shirt"],
+    extraCustomFields: northsideCrewFields,
+    namedAttendees: [
+      {
+        name: "Yuki Aelbrecht",
+        status: "approved",
+        email: "yuki@example.com",
+        dateRefs: ["buildup", "show1", "show2"],
+        customValues: {
+          role: "Rigging technician",
+          access: ["Backstage", "Production yard"],
+          arrival: "06:30",
+        },
+        remarks: [
+          "On site from Build-up Day 2 for the rigging build. Confirm tower access before Show Day 1.",
+        ],
+        related: [
+          { name: "Sven Aalto", relationType: "Driver" },
+          { name: "Mara Okonkwo", relationType: "Plus-one" },
+        ],
+        checkIns: [{ dateRef: "buildup", hour: 6, minute: 34 }],
+      },
+      {
+        name: "Sven Aalto",
+        status: "approved",
+        dateRefs: ["buildup", "show1"],
+        checkIns: [{ dateRef: "buildup", hour: 6, minute: 34 }],
+      },
+      {
+        name: "Mara Okonkwo",
+        status: "approved",
+        dateRefs: ["show1"],
+      },
+      {
+        name: "Diego Marchetti",
+        status: "approved",
+        dateRefs: ["buildup", "show1", "show2"],
+        checkIns: [{ dateRef: "buildup", hour: 6, minute: 41 }],
+        assignments: [
+          { itemName: "Day crew pass", issuedQuantity: 1 },
+          { itemName: "Drink tokens", quantity: 3, issuedQuantity: 2 },
+          { itemName: "VIP wristband", issuedQuantity: 1 },
+          { itemName: "Rigging certification badge", status: "pending" },
+          { itemName: "Crew t-shirt", issuedQuantity: 1 },
+          { itemName: "Parking permit", quantity: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    ref: "guests",
+    name: "Guests",
+    codePrefix: "GST",
+    color: "#775ed4",
+    attendeeCount: 5,
+    itemNames: ["Drink tokens"],
+    extraCustomFields: northsideGuestFields,
+    namedAttendees: [
+      {
+        name: "Leo Fenn",
+        status: "pending",
+        dateRefs: ["show1"],
+        customValues: {
+          invited_by: "Marketing · Elena Vos",
+          access: ["General", "Bar"],
+          plus_one: true,
+        },
+      },
+      {
+        name: "Tomás Reyes",
+        status: "approved",
+        dateRefs: ["show1"],
+      },
+    ],
+  },
+  {
+    ref: "artists",
+    name: "Artists",
+    codePrefix: "ART",
+    color: "#c3609a",
+    attendeeCount: 3,
+    itemNames: ["Drink tokens"],
+    namedAttendees: [
+      {
+        name: "Nadia Roux",
+        status: "approved",
+        dateRefs: ["show1"],
+        checkIns: [{ dateRef: "show1", hour: 13, minute: 12 }],
+      },
+      {
+        name: "Kai Lindqvist",
+        status: "declined",
+        dateRefs: ["show1"],
+      },
+    ],
+  },
+  {
+    ref: "vip",
+    name: "VIP",
+    codePrefix: "VIP",
+    color: "#cd9843",
+    attendeeCount: 3,
+    itemNames: ["VIP wristband", "Drink tokens"],
+    namedAttendees: [
+      {
+        name: "Priya Nair",
+        status: "approved",
+        dateRefs: ["show1"],
+        checkIns: [{ dateRef: "show1", hour: 18, minute: 40 }],
+      },
+    ],
+  },
+  {
+    ref: "volunteers",
+    name: "Volunteers",
+    codePrefix: "VOL",
+    color: "#4c9c87",
+    attendeeCount: 4,
+    itemNames: ["Day crew pass", "Drink tokens"],
+    namedAttendees: [
+      {
+        name: "Amara Diallo",
+        status: "approved",
+        email: "amara@example.com",
+        dateRefs: ["buildup", "show1"],
+        checkIns: [{ dateRef: "buildup", hour: 7, minute: 5 }],
+        assignments: [
+          { itemName: "Day crew pass", issuedQuantity: 1 },
+          { itemName: "Meal voucher", dateRef: "show1" },
+        ],
+      },
+    ],
+  },
+];
+
+const buildNorthside = (now: Date): EventBlueprint => {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return {
+    ref: "northside",
+    name: "Northside Summer Festival",
+    status: "active",
+    timezone: "Europe/Amsterdam",
+    location: "Northside Park",
+    createdDaysAgo: 21,
+    dates: [
+      {
+        ref: "buildup",
+        name: "Build-up Day 2",
+        isShowDay: false,
+        startsAt: atTime(addDays(today, -1), 6),
+        endsAt: atTime(addDays(today, -1), 22),
+      },
+      {
+        ref: "show1",
+        name: "Show Day 1",
+        isShowDay: true,
+        startsAt: atTime(today, 0, 30),
+        endsAt: atTime(today, 23, 30),
+      },
+      {
+        ref: "show2",
+        name: "Show Day 2",
+        isShowDay: true,
+        startsAt: atTime(addDays(today, 1), 12),
+        endsAt: atTime(addDays(today, 1), 23, 30),
+      },
+    ],
+    guestlists: northsideGuestlists,
+    items: northsideItems,
+    customFields: [],
+  };
+};
+
+// ---------------------------------------------------------------------------
 // Single-date show.
 // ---------------------------------------------------------------------------
 
@@ -540,9 +804,10 @@ const buildArchived = (now: Date): EventBlueprint => {
   };
 };
 
-/** The four seeded events, with dates resolved relative to `now`. */
+/** The five seeded events, with dates resolved relative to `now`. */
 export const buildEventBlueprints = (now: Date): readonly EventBlueprint[] => [
   buildFestival(),
+  buildNorthside(now),
   buildSingle(now),
   buildDraft(),
   buildArchived(now),

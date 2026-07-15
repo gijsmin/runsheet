@@ -1,5 +1,7 @@
 import type { Faker } from "@faker-js/faker";
 import type {
+  AssignedItemStatus,
+  AttendeeStatus,
   CustomFieldType,
   ItemAssignmentScope,
   ItemCategory,
@@ -57,6 +59,45 @@ export type CustomFieldBlueprint = {
   fillRate?: number;
 };
 
+export type NamedAssignmentBlueprint = {
+  itemName: string;
+  /** Pin the assignment to one event date; omit for a date-less row. */
+  dateRef?: string;
+  /** One row per unit. Default 1. */
+  quantity?: number;
+  /** Default "approved". */
+  status?: AssignedItemStatus;
+  /** How many of the (approved) units are issued, 0..quantity. Default 0. */
+  issuedQuantity?: number;
+};
+
+export type NamedCheckInBlueprint = {
+  dateRef: string;
+  /** Local time-of-day on that event date. */
+  hour: number;
+  minute?: number;
+};
+
+/**
+ * A hand-authored demo attendee. Named attendees are seeded before the faker
+ * ones of their guestlist (stable display numbers) and are excluded from the
+ * random remark / relation / assignment passes — everything they carry is
+ * declared here.
+ */
+export type NamedAttendeeBlueprint = {
+  name: string;
+  status: AttendeeStatus;
+  email?: string;
+  dateRefs: readonly string[];
+  /** Custom-field values by field key; unspecified keys fall back to the generated fill. */
+  customValues?: Readonly<Record<string, CustomFieldValue>>;
+  remarks?: readonly string[];
+  /** Links to other named attendees of the same event, by name. */
+  related?: ReadonlyArray<{ name: string; relationType: string | null }>;
+  checkIns?: readonly NamedCheckInBlueprint[];
+  assignments?: readonly NamedAssignmentBlueprint[];
+};
+
 export type GuestlistBlueprint = {
   ref: string;
   name: string;
@@ -67,6 +108,8 @@ export type GuestlistBlueprint = {
   itemNames: readonly string[];
   /** Custom fields specific to this guestlist, added on top of the event's shared set. */
   extraCustomFields?: readonly CustomFieldBlueprint[];
+  /** Deterministic demo attendees, seeded ahead of the `attendeeCount` faker ones. */
+  namedAttendees?: readonly NamedAttendeeBlueprint[];
 };
 
 export type EventBlueprint = {
