@@ -4,7 +4,7 @@ import { getDb } from "@/db/client";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { newLocalId } from "@/lib/ids";
 import { parseConflictRecord } from "@/sync/conflict-repository";
-import type { OutboxRow } from "@/sync/outbox-types";
+import type { OutboxOperationType, OutboxRow } from "@/sync/outbox-types";
 import {
   type OutboxActionScope,
   useAfterOutboxChange,
@@ -27,7 +27,9 @@ type AttendeeSyncIssuesProps = {
   onChanged: () => void;
 };
 
-const OPERATION_LABELS: Record<string, string> = {
+// `satisfies` keeps this map total: a new outbox operation type fails the
+// build here instead of falling back to a generic label at runtime.
+const OPERATION_LABELS = {
   ATTENDEE_CREATE: "New attendee",
   ATTENDEE_UPDATE: "Attendee changes",
   ATTENDEE_RESTORE: "Restore attendee",
@@ -35,7 +37,16 @@ const OPERATION_LABELS: Record<string, string> = {
   ATTENDEE_DECLINE: "Decline",
   CHECK_IN: "Check-in",
   CHECK_IN_UNDO: "Undo check-in",
-};
+  ITEM_ASSIGN: "Added item",
+  ITEM_REMOVE: "Removed item",
+  ITEM_APPROVE: "Item approval",
+  ITEM_DECLINE: "Item decline",
+  ITEM_REVOKE: "Item quantity change",
+  ITEM_ISSUE: "Item issue",
+  ITEM_UNDO_ISSUE: "Undo item issue",
+  REMARK_CREATE: "New remark",
+  REMARK_UPDATE: "Remark edit",
+} satisfies Record<OutboxOperationType, string>;
 
 // The change is already saved on the device — every line here explains why it
 // could not be applied *online*, and what the operator can do about it.
