@@ -1,0 +1,33 @@
+# Open an attendee, verify the compact detail, then check in and undo.
+# FlashList rows and the sticky footer Button aren't reliably matched by text
+# on the dev client, so both are tapped by position. Check-in STATE is asserted
+# via the panel's status text, which Maestro does read. The flow self-normalizes
+# so a leftover check-in from a prior run doesn't make it non-deterministic.
+appId: events.runsheet.mobile
+---
+- launchApp
+- assertVisible: "Attendees"
+- tapOn:
+    point: "50%,36%"
+- assertVisible: "CHECK-IN"
+- assertVisible: "CONTACT"
+- assertVisible: "Approved"
+# Normalize: undo any leftover check-in so we start from "not checked in".
+- runFlow:
+    when:
+      visible: "Checked in.*"
+    commands:
+      - tapOn:
+          point: "50%,82%"
+- assertVisible: "Not checked in"
+- takeScreenshot: 02-detail
+# Check in via the sticky footer button (tapped by position).
+- tapOn:
+    point: "50%,82%"
+- assertVisible: "Checked in.*"
+- takeScreenshot: 03-checked-in
+# Undo, back to not-checked-in.
+- tapOn:
+    point: "50%,82%"
+- assertVisible: "Not checked in"
+- takeScreenshot: 04-undone

@@ -5,14 +5,16 @@ import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordAttendeeRemarkUpdated } from "../activity";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 import { requireAttendeeRemarkForMutation } from "../helpers/references";
-import { toAttendeeParent } from "../mapper";
 
 /**
  * Edits an attendee remark body (`attendee.remarks.manage`). The remark is resolved
  * by id first, then its owning attendee runs the shared ownership/permission/editable
- * chain. The body update and `attendee.remark_updated` activity commit in one
- * transaction; the body NEVER enters metadata (only the remark id).
+ * chain. The body update, the attendee version bump (remarks ride the attendee's
+ * offline-sync watermark), and the `attendee.remark_updated` activity commit in one
+ * transaction; the body NEVER enters metadata (only the remark id). Setting the same
+ * body twice converges, so blind replays are safe without an operation id.
  */
 export const updateAttendeeRemarkResolver: NonNullable<
   MutationResolvers["updateAttendeeRemark"]
@@ -36,6 +38,7 @@ export const updateAttendeeRemarkResolver: NonNullable<
       body: parsed.body,
       updatedBy: ctx.user.id,
     });
+    await repos.attendees.touch(attendee.id, { updatedBy: ctx.user.id });
     await recordAttendeeRemarkUpdated(repos, {
       workspaceId,
       eventId: event.id,
@@ -45,5 +48,5 @@ export const updateAttendeeRemarkResolver: NonNullable<
     });
   });
 
-  return toAttendeeParent(attendee);
+  return freshAttendeeParent(ctx, attendee.id);
 };

@@ -1,17 +1,37 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { attendees, checkIns, outboxOperations } from "@/db/schema";
+import { ensureAccountIsolation } from "@/db/maintenance";
+import {
+  assignedItems,
+  attendeeRemarks,
+  attendees,
+  checkIns,
+  guestlists,
+  outboxOperations,
+} from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
+import { resolveConflictKeepLocal } from "@/features/attendees/repositories/attendee-conflict-actions";
+import { createRemarkLocal } from "@/features/attendees/repositories/attendee-remark-repository";
+import { applyPulledAttendees } from "@/features/attendees/repositories/attendee-repository";
 import {
   checkInLocal,
   createAttendeeLocal,
+  setAttendeeStatusLocal,
   undoCheckInLocal,
   updateAttendeeLocal,
 } from "@/features/attendees/repositories/attendee-write-repository";
 import { AppError } from "@/lib/app-error";
 import { makeTestDb } from "@/test/sqlite";
+import { MAX_DELIVERY_ATTEMPTS } from "./backoff";
+import {
+  markConflictResolved,
+  recordConflict,
+  unresolvedConflictForEntity,
+} from "./conflict-repository";
+import type { OutboxOperationType } from "./outbox-types";
 import { runPush } from "./push-runner";
 import type { PushTransport } from "./push-transport.types";
+import { getSyncStatus, updateSyncStatus } from "./sync-status-store";
 
 vi.stubGlobal("__DEV__", false);
 
@@ -49,6 +69,13 @@ const okTransport = (
 ): PushTransport => ({
   createAttendee: vi.fn(async () => serverNode("srv-new")),
   updateAttendee: vi.fn(async () => serverNode("srv-new", { version: 3 })),
+  restoreAttendee: vi.fn(async () => serverNode("srv-new", { version: 3 })),
+  approveAttendee: vi.fn(async () =>
+    serverNode("srv-new", { status: "APPROVED", version: 3 }),
+  ),
+  declineAttendee: vi.fn(async () =>
+    serverNode("srv-new", { status: "DECLINED", version: 3 }),
+  ),
   checkIn: vi.fn(async ({ eventDateId }) =>
     serverNode("srv-new", {
       checkIns: [
@@ -62,6 +89,24 @@ const okTransport = (
     }),
   ),
   undoCheckIn: vi.fn(async () => serverNode("srv-new")),
+  assignItem: vi.fn(async () => serverNode("srv-new", { version: 3 })),
+  removeAssignedItem: vi.fn(async () => serverNode("srv-new", { version: 3 })),
+  approveAssignedItems: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
+  declineAssignedItems: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
+  issueAssignedItems: vi.fn(async () => serverNode("srv-new", { version: 3 })),
+  undoIssueAssignedItems: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
+  createAttendeeRemark: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
+  updateAttendeeRemark: vi.fn(async () =>
+    serverNode("srv-new", { version: 3 }),
+  ),
   ...overrides,
 });
 
@@ -83,6 +128,73 @@ beforeEach(() => {
 });
 
 describe("runPush", () => {
+  it("quarantines an operation whose required server id is missing", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    db.update(outboxOperations)
+      .set({
+        type: "ATTENDEE_UPDATE",
+        operationKey: "ATTENDEE_UPDATE:local-1",
+        payloadJson: JSON.stringify({ name: "Ada L." }),
+        baselineJson: JSON.stringify({
+          baseVersion: null,
+          fields: { name: "Ada Lovelace" },
+        }),
+      })
+      .run();
+    const transport = okTransport();
+
+    await runPush(db, transport, scope);
+
+    expect(transport.updateAttendee).not.toHaveBeenCalled();
+    expect(db.select().from(outboxOperations).all()[0]).toMatchObject({
+      status: "needs_review",
+      lastErrorCategory: "localDbFailure",
+    });
+  });
+
+  it("does not acknowledge an old response into a newly signed-in account", async () => {
+    const db = makeTestDb();
+    ensureAccountIsolation(db, "user-1");
+    createLocal(db);
+    const transport = okTransport({
+      createAttendee: vi.fn(async () => {
+        ensureAccountIsolation(db, "user-2");
+        createAttendeeLocal(db, {
+          localId: "local-1",
+          idempotencyKey: "new-account-create",
+          accountId: "user-2",
+          workspaceId: "ws-1",
+          eventId: "ev-1",
+          input: {
+            guestlistId: "gl-1",
+            name: "New account",
+            eventDateIds: [],
+            customFieldValues: [],
+          },
+        });
+        return serverNode("old-account-server-id");
+      }),
+    });
+
+    await runPush(db, transport, scope);
+
+    expect(db.select().from(attendees).all()).toEqual([
+      expect.objectContaining({
+        accountId: "user-2",
+        name: "New account",
+        serverId: null,
+      }),
+    ]);
+    expect(db.select().from(outboxOperations).all()).toEqual([
+      expect.objectContaining({
+        accountId: "user-2",
+        entityServerId: null,
+        status: "pending",
+      }),
+    ]);
+  });
+
   it("acks a create: fills server ids, retargets queued follow-ups, preserves later edits", async () => {
     const db = makeTestDb();
     createLocal(db);
@@ -179,6 +291,131 @@ describe("runPush", () => {
     expect(db.select().from(outboxOperations).all()).toEqual([]);
   });
 
+  it("replays an ambiguous create unchanged before sending a later edit", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    const transport = okTransport({
+      createAttendee: vi
+        .fn()
+        .mockRejectedValueOnce(
+          new AppError({ category: "timeout", message: "response lost" }),
+        )
+        .mockResolvedValue(serverNode("srv-new")),
+      updateAttendee: vi.fn(async () =>
+        serverNode("srv-new", { version: 3, name: "Ada after send" }),
+      ),
+    });
+
+    await runPush(db, transport, scope);
+    updateAttendeeLocal(db, {
+      localId: "local-1",
+      patch: { name: "Ada after send" },
+      newIdempotencyKey: "idem-update",
+    });
+    db.update(outboxOperations).set({ nextAttemptAt: null }).run();
+
+    expect((await runPush(db, transport, scope)).acked).toBe(2);
+    expect(transport.createAttendee).toHaveBeenCalledTimes(2);
+    expect(transport.createAttendee).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ clientOperationId: "idem-create" }),
+    );
+    expect(transport.createAttendee).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ clientOperationId: "idem-create" }),
+    );
+    expect(transport.updateAttendee).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attendeeServerId: "srv-new",
+        clientOperationId: "idem-update",
+        expectedVersion: 2,
+        input: { name: "Ada after send" },
+      }),
+    );
+    expect(db.select().from(attendees).all()).toEqual([
+      expect.objectContaining({
+        id: "local-1",
+        serverId: "srv-new",
+        name: "Ada after send",
+      }),
+    ]);
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+  });
+
+  it("rebases a later edit after replaying an ambiguous update", async () => {
+    const db = makeTestDb();
+    ensureAccountIsolation(db, scope.accountId);
+    db.insert(attendees)
+      .values({
+        id: "srv-1",
+        serverId: "srv-1",
+        ...scope,
+        guestlistId: "gl-1",
+        name: "Original Name",
+        email: null,
+        status: "APPROVED",
+        searchText: "original name",
+        serverVersion: 5,
+        localUpdatedAt: "2026-07-01T00:00:00.000Z",
+      })
+      .run();
+    updateAttendeeLocal(db, {
+      localId: "srv-1",
+      patch: { name: "First edit" },
+      newIdempotencyKey: "idem-update-a",
+    });
+
+    const transport = okTransport({
+      updateAttendee: vi
+        .fn()
+        .mockRejectedValueOnce(
+          new AppError({ category: "timeout", message: "response lost" }),
+        )
+        .mockResolvedValueOnce(
+          serverNode("srv-1", { version: 6, name: "First edit" }),
+        )
+        .mockResolvedValueOnce(
+          serverNode("srv-1", {
+            version: 7,
+            name: "First edit",
+            email: "later@example.com",
+          }),
+        ),
+    });
+
+    await runPush(db, transport, scope);
+    updateAttendeeLocal(db, {
+      localId: "srv-1",
+      patch: { email: "later@example.com" },
+      newIdempotencyKey: "idem-update-b",
+    });
+    db.update(outboxOperations).set({ nextAttemptAt: null }).run();
+
+    expect((await runPush(db, transport, scope)).acked).toBe(2);
+    expect(transport.updateAttendee).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        clientOperationId: "idem-update-a",
+        expectedVersion: 5,
+      }),
+    );
+    expect(transport.updateAttendee).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        clientOperationId: "idem-update-a",
+        expectedVersion: 5,
+      }),
+    );
+    expect(transport.updateAttendee).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({
+        clientOperationId: "idem-update-b",
+        expectedVersion: 6,
+      }),
+    );
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+  });
+
   it("pauses the queue on auth failure without consuming attempts", async () => {
     const db = makeTestDb();
     createLocal(db);
@@ -197,7 +434,7 @@ describe("runPush", () => {
     expect(op?.attemptCount).toBe(0);
   });
 
-  it("treats a check-in conflict as success-equivalent and confirms the local row", async () => {
+  it("stops before a later edit after a success-equivalent check-in", async () => {
     const db = makeTestDb();
     createLocal(db);
     await runPush(db, okTransport(), scope); // ack the create first
@@ -208,6 +445,11 @@ describe("runPush", () => {
       idempotencyKey: "idem-checkin",
       checkedInByName: "Me",
     });
+    updateAttendeeLocal(db, {
+      localId: "local-1",
+      patch: { name: "Ada after check-in" },
+      newIdempotencyKey: "idem-update",
+    });
 
     const transport = okTransport({
       checkIn: vi.fn().mockRejectedValue(
@@ -217,12 +459,48 @@ describe("runPush", () => {
           details: { reason: "ALREADY_CHECKED_IN" },
         }),
       ),
+      updateAttendee: vi.fn(async () =>
+        serverNode("srv-new", { version: 4, name: "Ada after check-in" }),
+      ),
     });
     const summary = await runPush(db, transport, scope);
     expect(summary.acked).toBe(1);
+    expect(transport.updateAttendee).not.toHaveBeenCalled();
     const rows = db.select().from(checkIns).all();
     expect(rows).toEqual([expect.objectContaining({ pending: 0 })]);
-    expect(db.select().from(outboxOperations).all()).toEqual([]);
+    const pendingOperations = db.select().from(outboxOperations).all();
+    expect(pendingOperations).toEqual([
+      expect.objectContaining({
+        type: "ATTENDEE_UPDATE",
+        status: "pending",
+      }),
+    ]);
+
+    const [updateOperation] = pendingOperations;
+    if (!updateOperation) throw new Error("expected pending update");
+    recordConflict(db, {
+      ...scope,
+      entityLocalId: "local-1",
+      fields: ["name"],
+      serverSnapshot: { name: "Remote name" },
+      localSnapshot: { name: "Ada after check-in" },
+      outboxOperationIds: [updateOperation.id],
+    });
+
+    expect(await runPush(db, transport, scope)).toEqual({
+      acked: 0,
+      paused: false,
+    });
+    expect(transport.updateAttendee).not.toHaveBeenCalled();
+
+    const conflict = unresolvedConflictForEntity(db, "local-1");
+    if (!conflict) throw new Error("expected unresolved conflict");
+    markConflictResolved(db, conflict.id, "kept_local");
+    expect(await runPush(db, transport, scope)).toEqual({
+      acked: 1,
+      paused: false,
+    });
+    expect(transport.updateAttendee).toHaveBeenCalledOnce();
   });
 
   it("never auto-acks an undo or an unrecognized conflict", async () => {
@@ -289,6 +567,23 @@ describe("runPush", () => {
     );
   });
 
+  it("quarantines an operation type this build doesn't know", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    // Simulates an app rollback: a newer build queued a type this one lacks.
+    db.update(outboxOperations)
+      .set({ type: "ITEM_TELEPORT" as unknown as OutboxOperationType })
+      .run();
+    const transport = okTransport();
+
+    await runPush(db, transport, scope);
+
+    expect(transport.createAttendee).not.toHaveBeenCalled();
+    expect(db.select().from(outboxOperations).all()[0]?.status).toBe(
+      "needs_review",
+    );
+  });
+
   it("blocks operations behind a failed create and dispatches nothing for them", async () => {
     const db = makeTestDb();
     createLocal(db);
@@ -313,6 +608,71 @@ describe("runPush", () => {
     expect(ops.map((op) => op.status).sort()).toEqual(["failed", "pending"]);
   });
 
+  it("dispatches a queued restore before the kept edit and rebases it", async () => {
+    const db = makeTestDb();
+    db.insert(guestlists)
+      .values({
+        id: "gl-1",
+        workspaceId: scope.workspaceId,
+        eventId: scope.eventId,
+        name: "VIP",
+        slug: "vip",
+        codePrefix: "VIP",
+        status: "ACTIVE",
+      })
+      .run();
+    const pullScope = {
+      ...scope,
+      syncGeneration: 1,
+      guestlistNamesById: new Map([["gl-1", "VIP"]]),
+    };
+    applyPulledAttendees(db, pullScope, [serverNode("srv-1", { version: 1 })]);
+    updateAttendeeLocal(db, {
+      localId: "srv-1",
+      patch: { name: "Local Rename" },
+      newIdempotencyKey: "idem-edit",
+    });
+    applyPulledAttendees(db, { ...pullScope, syncGeneration: 2 }, [
+      serverNode("srv-1", {
+        deletedAt: "2026-07-03T00:00:00.000Z",
+        version: 2,
+      }),
+    ]);
+    const conflict = unresolvedConflictForEntity(db, "srv-1");
+    if (!conflict) throw new Error("expected conflict");
+    resolveConflictKeepLocal(db, conflict, {
+      restoreIdempotencyKey: "idem-restore",
+    });
+
+    const calls: string[] = [];
+    const transport = okTransport({
+      restoreAttendee: vi.fn(async () => {
+        calls.push("restore");
+        return serverNode("srv-1", { version: 5 });
+      }),
+      updateAttendee: vi.fn(async () => {
+        calls.push("update");
+        return serverNode("srv-1", { version: 6, name: "Local Rename" });
+      }),
+    });
+
+    await runPush(db, transport, scope);
+
+    expect(calls).toEqual(["restore", "update"]);
+    // The restore's ack rebased the edit onto the post-restore version.
+    expect(transport.updateAttendee).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attendeeServerId: "srv-1",
+        expectedVersion: 5,
+      }),
+    );
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+    expect(
+      db.select().from(attendees).where(eq(attendees.id, "srv-1")).all()[0]
+        ?.syncStatus,
+    ).toBe("synced");
+  });
+
   it("sends the baseline version as expectedVersion on updates", async () => {
     const db = makeTestDb();
     createLocal(db);
@@ -332,6 +692,72 @@ describe("runPush", () => {
         input: { name: "Ada L." },
       }),
     );
+  });
+
+  it("marks unsent changes as blocked while a send keeps failing, and clears it on the ack", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    const transport = okTransport({
+      createAttendee: vi
+        .fn()
+        .mockRejectedValueOnce(
+          new AppError({ category: "poorConnection", message: "flaky" }),
+        )
+        .mockResolvedValue(serverNode("srv-new")),
+    });
+
+    updateSyncStatus({ apiReachable: true });
+    await runPush(db, transport, scope);
+    expect(getSyncStatus().apiReachable).toBe(false);
+
+    db.update(outboxOperations).set({ nextAttemptAt: null }).run();
+    await runPush(db, transport, scope);
+    expect(getSyncStatus().apiReachable).toBe(true);
+  });
+
+  it("gives up on a server that keeps rejecting a deliverable send", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    const transport = okTransport({
+      createAttendee: vi
+        .fn()
+        .mockRejectedValue(
+          new AppError({ category: "serverFailure", message: "boom" }),
+        ),
+    });
+
+    // runPush breaks out after a retryable failure, so drive one attempt at a
+    // time — exactly what the backoff schedule does in the field.
+    for (let attempt = 0; attempt < MAX_DELIVERY_ATTEMPTS; attempt += 1) {
+      db.update(outboxOperations).set({ nextAttemptAt: null }).run();
+      await runPush(db, transport, scope);
+    }
+
+    const [op] = db.select().from(outboxOperations).all();
+    expect(op?.attemptCount).toBe(MAX_DELIVERY_ATTEMPTS);
+    expect(op?.status).toBe("failed");
+    expect(db.select().from(attendees).all()[0]?.syncStatus).toBe("failed");
+  });
+
+  it("never gives up on a connectivity failure — a shift offline keeps its queue", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    const transport = okTransport({
+      createAttendee: vi
+        .fn()
+        .mockRejectedValue(
+          new AppError({ category: "offline", message: "no network" }),
+        ),
+    });
+
+    for (let attempt = 0; attempt < MAX_DELIVERY_ATTEMPTS * 2; attempt += 1) {
+      db.update(outboxOperations).set({ nextAttemptAt: null }).run();
+      await runPush(db, transport, scope);
+    }
+
+    const [op] = db.select().from(outboxOperations).all();
+    expect(op?.status).toBe("pending");
+    expect(db.select().from(attendees).all()[0]?.syncStatus).toBe("pending");
   });
 
   it("undo of an unsent check-in cancels locally without any dispatch", async () => {
@@ -357,5 +783,121 @@ describe("runPush", () => {
     await runPush(db, transport, scope);
     expect(transport.checkIn).not.toHaveBeenCalled();
     expect(transport.undoCheckIn).not.toHaveBeenCalled();
+  });
+
+  it("swaps a composed remark's placeholder for the server row on the ack", async () => {
+    const db = makeTestDb();
+    applyPulledAttendees(
+      db,
+      {
+        accountId: "user-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        syncGeneration: 1,
+        guestlistNamesById: new Map([["gl-1", "VIP"]]),
+      },
+      [serverNode("srv-1")],
+    );
+    createRemarkLocal(db, {
+      attendeeLocalId: "srv-1",
+      remarkLocalId: "local-r",
+      body: "Radio channel 4",
+      idempotencyKey: "idem-remark",
+    });
+
+    const transport = okTransport({
+      createAttendeeRemark: vi.fn(async () => ({
+        ...serverNode("srv-1", { version: 3 }),
+        remarks: [
+          {
+            id: "srv-remark-1",
+            body: "Radio channel 4",
+            createdAt: "2026-07-01T11:00:00.000Z",
+            updatedAt: "2026-07-01T11:00:00.000Z",
+            createdBy: { firstName: "Door", lastName: "Lead" },
+            createdByTitle: null,
+          },
+        ],
+      })),
+    });
+    await runPush(db, transport, scope);
+
+    expect(transport.createAttendeeRemark).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attendeeServerId: "srv-1",
+        clientOperationId: "idem-remark",
+        body: "Radio channel 4",
+      }),
+    );
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+    expect(db.select().from(attendeeRemarks).all()).toEqual([
+      expect.objectContaining({
+        id: "srv-remark-1",
+        body: "Radio channel 4",
+        createdByName: "Door Lead",
+        pendingOp: null,
+      }),
+    ]);
+  });
+
+  it("dispatches a combined decision and releases its unit marks on the ack", async () => {
+    const db = makeTestDb();
+    const pendingUnit = {
+      id: "u-1",
+      status: "PENDING",
+      issuedAt: null,
+      createdAt: "2026-07-01T00:00:00.000Z",
+      eventDate: null,
+      item: { id: "item-1", name: "Day pass", category: "PASS", color: null },
+    };
+    applyPulledAttendees(
+      db,
+      {
+        accountId: "user-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        syncGeneration: 1,
+        guestlistNamesById: new Map([["gl-1", "VIP"]]),
+      },
+      [
+        serverNode("srv-1", {
+          status: "PENDING",
+          assignedItems: [pendingUnit],
+        }),
+      ],
+    );
+    setAttendeeStatusLocal(db, {
+      localId: "srv-1",
+      decision: "approve",
+      includeItems: true,
+      idempotencyKey: "idem-approve",
+    });
+
+    const transport = okTransport({
+      approveAttendee: vi.fn(async () =>
+        serverNode("srv-1", {
+          status: "APPROVED",
+          version: 3,
+          assignedItems: [{ ...pendingUnit, status: "APPROVED" }],
+        }),
+      ),
+    });
+    await runPush(db, transport, scope);
+
+    expect(transport.approveAttendee).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attendeeServerId: "srv-1",
+        includeItems: true,
+      }),
+    );
+    expect(db.select().from(outboxOperations).all()).toEqual([]);
+    // The mark is gone, so the server's approved row landed in its place.
+    expect(db.select().from(assignedItems).all()).toEqual([
+      expect.objectContaining({
+        id: "u-1",
+        status: "APPROVED",
+        pendingOp: null,
+      }),
+    ]);
   });
 });

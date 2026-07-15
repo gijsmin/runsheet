@@ -41,3 +41,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Maestro E2E screenshots — `takeScreenshot` writes to the run cwd (repo root
+# when run from apps/mobile). Root-anchored so it never touches assets/.
+/*.png

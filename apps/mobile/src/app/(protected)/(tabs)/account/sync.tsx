@@ -13,6 +13,8 @@ import {
   resetEventSyncCursor,
 } from "@/features/events/repositories/event-repository";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
+import { AppError, userMessage } from "@/lib/app-error";
+import { formatRelativeTime } from "@/lib/format-relative-time";
 import { clearBackoffs } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
 import {
@@ -53,6 +55,16 @@ export default function SyncScreen() {
   );
 
   const bannerState = describeSyncStatus(status);
+  const statusExplanation = status.authPaused
+    ? "Sign in again to send the updates saved on this device."
+    : status.lastError
+      ? userMessage(
+          new AppError({
+            category: status.lastError.category,
+            message: status.lastError.message,
+          }),
+        )
+      : null;
   const statusKind =
     bannerState === "upToDate"
       ? "success"
@@ -61,7 +73,7 @@ export default function SyncScreen() {
         : bannerState === "conflict"
           ? "conflict"
           : bannerState === "failed"
-            ? "destructive"
+            ? "attention"
             : "pending";
 
   const triggerSync = (fullRefresh: boolean) => {
@@ -85,16 +97,17 @@ export default function SyncScreen() {
   const removeEventData = () => {
     setConfirmRemove(false);
     if (!eventId) return;
-    removeLocalEventData(getDb(), eventId);
+    const removed = removeLocalEventData(getDb(), eventId);
+    if (!removed) return;
     emitInvalidation(`attendees:${eventId}`, "outbox");
     if (workspace) emitInvalidation(`events:${workspace.id}`);
   };
 
   return (
     <>
-      <Stack.Screen options={{ title: "Sync" }} />
+      <Stack.Screen options={{ title: "Saved data" }} />
       <Screen scroll>
-        <Section title="Status">
+        <Section title="Saving status">
           <ListRow
             right={
               <Status
@@ -102,55 +115,65 @@ export default function SyncScreen() {
                 label={SYNC_BANNER_LABELS[bannerState]}
               />
             }
-            title="Connection"
+            title="Current status"
           />
           <ListRow
             separator
             subtitle={
               status.lastSyncAt
-                ? new Date(status.lastSyncAt).toLocaleString()
-                : "Never"
+                ? formatRelativeTime(status.lastSyncAt, Date.now())
+                : "Not yet"
             }
-            title="Last successful sync"
+            title="Last saved online"
           />
+          {statusExplanation ? (
+            <ListRow
+              separator
+              subtitle={statusExplanation}
+              title="What happened"
+            />
+          ) : null}
           <ListRow
             subtitle={activeEvent?.name ?? "None selected"}
             title="Current event"
           />
         </Section>
 
-        <Section title="Local data">
+        <Section title="On this device">
           <ListRow
             separator
             subtitle={String(localState.data?.attendeeCount ?? 0)}
-            title="Downloaded attendees"
+            title="Attendees available offline"
           />
           <ListRow
             separator
             subtitle={String(status.pendingCount)}
-            title="Pending operations"
+            title="Updates not yet online"
           />
           <ListRow
             separator
             subtitle={String(status.failedCount)}
-            title="Failed operations"
+            title="Updates that need attention"
           />
-          <ListRow subtitle={String(status.conflictCount)} title="Conflicts" />
+          <ListRow
+            subtitle={String(status.conflictCount)}
+            title="Choices waiting for you"
+          />
         </Section>
 
         <Section title="Actions">
           <ListRow
             onPress={() => triggerSync(false)}
             separator
-            subtitle="Push queued changes and pull the latest data"
-            title="Sync now"
+            subtitle="Send your updates and get the latest information"
+            title="Update online now"
           />
           <ListRow
             disabled={!eventId}
             onPress={() => triggerSync(true)}
             separator
-            subtitle="Re-download this event from scratch"
-            title="Refresh event data"
+            subtitle="Replace the downloaded copy with the latest information; updates saved on this device are kept"
+            title="Download event again"
           />
           <ListRow
             destructive
@@ -158,10 +181,10 @@ export default function SyncScreen() {
             onPress={() => setConfirmRemove(true)}
             subtitle={
               (localState.data?.eventPendingCount ?? 0) > 0
-                ? "Unavailable while changes are queued"
-                : "Frees local storage; re-download any time"
+                ? "Send or discard this event's updates first"
+                : "Remove this event from this device only; download it again later"
             }
-            title="Remove local event data"
+            title="Remove downloaded event"
           />
         </Section>
       </Screen>
@@ -169,7 +192,7 @@ export default function SyncScreen() {
       <Dialog
         actions={[
           {
-            label: "Remove local data",
+            label: "Remove download",
             onPress: removeEventData,
             variant: "destructive",
           },
@@ -179,9 +202,9 @@ export default function SyncScreen() {
             variant: "secondary",
           },
         ]}
-        message="Downloaded attendees for this event are removed from this device. Nothing changes on the server."
+        message="This removes downloaded attendees for this event from this device. The event and attendees stay in Runsheet for everyone else."
         onDismiss={() => setConfirmRemove(false)}
-        title="Remove local event data?"
+        title="Remove downloaded event?"
         visible={confirmRemove}
       />
     </>

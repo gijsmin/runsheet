@@ -7,7 +7,7 @@ import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordRelatedAttendeeAdded } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
-import { toAttendeeParent } from "../mapper";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 
 /**
  * Links a related attendee to this attendee (`attendee.related.manage`). The
@@ -77,6 +77,8 @@ export const addRelatedAttendeeResolver: NonNullable<
       relationType: parsed.relationType ?? null,
       createdBy: ctx.user.id,
     });
+    // Child-table write: move the attendee's offline-sync watermark with it.
+    await repos.attendees.touch(attendee.id, { updatedBy: ctx.user.id });
     await recordRelatedAttendeeAdded(repos, {
       workspaceId,
       eventId: event.id,
@@ -86,5 +88,5 @@ export const addRelatedAttendeeResolver: NonNullable<
     });
   });
 
-  return toAttendeeParent(attendee);
+  return freshAttendeeParent(ctx, attendee.id);
 };

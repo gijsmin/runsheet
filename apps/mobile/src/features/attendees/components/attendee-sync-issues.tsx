@@ -1,16 +1,19 @@
-import { useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
+import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
+import { newLocalId } from "@/lib/ids";
 import { parseConflictRecord } from "@/sync/conflict-repository";
 import type { OutboxRow } from "@/sync/outbox-types";
 import { refreshOutboxCounts } from "@/sync/push-runner";
 import { runSync } from "@/sync/sync-coordinator";
-import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
+import { Dialog } from "@/ui/dialog";
 import { Section } from "@/ui/section";
+import { AppText } from "@/ui/text";
 import { useAttendeeSyncIssues } from "../hooks/use-attendee-sync-issues";
 import {
   discardFailedOperation,
@@ -26,27 +29,39 @@ type AttendeeSyncIssuesProps = {
 };
 
 const OPERATION_LABELS: Record<string, string> = {
-  ATTENDEE_CREATE: "Creation",
-  ATTENDEE_UPDATE: "Edit",
+  ATTENDEE_CREATE: "New attendee",
+  ATTENDEE_UPDATE: "Attendee changes",
+  ATTENDEE_RESTORE: "Restore attendee",
+  ATTENDEE_APPROVE: "Approval",
+  ATTENDEE_DECLINE: "Decline",
   CHECK_IN: "Check-in",
-  CHECK_IN_UNDO: "Check-in undo",
+  CHECK_IN_UNDO: "Undo check-in",
 };
 
+// The change is already saved on the device — every line here explains why it
+// could not be applied *online*, and what the operator can do about it.
 const failureCopy = (operation: OutboxRow): string => {
   switch (operation.lastErrorCategory) {
     case "forbidden":
-      return "Your access changed, so the server rejected this action.";
+      return "Your access changed, so this update could not be applied. Ask a workspace manager if this seems wrong.";
     case "validation":
-      return "This change is no longer valid. Review it or discard it.";
+      return "This value is no longer valid. Check the attendee details, or discard this update.";
+    case "notFound":
+      return "This attendee was removed online. Discard this update to clear it from the device.";
     case "conflict":
-      return "The attendee changed elsewhere and needs review.";
+      return "Someone changed this attendee too. Choose which version to keep.";
     case "unauthenticated":
-      return "Your session needs to be restored before this can sync.";
+    case "sessionExpired":
+      return "Sign in again, then try this update once more.";
     case "offline":
+    case "poorConnection":
     case "timeout":
-      return "The server could not be reached. Try again when connected.";
+      return "Runsheet couldn't be reached. The update is safe on this device — try again when connected.";
+    case "localDbFailure":
+    case "migrationFailure":
+      return "Runsheet can't read this saved update. Discard it, then make the change again.";
     default:
-      return "The server could not apply this change safely.";
+      return "Runsheet couldn't apply this update online after several tries. It stays on this device until you retry or discard it.";
   }
 };
 
@@ -56,14 +71,17 @@ export const AttendeeSyncIssuesCard = ({
   eventId,
   onChanged,
 }: AttendeeSyncIssuesProps) => {
-  const { theme } = useTheme();
-  const router = useRouter();
   const { state } = useAuth();
   const { workspace } = useActiveWorkspace();
+  const permissions = useEventPermissions(eventId);
   const { failedOperations, conflict } = useAttendeeSyncIssues(
     localId,
     eventId,
   );
+  const [discardOperation, setDiscardOperation] = useState<OutboxRow | null>(
+    null,
+  );
+  const [confirmRemoteRemoval, setConfirmRemoteRemoval] = useState(false);
 
   if (failedOperations.length === 0 && !conflict) return null;
 
@@ -88,108 +106,179 @@ export const AttendeeSyncIssuesCard = ({
   const parsedConflict = conflict ? parseConflictRecord(conflict) : null;
   const conflictFields = parsedConflict?.fields ?? [];
   const deletedRemotely = conflictFields.includes("__deleted__");
+  // Keeping local changes on a deletion queues a server restore first.
+  const canKeepDeleted = permissions.includes("attendee.restore");
+  const discardIsCreate = discardOperation?.type === "ATTENDEE_CREATE";
+
+  const confirmDiscard = () => {
+    const operation = discardOperation;
+    setDiscardOperation(null);
+    if (!operation) return;
+    discardFailedOperation(getDb(), operation);
+    afterAction();
+  };
 
   return (
-    <Section title="Sync issues">
-      {conflict ? (
-        <View style={styles.card}>
-          <Text
-            style={{
-              color: theme.colors.text,
-              fontSize: theme.fontSize.body,
-              fontWeight: "600",
-            }}
-          >
-            {!parsedConflict
-              ? "Conflict data unavailable"
-              : deletedRemotely
-                ? "Removed on the server"
-                : "Changed on the server"}
-          </Text>
-          <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
-            {!parsedConflict
-              ? "The saved recovery snapshot is damaged. Remove and re-download this event from Sync settings."
-              : deletedRemotely
-                ? "Server deletion is authoritative. Discard the local edit to remove this attendee from the device."
-                : "This attendee was changed elsewhere while you had local edits. Choose which version to keep."}
-          </Text>
-          <View style={styles.actions}>
-            {!parsedConflict ? (
+    <>
+      <Section title="Needs attention">
+        {conflict ? (
+          <View style={styles.card}>
+            <AppText variant="bodyEmphasis">
+              {!parsedConflict
+                ? "We can't show the saved choices"
+                : deletedRemotely
+                  ? "This attendee was removed elsewhere"
+                  : "This attendee was changed elsewhere"}
+            </AppText>
+            <AppText
+              color="secondaryText"
+              style={styles.copy}
+              variant="secondaryBody"
+            >
+              {!parsedConflict
+                ? "Your changes are still on this device, but Runsheet can't safely compare them with the latest information. Ask a workspace manager to contact support before removing any downloaded data."
+                : deletedRemotely
+                  ? canKeepDeleted
+                    ? "You changed this attendee on this device after it was removed elsewhere. Restore it with your changes, or remove this copy from the device."
+                    : "You changed this attendee on this device after it was removed elsewhere. Remove this copy from the device to continue."
+                  : "You and someone else changed the same details. Choose whether to keep your changes or their latest changes."}
+            </AppText>
+            {parsedConflict ? (
+              <View style={styles.actions}>
+                {!deletedRemotely ? (
+                  <Button
+                    accessibilityLabel="Keep my attendee changes and try updating online again"
+                    label="Keep my changes"
+                    onPress={() => {
+                      resolveConflictKeepLocal(getDb(), conflict);
+                      afterAction(true);
+                    }}
+                    variant="secondary"
+                  />
+                ) : null}
+                {deletedRemotely && canKeepDeleted ? (
+                  <Button
+                    accessibilityLabel="Restore this attendee and keep the changes made on this device"
+                    label="Restore and keep my changes"
+                    onPress={() => {
+                      resolveConflictKeepLocal(getDb(), conflict, {
+                        restoreIdempotencyKey: newLocalId(),
+                      });
+                      afterAction(true);
+                    }}
+                    variant="secondary"
+                  />
+                ) : null}
+                <Button
+                  accessibilityLabel={
+                    deletedRemotely
+                      ? "Remove this attendee and discard changes made on this device"
+                      : "Use the latest attendee changes from Runsheet"
+                  }
+                  label={
+                    deletedRemotely
+                      ? "Remove from this device"
+                      : "Use latest changes"
+                  }
+                  onPress={() => {
+                    if (deletedRemotely) {
+                      setConfirmRemoteRemoval(true);
+                      return;
+                    }
+                    resolveConflictTakeServer(getDb(), conflict);
+                    afterAction();
+                  }}
+                  variant="secondary"
+                />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+        {failedOperations.map((operation) => (
+          <View key={operation.id} style={styles.card}>
+            <AppText color="destructive" variant="bodyEmphasis">
+              {OPERATION_LABELS[operation.type] ?? "Change"} couldn't be updated
+              online
+            </AppText>
+            <AppText
+              color="secondaryText"
+              style={styles.copy}
+              variant="secondaryBody"
+            >
+              {failureCopy(operation)}
+            </AppText>
+            <View style={styles.actions}>
               <Button
-                label="Open sync settings"
-                onPress={() => router.push("/account/sync")}
-                variant="secondary"
-              />
-            ) : !deletedRemotely ? (
-              <Button
-                accessibilityLabel="Keep my local attendee changes and retry sync"
-                label="Keep my version"
+                label="Try again"
                 onPress={() => {
-                  resolveConflictKeepLocal(getDb(), conflict);
+                  retryFailedOperation(getDb(), operation.id);
                   afterAction(true);
                 }}
                 variant="secondary"
               />
-            ) : null}
-            {parsedConflict ? (
               <Button
-                accessibilityLabel={
-                  deletedRemotely
-                    ? "Discard local edit and accept server deletion"
-                    : "Use server values for conflicting attendee fields"
-                }
                 label={
-                  deletedRemotely ? "Discard local edit" : "Use server version"
+                  operation.type === "ATTENDEE_CREATE"
+                    ? "Remove attendee"
+                    : "Discard this change"
                 }
-                onPress={() => {
-                  resolveConflictTakeServer(getDb(), conflict);
-                  afterAction();
-                }}
-                variant="secondary"
+                onPress={() => setDiscardOperation(operation)}
+                variant="destructive"
               />
-            ) : null}
+            </View>
           </View>
-        </View>
-      ) : null}
-      {failedOperations.map((operation) => (
-        <View key={operation.id} style={styles.card}>
-          <Text
-            style={{
-              color: theme.colors.destructive,
-              fontSize: theme.fontSize.body,
-              fontWeight: "600",
-            }}
-          >
-            {OPERATION_LABELS[operation.type] ?? operation.type} failed
-          </Text>
-          <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
-            {failureCopy(operation)}
-          </Text>
-          <View style={styles.actions}>
-            <Button
-              label="Retry"
-              onPress={() => {
-                retryFailedOperation(getDb(), operation.id);
-                afterAction(true);
-              }}
-              variant="secondary"
-            />
-            <Button
-              label={
-                operation.type === "ATTENDEE_CREATE"
-                  ? "Discard attendee"
-                  : "Discard change"
-              }
-              onPress={() => {
-                discardFailedOperation(getDb(), operation);
-                afterAction();
-              }}
-              variant="destructive"
-            />
-          </View>
-        </View>
-      ))}
-    </Section>
+        ))}
+      </Section>
+
+      <Dialog
+        actions={[
+          {
+            label: discardIsCreate ? "Remove attendee" : "Discard change",
+            onPress: confirmDiscard,
+            variant: "destructive",
+          },
+          {
+            label: "Cancel",
+            onPress: () => setDiscardOperation(null),
+            variant: "secondary",
+          },
+        ]}
+        message={
+          discardIsCreate
+            ? "This removes this attendee and its unsaved details from this device. Information already saved online is not removed."
+            : "This returns the affected details to how they were before this change. Other saved changes are kept."
+        }
+        onDismiss={() => setDiscardOperation(null)}
+        title={
+          discardIsCreate ? "Remove this attendee?" : "Discard this change?"
+        }
+        visible={discardOperation !== null}
+      />
+
+      <Dialog
+        actions={[
+          {
+            label: "Remove from this device",
+            onPress: () => {
+              setConfirmRemoteRemoval(false);
+              if (!conflict) return;
+              resolveConflictTakeServer(getDb(), conflict);
+              afterAction();
+            },
+            variant: "destructive",
+          },
+          {
+            label: "Cancel",
+            onPress: () => setConfirmRemoteRemoval(false),
+            variant: "secondary",
+          },
+        ]}
+        message="This attendee was already removed by someone else. Continuing also discards the changes made on this device."
+        onDismiss={() => setConfirmRemoteRemoval(false)}
+        title="Remove this attendee from the device?"
+        visible={confirmRemoteRemoval}
+      />
+    </>
   );
 };
 

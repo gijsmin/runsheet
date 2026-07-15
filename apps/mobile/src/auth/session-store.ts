@@ -23,6 +23,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 const storedSessionSchema = z
   .object({
+    userId: z.string().min(1),
     accessToken: z.string().min(1),
     accessTokenExpiresAt: z.iso.datetime(),
     refreshToken: z.string().min(1),
@@ -36,8 +37,24 @@ type StoredSession = z.infer<typeof storedSessionSchema>;
 export type RefreshOutcome = "ok" | "unauthenticated" | "network";
 
 let current: StoredSession | null = null;
-let refreshInFlight: Promise<RefreshOutcome> | null = null;
+let sessionGeneration = 0;
+let refreshInFlight: {
+  generation: number;
+  promise: Promise<RefreshOutcome>;
+} | null = null;
+let sessionMutationTail: Promise<void> = Promise.resolve();
 const authLostListeners = new Set<() => void>();
+
+const serializeSessionMutation = <Result>(
+  mutation: () => Promise<Result>,
+): Promise<Result> => {
+  const result = sessionMutationTail.then(mutation);
+  sessionMutationTail = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+};
 
 const parseStoredSession = (raw: string): StoredSession | null => {
   try {
@@ -48,16 +65,21 @@ const parseStoredSession = (raw: string): StoredSession | null => {
   }
 };
 
-export const restoreSession = async (): Promise<void> => {
-  const raw = await SecureStore.getItemAsync(SESSION_KEY);
-  current = raw ? parseStoredSession(raw) : null;
-  if (raw && !current) await SecureStore.deleteItemAsync(SESSION_KEY);
-  devLog("session.restore", { present: current !== null });
-};
+export const restoreSession = (): Promise<void> =>
+  serializeSessionMutation(async () => {
+    const raw = await SecureStore.getItemAsync(SESSION_KEY);
+    const restored = raw ? parseStoredSession(raw) : null;
+    if (raw && !restored) await SecureStore.deleteItemAsync(SESSION_KEY);
+    current = restored;
+    sessionGeneration += 1;
+    devLog("session.restore", { present: current !== null });
+  });
 
 export const hasSession = (): boolean => current !== null;
 
 export const getAccessToken = (): string | null => current?.accessToken ?? null;
+
+export const getSessionUserId = (): string | null => current?.userId ?? null;
 
 export const isAccessTokenExpired = (): boolean => {
   if (!current) return true;
@@ -68,21 +90,44 @@ export const isAccessTokenExpired = (): boolean => {
 };
 
 /** Persists the session before returning — callers may rely on the new refresh token surviving a crash. */
-const setSession = async (session: StoredSession): Promise<void> => {
-  try {
-    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session), {
-      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-    });
-    current = session;
-  } catch (cause) {
-    throw localDbFailure("The secure session could not be saved", cause);
-  }
-};
+type SessionIdentity = { generation: number; sessionId: string };
 
-export const clearSession = async (): Promise<void> => {
-  current = null;
-  await SecureStore.deleteItemAsync(SESSION_KEY);
-};
+const isCurrentSession = ({
+  generation,
+  sessionId,
+}: SessionIdentity): boolean =>
+  sessionGeneration === generation && current?.sessionId === sessionId;
+
+const setSession = (
+  session: StoredSession,
+  expected?: SessionIdentity,
+): Promise<boolean> =>
+  serializeSessionMutation(async () => {
+    if (expected && !isCurrentSession(expected)) return false;
+    try {
+      await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session), {
+        keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+      });
+    } catch (cause) {
+      throw localDbFailure("The secure session could not be saved", cause);
+    }
+    sessionGeneration += 1;
+    current = session;
+    return true;
+  });
+
+export const clearSession = (expected?: SessionIdentity): Promise<boolean> =>
+  serializeSessionMutation(async () => {
+    if (expected && !isCurrentSession(expected)) return false;
+    sessionGeneration += 1;
+    current = null;
+    try {
+      await SecureStore.deleteItemAsync(SESSION_KEY);
+    } catch (cause) {
+      throw localDbFailure("The secure session could not be removed", cause);
+    }
+    return true;
+  });
 
 export const onAuthLost = (listener: () => void): (() => void) => {
   authLostListeners.add(listener);
@@ -161,16 +206,27 @@ export const loginWithPassword = async (args: {
  * offline device stays locally authenticated.
  */
 export const refreshSession = (): Promise<RefreshOutcome> => {
-  if (refreshInFlight) return refreshInFlight;
-  refreshInFlight = performRefresh().finally(() => {
-    refreshInFlight = null;
+  const session = current;
+  if (!session) return Promise.resolve("unauthenticated");
+  const generation = sessionGeneration;
+  if (refreshInFlight?.generation === generation) {
+    return refreshInFlight.promise;
+  }
+  const promise = performRefresh(session, generation).finally(() => {
+    if (refreshInFlight?.promise === promise) refreshInFlight = null;
   });
-  return refreshInFlight;
+  refreshInFlight = { generation, promise };
+  return promise;
 };
 
-const performRefresh = async (): Promise<RefreshOutcome> => {
-  const session = current;
-  if (!session) return "unauthenticated";
+const staleRefreshOutcome = (): RefreshOutcome =>
+  current ? "ok" : "unauthenticated";
+
+const performRefresh = async (
+  session: StoredSession,
+  generation: number,
+): Promise<RefreshOutcome> => {
+  const identity = { generation, sessionId: session.sessionId };
 
   let response: Response;
   try {
@@ -185,32 +241,35 @@ const performRefresh = async (): Promise<RefreshOutcome> => {
 
   if (response.ok) {
     const body = await readJson(response);
+    if (!isCurrentSession(identity)) return staleRefreshOutcome();
     try {
-      await setSession(parseServerSession(body));
+      const applied = await setSession(parseServerSession(body), identity);
+      if (!applied) return staleRefreshOutcome();
     } catch (cause) {
+      if (!isCurrentSession(identity)) return staleRefreshOutcome();
       // The server may already have invalidated the previous refresh token.
       // Keeping it would create a misleading half-authenticated state.
-      current = null;
       try {
-        await SecureStore.deleteItemAsync(SESSION_KEY);
+        const cleared = await clearSession(identity);
+        if (cleared) emitAuthLost();
       } catch {
-        // Memory is already fail-closed; boot validation quarantines any blob.
+        // Memory is already fail-closed; boot validation retries deletion.
       }
       devLog("session.refresh.persistence_failed", {
         category: cause instanceof AppError ? cause.category : "unknown",
       });
-      emitAuthLost();
-      return "unauthenticated";
+      return staleRefreshOutcome();
     }
     devLog("session.refresh.ok", {});
     return "ok";
   }
 
   if (response.status === 401 || response.status === 403) {
+    if (!isCurrentSession(identity)) return staleRefreshOutcome();
     devLog("session.refresh.rejected", { status: response.status });
-    await clearSession();
-    emitAuthLost();
-    return "unauthenticated";
+    const cleared = await clearSession(identity);
+    if (cleared) emitAuthLost();
+    return staleRefreshOutcome();
   }
 
   devLog("session.refresh.retryable", { status: response.status });

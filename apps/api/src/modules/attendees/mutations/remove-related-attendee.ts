@@ -5,7 +5,7 @@ import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordRelatedAttendeeRemoved } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
-import { toAttendeeParent } from "../mapper";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 
 /**
  * Removes a related-attendee link (`attendee.related.manage`). The relation row
@@ -42,6 +42,8 @@ export const removeRelatedAttendeeResolver: NonNullable<
       attendeeId: attendee.id,
       relatedAttendeeId,
     });
+    // Child-table write: move the attendee's offline-sync watermark with it.
+    await repos.attendees.touch(attendee.id, { updatedBy: ctx.user.id });
     await recordRelatedAttendeeRemoved(repos, {
       workspaceId,
       eventId: event.id,
@@ -51,5 +53,5 @@ export const removeRelatedAttendeeResolver: NonNullable<
     });
   });
 
-  return toAttendeeParent(attendee);
+  return freshAttendeeParent(ctx, attendee.id);
 };

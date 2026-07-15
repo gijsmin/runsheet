@@ -1,9 +1,164 @@
 import { describe, expect, it } from "vitest";
 import {
+  attendeeDecisionModel,
+  checkInActionBarModel,
+  deliveryState,
   deriveLifecycleStage,
+  rowMeta,
   rowSubtitle,
-  rowSyncBadge,
 } from "./attendee-presentation";
+
+describe("attendeeDecisionModel", () => {
+  it("folds pending items into the decision only with item.approve", () => {
+    expect(
+      attendeeDecisionModel({ canApproveItems: true, pendingItemCount: 3 }),
+    ).toEqual({
+      includeItems: true,
+      note: "Also approves 3 pending items.",
+      declineMessage:
+        "Also declines 3 pending items. Approved and issued items stay untouched.",
+    });
+    expect(
+      attendeeDecisionModel({ canApproveItems: true, pendingItemCount: 1 })
+        .note,
+    ).toBe("Also approves 1 pending item.");
+  });
+
+  it("states honestly that items stay pending without item.approve", () => {
+    expect(
+      attendeeDecisionModel({ canApproveItems: false, pendingItemCount: 2 }),
+    ).toEqual({
+      includeItems: false,
+      note: "Approves the attendee only · 2 pending items stay pending.",
+      declineMessage:
+        "Declining keeps their items untouched. You can approve them again later.",
+    });
+    expect(
+      attendeeDecisionModel({ canApproveItems: false, pendingItemCount: 1 })
+        .note,
+    ).toBe("Approves the attendee only · 1 pending item stays pending.");
+  });
+
+  it("shows no item scope when nothing is pending", () => {
+    expect(
+      attendeeDecisionModel({ canApproveItems: true, pendingItemCount: 0 }),
+    ).toEqual({
+      includeItems: false,
+      note: "This attendee is waiting for approval.",
+      declineMessage:
+        "Declining keeps their items untouched. You can approve them again later.",
+    });
+  });
+});
+
+describe("checkInActionBarModel", () => {
+  const dates = [
+    { id: "d1", label: "Fri" },
+    { id: "d2", label: "Sat" },
+  ];
+
+  it("blocks pending/declined with a reason", () => {
+    expect(
+      checkInActionBarModel({
+        status: "PENDING",
+        canPerform: true,
+        canUndo: true,
+        dates,
+        checkedInDateIds: new Set(),
+      }),
+    ).toEqual({ kind: "none", reason: expect.stringContaining("approved") });
+    expect(
+      checkInActionBarModel({
+        status: "DECLINED",
+        canPerform: true,
+        canUndo: true,
+        dates,
+        checkedInDateIds: new Set(),
+      }).kind,
+    ).toBe("none");
+  });
+
+  it("hands a multi-date attendee to its rows, whatever is already checked in", () => {
+    // A sticky bar would have to pick one of the dates, and the operator can't
+    // tell which — so there is no sticky bar at all.
+    for (const checkedIn of [[], ["d1"], ["d1", "d2"]]) {
+      expect(
+        checkInActionBarModel({
+          status: "APPROVED",
+          canPerform: true,
+          canUndo: true,
+          dates,
+          checkedInDateIds: new Set(checkedIn),
+        }),
+      ).toEqual({ kind: "rows" });
+    }
+  });
+
+  it("gives a single date one sticky action", () => {
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: true,
+        dates: [{ id: "d1", label: "Fri" }],
+        checkedInDateIds: new Set(),
+      }),
+    ).toEqual({ kind: "checkIn", dateId: "d1", label: "Check in" });
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: true,
+        dates: [{ id: "d1", label: "Fri" }],
+        checkedInDateIds: new Set(["d1"]),
+      }),
+    ).toEqual({ kind: "undo", dateId: "d1", label: "Undo check-in" });
+  });
+
+  it("states a reason instead of offering an action the role can't take", () => {
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: false,
+        canUndo: false,
+        dates,
+        checkedInDateIds: new Set(),
+      }),
+    ).toEqual({ kind: "none", reason: expect.stringContaining("role") });
+    // Undo-only: the rows still own it, so an undo is reachable.
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: false,
+        canUndo: true,
+        dates,
+        checkedInDateIds: new Set(["d1"]),
+      }),
+    ).toEqual({ kind: "rows" });
+    // Single date, checked in, no undo permission: nothing to offer.
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: false,
+        dates: [{ id: "d1", label: "Fri" }],
+        checkedInDateIds: new Set(["d1"]),
+      }),
+    ).toEqual({ kind: "none", reason: "Checked in." });
+  });
+
+  it("falls back to a single Event target when there are no dates", () => {
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: true,
+        dates: [],
+        checkedInDateIds: new Set(),
+      }),
+    ).toEqual({ kind: "checkIn", dateId: "", label: "Check in" });
+  });
+});
 
 const ALL_PERMISSIONS = ["checkin.view", "item.view"];
 
@@ -71,26 +226,76 @@ describe("deriveLifecycleStage", () => {
   });
 });
 
-describe("rowSyncBadge", () => {
-  it("prioritizes conflict over failure over pending", () => {
-    expect(rowSyncBadge("conflict", false)).toBe("conflict");
-    expect(rowSyncBadge("synced", true)).toBe("conflict");
-    expect(rowSyncBadge("failed", false)).toBe("failed");
-    expect(rowSyncBadge("pending", false)).toBe("pending");
-    expect(rowSyncBadge("synced", false)).toBeNull();
+describe("deliveryState", () => {
+  const state = (
+    overrides: Partial<Parameters<typeof deliveryState>[0]> = {},
+  ) =>
+    deliveryState({
+      syncStatus: "synced",
+      deletedRemotely: false,
+      connected: true,
+      ...overrides,
+    });
+
+  it("stays silent while a change is being delivered on a live connection", () => {
+    expect(state({ syncStatus: "pending", connected: true })).toBe("healthy");
+    expect(state()).toBe("healthy");
+  });
+
+  it("shows the offline cloud only once delivery is actually blocked", () => {
+    expect(state({ syncStatus: "pending", connected: false })).toBe(
+      "offlinePending",
+    );
+  });
+
+  it("keeps a rejected change visible whatever the connection is doing", () => {
+    expect(state({ syncStatus: "failed", connected: true })).toBe(
+      "needsAttention",
+    );
+    expect(state({ syncStatus: "failed", connected: false })).toBe(
+      "needsAttention",
+    );
+  });
+
+  it("prioritizes conflict over failure over blocked delivery", () => {
+    expect(state({ syncStatus: "conflict" })).toBe("conflict");
+    expect(state({ syncStatus: "failed", deletedRemotely: true })).toBe(
+      "conflict",
+    );
+    expect(state({ syncStatus: "failed", connected: false })).toBe(
+      "needsAttention",
+    );
+  });
+
+  it("says nothing about a synced attendee, even offline", () => {
+    expect(state({ syncStatus: "synced", connected: false })).toBe("healthy");
   });
 });
 
 describe("rowSubtitle", () => {
-  it("joins display id and guestlist, with a syncing placeholder", () => {
+  it("joins display id and guestlist, falling back when the server hasn't issued an id", () => {
     expect(rowSubtitle({ displayId: "VIP-3", guestlistName: "Crew" })).toBe(
       "VIP-3 · Crew",
     );
     expect(rowSubtitle({ displayId: null, guestlistName: "Crew" })).toBe(
-      "syncing… · Crew",
+      "New · Crew",
     );
     expect(rowSubtitle({ displayId: "GA-1", guestlistName: null })).toBe(
       "GA-1",
     );
+  });
+});
+
+describe("rowMeta", () => {
+  it("appends a lifecycle suffix only for non-approved attendees", () => {
+    expect(
+      rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "APPROVED" }),
+    ).toBe("VIP-1 · VIP");
+    expect(
+      rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "PENDING" }),
+    ).toBe("VIP-1 · VIP · awaiting approval");
+    expect(
+      rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "DECLINED" }),
+    ).toBe("VIP-1 · VIP · declined");
   });
 });

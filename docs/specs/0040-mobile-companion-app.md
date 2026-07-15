@@ -31,6 +31,19 @@ focused, local-first tool.
   tab (FlashList from SQLite, offline search, filters, event selector,
   detail with per-date check-in + undo, create, edit), account tab
   (identity, appearance System/Light/Dark, sync screen, guarded logout).
+- Event-floor workflow on attendee detail (dashboard check-in parity,
+  detail order Check-in → Items → Remarks → Related → Custom fields →
+  Contact): attendee approve/decline with the dashboard's combined
+  `includeItems` scope (explicit caption, decline confirm); the full item
+  workflow — catalog-gated Add sheet ("extra item" = the plain assign, as on
+  the dashboard), reactivation-aware quantity, per-group approve/decline
+  (suppressed while the attendee decision owns review), issue/undo with
+  stepper, Approve & issue, Issue all; remarks (view/compose/edit,
+  `attendee.remarks.*`, replay-safe create via clientOperationId); read-only
+  related attendees with navigation. All offline-first through the outbox
+  (`ITEM_*`, `ATTENDEE_APPROVE/DECLINE`, `REMARK_*` operation types), with
+  discard rollback and quiet-sync UX (orange cloud only when delivery is
+  blocked).
 - Persisted-operations manifest merge so mobile documents execute in
   production.
 - Resumable full-snapshot generations, scoped dispatch, page-batched pull
@@ -41,7 +54,8 @@ focused, local-first tool.
 
 ## Non-goals (this release)
 
-- Item issuing / assigned-item mutations from mobile (read-only summary).
+- Remark deletion, related-attendee editing, event/item/guestlist/custom-field
+  configuration, activity administration, bulk attendee tools, reports.
 - Universal links / dashboard "Open in Runsheet" reset hand-off.
 - OS background sync guarantees; SSE-driven refetch.
 - Biometric app lock (session boundary structured to allow it later).

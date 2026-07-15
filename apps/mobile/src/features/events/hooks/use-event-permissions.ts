@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { events } from "@/db/schema";
 import { useLocalQuery } from "@/db/use-local-query";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
+import { parsePermissions } from "../repositories/event-repository";
 
 /**
  * The viewer's cached event-scoped permission keys (last synchronized state).
@@ -24,9 +25,5 @@ export const useEventPermissions = (
     [eventId],
     workspace ? [`events:${workspace.id}`] : [],
   );
-  try {
-    return JSON.parse(query.data ?? "[]") as string[];
-  } catch {
-    return [];
-  }
+  return parsePermissions(query.data ?? "[]");
 };

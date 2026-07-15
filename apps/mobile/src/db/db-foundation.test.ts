@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeTestDb } from "@/test/sqlite";
+import { makeTestDb, makeUpgradeTestDb, remigrateTestDb } from "@/test/sqlite";
 import {
   loadAccountCache,
   loadWorkspacePermissions,
@@ -9,9 +9,11 @@ import {
 import { ensureAccountIsolation, wipeAllLocalData } from "./maintenance";
 import {
   accountCache,
+  assignedItems,
   attendeeCustomFieldValues,
   attendees,
   checkIns,
+  items,
   outboxOperations,
   syncConflicts,
   workspaceCache,
@@ -59,6 +61,64 @@ describe("migrations", () => {
   it("apply cleanly to a fresh database", () => {
     const db = makeTestDb();
     expect(db.select().from(attendees).all()).toEqual([]);
+    expect(db.select().from(items).all()).toEqual([]);
+  });
+
+  it("re-running the migrator on an existing database is a no-op (restart)", () => {
+    const db = makeTestDb();
+    db.insert(attendees).values(attendeeRow("a-1")).run();
+    remigrateTestDb(db);
+    expect(db.select().from(attendees).all()).toHaveLength(1);
+  });
+
+  it("upgrades a populated 0001 database without losing rows", () => {
+    // Seed SQL is pinned to the column set that existed at migration 0001:
+    // assigned_items had no item_color/created_at/pending_op/deleted_locally
+    // and the items table did not exist yet.
+    const db = makeUpgradeTestDb([
+      `INSERT INTO attendees (id, account_id, workspace_id, event_id, guestlist_id, name, status, search_text, local_updated_at)
+       VALUES ('a-1', 'user-1', 'ws-1', 'ev-1', 'gl-1', 'Ada Lovelace', 'PENDING', 'ada lovelace', '${now}'),
+              ('a-2', 'user-1', 'ws-1', 'ev-1', 'gl-1', 'Grace Hopper', 'APPROVED', 'grace hopper', '${now}')`,
+      `INSERT INTO assigned_items (id, attendee_id, workspace_id, event_id, item_id, item_name, item_category, event_date_id, status, issued_at)
+       VALUES ('u-1', 'a-1', 'ws-1', 'ev-1', 'item-1', 'Day pass', 'PASS', NULL, 'APPROVED', NULL),
+              ('u-2', 'a-1', 'ws-1', 'ev-1', 'item-1', 'Day pass', 'PASS', NULL, 'APPROVED', '${now}')`,
+      `INSERT INTO check_ins (id, attendee_id, workspace_id, event_id, event_date_id, checked_in_at)
+       VALUES ('c-1', 'a-2', 'ws-1', 'ev-1', 'd-1', '${now}')`,
+      `INSERT INTO outbox_operations (type, account_id, workspace_id, event_id, entity_local_id, payload_json, idempotency_key, operation_key, created_at)
+       VALUES ('ATTENDEE_UPDATE', 'user-1', 'ws-1', 'ev-1', 'a-1', '{"name":"Ada L."}', 'k-1', 'ATTENDEE_UPDATE:a-1', '${now}')`,
+      `INSERT INTO sync_conflicts (account_id, workspace_id, event_id, entity_local_id, fields_json, server_snapshot_json, local_snapshot_json, outbox_operation_ids_json, created_at)
+       VALUES ('user-1', 'ws-1', 'ev-1', 'a-2', '["name"]', '{}', '{}', '[]', '${now}')`,
+    ]);
+
+    expect(db.select().from(attendees).all()).toHaveLength(2);
+    expect(db.select().from(checkIns).all()).toHaveLength(1);
+    expect(db.select().from(outboxOperations).all()).toHaveLength(1);
+    expect(db.select().from(syncConflicts).all()).toHaveLength(1);
+
+    const units = db.select().from(assignedItems).all();
+    expect(units).toHaveLength(2);
+    for (const unit of units) {
+      expect(unit.itemColor).toBeNull();
+      expect(unit.createdAt).toBe("");
+      expect(unit.pendingOp).toBeNull();
+      expect(unit.deletedLocally).toBe(0);
+    }
+    expect(units.find((unit) => unit.id === "u-2")?.issuedAt).toBe(now);
+
+    // The upgrade created the catalog table ready for use.
+    db.insert(items)
+      .values({
+        id: "item-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        name: "Day pass",
+        category: "PASS",
+        appliesToMode: "not_date_specific",
+        assignmentScope: "ATTENDEES",
+        status: "ACTIVE",
+      })
+      .run();
+    expect(db.select().from(items).all()).toHaveLength(1);
   });
 });
 
@@ -194,7 +254,7 @@ describe("account cache", () => {
   it("round-trips the bootstrap payload and workspace permissions", () => {
     const db = makeTestDb();
     saveAccountCache(db, { user: userFixture, memberships: membershipFixture });
-    const cached = loadAccountCache(db);
+    const cached = loadAccountCache(db, "user-1");
     expect(cached?.user).toEqual(userFixture);
     expect(cached?.memberships).toEqual(membershipFixture);
 
@@ -210,7 +270,7 @@ describe("account cache", () => {
     const db = makeTestDb();
     saveAccountCache(db, { user: userFixture, memberships: membershipFixture });
     db.update(accountCache).set({ userJson: "{invalid" }).run();
-    expect(loadAccountCache(db)).toBeNull();
+    expect(loadAccountCache(db, "user-1")).toBeNull();
     expect(db.select().from(accountCache).all()).toEqual([]);
 
     db.update(workspaceCache)
@@ -237,7 +297,18 @@ describe("account isolation", () => {
     // Different user: everything account-scoped is gone.
     expect(ensureAccountIsolation(db, "user-2")).toBe(true);
     expect(db.select().from(attendees).all()).toEqual([]);
-    expect(loadAccountCache(db)).toBeNull();
+    expect(loadAccountCache(db, "user-2")).toBeNull();
+  });
+
+  it("wipes a previous account before offline cache hydration", () => {
+    const db = makeTestDb();
+    ensureAccountIsolation(db, "user-1");
+    saveAccountCache(db, { user: userFixture, memberships: membershipFixture });
+    db.insert(attendees).values(attendeeRow("a-1")).run();
+
+    expect(loadAccountCache(db, "user-2")).toBeNull();
+    expect(db.select().from(accountCache).all()).toEqual([]);
+    expect(db.select().from(attendees).all()).toEqual([]);
   });
 
   it("wipeAllLocalData clears operational tables", () => {

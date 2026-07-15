@@ -1,10 +1,15 @@
 import { Stack, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
+import { OFFLINE_SAVE_NOTE } from "@/copy/sync-copy";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
-import { AttendeeForm } from "@/features/attendees/components/attendee-form";
+import {
+  AttendeeForm,
+  type AttendeeFormHandle,
+} from "@/features/attendees/components/attendee-form";
+import { PermissionLostScreen } from "@/features/attendees/components/permission-lost-screen";
 import {
   useEventDates,
   useEventGuestlists,
@@ -18,13 +23,16 @@ import { newLocalId } from "@/lib/ids";
 import { useUnsavedNavigation } from "@/lib/use-unsaved-navigation";
 import { refreshOutboxCounts } from "@/sync/push-runner";
 import { runSync } from "@/sync/sync-coordinator";
-import { useTheme } from "@/theme/theme-provider";
+import { useSyncStatus } from "@/sync/sync-status-store";
+import { ActionBar } from "@/ui/action-bar";
+import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
+import { AppText } from "@/ui/text";
 
 // Expo Router requires default exports for route files.
 export default function CreateAttendeeScreen() {
-  const { theme } = useTheme();
   const router = useRouter();
   const { state } = useAuth();
   const { workspace } = useActiveWorkspace();
@@ -33,30 +41,32 @@ export default function CreateAttendeeScreen() {
   const dates = useEventDates(activeEvent?.id ?? null);
   const [dirty, setDirty] = useState(false);
   const navigationGuard = useUnsavedNavigation(dirty);
+  const formRef = useRef<AttendeeFormHandle>(null);
+  const { deviceOnline } = useSyncStatus();
 
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
   const canCreate = activeEvent
     ? canOpenAttendeeRoute(activeEvent.permissions, "create")
     : false;
 
-  useEffect(() => {
-    if (!activeEvent || canCreate) return;
-    router.replace({
-      pathname: "/attendees",
-      params: { notice: "You no longer have permission to add attendees." },
-    });
-  }, [activeEvent, canCreate, router]);
-
-  if (activeEvent && !canCreate) return null;
+  if (activeEvent && !canCreate) {
+    return (
+      <PermissionLostScreen
+        message="You no longer have permission to add attendees."
+        onBeforeLeave={navigationGuard.allowNext}
+        title="New attendee"
+      />
+    );
+  }
 
   if (!activeEvent || !workspace || !accountId) {
     return (
       <Screen>
         <Stack.Screen options={{ title: "New attendee" }} />
         <View style={styles.empty}>
-          <Text style={{ color: theme.colors.secondaryText }}>
+          <AppText color="secondaryText">
             Choose an event before adding attendees.
-          </Text>
+          </AppText>
         </View>
       </Screen>
     );
@@ -67,10 +77,29 @@ export default function CreateAttendeeScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "New attendee" }} />
-      <Screen form scroll>
+      <Screen
+        footer={
+          <ActionBar
+            maxContentWidth={CONTENT_MAX_WIDTH.form}
+            {...(deviceOnline ? {} : { note: OFFLINE_SAVE_NOTE })}
+          >
+            <Button
+              label="Add attendee"
+              onPress={() => formRef.current?.submit()}
+            />
+          </ActionBar>
+        }
+        form
+        maxContentWidth={CONTENT_MAX_WIDTH.form}
+        scroll
+      >
         <AttendeeForm
           dates={dates}
           guestlists={guestlists}
+          // Guestlists/dates load async via useLocalQuery; re-init the form
+          // once they arrive so the single-option defaults actually apply
+          // (the form captures initialValues once on mount).
+          key={`${eventId}:${guestlists.length}:${dates.length}`}
           initialValues={{
             name: "",
             email: "",
@@ -80,6 +109,7 @@ export default function CreateAttendeeScreen() {
               dates.length === 1 ? dates.map((date) => date.id) : [],
             customFieldValues: {},
           }}
+          onDirtyChange={setDirty}
           onSubmit={(values) => {
             const localId = newLocalId();
             createAttendeeLocal(getDb(), {
@@ -104,8 +134,7 @@ export default function CreateAttendeeScreen() {
             navigationGuard.allowNext();
             router.replace(`/attendees/${localId}`);
           }}
-          onDirtyChange={setDirty}
-          submitLabel="Add attendee"
+          ref={formRef}
           timezone={activeEvent.timezone}
         />
       </Screen>

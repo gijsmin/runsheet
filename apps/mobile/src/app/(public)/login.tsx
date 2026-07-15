@@ -3,25 +3,29 @@ import { type LoginInput, loginInputSchema } from "@runsheet/validation";
 import { Link } from "expo-router";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { loginWithPassword } from "@/auth/session-store";
 import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header";
 import { isAppError, userMessage } from "@/lib/app-error";
 import { deviceLabel } from "@/lib/device-label";
 import { resetUrqlClient } from "@/lib/urql-client";
+import { useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { FormError } from "@/ui/form-error";
 import { FormField } from "@/ui/form-field";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { SecureField } from "@/ui/secure-field";
+import { AppText } from "@/ui/text";
 import { TextField } from "@/ui/text-field";
 
 // Expo Router requires default exports for route files.
 export default function LoginScreen() {
   const { theme } = useTheme();
   const { refetchBootstrap } = useAuth();
+  const { deviceOnline } = useSyncStatus();
   const [rootError, setRootError] = useState<string | null>(null);
   const {
     control,
@@ -46,14 +50,21 @@ export default function LoginScreen() {
       await refetchBootstrap();
     } catch (cause) {
       setRootError(
-        isAppError(cause) ? userMessage(cause) : "Something went wrong",
+        isAppError(cause)
+          ? userMessage(cause)
+          : "Runsheet couldn't sign you in. Try again.",
       );
     }
   });
 
   return (
-    <Screen form scroll>
-      <View style={styles.spacer} />
+    <Screen
+      centered
+      edges={["top", "left", "right", "bottom"]}
+      form
+      maxContentWidth={CONTENT_MAX_WIDTH.auth}
+      scroll
+    >
       <AuthScreenHeader title="Sign in to Runsheet" />
       <Controller
         control={control}
@@ -100,6 +111,11 @@ export default function LoginScreen() {
         loading={isSubmitting}
         onPress={() => void submit()}
       />
+      {deviceOnline ? null : (
+        <AppText color="secondaryText" style={styles.offline} variant="caption">
+          You’re offline. Signing in needs a connection.
+        </AppText>
+      )}
       <Link
         href="/forgot-password"
         style={[styles.link, { color: theme.colors.accentText }]}
@@ -112,5 +128,5 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   link: { marginTop: 20, textAlign: "center" },
-  spacer: { height: 48 },
+  offline: { marginTop: 12, textAlign: "center" },
 });

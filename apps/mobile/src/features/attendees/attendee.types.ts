@@ -12,12 +12,13 @@ type SyncCustomFieldValueNode = {
   value: unknown;
 };
 
-type SyncAssignedItemNode = {
+export type SyncAssignedItemNode = {
   id: string;
   status: string;
   issuedAt: string | null;
+  createdAt: string;
   eventDate: { id: string } | null;
-  item: { id: string; name: string; category: string };
+  item: { id: string; name: string; category: string; color: string | null };
 };
 
 type SyncCheckInNode = {
@@ -25,6 +26,20 @@ type SyncCheckInNode = {
   checkedInAt: string;
   eventDate: { id: string } | null;
   checkedInBy: { firstName: string | null; lastName: string | null } | null;
+};
+
+export type SyncRemarkNode = {
+  id: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: { firstName: string | null; lastName: string | null } | null;
+  createdByTitle: string | null;
+};
+
+export type SyncRelatedAttendeeNode = {
+  relationType: string | null;
+  attendee: { id: string };
 };
 
 /** Full attendee payload pulled from the server (initial page or change feed). */
@@ -43,8 +58,18 @@ export type SyncAttendeeNode = {
   guestlist: { id: string };
   eventDates: readonly { id: string }[];
   customFieldValues: readonly SyncCustomFieldValueNode[];
-  assignedItems: readonly SyncAssignedItemNode[];
+  /**
+   * Absent — not empty — when the viewer can't read items. The server *throws*
+   * on this field without `item.view` or `item.assign`, which would fail the
+   * whole roster sync, so it is requested behind `@include`. Undefined means
+   * "we didn't ask", and the local rows must be left alone.
+   */
+  assignedItems?: readonly SyncAssignedItemNode[] | undefined;
   checkIns: readonly SyncCheckInNode[];
+  /** Same absent-vs-empty contract as assignedItems, gated `attendee.remarks.view`. */
+  remarks?: readonly SyncRemarkNode[] | undefined;
+  /** Same contract, gated `attendee.related.view`. */
+  relatedAttendees?: readonly SyncRelatedAttendeeNode[] | undefined;
 };
 
 export type SyncGuestlistNode = {
@@ -93,6 +118,7 @@ export type AttendeeListRowModel = {
   localId: string;
   name: string;
   displayId: string | null;
+  guestlistId: string | null;
   guestlistName: string | null;
   guestlistColor: string | null;
   status: AttendeeStatusValue;

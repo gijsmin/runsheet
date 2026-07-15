@@ -1,0 +1,2 @@
+# drizzle-kit owns this bundle; handwritten whitespace rules do not apply.
+apps/mobile/src/db/migrations/migrations.js -whitespace

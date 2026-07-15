@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { AuthMembership, AuthUser } from "@/auth/auth-provider";
 import type { AppDb } from "./client";
-import { evictWorkspaceData } from "./maintenance";
+import { ensureAccountIsolation, evictWorkspaceData } from "./maintenance";
 import { accountCache, workspaceCache } from "./schema";
 
 const nowIso = () => new Date().toISOString();
@@ -96,8 +96,14 @@ export const saveAccountCache = (
 
 export const loadAccountCache = (
   db: AppDb,
+  userId: string,
 ): { user: AuthUser; memberships: readonly AuthMembership[] } | null => {
-  const rows = db.select().from(accountCache).all();
+  ensureAccountIsolation(db, userId);
+  const rows = db
+    .select()
+    .from(accountCache)
+    .where(eq(accountCache.userId, userId))
+    .all();
   const [row] = rows;
   if (!row) return null;
   const quarantine = () => {

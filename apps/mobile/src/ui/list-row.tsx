@@ -14,8 +14,12 @@ type ListRowProps = {
   disabled?: boolean;
   /** Overrides the accessibility label when the visible text is not enough. */
   accessibilityLabel?: string;
+  /** Role for option rows (radio/checkbox); defaults to button when pressable. */
+  accessibilityRole?: "button" | "radio" | "checkbox";
   /** Draw a separator under the row (all but the last row of a section). */
   separator?: boolean;
+  /** Denser row for option lists, where many choices must fit one sheet. */
+  compact?: boolean;
 };
 
 /** Standard tappable row for lists and settings sections. */
@@ -29,22 +33,29 @@ export const ListRow = ({
   destructive = false,
   disabled = false,
   accessibilityLabel,
+  accessibilityRole,
   separator = false,
+  compact = false,
 }: ListRowProps) => {
   const { theme } = useTheme();
   const titleColor = destructive ? theme.colors.destructive : theme.colors.text;
+  const role = accessibilityRole ?? (onPress ? "button" : undefined);
+  const isChoice = role === "radio" || role === "checkbox";
 
   return (
     <MotionPressable
       accessibilityLabel={accessibilityLabel ?? title}
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityState={{ disabled, selected }}
+      accessibilityRole={role}
+      accessibilityState={
+        isChoice ? { checked: selected, disabled } : { disabled, selected }
+      }
       disabled={disabled || !onPress}
       onPress={onPress}
       pressedScale={0.99}
       style={({ pressed }) => [
         styles.row,
-        { minHeight: theme.listRowMinHeight },
+        compact && styles.compact,
+        { minHeight: compact ? theme.touchTarget : theme.listRowMinHeight },
         selected && { backgroundColor: theme.colors.selectedRow },
         pressed && { backgroundColor: theme.colors.pressedRow },
         separator && {
@@ -68,7 +79,7 @@ export const ListRow = ({
         </Text>
         {subtitle ? (
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             style={{
               color: theme.colors.secondaryText,
               fontSize: theme.fontSize.caption,
@@ -86,6 +97,7 @@ export const ListRow = ({
 
 const styles = StyleSheet.create({
   body: { flex: 1, justifyContent: "center" },
+  compact: { paddingVertical: 4 },
   disabled: { opacity: 0.5 },
   row: {
     alignItems: "center",

@@ -1,3 +1,4 @@
+import { permissionKeyArraySchema } from "@runsheet/validation";
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
@@ -8,6 +9,7 @@ import {
   eventDates,
   events,
   guestlists,
+  outboxOperations,
   workspaceSyncState,
 } from "@/db/schema";
 import type {
@@ -18,12 +20,31 @@ import type { LocalEvent } from "../event.types";
 
 const nowIso = () => new Date().toISOString();
 
-const parsePermissions = (json: string): readonly string[] => {
+export const parsePermissions = (json: string): readonly string[] => {
   try {
-    return JSON.parse(json) as string[];
+    const parsed = permissionKeyArraySchema.safeParse(JSON.parse(json));
+    return parsed.success ? parsed.data : [];
   } catch {
     return [];
   }
+};
+
+/**
+ * Whether the event's last-synced permissions include a key. No cached row
+ * answers false: for permission-gated response fields that is "don't ask" —
+ * asking and being refused would fail the whole send.
+ */
+export const eventHasPermission = (
+  db: AppDb,
+  eventId: string,
+  key: string,
+): boolean => {
+  const rows = db
+    .select({ permissionsJson: events.permissionsJson })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .all();
+  return parsePermissions(rows[0]?.permissionsJson ?? "[]").includes(key);
 };
 
 /** Upserts the events overview page for a workspace. */
@@ -302,12 +323,17 @@ export const resetEventSyncCursor = (
   });
 };
 
-/**
- * Removes an event's downloaded data. Callers must verify the event has no
- * pending outbox work first — this never deletes queued intent.
- */
-export const removeLocalEventData = (db: AppDb, eventId: string): void => {
+/** Removes downloaded event data atomically, but never queued write intent. */
+export const removeLocalEventData = (db: AppDb, eventId: string): boolean =>
   db.transaction((tx) => {
+    const queuedOperation = tx
+      .select({ id: outboxOperations.id })
+      .from(outboxOperations)
+      .where(eq(outboxOperations.eventId, eventId))
+      .limit(1)
+      .all()[0];
+    if (queuedOperation) return false;
+
     tx.delete(attendeeCustomFieldValues)
       .where(eq(attendeeCustomFieldValues.eventId, eventId))
       .run();
@@ -319,5 +345,5 @@ export const removeLocalEventData = (db: AppDb, eventId: string): void => {
     tx.delete(workspaceSyncState)
       .where(eq(workspaceSyncState.eventId, eventId))
       .run();
+    return true;
   });
-};

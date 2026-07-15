@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Provider as UrqlProvider } from "urql";
 import { AuthProvider, useAuth } from "@/auth/auth-provider";
 import { restoreSession } from "@/auth/session-store";
@@ -39,6 +40,33 @@ const SplashGate = ({ children }: { children: ReactNode }) => {
 
   if (!ready) return null;
   return children;
+};
+
+/**
+ * The always-mounted root navigator. Auth transitions flip the Stack.Protected
+ * guards instead of swapping navigator trees — conditional trees unmounted the
+ * whole (protected) subtree mid-transition and removed mounted screens ("The
+ * screen '[attendeeId]/index' was removed"). SplashGate keeps this unmounted
+ * until the auth phase is known, so guards never flip during boot.
+ * `reset-password` stays outside both guards: its deep link must work signed
+ * in or out.
+ */
+const RootNavigator = () => {
+  const { state } = useAuth();
+  const authenticated = state.phase === "authenticated";
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="reset-password" />
+      <Stack.Protected guard={authenticated}>
+        <Stack.Screen name="(protected)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!authenticated}>
+        <Stack.Screen name="(public)" />
+      </Stack.Protected>
+    </Stack>
+  );
 };
 
 // Expo Router requires default exports for route files.
@@ -85,33 +113,31 @@ function RootLayout() {
   if (boot.phase === "loading") return null;
 
   return (
-    <ThemeProvider>
-      {boot.phase === "error" ? (
-        <LocalStorageRecovery
-          canReset={boot.source === "database"}
-          onRetry={startBoot}
-        />
-      ) : (
-        <NavigationThemeBridge>
-          <DbProvider>
-            <UrqlProvider value={client}>
-              <AuthProvider>
-                <ActiveWorkspaceProvider>
-                  <SyncTriggers />
-                  <SplashGate>
-                    <Stack screenOptions={{ headerShown: false }}>
-                      <Stack.Screen name="index" />
-                      <Stack.Screen name="(public)" />
-                      <Stack.Screen name="(protected)" />
-                    </Stack>
-                  </SplashGate>
-                </ActiveWorkspaceProvider>
-              </AuthProvider>
-            </UrqlProvider>
-          </DbProvider>
-        </NavigationThemeBridge>
-      )}
-    </ThemeProvider>
+    <KeyboardProvider>
+      <ThemeProvider>
+        {boot.phase === "error" ? (
+          <LocalStorageRecovery
+            canReset={boot.source === "database"}
+            onRetry={startBoot}
+          />
+        ) : (
+          <NavigationThemeBridge>
+            <DbProvider>
+              <UrqlProvider value={client}>
+                <AuthProvider>
+                  <ActiveWorkspaceProvider>
+                    <SyncTriggers />
+                    <SplashGate>
+                      <RootNavigator />
+                    </SplashGate>
+                  </ActiveWorkspaceProvider>
+                </AuthProvider>
+              </UrqlProvider>
+            </DbProvider>
+          </NavigationThemeBridge>
+        )}
+      </ThemeProvider>
+    </KeyboardProvider>
   );
 }
 

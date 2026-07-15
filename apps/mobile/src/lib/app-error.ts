@@ -55,7 +55,27 @@ const CODE_CATEGORIES: Partial<Record<ErrorCode, AppErrorCategory>> = {
   CONFLICT: "conflict",
   RATE_LIMITED: "rateLimited",
   INTERNAL_SERVER_ERROR: "serverFailure",
+  // Domain rejections of queued work. Without a mapping they fall into
+  // "unknown", which the push runner retries forever.
+  ASSIGNED_ITEM_DATE_REQUIRED: "validation",
+  ASSIGNED_ITEM_DATE_UNAVAILABLE: "validation",
+  ASSIGNED_ITEM_GUESTLIST_UNAVAILABLE: "validation",
+  ASSIGNED_ITEM_SCOPE_UNAVAILABLE: "validation",
+  ASSIGNED_ITEM_INVALID_TRANSITION: "validation",
+  ATTENDEE_DATE_HAS_ASSIGNED_ITEMS: "validation",
 };
+
+/**
+ * Rejections from the server's persisted-operation allowlist (graphql-yoga
+ * plugin). They carry no `extensions.code`, only these exact messages. They
+ * mean this build's operation isn't deployed server-side — retrying can never
+ * succeed, so they must classify terminal, not "unknown"/retryable.
+ */
+const PERSISTED_OPERATION_REJECTIONS: ReadonlySet<string> = new Set([
+  "PersistedQueryNotFound",
+  "PersistedQueryKeyNotFound",
+  "PersistedQueryOnly",
+]);
 
 const categoryForCode = (code: string): AppErrorCategory =>
   CODE_CATEGORIES[code as ErrorCode] ?? "unknown";
@@ -133,6 +153,14 @@ export const fromCombinedError = (error: CombinedError): AppError => {
   }
   const first = error.graphQLErrors[0] as GraphQLErrorLike | undefined;
   const code = first?.extensions?.code ?? null;
+  if (!code && first && PERSISTED_OPERATION_REJECTIONS.has(first.message)) {
+    return new AppError({
+      category: "validation",
+      message: "The server doesn't recognize this app version's request",
+      code: "PERSISTED_OPERATION_NOT_FOUND",
+      cause: error,
+    });
+  }
   return new AppError({
     category: code ? categoryForCode(code) : "unknown",
     message: first?.message ?? "Unexpected error",
@@ -154,35 +182,37 @@ export const localDbFailure = (message: string, cause?: unknown): AppError =>
 
 /** Short, user-readable copy per category. Codes with dedicated copy come first. */
 export const userMessage = (error: AppError): string => {
-  if (error.code === "INVALID_CREDENTIALS") return "Invalid email or password";
+  if (error.code === "INVALID_CREDENTIALS") {
+    return "That email or password is incorrect.";
+  }
   if (error.code === "EMAIL_NOT_VERIFIED") {
-    return "Verify your email address to sign in";
+    return "Check your email and verify your address before signing in.";
   }
   switch (error.category) {
     case "offline":
-      return "You're offline — changes are saved locally";
+      return "No internet connection. Check your connection and try again.";
     case "poorConnection":
     case "timeout":
-      return "The connection is unstable — try again";
+      return "This is taking longer than expected. Check your connection and try again.";
     case "unauthenticated":
     case "sessionExpired":
-      return "Your session has expired — sign in again";
+      return "For your security, please sign in again.";
     case "forbidden":
-      return "You don't have access to do this";
+      return "You don't have permission to do this. Ask a workspace manager if you need access.";
     case "validation":
-      return error.message;
+      return "Some information needs your attention. Check what you entered and try again.";
     case "notFound":
-      return "This item no longer exists";
+      return "This is no longer available. It may have been removed.";
     case "conflict":
-      return "This was changed elsewhere — review before retrying";
+      return "This changed somewhere else. Review the latest details and try again.";
     case "rateLimited":
-      return "Too many attempts — try again shortly";
+      return "Too many attempts. Wait a moment and try again.";
     case "serverFailure":
-      return "Something went wrong on the server";
+      return "Runsheet is having trouble right now. Try again in a moment.";
     case "localDbFailure":
     case "migrationFailure":
-      return "A local storage problem occurred";
+      return "Runsheet can't open the information saved on this device. Try again.";
     case "unknown":
-      return "Something went wrong";
+      return "Runsheet couldn't complete that. Try again.";
   }
 };

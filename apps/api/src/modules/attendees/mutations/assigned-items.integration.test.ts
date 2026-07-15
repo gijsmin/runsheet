@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   activityLog,
   assignedItems as assignedItemsTable,
@@ -39,6 +40,16 @@ const ASSIGN = /* GraphQL */ `
       id
       assignedItems { id status item { id } eventDate { id } }
     }
+  }
+`;
+const ASSIGN_VERSION = /* GraphQL */ `
+  mutation AssignVersion($attendeeId: ID!, $input: AssignItemInput!) {
+    assignItem(attendeeId: $attendeeId, input: $input) { id version }
+  }
+`;
+const ATTENDEE_VERSION = /* GraphQL */ `
+  query AttendeeVersion($id: ID!) {
+    attendee(id: $id) { id version }
   }
 `;
 const REMOVE = /* GraphQL */ `
@@ -291,6 +302,67 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
     const body = await assign({ itemId: fixture.items.open.id });
     expectNoGraphQLErrors(body);
     expect(body.data?.assignItem.assignedItems).toHaveLength(1);
+  });
+
+  it("replays a clientOperationId instead of assigning a second time", async () => {
+    // The lost-response case for an offline client: without a dedupe key the
+    // retry silently doubles the units, which no other item mutation can do.
+    const clientOperationId = randomUUID();
+    const input = {
+      itemId: fixture.items.open.id,
+      quantity: 2,
+      clientOperationId,
+    };
+
+    const first = await assign(input);
+    expectNoGraphQLErrors(first);
+    expect(first.data?.assignItem.assignedItems).toHaveLength(2);
+
+    const replay = await assign(input);
+    expectNoGraphQLErrors(replay);
+    expect(replay.data?.assignItem.assignedItems).toHaveLength(2);
+    expect(await assignedItemActivityCount()).toBe(2);
+  });
+
+  it("rejects an operation id reused with a different payload", async () => {
+    const clientOperationId = randomUUID();
+    const first = await assign({
+      itemId: fixture.items.open.id,
+      clientOperationId,
+    });
+    expectNoGraphQLErrors(first);
+
+    const mismatched = await assign({
+      itemId: fixture.items.open.id,
+      quantity: 3,
+      clientOperationId,
+    });
+    expectGraphQLErrorCode(mismatched, "CONFLICT");
+  });
+
+  it("returns the attendee's post-assign version, not the one it loaded", async () => {
+    // An offline client rebases its queued edits on the version it gets back;
+    // a stale one manufactures a conflict on its next update.
+    const before = await postGraphQL<{ attendee: { version: number } }>({
+      app: testApp.app,
+      query: ATTENDEE_VERSION,
+      variables: { id: crewAttendeeId },
+      headers: fixture.owner.auth,
+    });
+    expectNoGraphQLErrors(before);
+    const loaded = before.data?.attendee.version ?? 0;
+
+    const body = await postGraphQL<{ assignItem: { version: number } }>({
+      app: testApp.app,
+      query: ASSIGN_VERSION,
+      variables: {
+        attendeeId: crewAttendeeId,
+        input: { itemId: fixture.items.open.id },
+      },
+      headers: fixture.owner.auth,
+    });
+    expectNoGraphQLErrors(body);
+    expect(body.data?.assignItem.version).toBeGreaterThan(loaded);
   });
 
   it("exposes all non-deleted assigned-item statuses in attendee detail", async () => {

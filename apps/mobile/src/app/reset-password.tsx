@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { useMutation } from "urql";
 import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header";
 import { ResetPassword } from "@/features/auth/graphql/operations";
@@ -12,19 +12,20 @@ import {
   resetPasswordFormSchema,
 } from "@/features/auth/lib/reset-password-form";
 import { fromCombinedError, userMessage } from "@/lib/app-error";
-import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { FormError } from "@/ui/form-error";
 import { FormField } from "@/ui/form-field";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { SecureField } from "@/ui/secure-field";
+import { AppText } from "@/ui/text";
 
 type ScreenState = "form" | "success" | "expired";
 
-// Reachable via runsheet://reset-password?token=…
+// Reachable via runsheet://reset-password?token=… — lives outside the
+// (public) auth guard so the deep link also works while signed in.
 // Expo Router requires default exports for route files.
 export default function ResetPasswordScreen() {
-  const { theme } = useTheme();
   const router = useRouter();
   const { token } = useLocalSearchParams<{ token?: string }>();
   const [screenState, setScreenState] = useState<ScreenState>("form");
@@ -60,20 +61,23 @@ export default function ResetPasswordScreen() {
 
   if (!token || screenState === "expired") {
     return (
-      <Screen>
-        <View style={styles.spacer} />
+      <Screen
+        centered
+        edges={["top", "left", "right", "bottom"]}
+        maxContentWidth={CONTENT_MAX_WIDTH.auth}
+      >
         <AuthScreenHeader title="Link no longer valid" />
-        <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
+        <AppText color="secondaryText" style={styles.copy}>
           This password reset link is invalid or has expired. Request a new one
           to continue.
-        </Text>
+        </AppText>
         <Button
           label="Request a new link"
           onPress={() => router.replace("/forgot-password")}
         />
         <Button
           label="Back to sign in"
-          onPress={() => router.replace("/login")}
+          onPress={() => router.replace("/")}
           variant="ghost"
         />
       </Screen>
@@ -82,23 +86,28 @@ export default function ResetPasswordScreen() {
 
   if (screenState === "success") {
     return (
-      <Screen>
-        <View style={styles.spacer} />
+      <Screen
+        centered
+        edges={["top", "left", "right", "bottom"]}
+        maxContentWidth={CONTENT_MAX_WIDTH.auth}
+      >
         <AuthScreenHeader title="Password updated" />
-        <Text style={[styles.copy, { color: theme.colors.secondaryText }]}>
+        <AppText color="secondaryText" style={styles.copy}>
           Sign in with your new password.
-        </Text>
-        <Button
-          label="Back to sign in"
-          onPress={() => router.replace("/login")}
-        />
+        </AppText>
+        <Button label="Back to sign in" onPress={() => router.replace("/")} />
       </Screen>
     );
   }
 
   return (
-    <Screen form scroll>
-      <View style={styles.spacer} />
+    <Screen
+      centered
+      edges={["top", "left", "right", "bottom"]}
+      form
+      maxContentWidth={CONTENT_MAX_WIDTH.auth}
+      scroll
+    >
       <AuthScreenHeader title="Choose a new password" />
       <Controller
         control={control}
@@ -151,5 +160,4 @@ export default function ResetPasswordScreen() {
 
 const styles = StyleSheet.create({
   copy: { marginBottom: 24, textAlign: "center" },
-  spacer: { height: 48 },
 });

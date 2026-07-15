@@ -1,10 +1,11 @@
 # @runsheet/mobile
 
 Operational companion app for event-floor staff (check-in desks, entrances,
-backstage, accreditation): attendee lookup, creation, editing, and check-in
-that keep working on poor or absent network. Expo (managed workflow, dev
-builds) + Expo Router; SQLite is the on-device source of truth, GraphQL is
-the sync transport.
+backstage, accreditation): attendee lookup, creation, editing, per-date
+check-in, the full item workflow (assign, review, quantity, issue), remarks,
+and related attendees — all of it working on poor or absent network. Expo
+(managed workflow, dev builds) + Expo Router; SQLite is the on-device source
+of truth, GraphQL is the sync transport.
 
 Architecture details: [`docs/architecture/mobile-app.md`](../../docs/architecture/mobile-app.md).
 Scope/spec: [`docs/specs/0040-mobile-companion-app.md`](../../docs/specs/0040-mobile-companion-app.md).
@@ -93,7 +94,8 @@ Screen → Runsheet UI wrapper → feature hook → local repository
 - The outbox drains strictly FIFO per entity; every mutation carries a
   `clientOperationId`, and the server's receipt table makes replays return
   the original result — ambiguous network failures are safely retried for
-  all operation types, including creation.
+  all operation types, including creation. Once an operation has been
+  attempted its payload and key are immutable; later edits queue behind it.
 - Sync triggers: login, workspace/event change, app foreground, connectivity
   restoration, pull-to-refresh, every outbox append, manual retry. Single
   flight per (workspace, event) with a trailing rerun; no background-OS sync
@@ -102,15 +104,31 @@ Screen → Runsheet UI wrapper → feature hook → local repository
   keyset over the server's complete version watermark): first drain is the
   full download, later drains are incremental; tombstones arrive as
   `deletedAt` nodes. The cursor persists per page, so interrupted downloads
-  resume.
+  resume. Event pulls pause behind active local creates until their
+  idempotent replay supplies the server id, preventing duplicate local rows
+  after an ambiguous response. Workspace event overviews drain every page
+  before omitted cached events are removed.
 - Conflicts: field-baseline comparison anchored on the attendee `version`.
   Server-moved untouched fields flow in; same-field changes surface as an
   explicit Keep-local / Use-server choice; a version bump that didn't touch
   local edits rebases the queued update instead of failing it.
 
+## User-facing language
+
+Mobile copy is written for event staff, not implementers. Every visible error
+or unusual state should say what happened, whether existing work is safe, and
+what the person can do next. Terms such as outbox, payload, database, server
+version, and operation stay in logs and engineering docs. Destructive recovery
+actions must explain what is removed and ask for confirmation.
+
 ## Known limitations
 
-- Assigned items are a read-only summary (issuing stays in the dashboard).
+- A unit assigned offline is issuable only after its assign is acknowledged
+  (issuing addresses server ids): "Saved on this device. Issue after it
+  updates online."
+- Quantity decrease removes unissued units (`item.assign`); the dashboard's
+  revoke-based approved-quantity review stays a dashboard workflow.
+- Remark deletion and related-attendee editing stay in the dashboard.
 - Password-reset emails link to the dashboard origin; the app handles
   `runsheet://reset-password?token=…` — universal links (AASA / App Links)
   and a dashboard "Open in Runsheet" hand-off are follow-ups.

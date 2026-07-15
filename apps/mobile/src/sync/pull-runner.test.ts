@@ -1,10 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
-import { attendees, events } from "@/db/schema";
+import { ensureAccountIsolation } from "@/db/maintenance";
+import {
+  attendeeRelations,
+  attendeeRemarks,
+  attendees,
+  events,
+  outboxOperations,
+} from "@/db/schema";
 import type { SyncAttendeeNode } from "@/features/attendees/attendee.types";
 import { getAttendeeDetail } from "@/features/attendees/repositories/attendee-repository";
+import { createAttendeeLocal } from "@/features/attendees/repositories/attendee-write-repository";
 import { getEventSyncMeta } from "@/features/events/repositories/event-repository";
 import { makeTestDb } from "@/test/sqlite";
 import { runPull, runWorkspacePull } from "./pull-runner";
+import { createSyncTransport } from "./sync-transport";
 import type {
   ChangesPage,
   EventScopePayload,
@@ -80,6 +89,7 @@ const pagedTransport = (pages: ChangesPage[]): SyncTransport => {
       if (!page) throw new Error("no more pages");
       return page;
     }),
+    fetchEventItems: vi.fn(async () => []),
     fetchWorkspacePermissions: vi.fn(async () => null),
   };
 };
@@ -91,6 +101,51 @@ const pullScope = {
 };
 
 describe("runPull", () => {
+  it("pauses event pulls while an attendee create has an ambiguous outcome", async () => {
+    const db = makeTestDb();
+    createAttendeeLocal(db, {
+      localId: "local-1",
+      idempotencyKey: "create-1",
+      ...pullScope,
+      input: {
+        guestlistId: "gl-1",
+        name: "Offline attendee",
+        eventDateIds: [],
+        customFieldValues: [],
+      },
+    });
+    const transport = pagedTransport([
+      { nodes: [], endCursor: "c-1", hasNextPage: false },
+    ]);
+
+    expect(await runPull(db, transport, pullScope)).toBe(false);
+    expect(transport.fetchEventScope).not.toHaveBeenCalled();
+    expect(db.select().from(attendees).all()).toHaveLength(1);
+
+    db.update(outboxOperations).set({ status: "failed" }).run();
+    expect(await runPull(db, transport, pullScope)).toBe(true);
+    expect(transport.fetchEventScope).toHaveBeenCalledOnce();
+  });
+
+  it("does not apply a response after the local database changes accounts", async () => {
+    const db = makeTestDb();
+    ensureAccountIsolation(db, "user-1");
+    const transport = pagedTransport([
+      { nodes: [attendeeNode("a1")], endCursor: "c-1", hasNextPage: false },
+    ]);
+    vi.mocked(transport.fetchEventScope).mockImplementation(async () => {
+      ensureAccountIsolation(db, "user-2");
+      return scopePayload;
+    });
+
+    const completed = await runPull(db, transport, pullScope);
+
+    expect(completed).toBe(false);
+    expect(db.select().from(events).all()).toEqual([]);
+    expect(db.select().from(attendees).all()).toEqual([]);
+    expect(transport.fetchEventChanges).not.toHaveBeenCalled();
+  });
+
   it("drains all pages, persists the cursor per page, and reports progress", async () => {
     const db = makeTestDb();
     const transport = pagedTransport([
@@ -116,12 +171,18 @@ describe("runPull", () => {
       "ev-1",
       null,
       100,
+      false,
+      false,
+      false,
     );
     expect(transport.fetchEventChanges).toHaveBeenNthCalledWith(
       2,
       "ev-1",
       "c-1",
       100,
+      false,
+      false,
+      false,
     );
   });
 
@@ -145,7 +206,14 @@ describe("runPull", () => {
       { nodes: [attendeeNode("a2")], endCursor: "c-2", hasNextPage: false },
     ]);
     await runPull(db, resumed, pullScope);
-    expect(resumed.fetchEventChanges).toHaveBeenCalledWith("ev-1", "c-1", 100);
+    expect(resumed.fetchEventChanges).toHaveBeenCalledWith(
+      "ev-1",
+      "c-1",
+      100,
+      false,
+      false,
+      false,
+    );
     expect(db.select().from(attendees).all()).toHaveLength(2);
     expect(getEventSyncMeta(db, "ws-1", "ev-1")).toMatchObject({
       syncGeneration: 1,
@@ -232,6 +300,102 @@ describe("runPull", () => {
     expect(restricted.fetchEventChanges).not.toHaveBeenCalled();
   });
 
+  it("keeps queued work and rows when attendee.view is lost", async () => {
+    const db = makeTestDb();
+    createAttendeeLocal(db, {
+      localId: "local-1",
+      idempotencyKey: "create-1",
+      ...pullScope,
+      input: {
+        guestlistId: "gl-1",
+        name: "Offline attendee",
+        eventDateIds: [],
+        customFieldValues: [],
+      },
+    });
+    // Terminal failure (e.g. forbidden at push) must also block eviction —
+    // discarding it is the user's decision, not sync's.
+    db.update(outboxOperations).set({ status: "failed" }).run();
+    const restricted = pagedTransport([]);
+    vi.mocked(restricted.fetchEventScope).mockResolvedValue({
+      ...scopePayload,
+      event: { ...scopePayload.event, permissions: [] },
+    });
+
+    expect(await runPull(db, restricted, pullScope)).toBe(true);
+
+    expect(db.select().from(attendees).all()).toHaveLength(1);
+    expect(db.select().from(outboxOperations).all()).toHaveLength(1);
+    expect(restricted.fetchEventChanges).not.toHaveBeenCalled();
+  });
+
+  it("asks for remarks and relations only with their view permissions, evicting on loss", async () => {
+    const db = makeTestDb();
+    const granted = pagedTransport([
+      {
+        nodes: [
+          attendeeNode("a1", {
+            remarks: [
+              {
+                id: "r-1",
+                body: "Gate B",
+                createdAt: "2026-07-02T09:00:00.000Z",
+                updatedAt: "2026-07-02T09:00:00.000Z",
+                createdBy: null,
+                createdByTitle: null,
+              },
+            ],
+            relatedAttendees: [
+              { relationType: "plus_one", attendee: { id: "a2" } },
+            ],
+          }),
+          attendeeNode("a2"),
+        ],
+        endCursor: "c-1",
+        hasNextPage: false,
+      },
+    ]);
+    vi.mocked(granted.fetchEventScope).mockResolvedValue({
+      ...scopePayload,
+      event: {
+        ...scopePayload.event,
+        permissions: [
+          "attendee.view",
+          "attendee.remarks.view",
+          "attendee.related.view",
+        ],
+      },
+    });
+    await runPull(db, granted, pullScope);
+
+    expect(granted.fetchEventChanges).toHaveBeenCalledWith(
+      "ev-1",
+      null,
+      100,
+      false,
+      true,
+      true,
+    );
+    expect(db.select().from(attendeeRemarks).all()).toHaveLength(1);
+    expect(db.select().from(attendeeRelations).all()).toHaveLength(1);
+
+    // Both view permissions revoked: cached copies are a leak — clear them.
+    const revoked = pagedTransport([
+      { nodes: [], endCursor: null, hasNextPage: false },
+    ]);
+    await runPull(db, revoked, pullScope);
+    expect(revoked.fetchEventChanges).toHaveBeenCalledWith(
+      "ev-1",
+      "c-1",
+      100,
+      false,
+      false,
+      false,
+    );
+    expect(db.select().from(attendeeRemarks).all()).toEqual([]);
+    expect(db.select().from(attendeeRelations).all()).toEqual([]);
+  });
+
   it("removes events omitted by an authoritative workspace overview", async () => {
     const db = makeTestDb();
     await runPull(
@@ -252,5 +416,100 @@ describe("runPull", () => {
 
     expect(db.select().from(events).all()).toEqual([]);
     expect(db.select().from(attendees).all()).toEqual([]);
+  });
+
+  it("loads every event page before evicting omitted local data", async () => {
+    const db = makeTestDb();
+    ensureAccountIsolation(db, "user-1");
+    const overviewNodes = Array.from({ length: 101 }, (_, index) => ({
+      id: `ev-${index + 1}`,
+      slug: `event-${index + 1}`,
+      name: `Event ${index + 1}`,
+      timezone: "Europe/Amsterdam",
+      status: "ACTIVE",
+      scheduleState: "CURRENT",
+      updatedAt: "2026-07-01T00:00:00.000Z",
+      dates: [] as { startsAt: string }[],
+    }));
+    db.insert(events)
+      .values(
+        overviewNodes.map((node) => ({
+          id: node.id,
+          accountId: "user-1",
+          workspaceId: "ws-1",
+          slug: node.slug,
+          name: node.name,
+          timezone: node.timezone,
+          status: node.status,
+          scheduleState: node.scheduleState,
+        })),
+      )
+      .run();
+    createAttendeeLocal(db, {
+      localId: "local-101",
+      idempotencyKey: "create-101",
+      accountId: "user-1",
+      workspaceId: "ws-1",
+      eventId: "ev-101",
+      input: {
+        guestlistId: "gl-101",
+        name: "Queued attendee",
+        eventDateIds: [],
+        customFieldValues: [],
+      },
+    });
+
+    const query = vi.fn(
+      (_document: unknown, variables: Record<string, unknown>) => ({
+        toPromise: async () => {
+          if ("workspaceSlug" in variables) {
+            const after = variables.after ?? null;
+            return {
+              data: {
+                events:
+                  after === null
+                    ? {
+                        edges: overviewNodes
+                          .slice(0, 100)
+                          .map((node) => ({ node })),
+                        pageInfo: {
+                          hasNextPage: true,
+                          endCursor: "cursor-100",
+                        },
+                      }
+                    : {
+                        edges: [{ node: overviewNodes[100] }],
+                        pageInfo: {
+                          hasNextPage: false,
+                          endCursor: "cursor-101",
+                        },
+                      },
+              },
+            };
+          }
+          return { data: { workspaceBySlug: null } };
+        },
+      }),
+    );
+    const transport = createSyncTransport(() => ({ query }) as never);
+
+    await runWorkspacePull(db, transport, {
+      accountId: "user-1",
+      workspaceId: "ws-1",
+      workspaceSlug: "workspace",
+    });
+
+    expect(db.select().from(events).all()).toHaveLength(101);
+    expect(db.select().from(outboxOperations).all()).toHaveLength(1);
+    expect(query).toHaveBeenNthCalledWith(1, expect.anything(), {
+      workspaceSlug: "workspace",
+      after: null,
+      first: 100,
+    });
+    expect(query).toHaveBeenNthCalledWith(2, expect.anything(), {
+      workspaceSlug: "workspace",
+      after: "cursor-100",
+      first: 100,
+    });
   });
 });

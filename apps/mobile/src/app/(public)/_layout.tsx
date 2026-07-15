@@ -1,13 +1,8 @@
-import { Redirect, Stack, usePathname } from "expo-router";
-import { useAuth } from "@/auth/auth-provider";
+import { Stack } from "expo-router";
 
+// Auth gating lives in the root layout's Stack.Protected guards, so this
+// navigator never swaps its tree mid-transition.
 // Expo Router requires default exports for route files.
 export default function PublicLayout() {
-  const { state } = useAuth();
-  const pathname = usePathname();
-  if (state.phase === "authenticated" && pathname !== "/reset-password") {
-    return <Redirect href="/" />;
-  }
-
   return <Stack screenOptions={{ headerShown: false }} />;
 }

@@ -55,6 +55,9 @@ describe("fromFetchFailure", () => {
   });
 });
 
+const codeless = (message: string) =>
+  new CombinedError({ graphQLErrors: [{ message } as never] });
+
 describe("fromCombinedError", () => {
   it("maps GraphQL extension codes", () => {
     expect(fromCombinedError(combined("CONFLICT")).category).toBe("conflict");
@@ -68,6 +71,35 @@ describe("fromCombinedError", () => {
       networkError: new TypeError("Network request failed"),
     });
     expect(fromCombinedError(error).category).toBe("offline");
+  });
+
+  it.each([
+    "ASSIGNED_ITEM_DATE_REQUIRED",
+    "ASSIGNED_ITEM_DATE_UNAVAILABLE",
+    "ASSIGNED_ITEM_GUESTLIST_UNAVAILABLE",
+    "ASSIGNED_ITEM_SCOPE_UNAVAILABLE",
+    "ASSIGNED_ITEM_INVALID_TRANSITION",
+    "ATTENDEE_DATE_HAS_ASSIGNED_ITEMS",
+  ] as const)("maps %s to validation (terminal for the outbox)", (code) => {
+    const error = fromCombinedError(combined(code));
+    expect(error.category).toBe("validation");
+    expect(error.code).toBe(code);
+  });
+
+  it.each([
+    "PersistedQueryNotFound",
+    "PersistedQueryKeyNotFound",
+    "PersistedQueryOnly",
+  ])("maps the %s allowlist rejection to a terminal error", (message) => {
+    const error = fromCombinedError(codeless(message));
+    expect(error.category).toBe("validation");
+    expect(error.code).toBe("PERSISTED_OPERATION_NOT_FOUND");
+  });
+
+  it("keeps codeless unrecognized errors in the unknown category", () => {
+    const error = fromCombinedError(codeless("Boom"));
+    expect(error.category).toBe("unknown");
+    expect(error.code).toBeNull();
   });
 });
 
@@ -87,7 +119,7 @@ describe("userMessage", () => {
       message: "raw",
       code: "INVALID_CREDENTIALS",
     });
-    expect(userMessage(error)).toBe("Invalid email or password");
+    expect(userMessage(error)).toBe("That email or password is incorrect.");
   });
 
   it("covers every category", () => {
@@ -112,6 +144,9 @@ describe("userMessage", () => {
         new AppError({ category, message: "detail" }),
       );
       expect(message.length).toBeGreaterThan(0);
+      expect(message).not.toMatch(
+        /\b(server|database|payload|outbox|operation|migration|sync)\b/i,
+      );
     }
   });
 });

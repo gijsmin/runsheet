@@ -1,7 +1,15 @@
 import { saveWorkspacePermissions } from "@/db/account-cache";
 import type { AppDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
-import { evictEventAttendeeData, evictEventData } from "@/db/maintenance";
+import {
+  evictEventAttendeeData,
+  evictEventData,
+  isLocalDataOwnedBy,
+} from "@/db/maintenance";
+import {
+  evictEventRelations,
+  evictEventRemarks,
+} from "@/features/attendees/repositories/attendee-remark-repository";
 import {
   applyPulledAttendees,
   sweepAbsentAttendees,
@@ -13,7 +21,10 @@ import {
   upsertEventScope,
   upsertEventsOverview,
 } from "@/features/events/repositories/event-repository";
+import { canReadItems } from "@/features/items/lib/item-permissions";
+import { replaceEventItems } from "@/features/items/repositories/item-catalog-repository";
 import { traceOperation } from "@/observability/tracing";
+import { countOutbox, hasActiveAttendeeCreate } from "./outbox-repository";
 import type { SyncTransport } from "./sync-transport.types";
 
 const PAGE_SIZE = 100;
@@ -38,8 +49,15 @@ export const runPull = async (
   transport: SyncTransport,
   scope: PullScope,
   onProgress?: (progress: PullProgress) => void,
-): Promise<void> => {
+): Promise<boolean> => {
+  if (
+    !isLocalDataOwnedBy(db, scope.accountId) ||
+    hasActiveAttendeeCreate(db, scope)
+  ) {
+    return false;
+  }
   const scopePayload = await transport.fetchEventScope(scope.eventId);
+  if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
   upsertEventScope(
     db,
     { accountId: scope.accountId, workspaceId: scope.workspaceId },
@@ -49,14 +67,44 @@ export const runPull = async (
   emitInvalidation(`events:${scope.workspaceId}`);
 
   if (!scopePayload.event.permissions.includes("attendee.view")) {
-    evictEventAttendeeData(db, scope.eventId);
+    // Eviction also deletes the event's outbox rows. While anything is queued
+    // (or terminally failed and not yet reviewed), keep everything: push will
+    // surface each operation as a forbidden failure the user can resolve, and
+    // a later pull evicts once the queue is empty.
+    const queued = countOutbox(db, { eventId: scope.eventId });
+    if (queued.pending + queued.failed + queued.needsReview === 0) {
+      evictEventAttendeeData(db, scope.eventId);
+    }
     emitInvalidation(`attendees:${scope.eventId}`, "outbox");
-    return;
+    return true;
   }
 
   const guestlistNamesById = new Map(
     scopePayload.guestlists.map((guestlist) => [guestlist.id, guestlist.name]),
   );
+
+  // `Event.items` is gated on `item.view` alone, and `Attendee.assignedItems`
+  // *throws* without `item.view` or `item.assign` — so both are decided from the
+  // permissions the scope pull just handed us, before anything asks for them.
+  // Remarks and relations follow the same throw-without-permission contract.
+  const permissions = scopePayload.event.permissions;
+  const withItems = canReadItems(permissions);
+  const withRemarks = permissions.includes("attendee.remarks.view");
+  const withRelated = permissions.includes("attendee.related.view");
+  if (permissions.includes("item.view")) {
+    const itemNodes = await transport.fetchEventItems(scope.eventId);
+    if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
+    replaceEventItems(
+      db,
+      { workspaceId: scope.workspaceId, eventId: scope.eventId },
+      itemNodes,
+    );
+    emitInvalidation(`attendees:${scope.eventId}`);
+  }
+  // Losing the view permission actively clears the local copies: cached
+  // internal notes under revoked access are a leak, not a convenience.
+  if (!withRemarks) evictEventRemarks(db, scope.eventId);
+  if (!withRelated) evictEventRelations(db, scope.eventId);
 
   const meta = getEventSyncMeta(db, scope.workspaceId, scope.eventId);
   const startedFromBeginning =
@@ -77,7 +125,11 @@ export const runPull = async (
       scope.eventId,
       cursor,
       PAGE_SIZE,
+      withItems,
+      withRemarks,
+      withRelated,
     );
+    if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
     page += 1;
     onProgress?.({
       page,
@@ -127,6 +179,7 @@ export const runPull = async (
     fullSnapshotGeneration: null,
     lastSyncErrorJson: null,
   });
+  return true;
 };
 
 /** Refreshes the workspace's event overview + viewer permissions. */
@@ -134,9 +187,10 @@ export const runWorkspacePull = async (
   db: AppDb,
   transport: SyncTransport,
   scope: { accountId: string; workspaceId: string; workspaceSlug: string },
-): Promise<void> => {
+): Promise<boolean> => {
   const previousEventIds = listEventIdsForWorkspace(db, scope.workspaceId);
   const nodes = await transport.fetchEventsOverview(scope.workspaceSlug);
+  if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
   upsertEventsOverview(
     db,
     { accountId: scope.accountId, workspaceId: scope.workspaceId },
@@ -151,6 +205,7 @@ export const runWorkspacePull = async (
   const permissions = await transport.fetchWorkspacePermissions(
     scope.workspaceSlug,
   );
+  if (!isLocalDataOwnedBy(db, scope.accountId)) return false;
   if (permissions) {
     saveWorkspacePermissions(
       db,
@@ -159,4 +214,5 @@ export const runWorkspacePull = async (
     );
     emitInvalidation("workspaces");
   }
+  return true;
 };

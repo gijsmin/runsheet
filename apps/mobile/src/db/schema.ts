@@ -19,8 +19,28 @@ import {
 export type OutboxOperationType =
   | "ATTENDEE_CREATE"
   | "ATTENDEE_UPDATE"
+  | "ATTENDEE_RESTORE"
+  | "ATTENDEE_APPROVE"
+  | "ATTENDEE_DECLINE"
   | "CHECK_IN"
-  | "CHECK_IN_UNDO";
+  | "CHECK_IN_UNDO"
+  | "ITEM_ASSIGN"
+  | "ITEM_REMOVE"
+  | "ITEM_APPROVE"
+  | "ITEM_DECLINE"
+  | "ITEM_ISSUE"
+  | "ITEM_UNDO_ISSUE"
+  | "REMARK_CREATE"
+  | "REMARK_UPDATE";
+
+/** What a local assigned-item row is waiting to have applied on the server. */
+export type AssignedItemPendingOp =
+  | "assign"
+  | "remove"
+  | "approve"
+  | "decline"
+  | "issue"
+  | "undoIssue";
 
 /** App-level bookkeeping (last_user_id guards cross-account data isolation). */
 export const appMeta = sqliteTable("app_meta", {
@@ -200,11 +220,50 @@ export const attendeeCustomFieldValues = sqliteTable(
   (table) => [primaryKey({ columns: [table.attendeeId, table.customFieldId] })],
 );
 
-/** Read-only assigned-item summaries (issuing stays a dashboard workflow). */
+/**
+ * The event's item catalog — what an operator can assign. Pulled only when the
+ * viewer holds `item.view`; absent otherwise, and the Add control goes with it.
+ * `datesJson` is the item's allowed event dates; `guestlistsJson` is its target
+ * guestlists, where an EMPTY list means every guestlist (the server's rule).
+ */
+export const items = sqliteTable(
+  "items",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id").notNull(),
+    eventId: text("event_id").notNull(),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    color: text("color"),
+    icon: text("icon"),
+    /** `specific_dates` | `not_date_specific`. */
+    appliesToMode: text("applies_to_mode").notNull(),
+    assignmentScope: text("assignment_scope").notNull(),
+    status: text("status").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    datesJson: text("dates_json").notNull().default("[]"),
+    guestlistsJson: text("guestlists_json").notNull().default("[]"),
+    serverUpdatedAt: text("server_updated_at"),
+  },
+  (table) => [index("items_event_sort_idx").on(table.eventId, table.sortOrder)],
+);
+
+/**
+ * One row per assigned UNIT — the server has no quantity column, so a quantity
+ * of three is three rows. `issuedAt` (not a status) is what makes a unit issued.
+ *
+ * `id` doubles as the server id: a pulled row carries the server's uuid, and a
+ * unit assigned on the device carries a client uuid until the assign is
+ * acknowledged — at which point the pull replaces the row wholesale. So
+ * `pendingOp === "assign"` is exactly "this unit has no server id yet", and
+ * every other operation (approve / issue / remove) addresses `id` directly.
+ *
+ * A pull must not overwrite a row carrying a `pendingOp`: the local intent is
+ * newer than anything the server can tell us about it.
+ */
 export const assignedItems = sqliteTable(
   "assigned_items",
   {
-    /** Server id — never created on the device. */
     id: text("id").primaryKey(),
     attendeeId: text("attendee_id")
       .notNull()
@@ -214,11 +273,70 @@ export const assignedItems = sqliteTable(
     itemId: text("item_id").notNull(),
     itemName: text("item_name").notNull(),
     itemCategory: text("item_category").notNull(),
+    itemColor: text("item_color"),
     eventDateId: text("event_date_id"),
     status: text("status").notNull(),
     issuedAt: text("issued_at"),
+    /**
+     * Server createdAt — the stable tiebreak when picking which unit to issue.
+     * Defaults to empty for rows written before this column existed; the next
+     * pull replaces them wholesale.
+     */
+    createdAt: text("created_at").notNull().default(""),
+    pendingOp: text("pending_op").$type<AssignedItemPendingOp>(),
+    /** Optimistically removed; hidden from the UI until the server confirms. */
+    deletedLocally: integer("deleted_locally").notNull().default(0),
   },
   (table) => [index("assigned_items_attendee_idx").on(table.attendeeId)],
+);
+
+/**
+ * Team remarks on an attendee (internal-only text; gated by
+ * `attendee.remarks.view`). `id` doubles as the server id, exactly like
+ * assigned items: a remark composed on the device carries a client uuid and
+ * `pendingOp='create'` until its ack replaces it with the server's row. A pull
+ * never touches a row carrying a `pendingOp`.
+ */
+export const attendeeRemarks = sqliteTable(
+  "attendee_remarks",
+  {
+    id: text("id").primaryKey(),
+    attendeeId: text("attendee_id")
+      .notNull()
+      .references(() => attendees.id, { onDelete: "cascade" }),
+    workspaceId: text("workspace_id").notNull(),
+    eventId: text("event_id").notNull(),
+    body: text("body").notNull(),
+    createdByName: text("created_by_name"),
+    createdByTitle: text("created_by_title"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    pendingOp: text("pending_op").$type<"create" | "update">(),
+  },
+  (table) => [index("attendee_remarks_attendee_idx").on(table.attendeeId)],
+);
+
+/**
+ * Related-attendee links, read-only on the device and mirrored one-directional
+ * exactly as the server reads them (`Attendee.relatedAttendees`). Presentation
+ * joins the locally-synced counterpart attendee row; a counterpart missing
+ * locally (removed remotely, other guestlist filter) simply doesn't render.
+ */
+export const attendeeRelations = sqliteTable(
+  "attendee_relations",
+  {
+    attendeeId: text("attendee_id")
+      .notNull()
+      .references(() => attendees.id, { onDelete: "cascade" }),
+    /** The counterpart's SERVER id — joined against attendees.serverId. */
+    relatedAttendeeServerId: text("related_attendee_server_id").notNull(),
+    relationType: text("relation_type"),
+    workspaceId: text("workspace_id").notNull(),
+    eventId: text("event_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.attendeeId, table.relatedAttendeeServerId] }),
+  ],
 );
 
 /**

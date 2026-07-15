@@ -8,10 +8,15 @@ import {
   guestlists,
   outboxOperations,
 } from "@/db/schema";
+import { mergeAssignedItems } from "@/features/items/repositories/assigned-item-repository";
+import {
+  mergeAttendeeRelations,
+  mergeAttendeeRemarks,
+} from "./attendee-remark-repository";
 import { recordConflict } from "@/sync/conflict-repository";
 import { planDirtyRowMerge } from "@/sync/merge";
 import { listOperationsForEntity } from "@/sync/outbox-repository";
-import type { AttendeeUpdatePayload } from "@/sync/outbox-types";
+import type { AttendeeUpdatePayload, OutboxRow } from "@/sync/outbox-types";
 import { parseBaseline, parsePayload } from "@/sync/outbox-types";
 import type {
   AttendeeListRowModel,
@@ -34,6 +39,7 @@ export const listAttendees = (
       localId: attendees.id,
       name: attendees.name,
       displayId: attendees.displayId,
+      guestlistId: attendees.guestlistId,
       guestlistName: guestlists.name,
       guestlistColor: guestlists.color,
       status: attendees.status,
@@ -51,6 +57,7 @@ export const listAttendees = (
     localId: row.localId,
     name: row.name,
     displayId: row.displayId,
+    guestlistId: row.guestlistId,
     guestlistName: row.guestlistName,
     guestlistColor: row.guestlistColor,
     status: row.status as AttendeeStatusValue,
@@ -72,6 +79,7 @@ export type AttendeeDetailModel = {
   guestlist: {
     id: string;
     name: string | null;
+    color: string | null;
     customFields: readonly StoredCustomField[];
   };
   eventDateIds: readonly string[];
@@ -170,6 +178,7 @@ export const getAttendeeDetail = (
     guestlist: {
       id: row.guestlistId,
       name: guestlistRow?.name ?? null,
+      color: guestlistRow?.color ?? null,
       customFields,
     },
     eventDateIds,
@@ -284,6 +293,14 @@ export const applyPulledAttendees = (
 
 type Tx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 
+/** True while a queued restore claims the entity's remote deletion. */
+const hasActiveRestore = (operations: readonly OutboxRow[]): boolean =>
+  operations.some(
+    (operation) =>
+      operation.type === "ATTENDEE_RESTORE" &&
+      (operation.status === "pending" || operation.status === "inflight"),
+  );
+
 /**
  * Reconciles a pulled node with a row that has pending local work:
  * - tombstone → flag deletedRemotely + record a __deleted__ conflict
@@ -303,12 +320,21 @@ const mergeDirtyRow = (
   row: typeof attendees.$inferSelect,
   node: SyncAttendeeNode,
 ): void => {
+  const operations = listOperationsForEntity(tx, row.id);
+  // A queued approve/decline owns the local status optimistically — don't let a
+  // pull revert it before the decision is acknowledged.
+  const decisionPending = operations.some(
+    (op) =>
+      (op.type === "ATTENDEE_APPROVE" || op.type === "ATTENDEE_DECLINE") &&
+      (op.status === "pending" || op.status === "inflight"),
+  );
+
   tx.update(attendees)
     .set({
       syncGeneration: scope.syncGeneration,
       displayNumber: node.displayNumber,
       displayId: node.displayId,
-      status: node.status,
+      ...(decisionPending ? {} : { status: node.status }),
       source: node.source,
       serverVersion: node.version,
       serverUpdatedAt: node.updatedAt,
@@ -317,9 +343,11 @@ const mergeDirtyRow = (
     .where(eq(attendees.id, row.id))
     .run();
 
-  const operations = listOperationsForEntity(tx, row.id);
-
   if (node.deletedAt !== null) {
+    // A queued ATTENDEE_RESTORE owns this tombstone (keep-local on a deletion
+    // conflict). Re-recording the conflict would block its dispatch — the
+    // outbox skips entities with an unresolved conflict — and deadlock it.
+    if (hasActiveRestore(operations)) return;
     recordConflict(tx, {
       accountId: scope.accountId,
       workspaceId: scope.workspaceId,
@@ -511,25 +539,9 @@ const adoptDirtyRemoteChildren = (
       .run();
   }
 
-  tx.delete(assignedItems).where(eq(assignedItems.attendeeId, localId)).run();
-  if (node.assignedItems.length > 0) {
-    tx.insert(assignedItems)
-      .values(
-        node.assignedItems.map((item) => ({
-          id: item.id,
-          attendeeId: localId,
-          workspaceId: scope.workspaceId,
-          eventId: scope.eventId,
-          itemId: item.item.id,
-          itemName: item.item.name,
-          itemCategory: item.item.category,
-          eventDateId: item.eventDate?.id ?? null,
-          status: item.status,
-          issuedAt: item.issuedAt,
-        })),
-      )
-      .run();
-  }
+  mergeAssignedItems(tx, scope, [{ localId, node }]);
+  mergeAttendeeRemarks(tx, scope, [{ localId, node }]);
+  mergeAttendeeRelations(tx, scope, [{ localId, node }]);
 
   const locallyUndoneDates = new Set(
     operations
@@ -589,26 +601,9 @@ const replaceCleanChildRows = (
     tx.insert(attendeeCustomFieldValues).values(fieldValues).run();
   }
 
-  tx.delete(assignedItems)
-    .where(inArray(assignedItems.attendeeId, localIds))
-    .run();
-  const items = rows.flatMap(({ localId, node }) =>
-    node.assignedItems.map((item) => ({
-      id: item.id,
-      attendeeId: localId,
-      workspaceId: scope.workspaceId,
-      eventId: scope.eventId,
-      itemId: item.item.id,
-      itemName: item.item.name,
-      itemCategory: item.item.category,
-      eventDateId: item.eventDate?.id ?? null,
-      status: item.status,
-      issuedAt: item.issuedAt,
-    })),
-  );
-  if (items.length > 0) {
-    tx.insert(assignedItems).values(items).run();
-  }
+  mergeAssignedItems(tx, scope, rows);
+  mergeAttendeeRemarks(tx, scope, rows);
+  mergeAttendeeRelations(tx, scope, rows);
 
   // Adopt the server's active check-ins wholesale for clean rows; pending
   // local check-ins only exist on rows the caller skipped above.
@@ -641,7 +636,15 @@ export const sweepAbsentAttendees = (
 ): void => {
   db.transaction((tx) => {
     const stale = tx
-      .select({ id: attendees.id, syncStatus: attendees.syncStatus })
+      .select({
+        id: attendees.id,
+        accountId: attendees.accountId,
+        workspaceId: attendees.workspaceId,
+        eventId: attendees.eventId,
+        name: attendees.name,
+        email: attendees.email,
+        syncStatus: attendees.syncStatus,
+      })
       .from(attendees)
       .where(
         and(
@@ -655,9 +658,8 @@ export const sweepAbsentAttendees = (
     const cleanIds = stale
       .filter((row) => row.syncStatus === "synced")
       .map((row) => row.id);
-    const dirtyIds = stale
-      .filter((row) => row.syncStatus !== "synced")
-      .map((row) => row.id);
+    const dirtyRows = stale.filter((row) => row.syncStatus !== "synced");
+    const dirtyIds = dirtyRows.map((row) => row.id);
 
     if (cleanIds.length > 0) {
       tx.delete(attendeeCustomFieldValues)
@@ -670,10 +672,29 @@ export const sweepAbsentAttendees = (
       tx.delete(attendees).where(inArray(attendees.id, cleanIds)).run();
     }
     if (dirtyIds.length > 0) {
-      tx.update(attendees)
-        .set({ deletedRemotely: 1 })
-        .where(inArray(attendees.id, dirtyIds))
-        .run();
+      const conflictIds: string[] = [];
+      for (const row of dirtyRows) {
+        const operations = listOperationsForEntity(tx, row.id);
+        // Same rule as the tombstone merge: a queued restore owns the removal.
+        if (hasActiveRestore(operations)) continue;
+        conflictIds.push(row.id);
+        recordConflict(tx, {
+          accountId: row.accountId,
+          workspaceId: row.workspaceId,
+          eventId: row.eventId,
+          entityLocalId: row.id,
+          fields: ["__deleted__"],
+          serverSnapshot: { deleted: true },
+          localSnapshot: { name: row.name, email: row.email },
+          outboxOperationIds: operations.map((operation) => operation.id),
+        });
+      }
+      if (conflictIds.length > 0) {
+        tx.update(attendees)
+          .set({ deletedRemotely: 1, syncStatus: "conflict" })
+          .where(inArray(attendees.id, conflictIds))
+          .run();
+      }
     }
   });
 };

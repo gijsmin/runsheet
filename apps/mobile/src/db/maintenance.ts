@@ -5,11 +5,14 @@ import {
   appMeta,
   assignedItems,
   attendeeCustomFieldValues,
+  attendeeRelations,
+  attendeeRemarks,
   attendees,
   checkIns,
   eventDates,
   events,
   guestlists,
+  items,
   outboxOperations,
   syncConflicts,
   workspaceCache,
@@ -18,6 +21,19 @@ import {
 
 const LAST_USER_KEY = "last_user_id";
 
+const localDataOwnerId = (db: AppDb): string | null =>
+  db
+    .select({ value: appMeta.value })
+    .from(appMeta)
+    .where(eq(appMeta.key, LAST_USER_KEY))
+    .all()[0]?.value ?? null;
+
+/** True when local writes still belong to this account (or are not owned yet). */
+export const isLocalDataOwnedBy = (db: AppDb, accountId: string): boolean => {
+  const ownerId = localDataOwnerId(db);
+  return ownerId === null || ownerId === accountId;
+};
+
 /** Clears every account-scoped table. Used on cross-account login only. */
 export const wipeAllLocalData = (db: AppDb): void => {
   db.transaction((tx) => {
@@ -25,8 +41,11 @@ export const wipeAllLocalData = (db: AppDb): void => {
     tx.delete(syncConflicts).run();
     tx.delete(checkIns).run();
     tx.delete(assignedItems).run();
+    tx.delete(attendeeRemarks).run();
+    tx.delete(attendeeRelations).run();
     tx.delete(attendeeCustomFieldValues).run();
     tx.delete(attendees).run();
+    tx.delete(items).run();
     tx.delete(guestlists).run();
     tx.delete(eventDates).run();
     tx.delete(events).run();
@@ -46,6 +65,7 @@ export const evictWorkspaceData = (db: AppDb, workspaceId: string): void => {
       .where(eq(syncConflicts.workspaceId, workspaceId))
       .run();
     tx.delete(attendees).where(eq(attendees.workspaceId, workspaceId)).run();
+    tx.delete(items).where(eq(items.workspaceId, workspaceId)).run();
     tx.delete(guestlists).where(eq(guestlists.workspaceId, workspaceId)).run();
     tx.delete(eventDates).where(eq(eventDates.workspaceId, workspaceId)).run();
     tx.delete(events).where(eq(events.workspaceId, workspaceId)).run();
@@ -66,6 +86,7 @@ export const evictEventData = (db: AppDb, eventId: string): void => {
       .run();
     tx.delete(syncConflicts).where(eq(syncConflicts.eventId, eventId)).run();
     tx.delete(attendees).where(eq(attendees.eventId, eventId)).run();
+    tx.delete(items).where(eq(items.eventId, eventId)).run();
     tx.delete(guestlists).where(eq(guestlists.eventId, eventId)).run();
     tx.delete(eventDates).where(eq(eventDates.eventId, eventId)).run();
     tx.delete(workspaceSyncState)
@@ -97,13 +118,7 @@ export const evictEventAttendeeData = (db: AppDb, eventId: string): void => {
  * Returns true when a wipe happened.
  */
 export const ensureAccountIsolation = (db: AppDb, userId: string): boolean => {
-  const rows = db
-    .select({ value: appMeta.value })
-    .from(appMeta)
-    .where(eq(appMeta.key, LAST_USER_KEY))
-    .all();
-  const [row] = rows;
-  const previousUserId = row?.value ?? null;
+  const previousUserId = localDataOwnerId(db);
 
   if (previousUserId !== null && previousUserId !== userId) {
     wipeAllLocalData(db);

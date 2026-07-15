@@ -59,6 +59,7 @@ const conflictSnapshotSchema = z
           .strict(),
       )
       .optional(),
+    deleted: z.literal(true).optional(),
     deletedAt: z.iso.datetime().optional(),
   })
   .strict();

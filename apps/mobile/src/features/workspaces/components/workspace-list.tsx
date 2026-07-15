@@ -26,7 +26,8 @@ export const WorkspaceList = ({ onSelected }: WorkspaceListProps) => {
   if (workspaces === null) {
     return (
       <Text style={{ color: theme.colors.secondaryText }}>
-        Workspaces are unavailable while offline.
+        You're offline, so Runsheet can't check for other workspaces. Reconnect
+        to switch workspaces.
       </Text>
     );
   }
@@ -44,7 +45,8 @@ export const WorkspaceList = ({ onSelected }: WorkspaceListProps) => {
           No workspaces
         </Text>
         <Text style={{ color: theme.colors.secondaryText, marginTop: 4 }}>
-          This account has no active workspace memberships.
+          This account does not have access to an active workspace. Ask a
+          workspace manager if this seems wrong.
         </Text>
       </View>
     );

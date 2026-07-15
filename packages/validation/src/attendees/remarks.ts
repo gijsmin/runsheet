@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { clientOperationIdSchema } from "./schemas";
 
 const REMARK_BODY_MAX_LENGTH = 4000;
 
@@ -9,9 +10,16 @@ export const attendeeRemarkBodySchema = z
   .min(1)
   .max(REMARK_BODY_MAX_LENGTH);
 
-/** Input for `createAttendeeRemark`. */
+/**
+ * Input for `createAttendeeRemark`. `clientOperationId` makes offline replays
+ * duplicate-free — creating a remark is the one remark write that is not
+ * naturally idempotent.
+ */
 export const createAttendeeRemarkInputSchema = z
-  .object({ body: attendeeRemarkBodySchema })
+  .object({
+    body: attendeeRemarkBodySchema,
+    clientOperationId: clientOperationIdSchema.optional(),
+  })
   .strict();
 
 export type CreateAttendeeRemarkInput = z.infer<

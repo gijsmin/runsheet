@@ -10,6 +10,7 @@ import { signAccessToken } from "./tokens";
  */
 export const mobileSessionResponseSchema = z
   .object({
+    userId: z.string(),
     accessToken: z.string(),
     accessTokenExpiresAt: z.string(),
     refreshToken: z.string(),
@@ -35,6 +36,7 @@ export const buildMobileSessionResponse = async (args: {
       ttlSeconds: ACCESS_TOKEN_TTL_SECONDS,
     });
   return {
+    userId: args.userId,
     accessToken,
     accessTokenExpiresAt: accessExpiresAt.toISOString(),
     refreshToken: args.refreshToken,

@@ -21,3 +21,30 @@ export const contrastRatio = (left: string, right: string): number => {
   const darker = Math.min(relativeLuminance(left), relativeLuminance(right));
   return (lighter + 0.05) / (darker + 0.05);
 };
+
+const toByte = (value: number): string =>
+  Math.round(value).toString(16).padStart(2, "0");
+
+/**
+ * Alpha-composites an rgba() (or hex) color over an opaque hex base, returning a
+ * six-digit hex. Glass tokens carry alpha, so contrast must be checked against
+ * the worst-case content that could sit behind them (pure white, pure black).
+ */
+export const flattenOver = (color: string, base: string): string => {
+  const rgba = color.match(
+    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/u,
+  );
+  if (!rgba) return color; // already an opaque hex
+  const [r, g, b] = [rgba[1], rgba[2], rgba[3]].map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const alpha = rgba[4] === undefined ? 1 : Number(rgba[4]);
+  const baseR = hexChannel(base, 1) * 255;
+  const baseG = hexChannel(base, 3) * 255;
+  const baseB = hexChannel(base, 5) * 255;
+  return `#${toByte(r * alpha + baseR * (1 - alpha))}${toByte(
+    g * alpha + baseG * (1 - alpha),
+  )}${toByte(b * alpha + baseB * (1 - alpha))}`;
+};

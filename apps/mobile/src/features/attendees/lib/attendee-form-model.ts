@@ -36,6 +36,34 @@ export type ValidatedAttendeeForm = {
 const nameShape = createAttendeeInputSchema.shape.name;
 const emailShape = createAttendeeInputSchema.shape.email;
 
+/** Custom-field types the mobile app can render and validate. */
+const KNOWN_CUSTOM_FIELD_TYPES = new Set([
+  "text",
+  "long_text",
+  "email",
+  "phone",
+  "number",
+  "date",
+  "select",
+  "multi_select",
+  "checkbox",
+]);
+
+export const isKnownCustomFieldType = (type: string): boolean =>
+  KNOWN_CUSTOM_FIELD_TYPES.has(type.toLowerCase());
+
+/** Option sets larger than this render in a sheet picker, not inline chips. */
+export const pickerPresentation = (optionCount: number): "inline" | "sheet" =>
+  optionCount > 6 ? "sheet" : "inline";
+
+/**
+ * Beyond these counts a wrapping chip grid costs more vertical space than the
+ * form can spare, and stops being scannable. Guestlists are the tighter of the
+ * two because each chip also carries a colour mark.
+ */
+export const INLINE_GUESTLIST_MAX = 4;
+export const INLINE_DATE_MAX = 2;
+
 const activeFieldsOf = (
   definitions: readonly StoredCustomField[],
 ): StoredCustomField[] =>
@@ -104,6 +132,8 @@ export const validateAttendeeForm = (args: {
   const customFieldErrors: Record<string, string> = {};
   const normalizedValues: { customFieldId: string; value: unknown }[] = [];
   for (const definition of activeFieldsOf(args.customFields)) {
+    // Unknown types render as an unsupported notice and never submit a value.
+    if (!isKnownCustomFieldType(definition.type)) continue;
     const raw = args.values.customFieldValues[definition.id];
     const normalized = normalizeAttendeeCustomFieldValue({
       type: definition.type.toLowerCase() as Parameters<

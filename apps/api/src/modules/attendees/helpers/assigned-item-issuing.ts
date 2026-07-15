@@ -10,6 +10,7 @@ import {
 } from "../activity";
 import { toAttendeeParent } from "../mapper";
 import { buildAssignedItemActivityLookups } from "./assigned-item-activity-meta";
+import { freshAttendeeParent } from "./fresh-attendee";
 import {
   isIssueUndoable,
   orderByCreatedAtThenId,
@@ -85,7 +86,7 @@ export const applyIssueAssignedItems = async (
   });
 
   ctx.loaders.assignedItemsByAttendeeId.clear(attendee.id);
-  return toAttendeeParent(attendee);
+  return freshAttendeeParent(ctx, attendee.id);
 };
 
 /**
@@ -152,5 +153,5 @@ export const applyUndoIssueAssignedItems = async (
   });
 
   ctx.loaders.assignedItemsByAttendeeId.clear(attendee.id);
-  return toAttendeeParent(attendee);
+  return freshAttendeeParent(ctx, attendee.id);
 };

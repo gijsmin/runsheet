@@ -1,0 +1,13 @@
+# Smoke: app launches, authenticated, and the redesigned attendee list renders.
+# Rows expose a single composed accessibilityLabel (name, id, guestlist, …),
+# so match the row by that label, not the bare name. Maestro regex-matches the
+# whole text node, hence the trailing ".*".
+appId: events.runsheet.mobile
+---
+- launchApp
+- assertVisible: "Attendees"
+- assertVisible: "Search attendees"
+# Every filter lives in the sheet now — the toolbar has no status chip rail.
+- assertVisible: "Filters.*"
+- assertVisible: "Ada Dijkstra 1049.*"
+- takeScreenshot: 01-list

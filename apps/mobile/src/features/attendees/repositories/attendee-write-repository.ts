@@ -1,6 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
+  assignedItems,
   attendeeCustomFieldValues,
   attendees,
   checkIns,
@@ -14,6 +15,7 @@ import {
 } from "@/sync/outbox-repository";
 import type {
   AttendeeCreatePayload,
+  AttendeeDecisionPayload,
   AttendeeUpdatePayload,
   BaselineSnapshot,
 } from "@/sync/outbox-types";
@@ -215,11 +217,11 @@ export type UpdateAttendeeLocalResult = "queued" | "coalesced" | "not-found";
 /**
  * Offline-capable edit: applies the patch locally and queues/coalesces the
  * matching outbox operation in one transaction.
- * - Pending unsent CREATE → the patch merges into the create payload.
- * - Pending unsent UPDATE → payloads merge; baselines keep the ORIGINAL
+ * - Proven-unattempted CREATE → the patch merges into the create payload.
+ * - Proven-unattempted UPDATE → payloads merge; baselines keep the ORIGINAL
  *   pre-edit values for already-touched fields; the idempotency key rotates
  *   because the payload changed.
- * - Otherwise a new UPDATE op is appended with a fresh baseline.
+ * - Attempted envelopes stay immutable; later edits queue behind them.
  */
 export const updateAttendeeLocal = (
   db: AppDb,
@@ -239,11 +241,26 @@ export const updateAttendeeLocal = (
     if (!row) return "not-found";
 
     const operations = listOperationsForEntity(tx, args.localId);
-    const pendingCreate = operations.find(
-      (op) => op.type === "ATTENDEE_CREATE" && op.status === "pending",
+    const unattemptedCreate = operations.find(
+      (op) =>
+        op.type === "ATTENDEE_CREATE" &&
+        op.status === "pending" &&
+        op.attemptCount === 0 &&
+        op.lastAttemptAt === null,
     );
-    const pendingUpdate = operations.find(
-      (op) => op.type === "ATTENDEE_UPDATE" && op.status === "pending",
+    const unattemptedUpdate = [...operations]
+      .reverse()
+      .find(
+        (op) =>
+          op.type === "ATTENDEE_UPDATE" &&
+          op.status === "pending" &&
+          op.attemptCount === 0 &&
+          op.lastAttemptAt === null,
+      );
+    const hasActiveUpdate = operations.some(
+      (op) =>
+        op.type === "ATTENDEE_UPDATE" &&
+        (op.status === "pending" || op.status === "inflight"),
     );
 
     // Baseline must be captured BEFORE the local row changes.
@@ -254,8 +271,8 @@ export const updateAttendeeLocal = (
 
     applyPatchToRow(tx, row, args.patch);
 
-    if (pendingCreate) {
-      const payload = parsePayload<AttendeeCreatePayload>(pendingCreate);
+    if (unattemptedCreate) {
+      const payload = parsePayload<AttendeeCreatePayload>(unattemptedCreate);
       const merged: AttendeeCreatePayload = {
         guestlistId: args.patch.guestlistId ?? payload.guestlistId,
         name: args.patch.name ?? payload.name,
@@ -277,14 +294,14 @@ export const updateAttendeeLocal = (
           payloadJson: JSON.stringify(merged),
           idempotencyKey: args.newIdempotencyKey,
         })
-        .where(eq(outboxOperations.id, pendingCreate.id))
+        .where(eq(outboxOperations.id, unattemptedCreate.id))
         .run();
       return "coalesced";
     }
 
-    if (pendingUpdate) {
-      const payload = parsePayload<AttendeeUpdatePayload>(pendingUpdate);
-      const existingBaseline = parseBaseline(pendingUpdate);
+    if (unattemptedUpdate) {
+      const payload = parsePayload<AttendeeUpdatePayload>(unattemptedUpdate);
+      const existingBaseline = parseBaseline(unattemptedUpdate);
       const mergedBaselineFields: Partial<AttendeeUpdatePayload> = {
         ...freshBaseline.fields,
       };
@@ -320,7 +337,7 @@ export const updateAttendeeLocal = (
           } satisfies BaselineSnapshot),
           idempotencyKey: args.newIdempotencyKey,
         })
-        .where(eq(outboxOperations.id, pendingUpdate.id))
+        .where(eq(outboxOperations.id, unattemptedUpdate.id))
         .run();
       return "coalesced";
     }
@@ -335,7 +352,9 @@ export const updateAttendeeLocal = (
       payload: args.patch,
       baseline: freshBaseline,
       idempotencyKey: args.newIdempotencyKey,
-      operationKey: operationKeyFor("ATTENDEE_UPDATE", row.id),
+      operationKey: hasActiveUpdate
+        ? `${operationKeyFor("ATTENDEE_UPDATE", row.id)}:${args.newIdempotencyKey}`
+        : operationKeyFor("ATTENDEE_UPDATE", row.id),
     });
     return "queued";
   });
@@ -492,6 +511,118 @@ export const undoCheckInLocal = (
     });
     setSyncStatus(tx, row.id, "pending");
     return "queued";
+  });
+};
+
+export type AttendeeDecision = "approve" | "decline";
+
+export type SetStatusResult = "applied" | "no-change" | "not-found";
+
+/**
+ * Optimistic floor approval: flips the local status and queues an idempotent
+ * ATTENDEE_APPROVE/DECLINE. A still-pending opposite decision is superseded so
+ * the queue never carries a contradiction.
+ *
+ * With `includeItems` the decision also covers the attendee's pending item
+ * units, exactly like the dashboard's combined decision: their status flips
+ * optimistically and the server resolves them in the same transaction. Units
+ * already owned by another operation (an unacked assign, an in-flight item
+ * review) are left alone — the server's cascade still resolves them and the
+ * pull brings the result. Approved and issued units are never touched.
+ */
+export const setAttendeeStatusLocal = (
+  db: AppDb,
+  args: {
+    localId: string;
+    decision: AttendeeDecision;
+    includeItems: boolean;
+    idempotencyKey: string;
+  },
+): SetStatusResult => {
+  return db.transaction((tx) => {
+    const row = tx
+      .select()
+      .from(attendees)
+      .where(eq(attendees.id, args.localId))
+      .all()[0];
+    if (!row) return "not-found";
+
+    const target = args.decision === "approve" ? "APPROVED" : "DECLINED";
+    const type =
+      args.decision === "approve" ? "ATTENDEE_APPROVE" : "ATTENDEE_DECLINE";
+    if (row.status === target) return "no-change";
+
+    // Supersede a still-pending opposite decision, and un-mark the units it
+    // flipped — they were pending before it, so pending they become again,
+    // ready for this decision's own marking pass.
+    let previousStatus =
+      row.status as AttendeeDecisionPayload["previousStatus"];
+    for (const operation of listOperationsForEntity(tx, args.localId)) {
+      if (
+        (operation.type === "ATTENDEE_APPROVE" ||
+          operation.type === "ATTENDEE_DECLINE") &&
+        operation.status === "pending"
+      ) {
+        const superseded = parsePayload<AttendeeDecisionPayload>(operation);
+        previousStatus = superseded.previousStatus;
+        if (superseded.markedUnitIds.length > 0) {
+          tx.update(assignedItems)
+            .set({ status: "PENDING", pendingOp: null })
+            .where(inArray(assignedItems.id, [...superseded.markedUnitIds]))
+            .run();
+        }
+        deleteOperation(tx, operation.id);
+      }
+    }
+
+    let markedUnitIds: string[] = [];
+    if (args.includeItems) {
+      markedUnitIds = tx
+        .select({ id: assignedItems.id })
+        .from(assignedItems)
+        .where(
+          and(
+            eq(assignedItems.attendeeId, row.id),
+            eq(assignedItems.status, "PENDING"),
+            eq(assignedItems.deletedLocally, 0),
+            isNull(assignedItems.pendingOp),
+          ),
+        )
+        .all()
+        .map((unit) => unit.id);
+      if (markedUnitIds.length > 0) {
+        tx.update(assignedItems)
+          .set({
+            status: target,
+            pendingOp: args.decision,
+          })
+          .where(inArray(assignedItems.id, markedUnitIds))
+          .run();
+      }
+    }
+
+    tx.update(attendees)
+      .set({ status: target })
+      .where(eq(attendees.id, args.localId))
+      .run();
+    appendOperation(tx, {
+      type,
+      accountId: row.accountId,
+      workspaceId: row.workspaceId,
+      eventId: row.eventId,
+      entityLocalId: row.id,
+      entityServerId: row.serverId,
+      payload: {
+        includeItems: args.includeItems,
+        markedUnitIds,
+        previousStatus,
+      } satisfies AttendeeDecisionPayload,
+      baseline: null,
+      idempotencyKey: args.idempotencyKey,
+      operationKey: operationKeyFor(type, row.id),
+    });
+    setSyncStatus(tx, row.id, "pending");
+    return "applied";
   });
 };
 

@@ -1,56 +1,23 @@
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
+import { DateField } from "@/ui/date-field";
 import { FormField } from "@/ui/form-field";
+import { SelectField } from "@/ui/select-field";
+import { SelectableChip } from "@/ui/selectable-chip";
+import { AppText } from "@/ui/text";
 import { TextField } from "@/ui/text-field";
 import type { StoredCustomField } from "../attendee.types";
-import { customFieldOptions } from "../lib/attendee-form-model";
+import {
+  customFieldOptions,
+  isKnownCustomFieldType,
+  pickerPresentation,
+} from "../lib/attendee-form-model";
 
 type CustomFieldInputProps = {
   definition: StoredCustomField;
   value: unknown;
   error?: string | undefined;
   onChange: (value: unknown) => void;
-};
-
-type OptionChipProps = {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  role: "checkbox" | "radio";
-};
-
-const OptionChip = ({ label, selected, onPress, role }: OptionChipProps) => {
-  const { theme } = useTheme();
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole={role}
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={[
-        styles.chip,
-        {
-          backgroundColor: selected
-            ? theme.colors.accentSubtle
-            : theme.colors.subtleSurface,
-          borderColor: selected ? theme.colors.accent : theme.colors.border,
-          borderRadius: theme.radius.md,
-        },
-      ]}
-    >
-      <Text
-        style={{
-          color: selected
-            ? theme.colors.accentText
-            : theme.colors.secondaryText,
-          fontSize: theme.fontSize.caption,
-          fontWeight: selected ? "600" : "400",
-        }}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
 };
 
 /** One input per CustomFieldType, driven entirely by the guestlist definition. */
@@ -66,6 +33,17 @@ export const CustomFieldInput = ({
     : definition.label;
   const type = definition.type.toUpperCase();
 
+  if (!isKnownCustomFieldType(definition.type)) {
+    return (
+      <FormField label={label}>
+        <AppText color="mutedText" variant="caption">
+          This field type isn’t supported on this app yet. Edit it on the
+          dashboard.
+        </AppText>
+      </FormField>
+    );
+  }
+
   if (type === "SELECT" || type === "MULTI_SELECT") {
     const options = customFieldOptions(definition);
     const selectedValues =
@@ -76,13 +54,42 @@ export const CustomFieldInput = ({
         : typeof value === "string"
           ? [value]
           : [];
+
+    if (pickerPresentation(options.length) === "sheet") {
+      return (
+        <FormField error={error} label={label}>
+          {type === "SELECT" ? (
+            <SelectField
+              accessibilityLabel={definition.label}
+              invalid={Boolean(error)}
+              mode="single"
+              onChange={(next) => onChange(next)}
+              options={options}
+              title={definition.label}
+              value={typeof value === "string" ? value : null}
+            />
+          ) : (
+            <SelectField
+              accessibilityLabel={definition.label}
+              invalid={Boolean(error)}
+              mode="multi"
+              onChange={(next) => onChange(next)}
+              options={options}
+              title={definition.label}
+              value={selectedValues}
+            />
+          )}
+        </FormField>
+      );
+    }
+
     return (
       <FormField error={error} label={label}>
         <View style={styles.chips}>
           {options.map((option) => {
             const selected = selectedValues.includes(option.value);
             return (
-              <OptionChip
+              <SelectableChip
                 key={option.value}
                 label={option.label}
                 onPress={() => {
@@ -98,8 +105,8 @@ export const CustomFieldInput = ({
                     );
                   }
                 }}
-                selected={selected}
                 role={type === "SELECT" ? "radio" : "checkbox"}
+                selected={selected}
               />
             );
           })}
@@ -124,6 +131,19 @@ export const CustomFieldInput = ({
     );
   }
 
+  if (type === "DATE") {
+    return (
+      <FormField error={error} label={label}>
+        <DateField
+          accessibilityLabel={definition.label}
+          invalid={Boolean(error)}
+          onChange={(next) => onChange(next)}
+          value={typeof value === "string" ? value : null}
+        />
+      </FormField>
+    );
+  }
+
   const keyboardType =
     type === "NUMBER"
       ? "numeric"
@@ -140,6 +160,7 @@ export const CustomFieldInput = ({
         autoCapitalize={type === "EMAIL" ? "none" : "sentences"}
         invalid={Boolean(error)}
         keyboardType={keyboardType}
+        multiline={type === "LONG_TEXT"}
         onChangeText={(text) => {
           if (type === "NUMBER") {
             const parsed = Number(text);
@@ -154,7 +175,6 @@ export const CustomFieldInput = ({
             onChange(text.length === 0 ? undefined : text);
           }
         }}
-        placeholder={type === "DATE" ? "YYYY-MM-DD" : undefined}
         value={value === undefined || value === null ? "" : String(value)}
       />
     </FormField>
@@ -162,13 +182,5 @@ export const CustomFieldInput = ({
 };
 
 const styles = StyleSheet.create({
-  chip: {
-    alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    justifyContent: "center",
-    minHeight: 44,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

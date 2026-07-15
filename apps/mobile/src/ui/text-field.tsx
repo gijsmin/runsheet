@@ -17,6 +17,7 @@ export type TextFieldProps = Pick<
   | "secureTextEntry"
   | "onSubmitEditing"
   | "editable"
+  | "multiline"
   | "accessibilityLabel"
   | "testID"
 > & {
@@ -25,11 +26,12 @@ export type TextFieldProps = Pick<
 
 /** Themed text input. Pair with FormField for label + error display. */
 export const TextField = forwardRef<TextInput, TextFieldProps>(
-  ({ invalid = false, ...inputProps }, ref) => {
+  ({ invalid = false, multiline = false, ...inputProps }, ref) => {
     const { theme } = useTheme();
     return (
       <TextInput
         ref={ref}
+        multiline={multiline}
         placeholderTextColor={theme.colors.mutedText}
         {...inputProps}
         style={[
@@ -42,8 +44,11 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(
             borderRadius: theme.radius.md,
             color: theme.colors.text,
             fontSize: theme.fontSize.body,
-            minHeight: theme.controlHeight.md,
+            minHeight: multiline
+              ? theme.controlHeight.md * 2
+              : theme.controlHeight.md,
           },
+          multiline && styles.multiline,
         ]}
       />
     );
@@ -57,4 +62,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 12,
   },
+  multiline: { paddingTop: 10, textAlignVertical: "top" },
 });

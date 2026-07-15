@@ -3,6 +3,7 @@ import type {
   SyncEventNode,
   SyncGuestlistNode,
 } from "@/features/attendees/attendee.types";
+import type { SyncItemNode } from "@/features/items/repositories/item-catalog-repository";
 
 export type EventScopePayload = {
   event: SyncEventNode;
@@ -38,12 +39,21 @@ export type SyncTransport = {
    * Event-scoped change feed. `after: null` streams the full current state
    * (every attendee, tombstones included) — the initial download and the
    * incremental pull are the same drain loop with different cursors.
+   *
+   * `withItems` selects `assignedItems`, which the server *throws* on without
+   * `item.view` or `item.assign`. The scope pull runs first and carries the
+   * permissions, so the caller always knows before it asks.
    */
   fetchEventChanges: (
     eventId: string,
     after: string | null,
     first: number,
+    withItems: boolean,
+    withRemarks: boolean,
+    withRelated: boolean,
   ) => Promise<ChangesPage>;
+  /** The event's item catalog. Only callable with `item.view`. */
+  fetchEventItems: (eventId: string) => Promise<readonly SyncItemNode[]>;
   fetchWorkspacePermissions: (
     workspaceSlug: string,
   ) => Promise<{ workspaceId: string; permissions: readonly string[] } | null>;

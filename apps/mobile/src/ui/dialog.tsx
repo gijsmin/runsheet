@@ -8,10 +8,11 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated, { useReducedMotion } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "./button";
 import { motion } from "./motion";
+import { useAccessibilitySettings } from "./use-accessibility-settings";
 
 type DialogAction = {
   label: string;
@@ -36,7 +37,7 @@ export const Dialog = ({
   onDismiss,
 }: DialogProps) => {
   const { theme } = useTheme();
-  const reduceMotion = useReducedMotion();
+  const { reduceMotion } = useAccessibilitySettings();
   const headingRef = useRef<Text>(null);
   const focusHeading = () => {
     const handle = findNodeHandle(headingRef.current);

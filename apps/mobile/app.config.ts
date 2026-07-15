@@ -4,7 +4,10 @@ const config: ExpoConfig = {
   name: "Runsheet",
   slug: "runsheet",
   version: "0.1.0",
-  orientation: "portrait",
+  // Unlocked so phones support landscape and tablets can rotate freely. Layout
+  // adapts by available width (see src/ui/layout), never by device or a locked
+  // orientation. iPad-specific layout ships behind mobileTabletSplitView.
+  orientation: "default",
   icon: "./assets/images/icon.png",
   scheme: "runsheet",
   userInterfaceStyle: "automatic",
@@ -26,6 +29,7 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     ["expo-sqlite", { useSQLCipher: true }],
+    "@react-native-community/datetimepicker",
     "@sentry/react-native/expo",
     [
       "expo-splash-screen",

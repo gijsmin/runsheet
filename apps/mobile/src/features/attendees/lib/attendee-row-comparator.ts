@@ -2,6 +2,8 @@ import type { AttendeeListRowModel } from "../attendee.types";
 
 export type AttendeeListRowProps = {
   row: AttendeeListRowModel;
+  /** Hoisted from the list so 5,000 rows don't each subscribe to the sync store. */
+  connected: boolean;
   onPress: (localId: string) => void;
 };
 
@@ -11,9 +13,11 @@ export const attendeeListRowPropsEqual = (
   next: AttendeeListRowProps,
 ): boolean =>
   previous.onPress === next.onPress &&
+  previous.connected === next.connected &&
   previous.row.localId === next.row.localId &&
   previous.row.name === next.row.name &&
   previous.row.displayId === next.row.displayId &&
+  previous.row.guestlistId === next.row.guestlistId &&
   previous.row.guestlistName === next.row.guestlistName &&
   previous.row.guestlistColor === next.row.guestlistColor &&
   previous.row.status === next.row.status &&

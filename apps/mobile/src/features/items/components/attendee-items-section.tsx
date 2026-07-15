@@ -1,0 +1,369 @@
+import { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import type { EventDateRow } from "@/features/attendees/hooks/use-attendee-detail";
+import { formatEventDate } from "@/features/attendees/lib/format-event-date";
+import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
+import { useTheme } from "@/theme/theme-provider";
+import { Button } from "@/ui/button";
+import { DeliveryStatus } from "@/ui/delivery-status";
+import { Section } from "@/ui/section";
+import { Stepper } from "@/ui/stepper";
+import { AppText } from "@/ui/text";
+import { useAttendeeItems, useItemActions } from "../hooks/use-attendee-items";
+import {
+  type ItemGroup,
+  itemGroupAccessibilityLabel,
+  itemGroupSummary,
+} from "../lib/item-grouping";
+import { AddItemSheet } from "./add-item-sheet";
+import { ItemMarker } from "./item-marker";
+import { ItemQuantitySheet } from "./item-quantity-sheet";
+
+type AttendeeItemsSectionProps = {
+  attendeeLocalId: string;
+  eventId: string;
+  guestlistId: string | null;
+  attendeeStatus: string;
+  attendeeEventDateIds: readonly string[];
+  dates: readonly EventDateRow[];
+  timezone: string;
+  permissions: readonly string[];
+};
+
+/**
+ * The attendee's items. Quantity is a count of unit rows, not a column, so every
+ * number here is derived and every control resolves to a set of unit ids.
+ */
+export const AttendeeItemsSection = ({
+  attendeeLocalId,
+  eventId,
+  guestlistId,
+  attendeeStatus,
+  attendeeEventDateIds,
+  dates,
+  timezone,
+  permissions,
+}: AttendeeItemsSectionProps) => {
+  const { theme } = useTheme();
+  const connected = isConnected(useSyncStatus());
+  const { groups, catalog } = useAttendeeItems(attendeeLocalId, eventId);
+
+  const canAssign = permissions.includes("item.assign");
+  const canApprove = permissions.includes("item.approve");
+  const canIssue = permissions.includes("item.issue");
+  // While the attendee is pending, the footer decision owns item review — two
+  // competing approval surfaces would race each other. Issuing is independent
+  // of attendee status and stays.
+  const canReviewHere = canApprove && attendeeStatus !== "PENDING";
+  const actions = useItemActions({
+    localId: attendeeLocalId,
+    eventId,
+    canApprove,
+  });
+
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<ItemGroup | null>(null);
+
+  const itemById = new Map(catalog.map((item) => [item.id, item]));
+  // The bulk action earns its place only when it covers more than any single
+  // row's own control — i.e. eligible units span several groups.
+  const withPending = canIssue && canReviewHere;
+  const involvedGroups = groups.filter(
+    (group) =>
+      group.issuableIds.length + (withPending ? group.pendingIds.length : 0) >
+      0,
+  );
+  const bulkPendingCount = withPending
+    ? involvedGroups.reduce((sum, group) => sum + group.pendingIds.length, 0)
+    : 0;
+  const bulkIssueCount =
+    involvedGroups.reduce((sum, group) => sum + group.issuableIds.length, 0) +
+    bulkPendingCount;
+  const showIssueAll = canIssue && involvedGroups.length > 1;
+  const dateLabel = (eventDateId: string | null): string | null => {
+    if (!eventDateId) return null;
+    const date = dates.find((candidate) => candidate.id === eventDateId);
+    if (!date) return null;
+    return date.name ?? formatEventDate(date.startsAt, timezone);
+  };
+
+  return (
+    <>
+      <Section
+        title="Items"
+        {...(canAssign && catalog.length > 0
+          ? {
+              action: (
+                <Button
+                  accessibilityLabel="Add an item"
+                  label="Add"
+                  onPress={() => setAdding(true)}
+                  variant="ghost"
+                />
+              ),
+            }
+          : {})}
+      >
+        {groups.length === 0 ? (
+          <View style={styles.empty}>
+            <AppText color="secondaryText" variant="caption">
+              {canAssign
+                ? "No items assigned yet."
+                : "No items assigned to this attendee."}
+            </AppText>
+          </View>
+        ) : (
+          groups.map((group, index) => (
+            <ItemRow
+              canApprove={canReviewHere}
+              canAssign={canAssign}
+              canIssue={canIssue}
+              connected={connected}
+              dateLabel={dateLabel(group.eventDateId)}
+              group={group}
+              key={group.key}
+              onApprove={() =>
+                actions.unitAction(
+                  "ITEM_APPROVE",
+                  group,
+                  group.pendingIds,
+                  `Approved ${group.itemName}`,
+                )
+              }
+              onApproveAndIssue={() => actions.approveAndIssue(group)}
+              onDecline={() =>
+                actions.unitAction(
+                  "ITEM_DECLINE",
+                  group,
+                  group.pendingIds,
+                  `Declined ${group.itemName}`,
+                )
+              }
+              onEdit={
+                itemById.has(group.itemId) ? () => setEditing(group) : undefined
+              }
+              onIssuedChange={(next) => {
+                const delta = next - group.issued;
+                if (delta > 0) {
+                  actions.unitAction(
+                    "ITEM_ISSUE",
+                    group,
+                    group.issuableIds.slice(0, delta),
+                    `Issued ${next} of ${group.approved} ${group.itemName}`,
+                  );
+                } else if (delta < 0) {
+                  actions.unitAction(
+                    "ITEM_UNDO_ISSUE",
+                    group,
+                    group.issuedIds.slice(0, -delta),
+                    `Issued ${next} of ${group.approved} ${group.itemName}`,
+                  );
+                }
+              }}
+              separator={index < groups.length - 1 || showIssueAll}
+              theme={theme}
+            />
+          ))
+        )}
+        {showIssueAll ? (
+          <View style={styles.bulk}>
+            <Button
+              accessibilityLabel={
+                bulkPendingCount > 0
+                  ? "Approve and issue all available items"
+                  : "Issue all remaining items"
+              }
+              label={
+                bulkPendingCount > 0
+                  ? "Approve & issue all available"
+                  : `Issue all (${bulkIssueCount})`
+              }
+              onPress={() => actions.issueAll(groups, withPending)}
+              variant="secondary"
+            />
+          </View>
+        ) : null}
+      </Section>
+
+      <AddItemSheet
+        attendee={{ guestlistId, eventDateIds: attendeeEventDateIds }}
+        catalog={catalog}
+        dates={dates}
+        onClose={() => setAdding(false)}
+        onSubmit={(item, eventDateId, quantity) => {
+          actions.assign(item, eventDateId, quantity);
+          setAdding(false);
+        }}
+        timezone={timezone}
+        visible={adding}
+      />
+
+      <ItemQuantitySheet
+        group={editing}
+        onClose={() => setEditing(null)}
+        onSubmit={(group, quantity) => {
+          const item = itemById.get(group.itemId);
+          if (item) actions.setQuantity(group, item, quantity);
+          setEditing(null);
+        }}
+        visible={editing !== null}
+      />
+    </>
+  );
+};
+
+type ItemRowProps = {
+  group: ItemGroup;
+  dateLabel: string | null;
+  connected: boolean;
+  canAssign: boolean;
+  canApprove: boolean;
+  canIssue: boolean;
+  separator: boolean;
+  theme: ReturnType<typeof useTheme>["theme"];
+  onEdit: (() => void) | undefined;
+  onApprove: () => void;
+  onApproveAndIssue: () => void;
+  onDecline: () => void;
+  onIssuedChange: (issued: number) => void;
+};
+
+const ItemRow = ({
+  group,
+  dateLabel,
+  connected,
+  canAssign,
+  canApprove,
+  canIssue,
+  separator,
+  theme,
+  onEdit,
+  onApprove,
+  onApproveAndIssue,
+  onDecline,
+  onIssuedChange,
+}: ItemRowProps) => {
+  const summary = itemGroupSummary(group);
+  // Only a unit the server knows about can be issued, so the ceiling is what is
+  // approved AND acknowledged — not the optimistic count on screen.
+  const issueCeiling = group.issued + group.issuableIds.length;
+
+  return (
+    <View
+      style={[
+        styles.row,
+        separator && {
+          borderBottomColor: theme.colors.border,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+        },
+      ]}
+    >
+      <View style={styles.main}>
+        <Pressable
+          accessibilityHint={canAssign ? "Change the quantity" : undefined}
+          accessibilityLabel={itemGroupAccessibilityLabel(group)}
+          accessibilityRole={onEdit ? "button" : undefined}
+          disabled={!onEdit}
+          onPress={onEdit}
+          style={styles.identity}
+        >
+          <ItemMarker color={group.itemColor} />
+          <View style={styles.body}>
+            <AppText numberOfLines={1} variant="listPrimary">
+              {group.itemName}
+            </AppText>
+            <View style={styles.meta}>
+              <AppText color="secondaryText" variant="caption">
+                {summary}
+              </AppText>
+              {group.unsyncedCount > 0 && !connected ? (
+                <DeliveryStatus state="offlinePending" />
+              ) : null}
+            </View>
+            {dateLabel ? (
+              <AppText color="mutedText" variant="caption">
+                {dateLabel}
+              </AppText>
+            ) : null}
+          </View>
+        </Pressable>
+
+        {canIssue && issueCeiling > 0 ? (
+          issueCeiling === 1 ? (
+            <Button
+              accessibilityLabel={
+                group.issued === 1
+                  ? `Undo issuing ${group.itemName}`
+                  : `Issue ${group.itemName}`
+              }
+              label={group.issued === 1 ? "Undo" : "Issue"}
+              onPress={() => onIssuedChange(group.issued === 1 ? 0 : 1)}
+              variant={group.issued === 1 ? "secondary" : "primary"}
+            />
+          ) : (
+            <Stepper
+              accessibilityLabel={`issued ${group.itemName}`}
+              caption={`of ${group.approved}`}
+              max={issueCeiling}
+              min={0}
+              onChange={onIssuedChange}
+              value={group.issued}
+            />
+          )
+        ) : null}
+      </View>
+
+      {group.pendingIds.length > 0 && canApprove ? (
+        <View style={styles.approval}>
+          {canIssue ? (
+            // The door-side override: approve and hand over in one tap. The
+            // decline path stays beside it for a rejected request.
+            <Button
+              accessibilityLabel={`Approve and issue ${group.itemName}`}
+              label={
+                group.pendingIds.length > 1
+                  ? `Approve & issue ${group.pendingIds.length}`
+                  : "Approve & issue"
+              }
+              onPress={onApproveAndIssue}
+            />
+          ) : (
+            <Button
+              accessibilityLabel={`Approve ${group.itemName}`}
+              label="Approve"
+              onPress={onApprove}
+              variant="secondary"
+            />
+          )}
+          <Button
+            accessibilityLabel={`Decline ${group.itemName}`}
+            label="Decline"
+            onPress={onDecline}
+            variant="ghost"
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  approval: { flexDirection: "row", gap: 8, justifyContent: "flex-end" },
+  body: { flex: 1 },
+  bulk: { paddingHorizontal: 16, paddingVertical: 10 },
+  empty: { paddingHorizontal: 16, paddingVertical: 14 },
+  identity: {
+    alignItems: "center",
+    flex: 1,
+    flexDirection: "row",
+    gap: 12,
+  },
+  main: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    minHeight: 56,
+  },
+  meta: { alignItems: "center", flexDirection: "row", gap: 8, marginTop: 2 },
+  row: { gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
+});

@@ -86,10 +86,12 @@ export const SyncTriggers = () => {
   // App returns to the foreground.
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "active") triggerRef.current("foreground");
+      if (next === "active") {
+        void refetchBootstrap().then(() => triggerRef.current("foreground"));
+      }
     });
     return () => subscription.remove();
-  }, []);
+  }, [refetchBootstrap]);
 
   // Connectivity restored (also keeps the status banner's flag current).
   useEffect(() => {

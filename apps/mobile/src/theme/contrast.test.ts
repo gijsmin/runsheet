@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio } from "./contrast";
-import { darkColors, lightColors } from "./tokens";
+import { contrastRatio, flattenOver } from "./contrast";
+import { darkColors, guestlistPalette, lightColors } from "./tokens";
 
 describe.each([
   ["light", lightColors],
@@ -15,5 +15,37 @@ describe.each([
     ["destructive button", colors.onAccent, colors.destructiveBackground],
   ])("meets WCAG AA for %s", (_label, foreground, background) => {
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Glass chrome text must stay legible over the worst-case content behind it.
+  it.each([
+    ["#ffffff"],
+    ["#000000"],
+  ])("keeps chrome text ≥4.5:1 over glass on %s", (behind) => {
+    const glass = flattenOver(colors.surfaceGlass, behind);
+    expect(contrastRatio(colors.text, glass)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.secondaryText, glass)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  // Status dots always render beside a text label (Status component), so color
+  // is never the sole indicator — 1.4.11 is met by the label. Only `conflict`
+  // (the most urgent state) is held to the ≥3:1 non-text bar on its own.
+  it("keeps the conflict status dot ≥3:1 on surface", () => {
+    expect(
+      contrastRatio(colors.conflict, colors.surface),
+    ).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe.each([
+  ["light", lightColors, guestlistPalette.light],
+  ["dark", darkColors, guestlistPalette.dark],
+] as const)("%s guestlist palette", (_scheme, colors, palette) => {
+  it.each(
+    palette.map((hue, index) => [index, hue]),
+  )("hue %i clears ≥3:1 on surface", (_index, hue) => {
+    expect(contrastRatio(hue, colors.surface)).toBeGreaterThanOrEqual(3);
   });
 });

@@ -1,3 +1,4 @@
+import type { DeliveryState } from "@/copy/sync-copy";
 import type {
   AttendeeListRowModel,
   AttendeeStatusValue,
@@ -32,39 +33,153 @@ export const deriveLifecycleStage = (args: {
   return "APPROVED";
 };
 
-export type AttendeeRowBadge = "pending" | "conflict" | "failed" | null;
-
-/** Sync badge shown on a list row; null when fully synchronized. */
-export const rowSyncBadge = (
-  syncStatus: AttendeeListRowModel["syncStatus"],
-  deletedRemotely: boolean,
-): AttendeeRowBadge => {
-  if (deletedRemotely || syncStatus === "conflict") return "conflict";
-  if (syncStatus === "failed") return "failed";
-  if (syncStatus === "pending") return "pending";
-  return null;
+/**
+ * What to surface about an attendee's unsent local changes.
+ *
+ * `pending` while connected means a delivery is in flight on a healthy
+ * connection — the local write already succeeded, so there is nothing to tell
+ * the operator and this resolves to `healthy`. The orange cloud appears only
+ * once delivery is actually blocked.
+ */
+export const deliveryState = (args: {
+  syncStatus: AttendeeListRowModel["syncStatus"];
+  deletedRemotely: boolean;
+  /** Device online *and* the API answering. */
+  connected: boolean;
+}): DeliveryState => {
+  if (args.deletedRemotely || args.syncStatus === "conflict") return "conflict";
+  if (args.syncStatus === "failed") return "needsAttention";
+  if (args.syncStatus === "pending" && !args.connected) return "offlinePending";
+  return "healthy";
 };
 
-/** Secondary line under the attendee name: display id and guestlist. */
+/**
+ * Secondary line under the attendee name: display id and guestlist. The display
+ * id is issued by the server, so an attendee created on the device genuinely
+ * has none yet — that is an identity gap, not a sync status.
+ */
 export const rowSubtitle = (row: {
   displayId: string | null;
   guestlistName: string | null;
 }): string => {
-  const parts = [row.displayId ?? "syncing…", row.guestlistName].filter(
+  const parts = [row.displayId ?? "New", row.guestlistName].filter(
     (part): part is string => part !== null && part.length > 0,
   );
   return parts.join(" · ");
 };
 
-export type StatusFilterValue = "all" | AttendeeStatusValue | "checked-in";
+/**
+ * Full metadata line for a list row: `DISPLAY-ID · Guestlist`, plus a
+ * lifecycle suffix for non-approved attendees (approved shows nothing, keeping
+ * the common case clean). Kept pure so the row stays a thin renderer.
+ */
+export const rowMeta = (row: {
+  displayId: string | null;
+  guestlistName: string | null;
+  status: AttendeeStatusValue;
+}): string => {
+  const base = rowSubtitle(row);
+  if (row.status === "PENDING") return `${base} · awaiting approval`;
+  if (row.status === "DECLINED") return `${base} · declined`;
+  return base;
+};
 
-export const STATUS_FILTERS: readonly {
-  value: StatusFilterValue;
-  label: string;
-}[] = [
-  { value: "all", label: "All" },
-  { value: "APPROVED", label: "Approved" },
-  { value: "PENDING", label: "Pending" },
-  { value: "DECLINED", label: "Declined" },
-  { value: "checked-in", label: "Checked in" },
-];
+/**
+ * Scope of the pending-attendee decision, mirroring the dashboard's combined
+ * decision honestly: one Approve button whose caption names exactly what it
+ * covers. The item part rides only when the operator can approve items AND
+ * pending units exist — the UI never promises items it will not approve.
+ */
+export type AttendeeDecisionModel = {
+  includeItems: boolean;
+  /** Caption under the decision buttons. */
+  note: string;
+  /** Body of the decline confirmation dialog. */
+  declineMessage: string;
+};
+
+export const attendeeDecisionModel = (args: {
+  canApproveItems: boolean;
+  pendingItemCount: number;
+}): AttendeeDecisionModel => {
+  const count = args.pendingItemCount;
+  const items = count === 1 ? "1 pending item" : `${count} pending items`;
+  if (count > 0 && args.canApproveItems) {
+    return {
+      includeItems: true,
+      note: `Also approves ${items}.`,
+      declineMessage: `Also declines ${items}. Approved and issued items stay untouched.`,
+    };
+  }
+  if (count > 0) {
+    return {
+      includeItems: false,
+      note: `Approves the attendee only · ${items} ${count === 1 ? "stays" : "stay"} pending.`,
+      declineMessage:
+        "Declining keeps their items untouched. You can approve them again later.",
+    };
+  }
+  return {
+    includeItems: false,
+    note: "This attendee is waiting for approval.",
+    declineMessage:
+      "Declining keeps their items untouched. You can approve them again later.",
+  };
+};
+
+const ROLE_BLOCKED = "Check-in isn’t allowed for your role.";
+
+/**
+ * Who owns the check-in action.
+ *
+ * `rows` — a multi-date attendee. Every date carries its own action, aligned to
+ * its own row. A single sticky button would have to pick one of the dates, and
+ * the operator cannot tell which; that ambiguity is what this replaces.
+ *
+ * `checkIn` / `undo` — a single-date attendee. The sticky bar owns it, and the
+ * date row shows status only.
+ *
+ * `none` — unavailable, with a plain-language reason. The reason is a line
+ * inside the check-in section, never a faded button pretending to be an action.
+ */
+export type CheckInAction =
+  | { kind: "none"; reason: string }
+  | { kind: "rows" }
+  | { kind: "checkIn"; dateId: string; label: string }
+  | { kind: "undo"; dateId: string; label: string };
+
+export const checkInActionBarModel = (args: {
+  status: AttendeeStatusValue;
+  canPerform: boolean;
+  canUndo: boolean;
+  /** Attended dates with display labels; `id === ""` is the no-date event. */
+  dates: readonly { id: string; label: string }[];
+  checkedInDateIds: ReadonlySet<string>;
+}): CheckInAction => {
+  if (args.status === "DECLINED") {
+    return { kind: "none", reason: "This attendee was declined." };
+  }
+  if (args.status === "PENDING") {
+    return {
+      kind: "none",
+      reason: "Only approved attendees can be checked in.",
+    };
+  }
+  if (!args.canPerform && !args.canUndo) {
+    return { kind: "none", reason: ROLE_BLOCKED };
+  }
+
+  const dates =
+    args.dates.length > 0 ? args.dates : [{ id: "", label: "Event" }];
+  if (dates.length > 1) return { kind: "rows" };
+
+  const only = dates[0] ?? { id: "", label: "Event" };
+  if (args.checkedInDateIds.has(only.id)) {
+    return args.canUndo
+      ? { kind: "undo", dateId: only.id, label: "Undo check-in" }
+      : { kind: "none", reason: "Checked in." };
+  }
+  return args.canPerform
+    ? { kind: "checkIn", dateId: only.id, label: "Check in" }
+    : { kind: "none", reason: ROLE_BLOCKED };
+};

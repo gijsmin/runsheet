@@ -1,12 +1,14 @@
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
+import { Icon, type IconName } from "./icon";
 import { motion } from "./motion";
 
-type StatusKind =
+export type StatusKind =
   | "neutral"
   | "success"
   | "pending"
+  | "attention"
   | "conflict"
   | "offline"
   | "destructive";
@@ -14,35 +16,65 @@ type StatusKind =
 type StatusProps = {
   kind: StatusKind;
   label: string;
+  /** Fuller spoken form when the visible label has to stay short. */
+  accessibilityLabel?: string;
+  /** Glyph only — dense rows have no room for a label beside the metadata. */
+  hideLabel?: boolean;
 };
 
-/** Compact dot + label status. Restrained on purpose — no filled pills. */
-export const Status = ({ kind, label }: StatusProps) => {
+// Delivery kinds carry a distinct glyph so the semantic role reads at a glance
+// and never collides with the dots that mean guestlist, approval, or check-in.
+// The reused kinds keep the restrained dot: `success` also means Approved, and
+// `destructive` also means Declined, so a cloud or alert glyph would misread.
+const KIND_ICON: Partial<Record<StatusKind, IconName>> = {
+  pending: "cloud-upload-outline",
+  attention: "alert-circle-outline",
+  conflict: "git-compare-outline",
+  offline: "cloud-offline-outline",
+};
+
+/** Compact dot-or-glyph + label. Restrained on purpose — no filled pills. */
+export const Status = ({
+  kind,
+  label,
+  accessibilityLabel,
+  hideLabel = false,
+}: StatusProps) => {
   const { theme } = useTheme();
-  const dotColor = {
+  const color = {
     neutral: theme.colors.mutedText,
     success: theme.colors.success,
     pending: theme.colors.pendingSync,
+    attention: theme.colors.destructive,
     conflict: theme.colors.conflict,
     offline: theme.colors.offline,
     destructive: theme.colors.destructive,
   }[kind];
+  const icon = KIND_ICON[kind];
 
   return (
-    <View accessibilityLabel={label} style={styles.container}>
-      <Animated.View
-        entering={motion.zoomIn}
-        key={kind}
-        style={[styles.dot, { backgroundColor: dotColor }]}
-      />
-      <Text
-        style={{
-          color: theme.colors.secondaryText,
-          fontSize: theme.fontSize.caption,
-        }}
-      >
-        {label}
-      </Text>
+    <View
+      accessible
+      accessibilityLabel={accessibilityLabel ?? label}
+      style={styles.container}
+    >
+      <Animated.View entering={motion.zoomIn} key={`${kind}:${icon ?? "dot"}`}>
+        {icon ? (
+          <Icon color={color} name={icon} size="sm" />
+        ) : (
+          <View style={[styles.dot, { backgroundColor: color }]} />
+        )}
+      </Animated.View>
+      {hideLabel ? null : (
+        <Text
+          style={{
+            color: theme.colors.secondaryText,
+            fontSize: theme.fontSize.caption,
+          }}
+        >
+          {label}
+        </Text>
+      )}
     </View>
   );
 };

@@ -1,6 +1,6 @@
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { registerAccountCacheBridge } from "@/auth/auth-provider";
 import { devLog } from "@/lib/dev-log";
 import { loadAccountCache, saveAccountCache } from "./account-cache";
@@ -24,10 +24,10 @@ export const DbProvider = ({ children }: { children: ReactNode }) => {
     migrations,
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!success) return;
     registerAccountCacheBridge({
-      load: async () => loadAccountCache(getDb()),
+      load: async (userId) => loadAccountCache(getDb(), userId),
       save: async (data) => {
         const database = getDb();
         const wiped = ensureAccountIsolation(database, data.user.id);
