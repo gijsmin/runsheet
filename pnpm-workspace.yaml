@@ -12,6 +12,12 @@ packageExtensions:
   "react-native-worklets@0.10.0":
     dependencies:
       "@babel/generator": "^7.29.7"
+  # The datetimepicker config plugin requires @expo/config-plugins at runtime
+  # but doesn't declare it, so pnpm's strict isolation hides it (expo-doctor's
+  # `expo config` probe crashes). Declare it on the package's behalf.
+  "@react-native-community/datetimepicker@9.1.0":
+    dependencies:
+      "@expo/config-plugins": "~57.0.5"
 allowBuilds:
   "@sentry/cli": true
   argon2: true
