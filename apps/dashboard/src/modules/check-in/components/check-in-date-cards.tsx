@@ -19,8 +19,9 @@ type Props = {
 
 /**
  * Per-date attendance strip (multi-date only). A check marker means the
- * attendee's single active check-in was recorded against this date — not an
- * independent per-date check-in (the backend keeps one active check-in).
+ * attendee has an active check-in recorded against this date. Check-ins are
+ * per-date: the backend keeps one ACTIVE check-in per attendee per event date
+ * (partial uniques in `check_ins`), so several dates can be marked at once.
  */
 export const CheckInDateCards = ({ cards, timezone }: Props) => {
   const t = useTranslation();
