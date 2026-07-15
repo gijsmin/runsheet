@@ -1,13 +1,15 @@
-# Smoke: app launches, authenticated, and the redesigned attendee list renders.
-# Rows expose a single composed accessibilityLabel (name, id, guestlist, …),
-# so match the row by that label, not the bare name. Maestro regex-matches the
-# whole text node, hence the trailing ".*".
+# Smoke: app launches authenticated and the attendees overview renders its
+# design anatomy — large-title event name, event-date row, search, counts
+# line, and rows. Rows expose one composed accessibilityLabel
+# ("<name>, <id>, <guestlist>, …"); match a leading fragment plus ".*"
+# (Maestro regex-matches the whole node text). Needs the Northside seed
+# (`pnpm db:reset --force`) and a signed-in workspace.
 appId: events.runsheet.mobile
 ---
 - launchApp
-- assertVisible: "Attendees"
+- assertVisible: "Northside Summer Festival.*"
 - assertVisible: "Search attendees"
-# Every filter lives in the sheet now — the toolbar has no status chip rail.
-- assertVisible: "Filters.*"
-- assertVisible: "Ada Dijkstra 1049.*"
+- assertVisible: ".*checked in.*remaining.*"
+- assertVisible: "Amara Diallo, VOL.*"
+- assertVisible: "Add attendee"
 - takeScreenshot: 01-list

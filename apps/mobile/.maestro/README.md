@@ -1,14 +1,15 @@
 # Maestro E2E smoke suite
 
-Headless flows that drive the **dev client** on a booted iOS simulator through the
-core attendee workflows. They complement the Vitest pure-logic tests (which can't
-render) by exercising real navigation, the local-first check-in path, and the
-form guard on device.
+Headless flows that drive the **dev client** on a booted iOS simulator through
+the core attendee workflows. They complement the Vitest pure-logic tests
+(which can't render) by exercising real navigation, the local-first check-in
+path, and the redesigned single-stack UI on device.
 
 ## Running
 
 ```sh
-# one booted simulator with the dev client installed + signed in to a workspace
+# one booted simulator with the dev client installed + signed in, and the
+# Northside seed loaded (pnpm db:reset --force)
 cd apps/mobile
 maestro test .maestro/smoke.yaml            # a single flow
 maestro test .maestro                       # all flows
@@ -17,38 +18,47 @@ maestro test .maestro                       # all flows
 `takeScreenshot` writes numbered PNGs to the working directory; they're
 git-ignored (`/*.png`).
 
+Hide the dev-menu floating gear before running (it can cover controls):
+
+```sh
+xcrun simctl spawn <sim-udid> defaults write events.runsheet.mobile \
+  EXDevMenuShowFloatingActionButton -bool NO
+```
+
 ## Flows
 
-| Flow                | Proves                                                                 |
-| ------------------- | --------------------------------------------------------------------- |
-| `smoke`             | Boots authenticated; the redesigned list renders.                     |
-| `account-nav`       | Tab bar navigates to Account and back to the list.                    |
-| `detail-checkin`    | Attendee detail renders; check-in → "waiting to save" → undo.         |
-| `filters`           | Filter sheet opens, applies a filter, and clears it.                  |
-| `create-form`       | Create form renders + accepts input; a dirty form isn't silently lost.|
+| Flow                | Proves                                                                  |
+| ------------------- | ----------------------------------------------------------------------- |
+| `smoke`             | Boots authenticated; the overview renders its design anatomy.           |
+| `account-nav`       | Person icon pushes Account; back returns to the list.                   |
+| `detail-checkin`    | Detail renders; per-date check-in → checked in → undo, all by label.    |
+| `filters`           | Filter sheet opens over the list; backdrop dismiss leaves it untouched. |
+| `create-form`       | Create modal renders, accepts input, Cancel returns to the list.        |
 
 ## Dev-client gotchas baked into the selectors
 
-These are Maestro/dev-client realities, not app bugs — keep them in mind before
-"fixing" a selector:
+These are Maestro/dev-client realities, not app bugs — keep them in mind
+before "fixing" a selector:
 
 - **List rows** (FlashList) expose a single composed `accessibilityLabel`
-  (`name, id, guestlist, …`), so a row is matched by that whole label and tapped
-  by position, not by its bare name.
-- **Text matches are full-string regex.** Decorated text needs `.*`
-  (e.g. `"Checked in.*"` for `Checked in · waiting to save`).
-- **`Section` titles are uppercased** in the component (`SYNC`, `WORKSPACE`).
-- **The filter sheet is a native `pageSheet` Modal** presented in a separate
-  window the driver doesn't traverse — its rows are tapped by position and the
-  outcome is asserted on the main screen (the filter button's active label).
-- **The check-in button** lives in a sticky footer that isn't reliably matched by
-  text; it's tapped by position and the resulting state is asserted via the
-  panel's status text. `detail-checkin` self-normalizes so a leftover check-in
-  doesn't make it non-deterministic.
-- **The attendee filter is persisted** (survives relaunch), so `filters` clears
-  itself at the end — otherwise it leaks into the other flows.
-- **The header back button is covered by the dev-menu gear overlay** on the dev
-  client, so the discard *dialog* (only raised by a committed pop) can't be
-  driven here; the guard's dialog logic is covered by unit tests. `create-form`
-  instead proves the reproducible safety property: an edge-swipe back keeps the
-  typed data.
+  (`name, id, guestlist, status…`); match by a leading fragment plus `.*`
+  (text matches are full-string regex) and tap by that label.
+- **Bottom sheets and dialogs are transparent RN `Modal`s** — separate iOS
+  windows Maestro's driver does not traverse. Their content is invisible to
+  `hierarchy`/text selectors, `takeScreenshot` can crash while one is open
+  (use `xcrun simctl io <udid> screenshot` instead), and point taps into the
+  modal window are unreliable across driver restarts. Committed flows assert
+  sheet content only via what's visible on the main window; sheet internals
+  are covered by unit tests and the design-capture workflow.
+- **Point taps use integer percentages** — `"50%,70.5%"` throws
+  `NumberFormatException` inside the driver.
+- **Router modals (create/edit forms) are normal main-window screens** and
+  are fully text-drivable, unlike RN-Modal sheets.
+- **Check-in controls are per-date rows** with stable labels
+  ("Check in, <date>" / "Undo check-in, <date>"); flows self-normalize
+  leftover check-ins instead of assuming a clean slate.
+- **The attendee filter persists across relaunches**; `filters` stages
+  nothing, so no cleanup is needed.
+- **Seed dependence:** flows assume the Northside Summer Festival fixture
+  (named attendees, "Show Day 1" date names). Reseed with
+  `pnpm db:reset --force` if assertions on names fail.

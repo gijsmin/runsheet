@@ -1,33 +1,26 @@
-# Open an attendee, verify the compact detail, then check in and undo.
-# FlashList rows and the sticky footer Button aren't reliably matched by text
-# on the dev client, so both are tapped by position. Check-in STATE is asserted
-# via the panel's status text, which Maestro does read. The flow self-normalizes
-# so a leftover check-in from a prior run doesn't make it non-deterministic.
+# Open an attendee from the list, verify the detail anatomy, then check in and
+# undo on the selected event date. Check-in buttons are per-date rows with
+# stable accessibility labels ("Check in, <date name>"), so everything here is
+# text-driven on the main window. The flow self-normalizes a leftover check-in
+# from a prior run.
 appId: events.runsheet.mobile
 ---
 - launchApp
-- assertVisible: "Attendees"
-- tapOn:
-    point: "50%,36%"
-- assertVisible: "CHECK-IN"
-- assertVisible: "CONTACT"
+- assertVisible: "Northside Summer Festival.*"
+- tapOn: "Amara Diallo, VOL.*"
+- assertVisible: "Check-in"
 - assertVisible: "Approved"
-# Normalize: undo any leftover check-in so we start from "not checked in".
+# Normalize: undo a leftover check-in so the flow starts from "not checked in".
 - runFlow:
     when:
-      visible: "Checked in.*"
+      visible: "Undo check-in, Show Day 1"
     commands:
-      - tapOn:
-          point: "50%,82%"
-- assertVisible: "Not checked in"
+      - tapOn: "Undo check-in, Show Day 1"
+- assertVisible: "Check in, Show Day 1"
 - takeScreenshot: 02-detail
-# Check in via the sticky footer button (tapped by position).
-- tapOn:
-    point: "50%,82%"
-- assertVisible: "Checked in.*"
+- tapOn: "Check in, Show Day 1"
+- assertVisible: "Checked in at.*"
 - takeScreenshot: 03-checked-in
-# Undo, back to not-checked-in.
-- tapOn:
-    point: "50%,82%"
-- assertVisible: "Not checked in"
+- tapOn: "Undo check-in, Show Day 1"
+- assertVisible: "Check in, Show Day 1"
 - takeScreenshot: 04-undone

@@ -1,17 +1,15 @@
-# Tab navigation: Account screen renders, and tapping Attendees returns to the list.
-# Tab-bar buttons are tapped by position (react-navigation decorates their a11y
-# label with tab index, so a text match is brittle). Section titles UPPERCASE.
+# Stack navigation: the person icon in the list header pushes Account; the
+# back button returns to the list. Section titles are sentence case.
 appId: events.runsheet.mobile
 ---
 - launchApp
-- assertVisible: "Attendees"
-- tapOn:
-    point: "75%,95%"
-- assertVisible: "WORKSPACE"
+- assertVisible: "Northside Summer Festival.*"
+- tapOn: "Account"
+- assertVisible: "Workspace"
+- assertVisible: "Selected event"
 - assertVisible: "Saved data"
 - assertVisible: "Log out"
 - takeScreenshot: 11-account
-- tapOn:
-    point: "25%,95%"
-- assertVisible: "Filters.*"
+- tapOn: "Attendees"
+- assertVisible: "Search attendees"
 - takeScreenshot: 12-back-to-list
