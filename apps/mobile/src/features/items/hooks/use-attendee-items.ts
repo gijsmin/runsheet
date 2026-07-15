@@ -56,7 +56,9 @@ export const useAttendeeItems = (
 
 /**
  * Pending units for the attendee-decision scope line. Naturally 0 for a viewer
- * who cannot read items — their pull never carried assigned-item rows.
+ * who cannot read items — their pull never carried assigned-item rows. Counts
+ * only intent-free units — the same rule the decision uses when it marks
+ * units — so the caption never promises more than the decision resolves.
  */
 export const usePendingUnitCount = (
   attendeeLocalId: string,
@@ -70,7 +72,7 @@ export const usePendingUnitCount = (
       scopeKey,
       count: scope
         ? listAssignedUnits(db, attendeeLocalId, scope).filter(
-            (unit) => unit.status === "PENDING",
+            (unit) => unit.status === "PENDING" && unit.pendingOp === null,
           ).length
         : 0,
     }),
@@ -130,14 +132,15 @@ export const useItemActions = (target: ItemActionTarget) => {
   /**
    * Applies a target quantity to an existing row. An increase reactivates
    * declined/revoked units first (an approval, so only with `item.approve`)
-   * and assigns the remainder; a decrease drops unissued units, cancelling
-   * queued assigns before asking the server to remove anything.
+   * and assigns the remainder; a decrease cancels queued assigns, removes
+   * pending requests, and revokes approved units oldest-first — the same
+   * composition the dashboard's approved-quantity stepper performs.
    */
   const setQuantity = useCallback(
     (group: ItemGroup, item: CatalogItem, quantity: number) => {
       if (!isCurrentScope) return;
       const plan = planQuantityChange(group, quantity, {
-        canReactivate: target.canApprove,
+        canApprove: target.canApprove,
       });
       if (plan.kind === "noop") return;
 
@@ -166,17 +169,26 @@ export const useItemActions = (target: ItemActionTarget) => {
           unitLocalIds: plan.unsentIds,
         });
       }
-      if (plan.serverIds.length > 0) {
+      if (plan.removePendingIds.length > 0) {
         applyUnitOperationLocal(getDb(), "ITEM_REMOVE", {
           attendeeLocalId: target.localId,
           itemId: group.itemId,
           eventDateId: group.eventDateId,
-          unitIds: plan.serverIds,
+          unitIds: plan.removePendingIds,
+          idempotencyKey: newLocalId(),
+        });
+      }
+      if (plan.revokeIds.length > 0) {
+        applyUnitOperationLocal(getDb(), "ITEM_REVOKE", {
+          attendeeLocalId: target.localId,
+          itemId: group.itemId,
+          eventDateId: group.eventDateId,
+          unitIds: plan.revokeIds,
           idempotencyKey: newLocalId(),
         });
       }
       settle(
-        `Removed ${plan.unsentIds.length + plan.serverIds.length} ${group.itemName}`,
+        `Removed ${plan.unsentIds.length + plan.removePendingIds.length + plan.revokeIds.length} ${group.itemName}`,
       );
     },
     [assign, settle, target.localId, target.canApprove, isCurrentScope],

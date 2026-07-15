@@ -117,7 +117,6 @@ export const AttendeeItemsSection = ({
           groups.map((group, index) => (
             <ItemRow
               canApprove={canReviewHere}
-              canAssign={canAssign}
               canIssue={canIssue}
               connected={connected}
               dateLabel={dateLabel(group.eventDateId)}
@@ -141,7 +140,11 @@ export const AttendeeItemsSection = ({
                 )
               }
               onEdit={
-                itemById.has(group.itemId) ? () => setEditing(group) : undefined
+                // Quantity edits assign (up) or remove/revoke (down); a viewer
+                // with neither permission gets a plain row, not a dead sheet.
+                itemById.has(group.itemId) && (canAssign || canApprove)
+                  ? () => setEditing(group)
+                  : undefined
               }
               onIssuedChange={(next) => {
                 const delta = next - group.issued;
@@ -200,6 +203,8 @@ export const AttendeeItemsSection = ({
       />
 
       <ItemQuantitySheet
+        canApprove={canApprove}
+        canAssign={canAssign}
         group={editing}
         onClose={() => setEditing(null)}
         onSubmit={(group, quantity) => {
@@ -217,7 +222,6 @@ type ItemRowProps = {
   group: ItemGroup;
   dateLabel: string | null;
   connected: boolean;
-  canAssign: boolean;
   canApprove: boolean;
   canIssue: boolean;
   separator: boolean;
@@ -233,7 +237,6 @@ const ItemRow = ({
   group,
   dateLabel,
   connected,
-  canAssign,
   canApprove,
   canIssue,
   separator,
@@ -261,7 +264,7 @@ const ItemRow = ({
     >
       <View style={styles.main}>
         <Pressable
-          accessibilityHint={canAssign ? "Change the quantity" : undefined}
+          accessibilityHint={onEdit ? "Change the quantity" : undefined}
           accessibilityLabel={itemGroupAccessibilityLabel(group)}
           accessibilityRole={onEdit ? "button" : undefined}
           disabled={!onEdit}

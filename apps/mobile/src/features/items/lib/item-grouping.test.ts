@@ -4,6 +4,7 @@ import {
   groupAssignedUnits,
   itemGroupSummary,
   planQuantityChange,
+  quantityFloor,
 } from "./item-grouping";
 
 const unit = (patch: Partial<AssignedUnit> = {}): AssignedUnit => ({
@@ -113,10 +114,13 @@ describe("groupAssignedUnits", () => {
     const group = only([
       unit({ id: "u-1", issuedAt: "2026-07-01T12:00:00.000Z" }),
       unit({ id: "u-2" }),
+      unit({ id: "u-pending", status: "PENDING" }),
       unit({ id: "u-local", pendingOp: "assign" }),
     ]);
-    expect(group.removableServerIds).toEqual(["u-2"]);
     expect(group.removableUnsentIds).toEqual(["u-local"]);
+    expect(group.removablePendingIds).toEqual(["u-pending"]);
+    // Approved units leave via revoke, drawn oldest-first from issuableIds.
+    expect(group.issuableIds).toEqual(["u-2"]);
   });
 });
 
@@ -142,7 +146,8 @@ describe("itemGroupSummary", () => {
 });
 
 describe("planQuantityChange", () => {
-  const noReactivate = { canReactivate: false };
+  const noApprove = { canApprove: false };
+  const approver = { canApprove: true };
   const group = only([
     unit({ id: "u-1", issuedAt: "2026-07-01T12:00:00.000Z" }),
     unit({ id: "u-2" }),
@@ -150,7 +155,7 @@ describe("planQuantityChange", () => {
   ]);
 
   it("assigns the difference when going up", () => {
-    expect(planQuantityChange(group, 5, noReactivate)).toEqual({
+    expect(planQuantityChange(group, 5, noApprove)).toEqual({
       kind: "increase",
       reactivateIds: [],
       assignQuantity: 2,
@@ -167,49 +172,90 @@ describe("planQuantityChange", () => {
         createdAt: "2026-07-01T09:00:00.000Z",
       }),
     ]);
-    expect(planQuantityChange(reusable, 4, { canReactivate: true })).toEqual({
+    expect(planQuantityChange(reusable, 4, approver)).toEqual({
       kind: "increase",
       reactivateIds: ["u-declined", "u-revoked"],
       assignQuantity: 1,
     });
     // Reactivation is an approval; without the permission it assigns fresh
     // units and leaves the decided ones alone.
-    expect(planQuantityChange(reusable, 4, noReactivate)).toEqual({
+    expect(planQuantityChange(reusable, 4, noApprove)).toEqual({
       kind: "increase",
       reactivateIds: [],
       assignQuantity: 3,
     });
   });
 
-  it("cancels unsent units before asking the server to remove anything", () => {
-    // There is nothing on the server to remove for a unit it never received.
-    expect(planQuantityChange(group, 2, noReactivate)).toEqual({
-      kind: "remove",
+  it("drops the least-committed units first: unsent, then pending, then approved", () => {
+    const mixed = only([
+      unit({ id: "u-approved" }),
+      unit({
+        id: "u-pending",
+        status: "PENDING",
+        createdAt: "2026-07-01T11:00:00.000Z",
+      }),
+      unit({
+        id: "u-local",
+        pendingOp: "assign",
+        createdAt: "2026-07-01T12:00:00.000Z",
+      }),
+    ]);
+    expect(planQuantityChange(mixed, 2, approver)).toEqual({
+      kind: "decrease",
       unsentIds: ["u-local"],
-      serverIds: [],
+      removePendingIds: [],
+      revokeIds: [],
     });
-    expect(planQuantityChange(group, 1, noReactivate)).toEqual({
-      kind: "remove",
+    expect(planQuantityChange(mixed, 0, approver)).toEqual({
+      kind: "decrease",
       unsentIds: ["u-local"],
-      serverIds: ["u-2"],
+      removePendingIds: ["u-pending"],
+      revokeIds: ["u-approved"],
     });
   });
 
-  it("clamps at the issued count — an issued item is already on a wrist", () => {
-    expect(planQuantityChange(group, 0, noReactivate)).toEqual({
-      kind: "remove",
-      unsentIds: ["u-local"],
-      serverIds: ["u-2"],
+  it("revokes approved units oldest-first — the server's reduction rule", () => {
+    const approvedPair = only([
+      unit({ id: "u-old", createdAt: "2026-07-01T09:00:00.000Z" }),
+      unit({ id: "u-new", createdAt: "2026-07-01T10:00:00.000Z" }),
+    ]);
+    expect(planQuantityChange(approvedPair, 1, approver)).toEqual({
+      kind: "decrease",
+      unsentIds: [],
+      removePendingIds: [],
+      revokeIds: ["u-old"],
     });
-    expect(planQuantityChange(group, -4, noReactivate)).toEqual({
-      kind: "remove",
+  });
+
+  it("holds approved units when the operator cannot approve — revoking is an approval action", () => {
+    // Only the unsent placeholder is droppable; the approved unit stands.
+    expect(planQuantityChange(group, 0, noApprove)).toEqual({
+      kind: "decrease",
       unsentIds: ["u-local"],
-      serverIds: ["u-2"],
+      removePendingIds: [],
+      revokeIds: [],
+    });
+    expect(quantityFloor(group, false)).toBe(2);
+  });
+
+  it("clamps at the issued count — an issued item is already on a wrist", () => {
+    expect(quantityFloor(group, true)).toBe(1);
+    expect(planQuantityChange(group, 0, approver)).toEqual({
+      kind: "decrease",
+      unsentIds: ["u-local"],
+      removePendingIds: [],
+      revokeIds: ["u-2"],
+    });
+    expect(planQuantityChange(group, -4, approver)).toEqual({
+      kind: "decrease",
+      unsentIds: ["u-local"],
+      removePendingIds: [],
+      revokeIds: ["u-2"],
     });
   });
 
   it("does nothing when nothing changed", () => {
-    expect(planQuantityChange(group, 3, noReactivate)).toEqual({
+    expect(planQuantityChange(group, 3, noApprove)).toEqual({
       kind: "noop",
     });
   });

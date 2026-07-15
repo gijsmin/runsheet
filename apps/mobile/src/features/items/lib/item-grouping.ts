@@ -28,12 +28,15 @@ export type ItemGroup = {
   /** Every unsent unit; the row shows the offline cloud while any exist. */
   unsyncedCount: number;
   /**
-   * Units a quantity decrease may drop, newest first and never issued. Split
-   * because a unit still awaiting its own assign has nothing on the server to
-   * remove — shrinking the queued assign is the whole operation.
+   * Units a quantity decrease may drop before it touches approved ones, in
+   * drop order. Unsent placeholders cancel locally — nothing exists on the
+   * server yet; synced pending units are removed — taking back a request the
+   * server never granted. Approved units are not here: a decrease revokes
+   * them from `issuableIds` (oldest first, the server's reduction rule), and
+   * only under `item.approve`. Issued units are never droppable.
    */
   removableUnsentIds: readonly string[];
-  removableServerIds: readonly string[];
+  removablePendingIds: readonly string[];
   /**
    * Declined-then-revoked units, oldest first — invisible in every count, but
    * a quantity increase reuses them before creating new rows so a unit's
@@ -122,7 +125,9 @@ export const groupAssignedUnits = (
       removableUnsentIds: removable
         .filter((unit) => !isSynced(unit))
         .map((unit) => unit.id),
-      removableServerIds: removable.filter(isSynced).map((unit) => unit.id),
+      removablePendingIds: removable
+        .filter((unit) => unit.status === "PENDING" && isSynced(unit))
+        .map((unit) => unit.id),
       reactivatableIds: reactivatable.map((unit) => unit.id),
     });
   }
@@ -139,34 +144,49 @@ export type QuantityPlan =
       assignQuantity: number;
     }
   | {
-      kind: "remove";
+      kind: "decrease";
       /** Cancel these from the queued assign — the server never saw them. */
       unsentIds: readonly string[];
-      /** Ask the server to drop these. */
-      serverIds: readonly string[];
+      /** Pending units to remove — a request taken back, not a decision. */
+      removePendingIds: readonly string[];
+      /** Approved units to revoke, oldest first — the server's reduction rule. */
+      revokeIds: readonly string[];
     };
+
+/**
+ * The lowest quantity a decrease can reach. Issued units are never droppable —
+ * an issued wristband is on someone's wrist — and approved units come back
+ * only via revoke, which needs `item.approve`; without it they hold the floor
+ * too. The stepper's minimum and the planner's clamp share this one formula.
+ */
+export const quantityFloor = (group: ItemGroup, canApprove: boolean): number =>
+  group.assigned -
+  group.removableUnsentIds.length -
+  group.removablePendingIds.length -
+  (canApprove ? group.issuableIds.length : 0);
 
 /**
  * Turns "make it three" into the operations that get there.
  *
- * The floor is the issued count: an issued wristband is on someone's wrist, and
- * no quantity edit may take it back. An increase reuses declined-then-revoked
- * units (oldest first) before assigning new ones — the server's reactivation
- * rule, which preserves each unit's identity — but only when the operator may
- * approve items, since reactivation is an approval. Removal prefers units that
- * were never sent — cancelling a queued assign is cheaper and safer than asking
- * the server to delete a row it may not have created yet.
+ * An increase reuses declined-then-revoked units (oldest first) before
+ * assigning new ones — the server's reactivation rule, which preserves each
+ * unit's identity — but only when the operator may approve items, since
+ * reactivation is an approval. A decrease drops the least-committed units
+ * first: unsent placeholders cancel locally, synced pending units are removed,
+ * and approved units are revoked oldest-first from the same pool the issue
+ * control addresses (`issuableIds`) — never below `quantityFloor`.
  */
 export const planQuantityChange = (
   group: ItemGroup,
   target: number,
-  options: { canReactivate: boolean },
+  options: { canApprove: boolean },
 ): QuantityPlan => {
-  const safeTarget = Math.max(group.issued, Math.max(0, Math.trunc(target)));
+  const floor = quantityFloor(group, options.canApprove);
+  const safeTarget = Math.max(floor, Math.max(0, Math.trunc(target)));
   const delta = safeTarget - group.assigned;
   if (delta === 0) return { kind: "noop" };
   if (delta > 0) {
-    const reactivateIds = options.canReactivate
+    const reactivateIds = options.canApprove
       ? group.reactivatableIds.slice(0, delta)
       : [];
     return {
@@ -178,9 +198,17 @@ export const planQuantityChange = (
 
   const drop = -delta;
   const unsentIds = group.removableUnsentIds.slice(0, drop);
-  const serverIds = group.removableServerIds.slice(0, drop - unsentIds.length);
-  if (unsentIds.length + serverIds.length === 0) return { kind: "noop" };
-  return { kind: "remove", unsentIds, serverIds };
+  const removePendingIds = group.removablePendingIds.slice(
+    0,
+    drop - unsentIds.length,
+  );
+  const revokeIds = options.canApprove
+    ? group.issuableIds.slice(
+        0,
+        drop - unsentIds.length - removePendingIds.length,
+      )
+    : [];
+  return { kind: "decrease", unsentIds, removePendingIds, revokeIds };
 };
 
 /** Plain-language state for a grouped row — never a raw database status. */
