@@ -184,7 +184,9 @@ export default function AccountScreen() {
             title="Account"
           />
         </View>
-        <View style={[styles.identity, { borderBottomColor: theme.colors.border }]}>
+        <View
+          style={[styles.identity, { borderBottomColor: theme.colors.border }]}
+        >
           <AppText accessibilityRole="header" variant="largeTitle">
             {user
               ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() ||

@@ -12,13 +12,13 @@ import { Section } from "@/ui/section";
 import { Stepper } from "@/ui/stepper";
 import { AppText } from "@/ui/text";
 import { useAttendeeItems, useItemActions } from "../hooks/use-attendee-items";
-import { countAssignedByItem } from "../repositories/assigned-item-repository";
 import {
   type ItemGroup,
   itemGroupAccessibilityLabel,
   itemGroupSummary,
   itemGroupSummaryTone,
 } from "../lib/item-grouping";
+import { countAssignedByItem } from "../repositories/assigned-item-repository";
 import { AddItemSheet } from "./add-item-sheet";
 import { ItemQuantitySheet } from "./item-quantity-sheet";
 
@@ -264,8 +264,7 @@ const ItemRow = ({
   const rawSummary = itemGroupSummary(group);
   // The outlined Issue button already says "not issued"; with a date line the
   // extra state label just repeats it (matches the approved design).
-  const summary =
-    rawSummary === "Not issued" && dateLabel ? null : rawSummary;
+  const summary = rawSummary === "Not issued" && dateLabel ? null : rawSummary;
   const tone = itemGroupSummaryTone(group);
   const summaryColor =
     tone === "success"

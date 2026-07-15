@@ -104,74 +104,74 @@ export const assignItemsLocal = (
 };
 
 const assignItemInTx = (tx: Tx, args: AssignItemArgs): void => {
-    const attendee = attendeeFor(tx, args.attendeeLocalId);
-    if (!attendee) return;
+  const attendee = attendeeFor(tx, args.attendeeLocalId);
+  if (!attendee) return;
 
-    const createdAt = nowIso();
-    tx.insert(assignedItems)
-      .values(
-        args.unitLocalIds.map((id) => ({
-          id,
-          attendeeId: attendee.id,
-          workspaceId: attendee.workspaceId,
-          eventId: attendee.eventId,
-          itemId: args.item.id,
-          itemName: args.item.name,
-          itemCategory: args.item.category,
-          itemColor: args.item.color,
-          eventDateId: args.eventDateId,
-          status: args.optimisticStatus,
-          issuedAt: null,
-          createdAt,
-          pendingOp: "assign" as const,
-          deletedLocally: 0,
-        })),
-      )
-      .run();
-
-    const operations = listOperationsForEntity(tx, attendee.id);
-    const key = operationKeyFor(
-      "ITEM_ASSIGN",
-      attendee.id,
-      itemGroupScope(args.item.id, args.eventDateId),
-    );
-    const mergeable = unattempted(operations, "ITEM_ASSIGN", key);
-
-    if (mergeable) {
-      const payload = parsePayload<ItemAssignPayload>(mergeable);
-      tx.update(outboxOperations)
-        .set({
-          payloadJson: JSON.stringify({
-            ...payload,
-            quantity: payload.quantity + args.quantity,
-            unitLocalIds: [...payload.unitLocalIds, ...args.unitLocalIds],
-          } satisfies ItemAssignPayload),
-          idempotencyKey: args.idempotencyKey,
-        })
-        .where(eq(outboxOperations.id, mergeable.id))
-        .run();
-    } else {
-      appendOperation(tx, {
-        type: "ITEM_ASSIGN",
-        accountId: attendee.accountId,
+  const createdAt = nowIso();
+  tx.insert(assignedItems)
+    .values(
+      args.unitLocalIds.map((id) => ({
+        id,
+        attendeeId: attendee.id,
         workspaceId: attendee.workspaceId,
         eventId: attendee.eventId,
-        entityLocalId: attendee.id,
-        entityServerId: attendee.serverId,
-        payload: {
-          itemId: args.item.id,
-          eventDateId: args.eventDateId,
-          quantity: args.quantity,
-          approvalIntent: args.approvalIntent,
-          unitLocalIds: args.unitLocalIds,
-        } satisfies ItemAssignPayload,
-        baseline: null,
-        idempotencyKey: args.idempotencyKey,
-        operationKey: keyFor(operations, key, args.idempotencyKey),
-      });
-    }
+        itemId: args.item.id,
+        itemName: args.item.name,
+        itemCategory: args.item.category,
+        itemColor: args.item.color,
+        eventDateId: args.eventDateId,
+        status: args.optimisticStatus,
+        issuedAt: null,
+        createdAt,
+        pendingOp: "assign" as const,
+        deletedLocally: 0,
+      })),
+    )
+    .run();
 
-    recomputeSyncStatusInTx(tx, attendee.id);
+  const operations = listOperationsForEntity(tx, attendee.id);
+  const key = operationKeyFor(
+    "ITEM_ASSIGN",
+    attendee.id,
+    itemGroupScope(args.item.id, args.eventDateId),
+  );
+  const mergeable = unattempted(operations, "ITEM_ASSIGN", key);
+
+  if (mergeable) {
+    const payload = parsePayload<ItemAssignPayload>(mergeable);
+    tx.update(outboxOperations)
+      .set({
+        payloadJson: JSON.stringify({
+          ...payload,
+          quantity: payload.quantity + args.quantity,
+          unitLocalIds: [...payload.unitLocalIds, ...args.unitLocalIds],
+        } satisfies ItemAssignPayload),
+        idempotencyKey: args.idempotencyKey,
+      })
+      .where(eq(outboxOperations.id, mergeable.id))
+      .run();
+  } else {
+    appendOperation(tx, {
+      type: "ITEM_ASSIGN",
+      accountId: attendee.accountId,
+      workspaceId: attendee.workspaceId,
+      eventId: attendee.eventId,
+      entityLocalId: attendee.id,
+      entityServerId: attendee.serverId,
+      payload: {
+        itemId: args.item.id,
+        eventDateId: args.eventDateId,
+        quantity: args.quantity,
+        approvalIntent: args.approvalIntent,
+        unitLocalIds: args.unitLocalIds,
+      } satisfies ItemAssignPayload,
+      baseline: null,
+      idempotencyKey: args.idempotencyKey,
+      operationKey: keyFor(operations, key, args.idempotencyKey),
+    });
+  }
+
+  recomputeSyncStatusInTx(tx, attendee.id);
 };
 
 export type UnitOperationArgs = {

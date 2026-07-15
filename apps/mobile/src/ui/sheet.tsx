@@ -7,16 +7,16 @@ import {
   Modal,
   PanResponder,
   Pressable,
+  ScrollView,
   StyleSheet,
   type Text,
   useWindowDimensions,
   View,
 } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme-provider";
-import { useAccessibilitySettings } from "./use-accessibility-settings";
 import { AppText } from "./text";
+import { useAccessibilitySettings } from "./use-accessibility-settings";
 
 type SheetProps = {
   visible: boolean;
@@ -98,11 +98,6 @@ const SheetOverlay = ({
     }),
   ).current;
 
-  const slideIn = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [Math.min(windowHeight * 0.5, 420), 0],
-  });
-
   return (
     <View pointerEvents="box-none" style={styles.overlay}>
       <Animated.View style={[styles.backdrop, { opacity: progress }]}>
@@ -113,11 +108,7 @@ const SheetOverlay = ({
           style={[styles.fill, { backgroundColor: theme.colors.backdrop }]}
         />
       </Animated.View>
-      <KeyboardAvoidingView
-        behavior="padding"
-        pointerEvents="box-none"
-        style={styles.cardArea}
-      >
+      <View pointerEvents="box-none" style={styles.cardArea}>
         <Animated.View
           accessibilityViewIsModal
           style={[
@@ -128,7 +119,7 @@ const SheetOverlay = ({
               borderTopRightRadius: theme.radius.sheet,
               maxHeight: windowHeight * 0.85,
               paddingBottom: Math.max(insets.bottom, theme.spacing.md),
-              transform: [{ translateY: Animated.add(slideIn, dragOffset) }],
+              transform: [{ translateY: dragOffset }],
             },
           ]}
         >
@@ -162,7 +153,18 @@ const SheetOverlay = ({
               {headerAccessory}
             </View>
           </View>
-          <View style={styles.body}>{children}</View>
+          {/* The body is always a ScrollView: a plain flex-shrink View here
+              measured to zero height, leaving visible children outside its
+              bounds — and iOS clips hit-testing to bounds, so every control
+              in such a sheet went dead. The ScrollView measures its content
+              and stays within the card's maxHeight. */}
+          <ScrollView
+            contentContainerStyle={styles.bodyContent}
+            keyboardShouldPersistTaps="handled"
+            style={styles.body}
+          >
+            {children}
+          </ScrollView>
           {footer ? (
             <View
               style={[
@@ -174,7 +176,7 @@ const SheetOverlay = ({
             </View>
           ) : null}
         </Animated.View>
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 };
@@ -211,7 +213,8 @@ const fullOverlay = {
 
 const styles = StyleSheet.create({
   backdrop: fullOverlay,
-  body: { flexShrink: 1 },
+  body: { flexGrow: 0 },
+  bodyContent: { flexGrow: 0 },
   card: { width: "100%" },
   cardArea: { flex: 1, justifyContent: "flex-end" },
   fill: { flex: 1 },

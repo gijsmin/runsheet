@@ -146,8 +146,8 @@ export default function CreateAttendeeScreen() {
           timezone={activeEvent.timezone}
         />
         <AppText color="secondaryText" style={styles.helper} variant="caption">
-          The attendee will be added to the selected event and can be checked
-          in once approved.
+          The attendee will be added to the selected event and can be checked in
+          once approved.
         </AppText>
       </Screen>
       <Dialog

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { getDb } from "@/db/client";
 import { plural } from "@/copy/plural";
+import { getDb } from "@/db/client";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
@@ -12,14 +12,14 @@ import { SegmentedControl } from "@/ui/segmented-control";
 import { RunsheetSheet } from "@/ui/sheet";
 import { AppSwitch } from "@/ui/switch";
 import { AppText } from "@/ui/text";
+import { buildListFilter } from "../hooks/use-attendees-list";
 import {
   APPROVAL_FILTER_OPTIONS,
   type AttendeeFilterModel,
+  activeFilterCount,
   CHECK_IN_FILTER_OPTIONS,
   DEFAULT_ATTENDEE_FILTER,
-  activeFilterCount,
 } from "../lib/attendee-filter-model";
-import { buildListFilter } from "../hooks/use-attendees-list";
 import { countAttendees } from "../repositories/attendee-repository";
 import { GuestlistMarker } from "./guestlist-marker";
 

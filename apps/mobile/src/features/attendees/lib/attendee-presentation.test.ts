@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  attendeeCountsLine,
   attendeeDecisionModel,
-  checkInPanelState,
   checkInPanelModel,
+  checkInPanelState,
   deliveryState,
   deriveLifecycleStage,
-  attendeeCountsLine,
   rowMeta,
   rowRightModel,
   rowSubtitle,
@@ -140,7 +140,11 @@ describe("checkInPanelState", () => {
       }),
     ).toEqual({ kind: "actionable" });
     expect(
-      checkInPanelState({ status: "APPROVED", canPerform: true, canUndo: true }),
+      checkInPanelState({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: true,
+      }),
     ).toEqual({ kind: "actionable" });
   });
 });
@@ -278,12 +282,16 @@ describe("rowMeta", () => {
     ).toEqual({ text: "VIP-1 \u00b7 VIP", tone: "neutral" });
     expect(
       rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "PENDING" }),
-    ).toEqual({ text: "VIP-1 \u00b7 Pending approval", tone: "pendingApproval" });
+    ).toEqual({
+      text: "VIP-1 \u00b7 Pending approval",
+      tone: "pendingApproval",
+    });
     expect(
       rowMeta({ displayId: "VIP-1", guestlistName: "VIP", status: "DECLINED" }),
     ).toEqual({ text: "VIP-1 \u00b7 Declined", tone: "declined" });
     expect(
-      rowMeta({ displayId: null, guestlistName: "VIP", status: "PENDING" }).text,
+      rowMeta({ displayId: null, guestlistName: "VIP", status: "PENDING" })
+        .text,
     ).toBe("New \u00b7 Pending approval");
   });
 });

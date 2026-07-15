@@ -43,9 +43,7 @@ export const CheckInAnywaySheet = ({
       footer={
         <Button
           accessibilityLabel={
-            picked
-              ? `Check in anyway for ${picked.label}`
-              : "Check in anyway"
+            picked ? `Check in anyway for ${picked.label}` : "Check in anyway"
           }
           disabled={picked === null}
           label="Check in anyway"

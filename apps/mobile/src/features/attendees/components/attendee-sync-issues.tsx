@@ -194,7 +194,9 @@ export const AttendeeSyncIssuesCard = ({
                       setConfirmRemoteRemoval(true);
                       return;
                     }
-                    mutate(() => resolveConflictTakeServer(getDb(), cardConflict));
+                    mutate(() =>
+                      resolveConflictTakeServer(getDb(), cardConflict),
+                    );
                   }}
                   variant="secondary"
                 />

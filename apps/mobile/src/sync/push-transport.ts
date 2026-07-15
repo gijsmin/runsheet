@@ -16,8 +16,8 @@ import {
   SyncAssignItem,
   SyncDeclineAssignedItems,
   SyncIssueAssignedItems,
-  SyncRevokeAssignedItems,
   SyncRemoveAssignedItem,
+  SyncRevokeAssignedItems,
   SyncUndoIssueAssignedItems,
 } from "@/features/items/graphql/item-operations";
 import { AppError, fromCombinedError } from "@/lib/app-error";

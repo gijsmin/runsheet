@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
+import { useAuth } from "@/auth/auth-provider";
 import { useLocalQuery } from "@/db/use-local-query";
 import type { AttendeeListRowModel } from "@/features/attendees/attendee.types";
 import { AttendeeFilterSheet } from "@/features/attendees/components/attendee-filter-sheet";
@@ -22,14 +23,13 @@ import {
 import { attendeeCountsLine } from "@/features/attendees/lib/attendee-presentation";
 import {
   type CheckInStats,
-  countCheckInsByDate,
   countCheckInStats,
+  countCheckInsByDate,
 } from "@/features/attendees/repositories/attendee-repository";
 import { EventDateSelector } from "@/features/events/components/event-date-selector";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useSelectedEventDate } from "@/features/events/hooks/use-selected-event-date";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
-import { useAuth } from "@/auth/auth-provider";
 import { userMessage } from "@/lib/app-error";
 import { SyncBanner } from "@/sync/sync-banner";
 import { runSync } from "@/sync/sync-coordinator";

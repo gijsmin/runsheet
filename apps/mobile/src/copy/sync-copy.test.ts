@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DELIVERY_COPY, savedDataSummary,
+import {
+  DELIVERY_COPY,
   savedDataShortStatus,
+  savedDataSummary,
 } from "./sync-copy";
 
 describe("savedDataSummary", () => {

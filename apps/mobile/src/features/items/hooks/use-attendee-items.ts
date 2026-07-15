@@ -318,5 +318,12 @@ export const useItemActions = (target: ItemActionTarget) => {
     [target.localId, settle, isCurrentScope],
   );
 
-  return { assign, assignBatch, setQuantity, unitAction, approveAndIssue, issueAll };
+  return {
+    assign,
+    assignBatch,
+    setQuantity,
+    unitAction,
+    approveAndIssue,
+    issueAll,
+  };
 };

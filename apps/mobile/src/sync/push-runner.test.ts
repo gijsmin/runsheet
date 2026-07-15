@@ -98,9 +98,7 @@ const okTransport = (
   declineAssignedItems: vi.fn(async () =>
     serverNode("srv-new", { version: 3 }),
   ),
-  revokeAssignedItems: vi.fn(async () =>
-    serverNode("srv-new", { version: 3 }),
-  ),
+  revokeAssignedItems: vi.fn(async () => serverNode("srv-new", { version: 3 })),
   issueAssignedItems: vi.fn(async () => serverNode("srv-new", { version: 3 })),
   undoIssueAssignedItems: vi.fn(async () =>
     serverNode("srv-new", { version: 3 }),

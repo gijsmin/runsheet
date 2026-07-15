@@ -26,6 +26,23 @@ const notifyAuthLost = (): void => {
 };
 
 /**
+ * A server that accepts the TCP connection but never answers (crashed mid-boot,
+ * stopped process, captive portal) would otherwise hang requests indefinitely —
+ * hanging the splash on a cold start and never letting `apiReachable` flip to
+ * offline. Aborting turns that into a normal retryable network error.
+ */
+const REQUEST_TIMEOUT_MS = 20_000;
+
+const fetchWithTimeout: typeof fetch = (input, init) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  init?.signal?.addEventListener("abort", () => controller.abort());
+  return fetch(input, { ...init, signal: controller.signal }).finally(() =>
+    clearTimeout(timer),
+  );
+};
+
+/**
  * Never log full GraphQL responses: some fields (e.g. signed File.url values)
  * are short-lived credentials. The transport itself never sees cookies —
  * mobile auth is a bearer header owned by the session store.
@@ -37,6 +54,7 @@ const createMobileUrqlClient = (): Client =>
     // here would hand the sync runners a stale page (same variables every
     // pull), silently hiding new server rows until the next full relogin.
     requestPolicy: "network-only",
+    fetch: fetchWithTimeout,
     exchanges: [
       cacheExchange,
       authExchange(async (utils) => ({

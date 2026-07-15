@@ -1,11 +1,11 @@
 import { StyleSheet, View } from "react-native";
-import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { SAVED_ON_DEVICE_LABEL } from "@/copy/sync-copy";
+import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
-import { AppText } from "@/ui/text";
 import { Section } from "@/ui/section";
+import { AppText } from "@/ui/text";
 import type { CheckInPanelRow } from "../lib/attendee-presentation";
 import { formatEventDate } from "../lib/format-event-date";
 import type { AttendeeDetailModel } from "../repositories/attendee-repository";
@@ -61,7 +61,10 @@ export const CheckInPanel = ({
           (candidate) => candidate.eventDateId === date.id,
         );
         const dateId = date.id === "" ? null : date.id;
-        const selected = date.id !== "" && date.id === selectedDateId;
+        const selected =
+          state === "actionable" &&
+          date.id !== "" &&
+          date.id === selectedDateId;
         const day = date.day ? formatEventDate(date.day, timezone) : null;
         const savedOnDevice = activeCheckIn?.pending === true && !connected;
 
@@ -180,10 +183,20 @@ export const CheckInPanel = ({
 };
 
 const styles = StyleSheet.create({
-  // A fixed action column keeps every button on the same right edge, so no
-  // button can look like it belongs to the row above or below it.
-  action: { alignItems: "flex-end", minWidth: 96 },
-  checkedIn: { gap: 2, marginTop: 2 },
+  // A right-aligned action column: right edges line up across rows, and the
+  // reserved width is kept small so "Checked in at HH:MM · Saved on this
+  // device" fits on one line beside it.
+  action: { alignItems: "flex-end", minWidth: 76 },
+  // One line, like the design ("Checked in at 06:34 ☁ Saved on this device").
+  // No flexWrap: Yoga gives wrap containers their min-content width inside a
+  // flex-shrink parent, which wrapped the note onto its own line even when it
+  // fit. On very narrow widths the note text shrinks instead.
+  checkedIn: {
+    alignItems: "center",
+    columnGap: 8,
+    flexDirection: "row",
+    marginTop: 2,
+  },
   note: { paddingBottom: 12, paddingTop: 4 },
   other: { alignItems: "flex-start", paddingBottom: 6 },
   row: {

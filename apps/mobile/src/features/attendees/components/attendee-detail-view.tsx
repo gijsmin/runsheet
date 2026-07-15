@@ -4,8 +4,8 @@ import { Linking, StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { featureFlags } from "@/config/feature-flags";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
-import { useSelectedEventDate } from "@/features/events/hooks/use-selected-event-date";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
+import { useSelectedEventDate } from "@/features/events/hooks/use-selected-event-date";
 import { AttendeeItemsSection } from "@/features/items/components/attendee-items-section";
 import { usePendingUnitCount } from "@/features/items/hooks/use-attendee-items";
 import { canReadItems } from "@/features/items/lib/item-permissions";
@@ -255,7 +255,11 @@ export const AttendeeDetailView = ({
               }
               textOnly
             />
-            {delivery === "healthy" ? null : (
+            {/* Offline-pending is annotated on the affected rows themselves
+                ("Saved on this device" beside the check-in time); a header
+                chip here would double-flag it. Conflicts and failures still
+                get the header treatment. */}
+            {delivery === "healthy" || delivery === "offlinePending" ? null : (
               <DeliveryStatus showLabel state={delivery} />
             )}
           </View>
