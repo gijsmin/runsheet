@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Provider as UrqlProvider } from "urql";
 import { AuthProvider, useAuth } from "@/auth/auth-provider";
@@ -114,7 +113,7 @@ function RootLayout() {
   if (boot.phase === "loading") return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <>
       <KeyboardProvider>
         <ThemeProvider>
           {boot.phase === "error" ? (
@@ -140,7 +139,7 @@ function RootLayout() {
           )}
         </ThemeProvider>
       </KeyboardProvider>
-    </GestureHandlerRootView>
+    </>
   );
 }
 

@@ -4,8 +4,8 @@ import { formatEventDate } from "./format-event-date";
 describe("formatEventDate", () => {
   it("renders in the event's timezone, never the device's", () => {
     const iso = "2026-07-11T23:30:00Z";
-    expect(formatEventDate(iso, "Pacific/Auckland")).toBe("Sun, Jul 12");
-    expect(formatEventDate(iso, "America/Los_Angeles")).toBe("Sat, Jul 11");
+    expect(formatEventDate(iso, "Pacific/Auckland")).toBe("Sun 12 Jul");
+    expect(formatEventDate(iso, "America/Los_Angeles")).toBe("Sat 11 Jul");
   });
 
   it("honors custom Intl options", () => {

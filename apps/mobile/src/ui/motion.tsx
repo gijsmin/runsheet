@@ -1,25 +1,18 @@
-import { type ComponentProps, forwardRef, type Ref, useCallback } from "react";
+import { type ComponentProps, forwardRef, type Ref } from "react";
 import {
   Pressable,
   type PressableStateCallbackType,
   type View,
 } from "react-native";
-import Animated, {
-  Easing,
+import {
   FadeIn,
   FadeInDown,
   FadeInUp,
   FadeOut,
   ReduceMotion,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
   ZoomIn,
   ZoomOut,
 } from "react-native-reanimated";
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** Shared short transitions keep motion consistent and honor the OS setting. */
 export const motion = {
@@ -36,56 +29,25 @@ type MotionPressableProps = ComponentProps<typeof Pressable> & {
   pressedScale?: number;
 };
 
-/** Pressable with fast UI-thread feedback and system Reduce Motion support. */
+/**
+ * Pressable with subtle scale-down feedback while pressed. Deliberately a
+ * plain RN Pressable: Reanimated's createAnimatedComponent(Pressable) started
+ * silently dropping function styles once a GestureHandlerRootView wraps the
+ * app, which erased every themed background. A static pressed transform needs
+ * no animation driver and no Reduce Motion handling (nothing moves over time).
+ */
 const MotionPressableInner = (
-  {
-    onPressIn,
-    onPressOut,
-    pressedScale = 0.98,
-    style,
-    ...props
-  }: MotionPressableProps,
+  { pressedScale = 0.98, style, ...props }: MotionPressableProps,
   ref: Ref<View>,
 ) => {
-  const reduceMotion = useReducedMotion();
-  const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  const pressIn = useCallback<NonNullable<MotionPressableProps["onPressIn"]>>(
-    (event) => {
-      scale.value = withTiming(reduceMotion ? 1 : pressedScale, {
-        duration: reduceMotion ? 0 : 80,
-        easing: Easing.out(Easing.cubic),
-      });
-      onPressIn?.(event);
-    },
-    [onPressIn, pressedScale, reduceMotion, scale],
-  );
-
-  const pressOut = useCallback<NonNullable<MotionPressableProps["onPressOut"]>>(
-    (event) => {
-      scale.value = withTiming(1, {
-        duration: reduceMotion ? 0 : 120,
-        easing: Easing.out(Easing.cubic),
-      });
-      onPressOut?.(event);
-    },
-    [onPressOut, reduceMotion, scale],
-  );
-
   return (
-    <AnimatedPressable
+    <Pressable
       {...props}
-      onPressIn={pressIn}
-      onPressOut={pressOut}
       ref={ref}
-      style={
-        typeof style === "function"
-          ? (state: PressableStateCallbackType) => [style(state), animatedStyle]
-          : [style, animatedStyle]
-      }
+      style={(state: PressableStateCallbackType) => [
+        typeof style === "function" ? style(state) : style,
+        state.pressed && { transform: [{ scale: pressedScale }] },
+      ]}
     />
   );
 };

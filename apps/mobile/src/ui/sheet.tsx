@@ -1,29 +1,21 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import {
   AccessibilityInfo,
-  BackHandler,
+  Animated,
+  Easing,
   findNodeHandle,
+  Modal,
+  PanResponder,
   Pressable,
   StyleSheet,
   type Text,
   useWindowDimensions,
   View,
 } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  runOnJS,
-  SlideInDown,
-  SlideOutDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme-provider";
-import { useSheetSlot } from "./sheet-host";
+import { useAccessibilitySettings } from "./use-accessibility-settings";
 import { AppText } from "./text";
 
 type SheetProps = {
@@ -39,7 +31,7 @@ type SheetProps = {
 };
 
 const DRAG_DISMISS_DISTANCE = 96;
-const DRAG_DISMISS_VELOCITY = 800;
+const DRAG_DISMISS_VELOCITY = 0.8;
 
 const SheetOverlay = ({
   onClose,
@@ -50,59 +42,75 @@ const SheetOverlay = ({
 }: Omit<SheetProps, "visible">) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const { reduceMotion } = useAccessibilitySettings();
   const { height: windowHeight } = useWindowDimensions();
   const headingRef = useRef<Text>(null);
+
+  // Core Animated, not Reanimated: this dev client's Reanimated views render
+  // but never hit-test inside absolute overlays, which made every sheet
+  // touch-dead (and its AnimatedPressable dropped function styles outright).
+  const progress = useRef(new Animated.Value(0)).current;
+  const dragOffset = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.setValue(1);
+      return;
+    }
+    Animated.timing(progress, {
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+      toValue: 1,
+      useNativeDriver: true,
+    }).start();
+  }, [progress, reduceMotion]);
 
   useEffect(() => {
     const handle = findNodeHandle(headingRef.current);
     if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
   }, []);
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        onClose();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, [onClose]);
-
   // Drag-to-dismiss on the grabber region only, so body scroll views keep
   // their own gesture. Downward drags follow the finger; release past the
   // threshold closes, otherwise the card springs back.
-  const dragOffset = useSharedValue(0);
-  const pan = Gesture.Pan()
-    .onUpdate((event) => {
-      dragOffset.value = Math.max(0, event.translationY);
-    })
-    .onEnd((event) => {
-      if (
-        event.translationY > DRAG_DISMISS_DISTANCE ||
-        event.velocityY > DRAG_DISMISS_VELOCITY
-      ) {
-        runOnJS(onClose)();
-      } else {
-        dragOffset.value = withSpring(0, { damping: 20, stiffness: 250 });
-      }
-    });
-  const dragStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: dragOffset.value }],
-  }));
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_event, gesture) =>
+        gesture.dy > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+      onPanResponderMove: (_event, gesture) => {
+        dragOffset.setValue(Math.max(0, gesture.dy));
+      },
+      onPanResponderRelease: (_event, gesture) => {
+        if (
+          gesture.dy > DRAG_DISMISS_DISTANCE ||
+          gesture.vy > DRAG_DISMISS_VELOCITY
+        ) {
+          onCloseRef.current();
+        } else {
+          Animated.spring(dragOffset, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+    }),
+  ).current;
+
+  const slideIn = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [Math.min(windowHeight * 0.5, 420), 0],
+  });
 
   return (
     <View pointerEvents="box-none" style={styles.overlay}>
-      <Animated.View
-        entering={FadeIn.duration(180)}
-        exiting={FadeOut.duration(150)}
-        style={[styles.backdrop, { backgroundColor: theme.colors.backdrop }]}
-      >
+      <Animated.View style={[styles.backdrop, { opacity: progress }]}>
         <Pressable
           accessibilityLabel="Close"
           accessibilityRole="button"
           onPress={onClose}
-          style={styles.fill}
+          style={[styles.fill, { backgroundColor: theme.colors.backdrop }]}
         />
       </Animated.View>
       <KeyboardAvoidingView
@@ -111,10 +119,8 @@ const SheetOverlay = ({
         style={styles.cardArea}
       >
         <Animated.View
-          entering={SlideInDown.springify().damping(22).stiffness(240)}
-          exiting={SlideOutDown.duration(200)}
+          accessibilityViewIsModal
           style={[
-            dragStyle,
             styles.card,
             {
               backgroundColor: theme.colors.surface,
@@ -122,42 +128,40 @@ const SheetOverlay = ({
               borderTopRightRadius: theme.radius.sheet,
               maxHeight: windowHeight * 0.85,
               paddingBottom: Math.max(insets.bottom, theme.spacing.md),
+              transform: [{ translateY: Animated.add(slideIn, dragOffset) }],
             },
           ]}
-          accessibilityViewIsModal
         >
-          <GestureDetector gesture={pan}>
-            <View>
-              <Pressable
-                accessibilityLabel="Close"
-                accessibilityRole="button"
-                onPress={onClose}
-                style={styles.handleArea}
-              >
-                <View
-                  style={[
-                    styles.handle,
-                    { backgroundColor: theme.colors.strongBorder },
-                  ]}
-                />
-              </Pressable>
+          <View {...pan.panHandlers}>
+            <Pressable
+              accessibilityLabel="Close"
+              accessibilityRole="button"
+              onPress={onClose}
+              style={styles.handleArea}
+            >
               <View
                 style={[
-                  styles.header,
-                  { paddingHorizontal: theme.layout.sheetInsetH },
+                  styles.handle,
+                  { backgroundColor: theme.colors.strongBorder },
                 ]}
+              />
+            </Pressable>
+            <View
+              style={[
+                styles.header,
+                { paddingHorizontal: theme.layout.sheetInsetH },
+              ]}
+            >
+              <AppText
+                accessibilityRole="header"
+                ref={headingRef}
+                variant="screenTitle"
               >
-                <AppText
-                  accessibilityRole="header"
-                  ref={headingRef}
-                  variant="screenTitle"
-                >
-                  {title}
-                </AppText>
-                {headerAccessory}
-              </View>
+                {title}
+              </AppText>
+              {headerAccessory}
             </View>
-          </GestureDetector>
+          </View>
           <View style={styles.body}>{children}</View>
           {footer ? (
             <View
@@ -177,14 +181,24 @@ const SheetOverlay = ({
 
 /**
  * The one bottom-sheet surface (filters, pickers, add item, resolve change).
- * A same-window overlay teleported to the nearest `Screen` host: dimmed
- * backdrop, drag handle, content-fit height. Traps VoiceOver focus on the
- * heading while shown; slide/fade animations follow the system reduce-motion
- * setting via Reanimated.
+ * A transparent native Modal hosting the design's card: dimmed backdrop, drag
+ * handle, content-fit height. The modal window gives real touch/focus
+ * semantics everywhere (inside form modals too); the E2E runner drives sheet
+ * content by coordinates, since its iOS driver cannot traverse modal windows.
+ * The entrance jump-cuts under Reduce Motion.
  */
 export const RunsheetSheet = ({ visible, ...overlay }: SheetProps) => {
-  useSheetSlot(<SheetOverlay {...overlay} />, visible);
-  return null;
+  if (!visible) return null;
+  return (
+    <Modal
+      animationType="none"
+      onRequestClose={overlay.onClose}
+      transparent
+      visible
+    >
+      <SheetOverlay {...overlay} />
+    </Modal>
+  );
 };
 
 const fullOverlay = {

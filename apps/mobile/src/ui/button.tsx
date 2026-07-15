@@ -8,6 +8,7 @@ type ButtonVariant =
   | "secondary"
   | "destructive"
   | "ghost"
+  | "ghostMuted"
   | "ghostDestructive";
 
 type ButtonProps = {
@@ -57,6 +58,12 @@ export const Button = ({
       background: "transparent",
       pressed: theme.colors.pressedRow,
       label: theme.colors.accentText,
+      border: "transparent",
+    },
+    ghostMuted: {
+      background: "transparent",
+      pressed: theme.colors.pressedRow,
+      label: theme.colors.secondaryText,
       border: "transparent",
     },
     ghostDestructive: {

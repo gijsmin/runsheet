@@ -261,7 +261,11 @@ const ItemRow = ({
   onDecline,
   onIssuedChange,
 }: ItemRowProps) => {
-  const summary = itemGroupSummary(group);
+  const rawSummary = itemGroupSummary(group);
+  // The outlined Issue button already says "not issued"; with a date line the
+  // extra state label just repeats it (matches the approved design).
+  const summary =
+    rawSummary === "Not issued" && dateLabel ? null : rawSummary;
   const tone = itemGroupSummaryTone(group);
   const summaryColor =
     tone === "success"
@@ -299,9 +303,14 @@ const ItemRow = ({
               {group.itemName}
             </AppText>
             <View style={styles.meta}>
-              <AppText style={{ color: summaryColor }} variant="listSecondary">
-                {summary}
-              </AppText>
+              {summary ? (
+                <AppText
+                  style={{ color: summaryColor }}
+                  variant="listSecondary"
+                >
+                  {summary}
+                </AppText>
+              ) : null}
               {group.unsyncedCount > 0 && !connected ? (
                 <DeliveryStatus state="offlinePending" />
               ) : null}
@@ -325,12 +334,11 @@ const ItemRow = ({
               label={group.issued === 1 ? "Undo" : "Issue"}
               onPress={() => onIssuedChange(group.issued === 1 ? 0 : 1)}
               size="sm"
-              variant={group.issued === 1 ? "ghost" : "secondary"}
+              variant={group.issued === 1 ? "ghostMuted" : "secondary"}
             />
           ) : (
             <Stepper
               accessibilityLabel={`issued ${group.itemName}`}
-              caption={`of ${group.approved}`}
               max={issueCeiling}
               min={0}
               onChange={onIssuedChange}

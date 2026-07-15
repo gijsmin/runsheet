@@ -33,7 +33,10 @@ const notifyAuthLost = (): void => {
 const createMobileUrqlClient = (): Client =>
   createClient({
     url: env.graphqlUrl,
-    requestPolicy: "cache-first",
+    // SQLite is the cache; GraphQL is transport only. A document-cache hit
+    // here would hand the sync runners a stale page (same variables every
+    // pull), silently hiding new server rows until the next full relogin.
+    requestPolicy: "network-only",
     exchanges: [
       cacheExchange,
       authExchange(async (utils) => ({

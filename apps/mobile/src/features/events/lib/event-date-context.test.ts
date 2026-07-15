@@ -97,6 +97,6 @@ describe("eventDateLabel", () => {
         date("d", "2026-07-12T06:00:00Z", "2026-07-12T22:00:00Z"),
         TZ,
       ),
-    ).toBe("Sun, Jul 12");
+    ).toBe("Sun 12 Jul");
   });
 });

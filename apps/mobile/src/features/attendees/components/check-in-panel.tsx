@@ -138,7 +138,7 @@ export const CheckInPanel = ({
                         label="Undo"
                         onPress={() => onUndo(dateId)}
                         size="sm"
-                        variant="ghost"
+                        variant="ghostMuted"
                       />
                     )
                   : canPerform && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { useLocalQuery } from "@/db/use-local-query";
+import { getDb } from "@/db/client";
 import { plural } from "@/copy/plural";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
@@ -69,24 +69,26 @@ export const AttendeeFilterSheet = ({
     if (visible) setDraft(filter);
   }, [visible, filter]);
 
-  const draftCount = useLocalQuery(
-    (db) =>
-      visible && workspaceId && eventId
-        ? countAttendees(
-            db,
-            buildListFilter({
-              workspaceId,
-              eventId,
-              selectedDateId,
-              search,
-              filter: draft,
-            }),
-          )
-        : null,
-    [visible, workspaceId, eventId, selectedDateId, search, draft],
-    eventId ? [`attendees:${eventId}`] : [],
-  );
-  const count = draftCount.data ?? null;
+  // Synchronous render-time count: the sheet re-renders on every staged tap,
+  // which is exactly when the CTA's number must change. (useLocalQuery's
+  // effect-driven refresh added a frame of staleness for no benefit here.)
+  let count: number | null = null;
+  if (visible && workspaceId && eventId) {
+    try {
+      count = countAttendees(
+        getDb(),
+        buildListFilter({
+          workspaceId,
+          eventId,
+          selectedDateId,
+          search,
+          filter: draft,
+        }),
+      );
+    } catch {
+      count = null;
+    }
+  }
 
   const apply = () => {
     onApply(draft);

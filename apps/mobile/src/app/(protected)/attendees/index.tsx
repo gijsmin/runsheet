@@ -207,7 +207,12 @@ export default function AttendeesScreen() {
             onPress={scrollToTop}
             style={styles.titleSlot}
           >
-            <AppText numberOfLines={1} variant="largeTitle">
+            <AppText
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              numberOfLines={1}
+              variant="largeTitle"
+            >
               {activeEvent?.name ?? "Attendees"}
             </AppText>
           </Pressable>
@@ -279,6 +284,7 @@ export default function AttendeesScreen() {
         <Animated.View entering={motion.fadeIn} style={styles.list}>
           <FlashList
             data={rows}
+            keyboardShouldPersistTaps="handled"
             keyExtractor={keyExtractor}
             ref={listRef}
             ListEmptyComponent={

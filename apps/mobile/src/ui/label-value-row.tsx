@@ -61,7 +61,7 @@ export const LabelValueRow = ({
 
 const styles = StyleSheet.create({
   flagDot: { borderRadius: 3, height: 6, width: 6 },
-  labelColumn: { width: 104 },
+  labelColumn: { width: 124 },
   labelFlagged: {
     alignItems: "center",
     flexDirection: "row",

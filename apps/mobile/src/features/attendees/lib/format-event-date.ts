@@ -1,6 +1,7 @@
 /**
  * Single date formatter for attendee surfaces — always renders in the
- * event's timezone, never the device's.
+ * event's timezone, never the device's. en-GB ordering ("Sat 12 Jul") per
+ * the approved designs.
  */
 export const formatEventDate = (
   iso: string,
@@ -12,7 +13,7 @@ export const formatEventDate = (
   },
 ): string => {
   try {
-    return new Intl.DateTimeFormat("en", {
+    return new Intl.DateTimeFormat("en-GB", {
       ...options,
       timeZone: timezone,
     }).format(new Date(iso));
