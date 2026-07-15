@@ -58,6 +58,17 @@ export const savedDataSummary = (args: {
   return `${waiting} ${plural(waiting, "update", "updates")} waiting for connection · ${attention} ${plural(attention, "needs", "need")} attention`;
 };
 
+/** Short right-hand value for the Account "Saved data" row. */
+export const savedDataShortStatus = (args: {
+  pending: number;
+  needsAttention: number;
+  connected: boolean;
+}): string => {
+  if (args.needsAttention > 0) return "Needs attention";
+  if (!args.connected && args.pending > 0) return `${args.pending} pending`;
+  return "Up to date";
+};
+
 /** Set on a form's action bar before the write, so the outcome is no surprise. */
 export const OFFLINE_SAVE_NOTE =
   "You’re offline — this saves on this device and updates online when you reconnect.";

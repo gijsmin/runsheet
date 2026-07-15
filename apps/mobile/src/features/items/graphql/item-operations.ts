@@ -27,8 +27,16 @@ const SyncEventItemsDocument = graphql(`
         status
         sortOrder
         updatedAt
+        quantityLimitMode
+        quantityLimit
         dates {
           id
+        }
+        dateLimits {
+          eventDate {
+            id
+          }
+          limit
         }
         targetGuestlists {
           id

@@ -46,6 +46,99 @@ export const itemAvailability = (
   return { assignable: true, requiresDate: true, dateIds: usable };
 };
 
+const usageKey = (itemId: string, dateId: string | null): string =>
+  `${itemId}:${dateId ?? ""}`;
+
+/** Remaining units for one (item, date) scope; null means unlimited. */
+export const remainingForDate = (
+  item: CatalogItem,
+  dateId: string | null,
+  usedByItemDate: ReadonlyMap<string, number>,
+): number | null => {
+  if (item.quantityLimitMode === "UNLIMITED") return null;
+  if (item.quantityLimitMode === "TOTAL") {
+    if (item.quantityLimit === null) return null;
+    let used = 0;
+    for (const [key, count] of usedByItemDate) {
+      if (key.startsWith(`${item.id}:`)) used += count;
+    }
+    return Math.max(0, item.quantityLimit - used);
+  }
+  // PER_DATE: an explicit per-date override, else the item-wide limit.
+  const limit =
+    item.dateLimits.find((entry) => entry.eventDateId === (dateId ?? ""))
+      ?.limit ??
+    item.quantityLimit ??
+    null;
+  if (limit === null) return null;
+  return Math.max(
+    0,
+    limit - (usedByItemDate.get(usageKey(item.id, dateId)) ?? 0),
+  );
+};
+
+export type AddItemRowState =
+  | {
+      kind: "selectable";
+      requiresDate: boolean;
+      eligibleDateIds: readonly string[];
+      /** Remaining units for the chosen scope; null = unlimited (no subtitle). */
+      available: number | null;
+      /** Units this attendee already holds (any state that still counts). */
+      currentlyAssigned: number;
+    }
+  | { kind: "noneAvailable" }
+  | { kind: "notEligible"; reason: string };
+
+/**
+ * One add-sheet row's state. Availability is informational parity with the
+ * catalog's limits: the server does not enforce limits on assign, but the
+ * sheet mirrors them so operators don't hand out more than the event planned
+ * — a row only disables once every eligible scope is exhausted.
+ */
+export const addItemRowModel = (
+  item: CatalogItem,
+  attendee: { guestlistId: string | null; eventDateIds: readonly string[] },
+  usedByItemDate: ReadonlyMap<string, number>,
+  attendeeUnitsByItem: ReadonlyMap<string, number>,
+  chosenDateId: string | null,
+): AddItemRowState => {
+  const availability = itemAvailability(item, attendee);
+  if (!availability.assignable) {
+    return { kind: "notEligible", reason: availability.reason };
+  }
+  const currentlyAssigned = attendeeUnitsByItem.get(item.id) ?? 0;
+
+  if (!availability.requiresDate) {
+    const available = remainingForDate(item, null, usedByItemDate);
+    if (available === 0) return { kind: "noneAvailable" };
+    return {
+      kind: "selectable",
+      requiresDate: false,
+      eligibleDateIds: [],
+      available,
+      currentlyAssigned,
+    };
+  }
+
+  const remainingByDate = availability.dateIds.map((dateId) =>
+    remainingForDate(item, dateId, usedByItemDate),
+  );
+  const allExhausted = remainingByDate.every((count) => count === 0);
+  if (allExhausted) return { kind: "noneAvailable" };
+  const chosen =
+    chosenDateId && availability.dateIds.includes(chosenDateId)
+      ? chosenDateId
+      : (availability.dateIds[0] ?? null);
+  return {
+    kind: "selectable",
+    requiresDate: true,
+    eligibleDateIds: availability.dateIds,
+    available: remainingForDate(item, chosen, usedByItemDate),
+    currentlyAssigned,
+  };
+};
+
 /**
  * Default date for a new assignment: the eligible date whose window covers
  * "now" — the date the door operator is working — falling back to the first

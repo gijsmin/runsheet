@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { assignedItems } from "@/db/schema";
 import type {
@@ -80,6 +80,37 @@ export const evictEventAssignedItems = (db: AppDb, eventId: string): void => {
 };
 
 /** The units of one attendee, oldest first; optimistically removed ones are gone. */
+/**
+ * Event-wide unit usage per (item, date) — the add sheet's availability input.
+ * PENDING and APPROVED units both consume a limit; locally-removed rows don't.
+ * Keyed `itemId:eventDateId` (empty date id for date-less units).
+ */
+export const countAssignedByItem = (
+  db: AppDb,
+  scope: AssignedItemScope,
+): ReadonlyMap<string, number> => {
+  const rows = db
+    .select({
+      itemId: assignedItems.itemId,
+      eventDateId: assignedItems.eventDateId,
+      count: sql<number>`COUNT(*)`,
+    })
+    .from(assignedItems)
+    .where(
+      and(
+        eq(assignedItems.workspaceId, scope.workspaceId),
+        eq(assignedItems.eventId, scope.eventId),
+        inArray(assignedItems.status, ["PENDING", "APPROVED"]),
+        eq(assignedItems.deletedLocally, 0),
+      ),
+    )
+    .groupBy(assignedItems.itemId, assignedItems.eventDateId)
+    .all();
+  return new Map(
+    rows.map((row) => [`${row.itemId}:${row.eventDateId ?? ""}`, row.count]),
+  );
+};
+
 export const listAssignedUnits = (
   db: AppDb,
   attendeeLocalId: string,

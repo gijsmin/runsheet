@@ -88,6 +88,22 @@ export type AssignItemArgs = {
  */
 export const assignItemLocal = (db: AppDb, args: AssignItemArgs): void => {
   db.transaction((tx) => {
+    assignItemInTx(tx, args);
+  });
+};
+
+/** Batch form: every selection commits (or fails) as one local transaction. */
+export const assignItemsLocal = (
+  db: AppDb,
+  argsList: readonly AssignItemArgs[],
+): void => {
+  if (argsList.length === 0) return;
+  db.transaction((tx) => {
+    for (const args of argsList) assignItemInTx(tx, args);
+  });
+};
+
+const assignItemInTx = (tx: Tx, args: AssignItemArgs): void => {
     const attendee = attendeeFor(tx, args.attendeeLocalId);
     if (!attendee) return;
 
@@ -156,7 +172,6 @@ export const assignItemLocal = (db: AppDb, args: AssignItemArgs): void => {
     }
 
     recomputeSyncStatusInTx(tx, attendee.id);
-  });
 };
 
 export type UnitOperationArgs = {

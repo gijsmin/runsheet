@@ -12,6 +12,11 @@ export type CatalogItem = {
   dateIds: readonly string[];
   /** Target guestlists. EMPTY MEANS EVERY GUESTLIST — the server's rule, not a bug. */
   guestlistIds: readonly string[];
+  /** `UNLIMITED` | `TOTAL` | `PER_DATE` — feeds the add sheet's availability. */
+  quantityLimitMode: string;
+  quantityLimit: number | null;
+  /** PER_DATE overrides; a date without an entry falls back to quantityLimit. */
+  dateLimits: readonly { eventDateId: string; limit: number }[];
 };
 
 /** The server's per-unit status. Issuance is `issuedAt`, not a status. */

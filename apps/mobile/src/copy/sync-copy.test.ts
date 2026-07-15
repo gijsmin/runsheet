@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DELIVERY_COPY, savedDataSummary } from "./sync-copy";
+import { DELIVERY_COPY, savedDataSummary,
+  savedDataShortStatus,
+} from "./sync-copy";
 
 describe("savedDataSummary", () => {
   it("says nothing about a healthy queue, not a zero-count tally", () => {
@@ -37,6 +39,21 @@ describe("savedDataSummary", () => {
     expect(
       savedDataSummary({ pending: 1, needsAttention: 2, connected: false }),
     ).toBe("1 update waiting for connection · 2 need attention");
+  });
+});
+
+describe("savedDataShortStatus", () => {
+  it("reports attention first, then offline pending, else up to date", () => {
+    expect(
+      savedDataShortStatus({ pending: 0, needsAttention: 2, connected: true }),
+    ).toBe("Needs attention");
+    expect(
+      savedDataShortStatus({ pending: 3, needsAttention: 0, connected: false }),
+    ).toBe("3 pending");
+    // Connected pending is a sub-second background delivery — stays quiet.
+    expect(
+      savedDataShortStatus({ pending: 3, needsAttention: 0, connected: true }),
+    ).toBe("Up to date");
   });
 });
 

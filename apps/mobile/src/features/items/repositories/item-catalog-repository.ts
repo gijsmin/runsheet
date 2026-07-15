@@ -15,8 +15,22 @@ export type SyncItemNode = {
   status: string;
   sortOrder: number;
   updatedAt: string;
+  quantityLimitMode: string;
+  quantityLimit: number | null;
   dates: readonly { id: string }[];
+  dateLimits: readonly { eventDate: { id: string }; limit: number }[];
   targetGuestlists: readonly { id: string }[];
+};
+
+type StoredDateLimit = { eventDateId: string; limit: number };
+
+const parseDateLimits = (json: string): StoredDateLimit[] => {
+  try {
+    const parsed: unknown = JSON.parse(json);
+    return Array.isArray(parsed) ? (parsed as StoredDateLimit[]) : [];
+  } catch {
+    return [];
+  }
 };
 
 const parseIds = (json: string): string[] => {
@@ -52,6 +66,14 @@ export const replaceEventItems = (
           status: node.status,
           sortOrder: node.sortOrder,
           datesJson: JSON.stringify(node.dates.map((date) => date.id)),
+          quantityLimitMode: node.quantityLimitMode,
+          quantityLimit: node.quantityLimit,
+          dateLimitsJson: JSON.stringify(
+            node.dateLimits.map((entry) => ({
+              eventDateId: entry.eventDate.id,
+              limit: entry.limit,
+            })),
+          ),
           guestlistsJson: JSON.stringify(
             node.targetGuestlists.map((guestlist) => guestlist.id),
           ),
@@ -100,4 +122,7 @@ export const listAssignableItems = (
       status: row.status,
       dateIds: parseIds(row.datesJson),
       guestlistIds: parseIds(row.guestlistsJson),
+      quantityLimitMode: row.quantityLimitMode,
+      quantityLimit: row.quantityLimit,
+      dateLimits: parseDateLimits(row.dateLimitsJson),
     }));

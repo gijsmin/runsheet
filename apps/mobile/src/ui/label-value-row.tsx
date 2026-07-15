@@ -12,6 +12,8 @@ type LabelValueRowProps = {
   onPress?: () => void;
   /** Hairline under the row (all but the last row of a group). */
   separator?: boolean;
+  /** Red dot before the label — this value has an unresolved conflict. */
+  flagged?: boolean;
 };
 
 /** Two-column read row: muted label on the left, value beside it. */
@@ -21,11 +23,12 @@ export const LabelValueRow = ({
   valueColor = "text",
   onPress,
   separator = false,
+  flagged = false,
 }: LabelValueRowProps) => {
   const { theme } = useTheme();
   return (
     <MotionPressable
-      accessibilityLabel={`${label}: ${value}`}
+      accessibilityLabel={`${label}: ${value}${flagged ? ", changed on another device" : ""}`}
       disabled={!onPress}
       onPress={onPress}
       pressedScale={0.995}
@@ -39,7 +42,12 @@ export const LabelValueRow = ({
         pressed && { backgroundColor: theme.colors.pressedRow },
       ]}
     >
-      <View style={styles.labelColumn}>
+      <View style={[styles.labelColumn, flagged && styles.labelFlagged]}>
+        {flagged ? (
+          <View
+            style={[styles.flagDot, { backgroundColor: theme.colors.conflict }]}
+          />
+        ) : null}
         <AppText color="mutedText" variant="body">
           {label}
         </AppText>
@@ -52,7 +60,13 @@ export const LabelValueRow = ({
 };
 
 const styles = StyleSheet.create({
+  flagDot: { borderRadius: 3, height: 6, width: 6 },
   labelColumn: { width: 104 },
+  labelFlagged: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6,
+  },
   row: {
     alignItems: "center",
     flexDirection: "row",

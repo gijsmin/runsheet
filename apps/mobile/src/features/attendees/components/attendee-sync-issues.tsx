@@ -95,7 +95,16 @@ export const AttendeeSyncIssuesCard = ({
   );
   const [confirmRemoteRemoval, setConfirmRemoteRemoval] = useState(false);
 
-  if (failedOperations.length === 0 && !conflict) return null;
+  const parsedConflict = conflict ? parseConflictRecord(conflict) : null;
+  const deletedRemotely = (parsedConflict?.fields ?? []).includes(
+    "__deleted__",
+  );
+  // Field-level changed-elsewhere conflicts are owned by the inline
+  // "Changed on another device · Review" flow; this card keeps the cases that
+  // need heavier language — deletions and records that no longer parse.
+  const cardConflict =
+    conflict && (parsedConflict === null || deletedRemotely) ? conflict : null;
+  if (failedOperations.length === 0 && !cardConflict) return null;
 
   const mutate = (action: () => void, syncNow = false) => {
     if (!isCurrentScope) return;
@@ -104,9 +113,6 @@ export const AttendeeSyncIssuesCard = ({
     onChanged();
   };
 
-  const parsedConflict = conflict ? parseConflictRecord(conflict) : null;
-  const conflictFields = parsedConflict?.fields ?? [];
-  const deletedRemotely = conflictFields.includes("__deleted__");
   // Keeping local changes on a deletion queues a server restore first.
   const canKeepDeleted = permissions.includes("attendee.restore");
   const discardIsCreate = discardOperation?.type === "ATTENDEE_CREATE";
@@ -121,7 +127,7 @@ export const AttendeeSyncIssuesCard = ({
   return (
     <>
       <Section title="Needs attention">
-        {conflict ? (
+        {cardConflict ? (
           <View style={styles.card}>
             <AppText variant="bodyEmphasis">
               {!parsedConflict
@@ -151,7 +157,7 @@ export const AttendeeSyncIssuesCard = ({
                     label="Keep my changes"
                     onPress={() => {
                       mutate(
-                        () => resolveConflictKeepLocal(getDb(), conflict),
+                        () => resolveConflictKeepLocal(getDb(), cardConflict),
                         true,
                       );
                     }}
@@ -164,7 +170,7 @@ export const AttendeeSyncIssuesCard = ({
                     label="Restore and keep my changes"
                     onPress={() => {
                       mutate(() => {
-                        resolveConflictKeepLocal(getDb(), conflict, {
+                        resolveConflictKeepLocal(getDb(), cardConflict, {
                           restoreIdempotencyKey: newLocalId(),
                         });
                       }, true);
@@ -188,7 +194,7 @@ export const AttendeeSyncIssuesCard = ({
                       setConfirmRemoteRemoval(true);
                       return;
                     }
-                    mutate(() => resolveConflictTakeServer(getDb(), conflict));
+                    mutate(() => resolveConflictTakeServer(getDb(), cardConflict));
                   }}
                   variant="secondary"
                 />
@@ -265,8 +271,8 @@ export const AttendeeSyncIssuesCard = ({
             label: "Remove from this device",
             onPress: () => {
               setConfirmRemoteRemoval(false);
-              if (!conflict) return;
-              mutate(() => resolveConflictTakeServer(getDb(), conflict));
+              if (!cardConflict) return;
+              mutate(() => resolveConflictTakeServer(getDb(), cardConflict));
             },
             variant: "destructive",
           },

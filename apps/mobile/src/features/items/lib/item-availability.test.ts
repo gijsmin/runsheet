@@ -12,6 +12,9 @@ const item = (patch: Partial<CatalogItem> = {}): CatalogItem => ({
   status: "ACTIVE",
   dateIds: [],
   guestlistIds: [],
+  quantityLimitMode: "UNLIMITED",
+  quantityLimit: null,
+  dateLimits: [],
   ...patch,
 });
 

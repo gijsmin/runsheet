@@ -245,6 +245,13 @@ export const items = sqliteTable(
     sortOrder: integer("sort_order").notNull().default(0),
     datesJson: text("dates_json").notNull().default("[]"),
     guestlistsJson: text("guestlists_json").notNull().default("[]"),
+    /** `UNLIMITED` | `TOTAL` | `PER_DATE` — availability info in the add sheet. */
+    quantityLimitMode: text("quantity_limit_mode")
+      .notNull()
+      .default("UNLIMITED"),
+    quantityLimit: integer("quantity_limit"),
+    /** JSON: { eventDateId, limit }[] — PER_DATE overrides per date. */
+    dateLimitsJson: text("date_limits_json").notNull().default("[]"),
     serverUpdatedAt: text("server_updated_at"),
   },
   (table) => [index("items_event_sort_idx").on(table.eventId, table.sortOrder)],

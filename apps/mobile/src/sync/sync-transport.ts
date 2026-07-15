@@ -245,7 +245,13 @@ export const createSyncTransport = (
       status: item.status,
       sortOrder: item.sortOrder,
       updatedAt: item.updatedAt,
+      quantityLimitMode: item.quantityLimitMode,
+      quantityLimit: item.quantityLimit ?? null,
       dates: item.dates.map((date) => ({ id: date.id })),
+      dateLimits: item.dateLimits.map((entry) => ({
+        eventDate: { id: entry.eventDate.id },
+        limit: entry.limit,
+      })),
       targetGuestlists: item.targetGuestlists.map((guestlist) => ({
         id: guestlist.id,
       })),

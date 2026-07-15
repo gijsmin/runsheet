@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { useLocalQuery } from "@/db/use-local-query";
 import type { EventDateRow } from "@/features/attendees/hooks/use-attendee-detail";
 import { formatEventDate } from "@/features/attendees/lib/format-event-date";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
@@ -11,6 +12,7 @@ import { Section } from "@/ui/section";
 import { Stepper } from "@/ui/stepper";
 import { AppText } from "@/ui/text";
 import { useAttendeeItems, useItemActions } from "../hooks/use-attendee-items";
+import { countAssignedByItem } from "../repositories/assigned-item-repository";
 import {
   type ItemGroup,
   itemGroupAccessibilityLabel,
@@ -48,6 +50,12 @@ export const AttendeeItemsSection = ({
   const { theme } = useTheme();
   const connected = isConnected(useSyncStatus());
   const { groups, catalog } = useAttendeeItems(attendeeLocalId, syncScope);
+  // Event-wide usage for the add sheet's "N available" info.
+  const usedByItemDate = useLocalQuery(
+    (db) => countAssignedByItem(db, syncScope),
+    [syncScope.workspaceId, syncScope.eventId],
+    [`attendees:${syncScope.eventId}`],
+  );
 
   const canAssign = permissions.includes("item.assign");
   const canApprove = permissions.includes("item.approve");
@@ -192,15 +200,20 @@ export const AttendeeItemsSection = ({
 
       <AddItemSheet
         attendee={{ guestlistId, eventDateIds: attendeeEventDateIds }}
+        attendeeUnitsByItem={
+          new Map(groups.map((group) => [group.itemId, group.assigned]))
+        }
         catalog={catalog}
         dates={dates}
         onClose={() => setAdding(false)}
-        onSubmit={(item, eventDateId, quantity) => {
-          actions.assign(item, eventDateId, quantity);
+        onSubmit={(selections) => {
+          actions.assignBatch(selections);
           setAdding(false);
         }}
         timezone={timezone}
+        usedByItemDate={usedByItemDate.data ?? new Map<string, number>()}
         visible={adding}
+        willRequireApproval={!canApprove}
       />
 
       <ItemQuantitySheet

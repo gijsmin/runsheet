@@ -1,10 +1,10 @@
 import Constants from "expo-constants";
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { useMutation } from "urql";
 import { useAuth } from "@/auth/auth-provider";
-import { savedDataSummary } from "@/copy/sync-copy";
+import { savedDataShortStatus } from "@/copy/sync-copy";
 import { getDb } from "@/db/client";
 import { wipeAllLocalData } from "@/db/maintenance";
 import { useLocalQuery } from "@/db/use-local-query";
@@ -15,33 +15,22 @@ import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { fromCombinedError, isAppError, userMessage } from "@/lib/app-error";
-import { formatRelativeTime } from "@/lib/format-relative-time";
 import { clearBackoffs, countOutbox } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
-import { DeliveryStatus } from "@/ui/delivery-status";
 import { Dialog } from "@/ui/dialog";
 import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
 import { Screen } from "@/ui/screen";
+import { ScreenHeader } from "@/ui/screen-header";
 import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
-
-const initialsOf = (
-  firstName: string | null,
-  lastName: string | null,
-  email: string,
-): string => {
-  const first = firstName?.trim().charAt(0) ?? "";
-  const last = lastName?.trim().charAt(0) ?? "";
-  const joined = `${first}${last}`.toUpperCase();
-  return joined.length > 0 ? joined : email.charAt(0).toUpperCase();
-};
+import { AppText } from "@/ui/text";
 
 // Expo Router requires default exports for route files.
 export default function AccountScreen() {
-  const { theme } = useTheme();
+  const { theme, preference } = useTheme();
   const router = useRouter();
   const { state, logout } = useAuth();
   const { workspace, clearActiveWorkspace } = useActiveWorkspace();
@@ -56,12 +45,6 @@ export default function AccountScreen() {
   const offline =
     state.phase === "authenticated" && state.connectivity === "offlineLocal";
   const appVersion = Constants.expoConfig?.version ?? "dev";
-  const activeMembership =
-    state.phase === "authenticated"
-      ? (state.memberships?.find(
-          (membership) => membership.workspace.id === workspace?.id,
-        ) ?? null)
-      : null;
 
   const requestPasswordReset = async () => {
     if (!user || resetRequested) return;
@@ -180,153 +163,190 @@ export default function AccountScreen() {
         },
       ] as const);
 
+  const appearanceValue =
+    preference === "system"
+      ? "System"
+      : preference === "dark"
+        ? "Dark"
+        : "Light";
+  const buildNumber = Constants.expoConfig?.ios?.buildNumber ?? null;
+
   return (
     <>
-      <Stack.Screen options={{ title: "Account" }} />
-      <Screen scroll>
-        <View style={styles.identity}>
-          <View
-            style={[
-              styles.avatar,
-              { backgroundColor: theme.colors.accentSubtle },
-            ]}
-          >
-            <Text
-              style={{
-                color: theme.colors.accentText,
-                fontSize: theme.fontSize.heading,
-                fontWeight: "700",
-              }}
-            >
-              {user
-                ? initialsOf(user.firstName, user.lastName, user.email)
-                : "?"}
-            </Text>
-          </View>
-          <Text
-            style={{
-              color: theme.colors.text,
-              fontSize: theme.fontSize.heading,
-              fontWeight: "600",
+      <Screen edges={["top", "left", "right"]} padded={false} scroll>
+        <View style={styles.headerPad}>
+          <ScreenHeader
+            leading={{
+              backIcon: true,
+              label: "Attendees",
+              onPress: () => router.back(),
             }}
-          >
+            title="Account"
+          />
+        </View>
+        <View style={[styles.identity, { borderBottomColor: theme.colors.border }]}>
+          <AppText accessibilityRole="header" variant="largeTitle">
             {user
               ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() ||
                 user.email
               : "Offline"}
-          </Text>
+          </AppText>
           {user ? (
-            <Text style={{ color: theme.colors.secondaryText }}>
+            <AppText color="secondaryText" variant="body">
               {user.email}
-            </Text>
+            </AppText>
           ) : null}
           {offline ? <Status kind="offline" label="Offline" /> : null}
         </View>
 
-        <Section title="Workspace">
-          <ListRow
-            onPress={() => router.push("/account/workspace")}
-            right={<Icon name="chevron-forward" size="sm" />}
-            subtitle="Switch the active workspace"
-            title={workspace?.name ?? "No workspace selected"}
-          />
-          <ListRow
-            separator
-            subtitle={activeMembership?.role.name ?? "Reconnect to check"}
-            title="Role"
-          />
-          <ListRow
-            separator
-            subtitle={activeEvent?.name ?? "None selected"}
-            title="Selected event"
-          />
-          <ListRow
-            subtitle={
-              syncStatus.lastSyncAt
-                ? formatRelativeTime(syncStatus.lastSyncAt, Date.now())
-                : "Never"
-            }
-            title="Last saved online"
-          />
-        </Section>
+        <View style={styles.sections}>
+          <Section title="Workspace">
+            <ListRow
+              onPress={() => router.push("/account/workspace")}
+              plainTitle
+              right={
+                <View style={styles.value}>
+                  <AppText color="secondaryText" variant="body">
+                    {workspace?.name ?? "None selected"}
+                  </AppText>
+                  <Icon
+                    color={theme.colors.mutedText}
+                    name="chevron-forward"
+                    size="sm"
+                  />
+                </View>
+              }
+              separator
+              title="Workspace"
+            />
+            <ListRow
+              onPress={() => router.push("/account/event")}
+              plainTitle
+              right={
+                <View style={styles.value}>
+                  <AppText
+                    color="secondaryText"
+                    numberOfLines={1}
+                    style={styles.valueText}
+                    variant="body"
+                  >
+                    {activeEvent?.name ?? "None selected"}
+                  </AppText>
+                  <Icon
+                    color={theme.colors.mutedText}
+                    name="chevron-forward"
+                    size="sm"
+                  />
+                </View>
+              }
+              title="Selected event"
+            />
+          </Section>
 
-        <Section title="Preferences">
-          <ListRow
-            left={<Icon name="contrast-outline" />}
-            onPress={() => router.push("/account/appearance")}
-            right={<Icon name="chevron-forward" size="sm" />}
-            separator
-            title="Appearance"
-          />
-          <ListRow
-            left={<Icon name="sync-outline" />}
-            onPress={() => router.push("/account/sync")}
-            right={
-              savedDataDelivery === "healthy" ? (
-                <Icon name="chevron-forward" size="sm" />
-              ) : (
-                <DeliveryStatus state={savedDataDelivery} />
-              )
-            }
-            subtitle={savedDataSummary({
-              pending: pendingCount,
-              needsAttention: needsAttentionCount,
-              connected,
-            })}
-            title="Saved data"
-          />
-        </Section>
+          <Section title="App">
+            <ListRow
+              onPress={() => router.push("/account/appearance")}
+              plainTitle
+              right={
+                <View style={styles.value}>
+                  <AppText color="secondaryText" variant="body">
+                    {appearanceValue}
+                  </AppText>
+                  <Icon
+                    color={theme.colors.mutedText}
+                    name="chevron-forward"
+                    size="sm"
+                  />
+                </View>
+              }
+              separator
+              title="Appearance"
+            />
+            <ListRow
+              onPress={() => router.push("/account/sync")}
+              plainTitle
+              right={
+                <View style={styles.value}>
+                  <AppText
+                    style={{
+                      color:
+                        savedDataDelivery === "healthy"
+                          ? theme.colors.secondaryText
+                          : savedDataDelivery === "needsAttention"
+                            ? theme.colors.destructive
+                            : theme.colors.pendingSync,
+                    }}
+                    variant="body"
+                  >
+                    {savedDataShortStatus({
+                      pending: pendingCount,
+                      needsAttention: needsAttentionCount,
+                      connected,
+                    })}
+                  </AppText>
+                  <Icon
+                    color={theme.colors.mutedText}
+                    name="chevron-forward"
+                    size="sm"
+                  />
+                </View>
+              }
+              title="Saved data"
+            />
+          </Section>
 
-        <Section title="Security">
-          <ListRow
-            disabled={!user || resetRequested}
-            left={<Icon name="key-outline" />}
-            onPress={() => void requestPasswordReset()}
-            subtitle={
-              resetRequested
-                ? "Check your email for a password reset link"
-                : (resetError ?? "Send a password reset link to your email")
-            }
-            title="Reset password"
-          />
-        </Section>
+          <Section title="Security">
+            <ListRow
+              disabled={!user || resetRequested}
+              onPress={() => void requestPasswordReset()}
+              plainTitle
+              right={
+                <Icon
+                  color={theme.colors.mutedText}
+                  name="chevron-forward"
+                  size="sm"
+                />
+              }
+              title="Reset password"
+              {...(resetRequested || resetError
+                ? {
+                    subtitle: resetRequested
+                      ? "Check your email for a password reset link"
+                      : (resetError ?? ""),
+                  }
+                : {})}
+            />
+          </Section>
 
-        <Section>
-          <ListRow
-            destructive
-            left={
-              <Icon color={theme.colors.destructive} name="log-out-outline" />
-            }
-            onPress={() => setConfirmLogout(true)}
-            title="Log out"
-          />
-          {__DEV__ ? (
-            <>
-              <ListRow
-                left={<Icon name="color-palette-outline" />}
-                onPress={() => router.push("/account/gallery")}
-                separator
-                title="Component gallery (dev)"
-              />
-              <ListRow
-                left={<Icon name="flask-outline" />}
-                onPress={seedPerformanceDataset}
-                subtitle="Adds 5,000 synthetic attendees to the active event"
-                title="Seed performance dataset (dev)"
-              />
-            </>
-          ) : null}
-        </Section>
+          <Section>
+            <ListRow
+              destructive
+              onPress={() => setConfirmLogout(true)}
+              plainTitle
+              title="Log out"
+            />
+            {__DEV__ ? (
+              <>
+                <ListRow
+                  onPress={() => router.push("/account/gallery")}
+                  plainTitle
+                  separator
+                  title="Component gallery (dev)"
+                />
+                <ListRow
+                  onPress={seedPerformanceDataset}
+                  plainTitle
+                  subtitle="Adds 5,000 synthetic attendees to the active event"
+                  title="Seed performance dataset (dev)"
+                />
+              </>
+            ) : null}
+          </Section>
 
-        <Text
-          style={{
-            color: theme.colors.mutedText,
-            fontSize: theme.fontSize.small,
-            textAlign: "center",
-          }}
-        >
-          Runsheet {appVersion}
-        </Text>
+          <AppText color="mutedText" style={styles.version} variant="caption">
+            {`Runsheet ${appVersion}${buildNumber ? ` (${buildNumber})` : ""}`}
+          </AppText>
+        </View>
       </Screen>
 
       <Dialog
@@ -345,17 +365,17 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  avatar: {
-    alignItems: "center",
-    borderRadius: 32,
-    height: 64,
-    justifyContent: "center",
-    width: 64,
-  },
+  headerPad: { paddingHorizontal: 16 },
   identity: {
-    alignItems: "center",
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 4,
-    marginBottom: 24,
-    marginTop: 8,
+    marginBottom: 16,
+    marginTop: 12,
+    paddingBottom: 20,
+    paddingHorizontal: 16,
   },
+  sections: { paddingHorizontal: 16 },
+  value: { alignItems: "center", flexDirection: "row", gap: 6, maxWidth: 240 },
+  valueText: { flexShrink: 1 },
+  version: { marginTop: 8, textAlign: "center" },
 });

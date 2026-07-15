@@ -5,6 +5,8 @@ import type { StoredCustomField } from "../attendee.types";
 type CustomFieldValuesSectionProps = {
   customFields: readonly StoredCustomField[];
   values: ReadonlyMap<string, unknown>;
+  /** Fields with an unresolved changed-elsewhere conflict — red-dot flagged. */
+  flaggedFieldIds?: ReadonlySet<string>;
 };
 
 const displayValue = (value: unknown): string => {
@@ -18,6 +20,7 @@ const displayValue = (value: unknown): string => {
 export const CustomFieldValuesSection = ({
   customFields,
   values,
+  flaggedFieldIds,
 }: CustomFieldValuesSectionProps) => {
   const active = customFields
     .filter((field) => field.status === "ACTIVE")
@@ -28,6 +31,7 @@ export const CustomFieldValuesSection = ({
     <Section title="Guestlist">
       {active.map((field, index) => (
         <LabelValueRow
+          flagged={flaggedFieldIds?.has(field.id) ?? false}
           key={field.id}
           label={field.label}
           separator={index < active.length - 1}

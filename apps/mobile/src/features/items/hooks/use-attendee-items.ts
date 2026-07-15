@@ -18,6 +18,7 @@ import { listAssignedUnits } from "../repositories/assigned-item-repository";
 import {
   applyUnitOperationLocal,
   assignItemLocal,
+  assignItemsLocal,
   cancelUnsentAssignLocal,
 } from "../repositories/assigned-item-write-repository";
 import { listAssignableItems } from "../repositories/item-catalog-repository";
@@ -125,6 +126,37 @@ export const useItemActions = (target: ItemActionTarget) => {
         idempotencyKey: newLocalId(),
       });
       settle(`Added ${quantity} ${item.name}`);
+    },
+    [target.localId, target.canApprove, settle, isCurrentScope],
+  );
+
+  /** Commits every staged selection in ONE local transaction. */
+  const assignBatch = useCallback(
+    (
+      selections: readonly {
+        item: CatalogItem;
+        eventDateId: string | null;
+        quantity: number;
+      }[],
+    ) => {
+      if (!isCurrentScope || selections.length === 0) return;
+      assignItemsLocal(
+        getDb(),
+        selections.map((selection) => ({
+          attendeeLocalId: target.localId,
+          item: selection.item,
+          eventDateId: selection.eventDateId,
+          quantity: selection.quantity,
+          approvalIntent: null,
+          optimisticStatus: target.canApprove ? "APPROVED" : "PENDING",
+          unitLocalIds: Array.from({ length: selection.quantity }, () =>
+            newLocalId(),
+          ),
+          idempotencyKey: newLocalId(),
+        })),
+      );
+      const units = selections.reduce((sum, entry) => sum + entry.quantity, 0);
+      settle(`Added ${units} ${units === 1 ? "item" : "items"}`);
     },
     [target.localId, target.canApprove, settle, isCurrentScope],
   );
@@ -286,5 +318,5 @@ export const useItemActions = (target: ItemActionTarget) => {
     [target.localId, settle, isCurrentScope],
   );
 
-  return { assign, setQuantity, unitAction, approveAndIssue, issueAll };
+  return { assign, assignBatch, setQuantity, unitAction, approveAndIssue, issueAll };
 };

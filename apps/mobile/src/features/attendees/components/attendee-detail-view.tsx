@@ -11,6 +11,7 @@ import { usePendingUnitCount } from "@/features/items/hooks/use-attendee-items";
 import { canReadItems } from "@/features/items/lib/item-permissions";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { userMessage } from "@/lib/app-error";
+import { parseConflictRecord } from "@/sync/conflict-repository";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
@@ -25,7 +26,10 @@ import { Status } from "@/ui/status";
 import { AppText } from "@/ui/text";
 import { useAttendeeDetail } from "../hooks/use-attendee-detail";
 import { useAttendeeStatusAction } from "../hooks/use-attendee-status-action";
+import { useAttendeeSyncIssues } from "../hooks/use-attendee-sync-issues";
 import { useCheckInAction } from "../hooks/use-check-in-action";
+import { useEventGuestlists } from "../hooks/use-event-guestlists";
+import { conflictFieldPresentations } from "../lib/attendee-conflict-presentation";
 import {
   attendeeDecisionModel,
   checkInPanelModel,
@@ -33,6 +37,10 @@ import {
   deliveryState,
 } from "../lib/attendee-presentation";
 import { formatEventDate } from "../lib/format-event-date";
+import {
+  AttendeeConflictReview,
+  conflictFlaggedFieldIds,
+} from "./attendee-conflict-review";
 import { AttendeeRemarksSection } from "./attendee-remarks-section";
 import { AttendeeSyncIssuesCard } from "./attendee-sync-issues";
 import { CheckInAnywaySheet } from "./check-in-anyway-sheet";
@@ -102,6 +110,8 @@ export const AttendeeDetailView = ({
         }
       : null,
   );
+  const eventGuestlists = useEventGuestlists(detail?.eventId ?? null);
+  const syncIssues = useAttendeeSyncIssues(localId, activeScope);
   const [confirmDecline, setConfirmDecline] = useState(false);
   const [pickingOtherDate, setPickingOtherDate] = useState(false);
 
@@ -193,6 +203,20 @@ export const AttendeeDetailView = ({
     workspaceId: detail.workspaceId,
     eventId: detail.eventId,
   };
+  const conflictContext = {
+    customFields: detail.guestlist.customFields,
+    guestlists: eventGuestlists,
+    dates,
+    timezone,
+  };
+  const parsedConflict = syncIssues.conflict
+    ? parseConflictRecord(syncIssues.conflict)
+    : null;
+  const flaggedFieldIds = conflictFlaggedFieldIds(
+    parsedConflict
+      ? conflictFieldPresentations(parsedConflict, conflictContext)
+      : [],
+  );
 
   return (
     <>
@@ -236,6 +260,12 @@ export const AttendeeDetailView = ({
             )}
           </View>
         </View>
+
+        <AttendeeConflictReview
+          context={conflictContext}
+          localId={detail.localId}
+          syncScope={syncScope}
+        />
 
         <AttendeeSyncIssuesCard
           localId={detail.localId}
@@ -356,6 +386,7 @@ export const AttendeeDetailView = ({
 
         <CustomFieldValuesSection
           customFields={detail.guestlist.customFields}
+          flaggedFieldIds={flaggedFieldIds}
           values={detail.customFieldValues}
         />
 
