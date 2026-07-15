@@ -237,21 +237,33 @@ whose only recovery is explicitly discarding the local edit.
 
 ## Sync status & UX
 
-`useSyncStatus` (external store) drives a compact banner
-(Offline / Poor connection / Syncing / Changes pending / Sync failed /
-Conflict requires review / Up to date), per-row pending/conflict badges,
-and Account → Sync (connection, last sync, counts, sync-now, full event
-re-download, guarded local-data removal). Interface connectivity comes from
-expo-network; API reachability is refined by actual request outcomes. The
-attendee list stays fully usable while sync fails. Logout inspects the
-outbox and forces an explicit choice when work is pending.
+`useSyncStatus` (external store) drives the sync affordances of the approved
+design (`docs/designs/mobile/`, implementation captures under
+`implementation/`): amber "Saved on this device" annotations inline on the
+affected rows while offline work is pending, red changed-elsewhere review
+banners on the attendee detail, per-row cloud/warning glyphs on the list,
+and Account → Saved data (connection, last sync, counts, sync-now, full
+event re-download, guarded local-data removal) with a short status on the
+Account row itself. Interface connectivity comes from expo-network; API
+reachability is refined by actual request outcomes, and every GraphQL fetch
+aborts after 20 s so an accepting-but-silent server reads as offline instead
+of hanging the splash. The attendee list stays fully usable while sync
+fails. Logout inspects the outbox and forces an explicit choice when work is
+pending.
 
-Manual event synchronization is available both from the event selector and
-the attendee list's themed native pull-to-refresh control. Motion uses short
-Reanimated transitions for touch feedback, dialogs, validation, and visible
-state changes, always honoring the system Reduce Motion setting. FlashList
-rows never run entrance animations; only visible-row press feedback is
-animated so virtualization and large-event scrolling stay predictable.
+Manual event synchronization is available from Account → Selected event
+("Check for updates") and the attendee list's themed native pull-to-refresh
+control. Navigation is a single stack (no tab bar): the list header's person
+icon pushes Account, attendee forms present as modal routes, and every
+picker/filter/confirmation sheet is the one `RunsheetSheet` surface — a
+transparent native Modal with drag-to-dismiss whose body is a bounded
+ScrollView (content-sized plain views measure to zero height and go
+touch-dead on iOS). The list is scoped by a per-event persisted selected
+event date (`runsheet.selectedEventDate.<eventId>`), which drives the header
+date row, the counts line, the check-in column, and the per-date check-in
+panel default. Motion is core-Animated/Pressable feedback honoring Reduce
+Motion; FlashList rows never run entrance animations so virtualization and
+large-event scrolling stay predictable.
 
 Fresh login/logout resets the urql cache. Bootstrap after login or
 connectivity restoration is network-only; cached bootstrap is used only for

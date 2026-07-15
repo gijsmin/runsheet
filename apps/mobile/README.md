@@ -116,6 +116,17 @@ Screen → Runsheet UI wrapper → feature hook → local repository
   explicit Keep-local / Use-server choice; a version bump that didn't touch
   local edits rebases the queued update instead of failing it.
 
+## Design parity
+
+`docs/designs/mobile/*.png` is the visual source of truth; matching
+simulator captures live in `docs/designs/mobile/implementation/` as
+`*.actual.png` (never overwrite the references). The app is a single stack:
+the attendee overview owns a persisted selected event date (header date row,
+counts line, per-date check-in column), the person icon pushes Account, and
+forms present as modal routes. All pickers/filters/confirmations share the
+`RunsheetSheet` bottom sheet (`src/ui/sheet.tsx`). E2E flows and their
+driver caveats are documented in `.maestro/README.md`.
+
 ## User-facing language
 
 Mobile copy is written for event staff, not implementers. Every visible error
