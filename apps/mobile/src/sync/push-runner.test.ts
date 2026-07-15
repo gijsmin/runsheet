@@ -195,6 +195,19 @@ describe("runPush", () => {
     ]);
   });
 
+  it("resends an operation stuck inflight from a killed process", async () => {
+    const db = makeTestDb();
+    createLocal(db);
+    // A crash mid-dispatch leaves the row inflight; a fresh runner owns it.
+    db.update(outboxOperations).set({ status: "inflight" }).run();
+    const transport = okTransport();
+
+    const summary = await runPush(db, transport, scope);
+
+    expect(summary.acked).toBe(1);
+    expect(transport.createAttendee).toHaveBeenCalledTimes(1);
+  });
+
   it("acks a create: fills server ids, retargets queued follow-ups, preserves later edits", async () => {
     const db = makeTestDb();
     createLocal(db);

@@ -11,7 +11,10 @@ import { RunsheetSheet } from "@/ui/sheet";
 import { Stepper } from "@/ui/stepper";
 import { AppText } from "@/ui/text";
 import type { CatalogItem } from "../item.types";
-import { itemAvailability } from "../lib/item-availability";
+import {
+  defaultAssignDateId,
+  itemAvailability,
+} from "../lib/item-availability";
 import { ItemMarker } from "./item-marker";
 
 type AddItemSheetProps = {
@@ -164,7 +167,11 @@ export const AddItemSheet = ({
                             setPicked(item);
                             setEventDateId(
                               availability.requiresDate
-                                ? (availability.dateIds[0] ?? null)
+                                ? defaultAssignDateId(
+                                    availability.dateIds,
+                                    dates,
+                                    new Date(),
+                                  )
                                 : null,
                             );
                           },

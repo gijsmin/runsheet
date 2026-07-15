@@ -103,18 +103,18 @@ export const attendeeDecisionModel = (args: {
   pendingItemCount: number;
 }): AttendeeDecisionModel => {
   const count = args.pendingItemCount;
-  const items = count === 1 ? "1 pending item" : `${count} pending items`;
+  const noun = count === 1 ? "allocation" : "allocations";
   if (count > 0 && args.canApproveItems) {
     return {
       includeItems: true,
-      note: `Also approves ${items}.`,
-      declineMessage: `Also declines ${items}. Approved and issued items stay untouched.`,
+      note: `Also approves ${count} pending ${noun}.`,
+      declineMessage: `Also declines ${count} pending ${noun}. Approved and issued items stay untouched.`,
     };
   }
   if (count > 0) {
     return {
       includeItems: false,
-      note: `Approves the attendee only · ${items} ${count === 1 ? "stays" : "stay"} pending.`,
+      note: `Approves the attendee only · ${count} ${noun} ${count === 1 ? "stays" : "stay"} pending.`,
       declineMessage:
         "Declining keeps their items untouched. You can approve them again later.",
     };

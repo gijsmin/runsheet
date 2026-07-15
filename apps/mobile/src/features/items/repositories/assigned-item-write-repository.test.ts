@@ -230,4 +230,33 @@ describe("applyUnitOperationLocal", () => {
       db.select().from(assignedItems).where(eq(assignedItems.id, "c")).all()[0],
     ).toMatchObject({ deletedLocally: 1, pendingOp: "remove" });
   });
+
+  it("queues approve ahead of issue so the composition reaches the server in order", () => {
+    // Approve & issue is two back-to-back operations; FIFO is what makes the
+    // server approve the units before it is asked to issue them.
+    seedServerUnits();
+    applyUnitOperationLocal(db, "ITEM_APPROVE", {
+      attendeeLocalId: "srv-1",
+      itemId: item.id,
+      eventDateId: null,
+      unitIds: ["a", "b"],
+      idempotencyKey: "idem-approve",
+    });
+    applyUnitOperationLocal(db, "ITEM_ISSUE", {
+      attendeeLocalId: "srv-1",
+      itemId: item.id,
+      eventDateId: null,
+      unitIds: ["a", "b"],
+      idempotencyKey: "idem-issue",
+    });
+
+    expect(operations(db).map((row) => row.type)).toEqual([
+      "ITEM_APPROVE",
+      "ITEM_ISSUE",
+    ]);
+    expect(payloadOf<ItemUnitsPayload>(db, 0).unitIds).toEqual(["a", "b"]);
+    expect(payloadOf<ItemUnitsPayload>(db, 1).unitIds).toEqual(["a", "b"]);
+    // Distinct types never merge into one another.
+    expect(operations(db)[1]?.idempotencyKey).toBe("idem-issue");
+  });
 });

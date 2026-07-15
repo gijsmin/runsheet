@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   assignedItems,
   attendeeCustomFieldValues,
+  attendeeRemarks,
   attendees,
   checkIns,
   guestlists,
@@ -15,6 +16,10 @@ import {
   resolveConflictKeepLocal,
   resolveConflictTakeServer,
 } from "@/features/attendees/repositories/attendee-conflict-actions";
+import {
+  createRemarkLocal,
+  updateRemarkLocal,
+} from "@/features/attendees/repositories/attendee-remark-repository";
 import {
   applyPulledAttendees,
   getAttendeeDetail,
@@ -554,6 +559,73 @@ describe("failed operation recovery", () => {
     expect(db.select().from(assignedItems).all()[0]).toMatchObject({
       id: "u-1",
       issuedAt: null,
+      pendingOp: null,
+    });
+  });
+
+  it("rolls remarks back on discard: the placeholder vanishes, an edit releases the row", () => {
+    const db = makeTestDb();
+    db.insert(guestlists)
+      .values({
+        id: "gl-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        name: "VIP",
+        slug: "vip",
+        codePrefix: "VIP",
+        status: "ACTIVE",
+      })
+      .run();
+    applyPulledAttendees(db, scope(1), [node()]);
+
+    // The composed remark exists only on this device — discard deletes it.
+    createRemarkLocal(db, {
+      attendeeLocalId: "srv-1",
+      remarkLocalId: "rm-local-1",
+      body: "Gate 2 only",
+      idempotencyKey: "idem-remark-create",
+    });
+    const createOp = db
+      .select()
+      .from(outboxOperations)
+      .where(eq(outboxOperations.type, "REMARK_CREATE"))
+      .all()[0];
+    if (!createOp) throw new Error("expected remark create operation");
+    discardFailedOperation(db, createOp);
+    expect(db.select().from(attendeeRemarks).all()).toEqual([]);
+
+    // Discarding an edit releases the row; the next pull, no longer blocked
+    // by pendingOp, restores the server's body.
+    db.insert(attendeeRemarks)
+      .values({
+        id: "rm-srv-1",
+        attendeeId: "srv-1",
+        workspaceId: "ws-1",
+        eventId: "ev-1",
+        body: "Original body",
+        createdByName: "Door Crew",
+        createdByTitle: null,
+        createdAt: "2026-07-01T00:00:00.000Z",
+        updatedAt: "2026-07-01T00:00:00.000Z",
+        pendingOp: null,
+      })
+      .run();
+    updateRemarkLocal(db, {
+      attendeeLocalId: "srv-1",
+      remarkId: "rm-srv-1",
+      body: "Edited body",
+      idempotencyKey: "idem-remark-update",
+    });
+    const updateOp = db
+      .select()
+      .from(outboxOperations)
+      .where(eq(outboxOperations.type, "REMARK_UPDATE"))
+      .all()[0];
+    if (!updateOp) throw new Error("expected remark update operation");
+    discardFailedOperation(db, updateOp);
+    expect(db.select().from(attendeeRemarks).all()[0]).toMatchObject({
+      id: "rm-srv-1",
+      body: "Edited body",
       pendingOp: null,
     });
   });

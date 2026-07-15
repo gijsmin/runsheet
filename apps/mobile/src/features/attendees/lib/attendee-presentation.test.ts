@@ -14,14 +14,14 @@ describe("attendeeDecisionModel", () => {
       attendeeDecisionModel({ canApproveItems: true, pendingItemCount: 3 }),
     ).toEqual({
       includeItems: true,
-      note: "Also approves 3 pending items.",
+      note: "Also approves 3 pending allocations.",
       declineMessage:
-        "Also declines 3 pending items. Approved and issued items stay untouched.",
+        "Also declines 3 pending allocations. Approved and issued items stay untouched.",
     });
     expect(
       attendeeDecisionModel({ canApproveItems: true, pendingItemCount: 1 })
         .note,
-    ).toBe("Also approves 1 pending item.");
+    ).toBe("Also approves 1 pending allocation.");
   });
 
   it("states honestly that items stay pending without item.approve", () => {
@@ -29,14 +29,14 @@ describe("attendeeDecisionModel", () => {
       attendeeDecisionModel({ canApproveItems: false, pendingItemCount: 2 }),
     ).toEqual({
       includeItems: false,
-      note: "Approves the attendee only · 2 pending items stay pending.",
+      note: "Approves the attendee only · 2 allocations stay pending.",
       declineMessage:
         "Declining keeps their items untouched. You can approve them again later.",
     });
     expect(
       attendeeDecisionModel({ canApproveItems: false, pendingItemCount: 1 })
         .note,
-    ).toBe("Approves the attendee only · 1 pending item stays pending.");
+    ).toBe("Approves the attendee only · 1 allocation stays pending.");
   });
 
   it("shows no item scope when nothing is pending", () => {

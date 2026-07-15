@@ -56,6 +56,9 @@ EAS profiles (`eas.json`): `development` (dev client, internal),
 | `run doctor` | `expo-doctor` (note: `pnpm --filter @runsheet/mobile run doctor` — `run` is required because pnpm has a built-in `doctor`) |
 | `build` / `export` | `expo export` for both platforms (CI bundling gate) |
 
+End-to-end flows live in [`.maestro/`](.maestro/README.md) (Maestro; runs
+against a booted simulator with a signed-in development build).
+
 ## GraphQL codegen
 
 Operations are gql.tada documents under `src/features/*/graphql/`, wrapped

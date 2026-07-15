@@ -45,3 +45,22 @@ export const itemAvailability = (
   }
   return { assignable: true, requiresDate: true, dateIds: usable };
 };
+
+/**
+ * Default date for a new assignment: the eligible date whose window covers
+ * "now" — the date the door operator is working — falling back to the first
+ * eligible date (before the event, after it, or when today isn't eligible).
+ */
+export const defaultAssignDateId = (
+  eligibleDateIds: readonly string[],
+  dates: readonly { id: string; startsAt: string; endsAt: string }[],
+  now: Date,
+): string | null => {
+  const current = dates.find(
+    (date) =>
+      eligibleDateIds.includes(date.id) &&
+      new Date(date.startsAt) <= now &&
+      now <= new Date(date.endsAt),
+  );
+  return current?.id ?? eligibleDateIds[0] ?? null;
+};
