@@ -377,7 +377,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   sections: { paddingHorizontal: 16 },
-  value: { alignItems: "center", flexDirection: "row", gap: 6, maxWidth: 240 },
+  // Cap so the row label ("Selected event") always renders in full; the
+  // event name is the part that may ellipsize, like the design.
+  value: { alignItems: "center", flexDirection: "row", gap: 6, maxWidth: 210 },
   valueText: { flexShrink: 1 },
   version: { marginTop: 8, textAlign: "center" },
 });

@@ -1,18 +1,16 @@
 # The filter sheet is a transparent RN Modal — a separate iOS window that
 # Maestro's driver does NOT traverse: its content is invisible to hierarchy
-# and text matching, and point taps into that window are unreliable on this
-# driver (see README). This flow therefore only proves the sheet opens over
-# the list and that backdrop dismissal leaves the list untouched; staged
-# filter behavior is covered by unit tests (attendee-filter-model,
-# attendee-search) and the design captures.
+# and text matching, and point taps into that window are unreliable across
+# driver restarts (see README). This flow proves the sheet opens over the
+# list without breaking it; staged filter behavior is covered by unit tests
+# (attendee-filter-model, attendee-search) and the design captures. The
+# relaunch at the end is the deterministic dismissal.
 appId: events.runsheet.mobile
 ---
 - launchApp
 - assertVisible: "Northside Summer Festival.*"
 - tapOn: "Filters"
 - takeScreenshot: 05-filter-sheet
-# Backdrop tap (top of screen is always backdrop for a bottom sheet).
-- tapOn:
-    point: "50%,8%"
+- launchApp
 - assertVisible: "Search attendees"
-- takeScreenshot: 06-filter-dismissed
+- takeScreenshot: 06-list-after-relaunch

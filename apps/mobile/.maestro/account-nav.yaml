@@ -10,6 +10,10 @@ appId: events.runsheet.mobile
 - assertVisible: "Saved data"
 - assertVisible: "Log out"
 - takeScreenshot: 11-account
-- tapOn: "Attendees"
+# Synthetic taps on the back link are unreliable on the dev client (top-left
+# dead zone); the native interactive-pop edge swipe is deterministic.
+- swipe:
+    start: "1%,50%"
+    end: "80%,50%"
 - assertVisible: "Search attendees"
 - takeScreenshot: 12-back-to-list

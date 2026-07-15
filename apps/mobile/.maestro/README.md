@@ -59,6 +59,10 @@ before "fixing" a selector:
   leftover check-ins instead of assuming a clean slate.
 - **The attendee filter persists across relaunches**; `filters` stages
   nothing, so no cleanup is needed.
+- **Suite runs can flake.** The iOS driver's synthetic taps and visibility
+  polling degrade across many consecutive app launches in one `maestro test
+  .maestro` invocation; every flow passes standalone. Rerun the failed flow
+  (or restart the maestro daemon) before suspecting the app.
 - **Seed dependence:** flows assume the Northside Summer Festival fixture
   (named attendees, "Show Day 1" date names). Reseed with
   `pnpm db:reset --force` if assertions on names fail.
