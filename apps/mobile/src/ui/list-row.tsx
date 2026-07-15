@@ -1,11 +1,17 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
+import type { ColorTokens } from "@/theme/tokens";
 import { MotionPressable } from "./motion";
+import { AppText } from "./text";
 
 type ListRowProps = {
   title: string;
   subtitle?: string;
+  /** Semantic color for the subtitle (status lines: Issued, Checked in…). */
+  subtitleColor?: keyof ColorTokens;
+  /** Regular-weight title for settings/label rows; default is emphasized. */
+  plainTitle?: boolean;
   left?: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
@@ -22,10 +28,16 @@ type ListRowProps = {
   compact?: boolean;
 };
 
-/** Standard tappable row for lists and settings sections. */
+/**
+ * Standard tappable row for lists and settings sections. `selected` renders
+ * the design's treatment — accent edge bar plus tint — so every selected row
+ * (check-in dates, pickers, filters) looks the same.
+ */
 export const ListRow = ({
   title,
   subtitle,
+  subtitleColor = "secondaryText",
+  plainTitle = false,
   left,
   right,
   onPress,
@@ -38,7 +50,6 @@ export const ListRow = ({
   compact = false,
 }: ListRowProps) => {
   const { theme } = useTheme();
-  const titleColor = destructive ? theme.colors.destructive : theme.colors.text;
   const role = accessibilityRole ?? (onPress ? "button" : undefined);
   const isChoice = role === "radio" || role === "checkbox";
 
@@ -65,29 +76,29 @@ export const ListRow = ({
         disabled && styles.disabled,
       ]}
     >
+      {selected ? (
+        <View
+          style={[styles.selectedBar, { backgroundColor: theme.colors.accent }]}
+        />
+      ) : null}
       {left ? <View style={styles.side}>{left}</View> : null}
       <View style={styles.body}>
-        <Text
+        <AppText
+          color={destructive ? "destructive" : "text"}
           numberOfLines={1}
-          style={{
-            color: titleColor,
-            fontSize: theme.fontSize.body,
-            fontWeight: "500",
-          }}
+          variant={plainTitle ? "body" : "listPrimary"}
         >
           {title}
-        </Text>
+        </AppText>
         {subtitle ? (
-          <Text
+          <AppText
+            color={subtitleColor}
             numberOfLines={2}
-            style={{
-              color: theme.colors.secondaryText,
-              fontSize: theme.fontSize.caption,
-              marginTop: 2,
-            }}
+            style={styles.subtitle}
+            variant="listSecondary"
           >
             {subtitle}
-          </Text>
+          </AppText>
         ) : null}
       </View>
       {right ? <View style={styles.side}>{right}</View> : null}
@@ -104,7 +115,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
+  },
+  selectedBar: {
+    bottom: 0,
+    left: 0,
+    position: "absolute",
+    top: 0,
+    width: 4,
   },
   side: { alignItems: "center", justifyContent: "center" },
+  subtitle: { marginTop: 2 },
 });

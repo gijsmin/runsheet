@@ -156,6 +156,8 @@ const dimensions = {
    */
   layout: {
     screenInsetH: 16,
+    /** Bottom sheets breathe a little wider than list rows. */
+    sheetInsetH: 20,
     sectionGap: 24,
     fieldGap: 16,
     toolbarGap: 8,

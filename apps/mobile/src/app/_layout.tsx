@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Provider as UrqlProvider } from "urql";
 import { AuthProvider, useAuth } from "@/auth/auth-provider";
@@ -113,31 +114,33 @@ function RootLayout() {
   if (boot.phase === "loading") return null;
 
   return (
-    <KeyboardProvider>
-      <ThemeProvider>
-        {boot.phase === "error" ? (
-          <LocalStorageRecovery
-            canReset={boot.source === "database"}
-            onRetry={startBoot}
-          />
-        ) : (
-          <NavigationThemeBridge>
-            <DbProvider>
-              <UrqlProvider value={client}>
-                <AuthProvider>
-                  <ActiveWorkspaceProvider>
-                    <SyncTriggers />
-                    <SplashGate>
-                      <RootNavigator />
-                    </SplashGate>
-                  </ActiveWorkspaceProvider>
-                </AuthProvider>
-              </UrqlProvider>
-            </DbProvider>
-          </NavigationThemeBridge>
-        )}
-      </ThemeProvider>
-    </KeyboardProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardProvider>
+        <ThemeProvider>
+          {boot.phase === "error" ? (
+            <LocalStorageRecovery
+              canReset={boot.source === "database"}
+              onRetry={startBoot}
+            />
+          ) : (
+            <NavigationThemeBridge>
+              <DbProvider>
+                <UrqlProvider value={client}>
+                  <AuthProvider>
+                    <ActiveWorkspaceProvider>
+                      <SyncTriggers />
+                      <SplashGate>
+                        <RootNavigator />
+                      </SplashGate>
+                    </ActiveWorkspaceProvider>
+                  </AuthProvider>
+                </UrqlProvider>
+              </DbProvider>
+            </NavigationThemeBridge>
+          )}
+        </ThemeProvider>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
   );
 }
 

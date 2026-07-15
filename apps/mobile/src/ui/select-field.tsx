@@ -25,6 +25,8 @@ type SelectFieldProps = {
   title: string;
   placeholder?: string;
   invalid?: boolean;
+  /** Borderless trigger row (marker + value + chevron) for the flat forms. */
+  plain?: boolean;
 } & (
   | { mode: "single"; value: string | null; onChange: (value: string) => void }
   | {
@@ -89,8 +91,8 @@ export const SelectField = (props: SelectFieldProps) => {
         accessibilityRole="button"
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
-          styles.trigger,
-          {
+          props.plain ? styles.plainTrigger : styles.trigger,
+          !props.plain && {
             backgroundColor: pressed
               ? theme.colors.pressedRow
               : theme.colors.inputBackground,
@@ -99,12 +101,15 @@ export const SelectField = (props: SelectFieldProps) => {
               : theme.colors.border,
             borderRadius: theme.radius.md,
           },
+          Boolean(props.plain) && pressed && { opacity: 0.6 },
         ]}
       >
         <View style={styles.triggerBody}>
           {leadOption?.marker ?? null}
           <AppText
-            color={summary ? "text" : "mutedText"}
+            color={
+              summary ? (props.invalid ? "destructive" : "text") : "mutedText"
+            }
             numberOfLines={1}
             style={styles.triggerLabel}
             variant="input"
@@ -112,7 +117,11 @@ export const SelectField = (props: SelectFieldProps) => {
             {summary ?? placeholder}
           </AppText>
         </View>
-        <Icon name="chevron-down" size="sm" />
+        <Icon
+          color={theme.colors.mutedText}
+          name={props.plain ? "chevron-forward" : "chevron-down"}
+          size="sm"
+        />
       </Pressable>
 
       <RunsheetSheet
@@ -160,6 +169,12 @@ export const SelectField = (props: SelectFieldProps) => {
 };
 
 const styles = StyleSheet.create({
+  plainTrigger: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    minHeight: 28,
+  },
   trigger: {
     alignItems: "center",
     borderWidth: StyleSheet.hairlineWidth,

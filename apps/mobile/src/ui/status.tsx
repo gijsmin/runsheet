@@ -8,6 +8,7 @@ export type StatusKind =
   | "neutral"
   | "success"
   | "pending"
+  | "pendingApproval"
   | "attention"
   | "conflict"
   | "offline"
@@ -20,6 +21,8 @@ type StatusProps = {
   accessibilityLabel?: string;
   /** Glyph only — dense rows have no room for a label beside the metadata. */
   hideLabel?: boolean;
+  /** Colored label with no glyph — the detail header's status line. */
+  textOnly?: boolean;
 };
 
 // Delivery kinds carry a distinct glyph so the semantic role reads at a glance
@@ -39,12 +42,14 @@ export const Status = ({
   label,
   accessibilityLabel,
   hideLabel = false,
+  textOnly = false,
 }: StatusProps) => {
   const { theme } = useTheme();
   const color = {
     neutral: theme.colors.mutedText,
     success: theme.colors.success,
     pending: theme.colors.pendingSync,
+    pendingApproval: theme.colors.pendingApproval,
     attention: theme.colors.destructive,
     conflict: theme.colors.conflict,
     offline: theme.colors.offline,
@@ -58,18 +63,23 @@ export const Status = ({
       accessibilityLabel={accessibilityLabel ?? label}
       style={styles.container}
     >
-      <Animated.View entering={motion.zoomIn} key={`${kind}:${icon ?? "dot"}`}>
-        {icon ? (
-          <Icon color={color} name={icon} size="sm" />
-        ) : (
-          <View style={[styles.dot, { backgroundColor: color }]} />
-        )}
-      </Animated.View>
+      {textOnly ? null : (
+        <Animated.View
+          entering={motion.zoomIn}
+          key={`${kind}:${icon ?? "dot"}`}
+        >
+          {icon ? (
+            <Icon color={color} name={icon} size="sm" />
+          ) : (
+            <View style={[styles.dot, { backgroundColor: color }]} />
+          )}
+        </Animated.View>
+      )}
       {hideLabel ? null : (
         <Text
           style={{
-            color: theme.colors.secondaryText,
-            fontSize: theme.fontSize.caption,
+            color: textOnly ? color : theme.colors.secondaryText,
+            fontSize: theme.fontSize.body,
           }}
         >
           {label}

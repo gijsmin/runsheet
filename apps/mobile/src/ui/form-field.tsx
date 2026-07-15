@@ -8,18 +8,33 @@ type FormFieldProps = {
   label: string;
   error?: string | undefined;
   children: ReactNode;
+  /** Hairline under the field — all but the last field of a form group. */
+  separator?: boolean;
 };
 
 /** Label + control + error message grouping for form inputs. */
-export const FormField = ({ label, error, children }: FormFieldProps) => {
+export const FormField = ({
+  label,
+  error,
+  children,
+  separator = false,
+}: FormFieldProps) => {
   const { theme } = useTheme();
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        separator && {
+          borderBottomColor: theme.colors.border,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+        },
+      ]}
+    >
       <Text
         style={{
-          color: theme.colors.secondaryText,
+          color: theme.colors.mutedText,
           fontSize: theme.fontSize.caption,
-          fontWeight: "500",
+          fontWeight: "400",
           marginBottom: 6,
         }}
       >
@@ -46,5 +61,5 @@ export const FormField = ({ label, error, children }: FormFieldProps) => {
 };
 
 const styles = StyleSheet.create({
-  container: { marginBottom: 16 },
+  container: { marginBottom: 16, paddingBottom: 4 },
 });

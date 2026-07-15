@@ -26,13 +26,12 @@ export const SearchField = ({
         styles.container,
         {
           backgroundColor: theme.colors.subtleSurface,
-          borderColor: theme.colors.border,
-          borderRadius: theme.radius.md,
-          minHeight: theme.controlHeight.sm,
+          borderRadius: theme.radius.lg,
+          minHeight: theme.controlHeight.md,
         },
       ]}
     >
-      <Icon color={theme.colors.mutedText} name="search" size="sm" />
+      <Icon color={theme.colors.mutedText} name="search" size="md" />
       <TextInput
         accessibilityLabel={accessibilityLabel}
         autoCapitalize="none"
@@ -42,7 +41,7 @@ export const SearchField = ({
         placeholderTextColor={theme.colors.mutedText}
         style={[
           styles.input,
-          { color: theme.colors.text, fontSize: theme.fontSize.body },
+          { color: theme.colors.text, fontSize: theme.fontSize.heading },
         ]}
         value={value}
       />
@@ -62,7 +61,6 @@ export const SearchField = ({
 const styles = StyleSheet.create({
   container: {
     alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: 8,
     paddingLeft: 12,

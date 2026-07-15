@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { useTheme } from "@/theme/theme-provider";
 import { motion } from "./motion";
+import { AppText } from "./text";
 
 type SectionProps = {
   title?: string;
@@ -13,14 +13,16 @@ type SectionProps = {
   action?: ReactNode;
 };
 
-/** Grouped block of related rows/controls with an optional uppercase caption title. */
+/**
+ * Grouped block of related rows/controls: sentence-case muted caption with an
+ * optional inline action, flat body (rows draw their own hairline separators).
+ */
 export const Section = ({
   title,
   children,
   compact = false,
   action,
 }: SectionProps) => {
-  const { theme } = useTheme();
   return (
     <Animated.View
       entering={motion.riseIn}
@@ -28,49 +30,25 @@ export const Section = ({
     >
       {title ? (
         <View style={styles.header}>
-          <Text
-            style={[
-              styles.title,
-              {
-                color: theme.colors.mutedText,
-                fontSize: theme.fontSize.small,
-              },
-            ]}
-          >
-            {title.toUpperCase()}
-          </Text>
+          <AppText color="mutedText" variant="sectionTitle">
+            {title}
+          </AppText>
           {action}
         </View>
       ) : null}
-      <Animated.View
-        style={[
-          styles.body,
-          {
-            backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
-            borderRadius: theme.radius.lg,
-          },
-        ]}
-      >
-        {children}
-      </Animated.View>
+      {children}
     </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  body: { borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
-  compactContainer: { marginBottom: 12 },
-  container: { marginBottom: 20 },
+  compactContainer: { marginBottom: 16 },
+  container: { marginBottom: 28 },
   header: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 6,
-  },
-  title: {
-    fontWeight: "600",
-    letterSpacing: 0.4,
-    marginLeft: 4,
+    marginBottom: 4,
+    minHeight: 28,
   },
 });

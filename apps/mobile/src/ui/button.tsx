@@ -3,12 +3,19 @@ import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
 import { MotionPressable, motion } from "./motion";
 
-type ButtonVariant = "primary" | "secondary" | "destructive" | "ghost";
+type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "destructive"
+  | "ghost"
+  | "ghostDestructive";
 
 type ButtonProps = {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
+  /** `sm` is the compact in-row pill (Check in / Issue). */
+  size?: "md" | "sm";
   disabled?: boolean;
   loading?: boolean;
   accessibilityLabel?: string;
@@ -19,6 +26,7 @@ export const Button = ({
   label,
   onPress,
   variant = "primary",
+  size = "md",
   disabled = false,
   loading = false,
   accessibilityLabel,
@@ -36,7 +44,7 @@ export const Button = ({
     secondary: {
       background: theme.colors.surface,
       pressed: theme.colors.pressedRow,
-      label: theme.colors.text,
+      label: theme.colors.accentText,
       border: theme.colors.strongBorder,
     },
     destructive: {
@@ -51,7 +59,14 @@ export const Button = ({
       label: theme.colors.accentText,
       border: "transparent",
     },
+    ghostDestructive: {
+      background: "transparent",
+      pressed: theme.colors.pressedRow,
+      label: theme.colors.destructive,
+      border: "transparent",
+    },
   }[variant];
+  const compact = size === "sm";
 
   return (
     <MotionPressable
@@ -62,11 +77,12 @@ export const Button = ({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        compact && styles.compact,
         {
           backgroundColor: pressed ? palette.pressed : palette.background,
           borderColor: palette.border,
-          borderRadius: theme.radius.md,
-          minHeight: theme.controlHeight.md,
+          borderRadius: theme.radius.lg,
+          minHeight: compact ? theme.controlHeight.sm : 50,
         },
         blocked && styles.blocked,
       ]}
@@ -80,7 +96,7 @@ export const Button = ({
           <Text
             style={{
               color: palette.label,
-              fontSize: theme.fontSize.body,
+              fontSize: compact ? theme.fontSize.body : theme.fontSize.heading,
               fontWeight: "600",
             }}
           >
@@ -100,4 +116,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 16,
   },
+  compact: { alignSelf: "flex-start", paddingHorizontal: 14 },
 });

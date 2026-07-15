@@ -7,6 +7,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme-provider";
 import { resolveScreenLayout } from "./screen-layout";
+import { SheetHost, SheetHostProvider } from "./sheet-host";
 
 type ScreenProps = {
   children: ReactNode;
@@ -91,14 +92,22 @@ export const Screen = ({
     );
   }
 
+  // The sheet host sits OUTSIDE the SafeAreaView: Yoga offsets absolutely
+  // positioned children by the parent's padding, so a sheet mounted inside it
+  // could never dim the status-bar region.
   return (
-    <SafeAreaView
-      edges={edges}
-      style={[styles.fill, { backgroundColor: theme.colors.background }]}
-    >
-      {content}
-      {footer}
-    </SafeAreaView>
+    <SheetHostProvider>
+      <View style={styles.fill}>
+        <SafeAreaView
+          edges={edges}
+          style={[styles.fill, { backgroundColor: theme.colors.background }]}
+        >
+          {content}
+          {footer}
+        </SafeAreaView>
+        <SheetHost />
+      </View>
+    </SheetHostProvider>
   );
 };
 

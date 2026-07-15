@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
 import { Icon, type IconName } from "./icon";
@@ -11,9 +11,9 @@ type IconButtonProps = {
   disabled?: boolean;
   color?: string;
   /**
-   * Accent count in the corner (e.g. active filters). Zero hides it, and the
-   * button itself takes an active tint — the count alone is easy to miss.
-   * Callers must fold the count into `accessibilityLabel`.
+   * Accent dot in the corner while > 0 (e.g. active filters), plus an active
+   * tint on the button itself. Callers must fold the actual count into
+   * `accessibilityLabel` — the dot only says "something is active".
    */
   badge?: number;
 };
@@ -56,11 +56,9 @@ export const IconButton = ({
         />
       </Animated.View>
       {badge > 0 ? (
-        <View style={[styles.badge, { backgroundColor: theme.colors.accent }]}>
-          <Text style={[styles.badgeText, { color: theme.colors.onAccent }]}>
-            {badge}
-          </Text>
-        </View>
+        <View
+          style={[styles.badge, { backgroundColor: theme.colors.accent }]}
+        />
       ) : null}
     </MotionPressable>
   );
@@ -68,16 +66,13 @@ export const IconButton = ({
 
 const styles = StyleSheet.create({
   badge: {
-    alignItems: "center",
-    borderRadius: 8,
-    justifyContent: "center",
-    minWidth: 16,
-    paddingHorizontal: 4,
+    borderRadius: 4,
+    height: 8,
     position: "absolute",
-    right: 2,
-    top: 2,
+    right: 6,
+    top: 6,
+    width: 8,
   },
-  badgeText: { fontSize: 10, fontWeight: "700" },
   button: { alignItems: "center", justifyContent: "center" },
   disabled: { opacity: 0.5 },
 });
