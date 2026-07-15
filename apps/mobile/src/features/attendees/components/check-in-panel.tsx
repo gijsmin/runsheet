@@ -5,13 +5,14 @@ import { DeliveryStatus } from "@/ui/delivery-status";
 import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
 import { AppText } from "@/ui/text";
-import type { EventDateRow } from "../hooks/use-attendee-detail";
+import type { CheckInPanelRow } from "../lib/attendee-presentation";
 import { formatEventDate } from "../lib/format-event-date";
 import type { AttendeeDetailModel } from "../repositories/attendee-repository";
 
 type CheckInPanelProps = {
-  detail: AttendeeDetailModel;
-  dates: readonly EventDateRow[];
+  /** Attended dates plus any date checked into anyway (`checkInPanelModel`). */
+  rows: readonly CheckInPanelRow[];
+  activeCheckIns: AttendeeDetailModel["activeCheckIns"];
   timezone: string;
   /**
    * `rows` — a multi-date attendee: each date carries its own aligned action.
@@ -24,6 +25,8 @@ type CheckInPanelProps = {
   canUndo: boolean;
   onCheckIn: (eventDateId: string | null) => void;
   onUndo: (eventDateId: string | null) => void;
+  /** Opens the "check in for another date" sheet; absent when not offerable. */
+  onOtherDates?: () => void;
 };
 
 /**
@@ -32,8 +35,8 @@ type CheckInPanelProps = {
  * only a blocked delivery adds the offline cloud beside it.
  */
 export const CheckInPanel = ({
-  detail,
-  dates,
+  rows,
+  activeCheckIns,
   timezone,
   mode,
   blockedReason,
@@ -41,33 +44,27 @@ export const CheckInPanel = ({
   canUndo,
   onCheckIn,
   onUndo,
+  onOtherDates,
 }: CheckInPanelProps) => {
   const connected = isConnected(useSyncStatus());
-
-  const attended = dates.filter((date) =>
-    detail.eventDateIds.includes(date.id),
-  );
-  const rows: readonly EventDateRow[] =
-    attended.length > 0
-      ? attended
-      : [{ id: "", startsAt: "", endsAt: "", name: null }];
 
   return (
     <Section title="Check-in">
       {rows.map((date) => {
-        const activeCheckIn = detail.activeCheckIns.find(
+        const activeCheckIn = activeCheckIns.find(
           (candidate) => candidate.eventDateId === date.id,
         );
         const dateId = date.id === "" ? null : date.id;
-        const label =
-          date.id === ""
-            ? "Event"
-            : (date.name ?? formatEventDate(date.startsAt, timezone));
 
         return (
           <View key={date.id || "event"} style={styles.row}>
             <View style={styles.rowInfo}>
-              <AppText variant="listPrimary">{label}</AppText>
+              <AppText variant="listPrimary">{date.label}</AppText>
+              {date.attends ? null : (
+                <AppText color="mutedText" variant="caption">
+                  Not on this date
+                </AppText>
+              )}
               {activeCheckIn ? (
                 <>
                   <View style={styles.checkedIn}>
@@ -98,7 +95,7 @@ export const CheckInPanel = ({
                 {activeCheckIn
                   ? canUndo && (
                       <Button
-                        accessibilityLabel={`Undo check-in, ${label}`}
+                        accessibilityLabel={`Undo check-in, ${date.label}`}
                         label="Undo"
                         onPress={() => onUndo(dateId)}
                         variant="secondary"
@@ -106,7 +103,7 @@ export const CheckInPanel = ({
                     )
                   : canPerform && (
                       <Button
-                        accessibilityLabel={`Check in, ${label}`}
+                        accessibilityLabel={`Check in, ${date.label}`}
                         label="Check in"
                         onPress={() => onCheckIn(dateId)}
                       />
@@ -124,6 +121,17 @@ export const CheckInPanel = ({
           </AppText>
         </View>
       ) : null}
+
+      {onOtherDates ? (
+        <View style={styles.other}>
+          <Button
+            accessibilityLabel="Check in for another date"
+            label="Check in for another date…"
+            onPress={onOtherDates}
+            variant="ghost"
+          />
+        </View>
+      ) : null}
     </Section>
   );
 };
@@ -134,6 +142,7 @@ const styles = StyleSheet.create({
   action: { alignItems: "flex-end", minWidth: 96 },
   checkedIn: { alignItems: "center", flexDirection: "row", gap: 8 },
   note: { paddingBottom: 12, paddingHorizontal: 16, paddingTop: 4 },
+  other: { alignItems: "flex-start", paddingBottom: 6, paddingHorizontal: 8 },
   row: {
     alignItems: "center",
     flexDirection: "row",

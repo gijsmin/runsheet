@@ -129,6 +129,43 @@ export const attendeeDecisionModel = (args: {
 
 const ROLE_BLOCKED = "Check-in isn’t allowed for your role.";
 
+export type CheckInPanelRow = { id: string; label: string; attends: boolean };
+
+/**
+ * What the check-in section renders. Rows are the attendee's dates PLUS any
+ * date they were checked into anyway — an anyway-check-in must stay visible
+ * (and undoable) even though the attendee isn't on that date's list. The
+ * remainder is offerable through "Check in for another date…". A date-less
+ * event (or an attendee on no dates) collapses to the single "Event" row,
+ * whose check-in rides the null-date sentinel.
+ */
+export const checkInPanelModel = (args: {
+  allDates: readonly { id: string; label: string }[];
+  attendedIds: ReadonlySet<string>;
+  checkedInDateIds: ReadonlySet<string>;
+}): {
+  rows: readonly CheckInPanelRow[];
+  otherDates: readonly { id: string; label: string }[];
+} => {
+  const rows = args.allDates
+    .filter(
+      (date) =>
+        args.attendedIds.has(date.id) || args.checkedInDateIds.has(date.id),
+    )
+    .map((date) => ({ ...date, attends: args.attendedIds.has(date.id) }));
+  const otherDates = args.allDates.filter(
+    (date) =>
+      !args.attendedIds.has(date.id) && !args.checkedInDateIds.has(date.id),
+  );
+  if (rows.length === 0) {
+    return {
+      rows: [{ id: "", label: "Event", attends: true }],
+      otherDates,
+    };
+  }
+  return { rows, otherDates };
+};
+
 /**
  * Who owns the check-in action.
  *

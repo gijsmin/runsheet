@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   attendeeDecisionModel,
   checkInActionBarModel,
+  checkInPanelModel,
   deliveryState,
   deriveLifecycleStage,
   rowMeta,
@@ -48,6 +49,68 @@ describe("attendeeDecisionModel", () => {
       declineMessage:
         "Declining keeps their items untouched. You can approve them again later.",
     });
+  });
+});
+
+describe("checkInPanelModel", () => {
+  const allDates = [
+    { id: "d1", label: "Fri" },
+    { id: "d2", label: "Sat" },
+    { id: "d3", label: "Sun" },
+  ];
+
+  it("keeps an anyway-check-in visible: rows are attended plus checked-in dates", () => {
+    const model = checkInPanelModel({
+      allDates,
+      attendedIds: new Set(["d1"]),
+      checkedInDateIds: new Set(["d2"]),
+    });
+    expect(model.rows).toEqual([
+      { id: "d1", label: "Fri", attends: true },
+      { id: "d2", label: "Sat", attends: false },
+    ]);
+    // d2 is checked in, so only d3 is still offerable.
+    expect(model.otherDates).toEqual([{ id: "d3", label: "Sun" }]);
+  });
+
+  it("collapses a date-less event to the single Event row", () => {
+    expect(
+      checkInPanelModel({
+        allDates: [],
+        attendedIds: new Set(),
+        checkedInDateIds: new Set(),
+      }),
+    ).toEqual({
+      rows: [{ id: "", label: "Event", attends: true }],
+      otherDates: [],
+    });
+  });
+
+  it("keeps the Event fallback for an attendee on no dates, offering every date", () => {
+    const model = checkInPanelModel({
+      allDates,
+      attendedIds: new Set(),
+      checkedInDateIds: new Set(),
+    });
+    expect(model.rows).toEqual([{ id: "", label: "Event", attends: true }]);
+    expect(model.otherDates).toHaveLength(3);
+  });
+
+  it("flips a single-date attendee to per-row actions once an anyway-check-in adds a second row", () => {
+    const model = checkInPanelModel({
+      allDates,
+      attendedIds: new Set(["d1"]),
+      checkedInDateIds: new Set(["d3"]),
+    });
+    expect(
+      checkInActionBarModel({
+        status: "APPROVED",
+        canPerform: true,
+        canUndo: true,
+        dates: model.rows,
+        checkedInDateIds: new Set(["d3"]),
+      }),
+    ).toEqual({ kind: "rows" });
   });
 });
 

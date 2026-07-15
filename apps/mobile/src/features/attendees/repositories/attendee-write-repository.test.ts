@@ -11,6 +11,7 @@ import { makeTestDb } from "@/test/sqlite";
 import {
   checkInLocal,
   createAttendeeLocal,
+  undoCheckInLocal,
   updateAttendeeLocal,
 } from "./attendee-write-repository";
 
@@ -281,5 +282,29 @@ describe("checkInLocal", () => {
     });
     expect(first).toBe("applied");
     expect(second).toBe("already-checked-in");
+  });
+
+  it("checks in anyway on a date the attendee doesn't attend, and undoes it", () => {
+    // The server accepts any same-event date ("Check in anyway"); attendance is
+    // presentation, not a write-path constraint.
+    const db = makeTestDb();
+    seedGuestlist(db);
+    create(db); // attends only d-1
+    expect(
+      checkInLocal(db, {
+        localId: "local-1",
+        eventDateId: "d-other",
+        checkInLocalId: "ci-1",
+        idempotencyKey: "idem-ci-1",
+        checkedInByName: "Me",
+      }),
+    ).toBe("applied");
+    expect(
+      undoCheckInLocal(db, {
+        localId: "local-1",
+        eventDateId: "d-other",
+        idempotencyKey: "idem-undo-1",
+      }),
+    ).toBe("cancelled-unsent");
   });
 });

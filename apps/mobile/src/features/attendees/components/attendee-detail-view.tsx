@@ -28,12 +28,14 @@ import { useCheckInAction } from "../hooks/use-check-in-action";
 import {
   attendeeDecisionModel,
   checkInActionBarModel,
+  checkInPanelModel,
   deliveryState,
 } from "../lib/attendee-presentation";
 import { formatEventDate } from "../lib/format-event-date";
 import { guestlistBarColor } from "../lib/guestlist-color";
 import { AttendeeRemarksSection } from "./attendee-remarks-section";
 import { AttendeeSyncIssuesCard } from "./attendee-sync-issues";
+import { CheckInAnywaySheet } from "./check-in-anyway-sheet";
 import { CheckInPanel } from "./check-in-panel";
 import { CustomFieldValuesSection } from "./custom-field-values-section";
 import { RelatedAttendeesSection } from "./related-attendees-section";
@@ -99,6 +101,7 @@ export const AttendeeDetailView = ({
       : null,
   );
   const [confirmDecline, setConfirmDecline] = useState(false);
+  const [pickingOtherDate, setPickingOtherDate] = useState(false);
 
   if (error) {
     return (
@@ -137,23 +140,29 @@ export const AttendeeDetailView = ({
     theme.colors.mutedText,
   );
 
-  const attendedDates =
-    dates.length > 0
-      ? dates.filter((date) => detail.eventDateIds.includes(date.id))
-      : [];
+  const checkedInDateIds = new Set(
+    detail.activeCheckIns.map((checkIn) => checkIn.eventDateId),
+  );
+  const panel = checkInPanelModel({
+    allDates: dates.map((date) => ({
+      id: date.id,
+      label: date.name ?? formatEventDate(date.startsAt, timezone),
+    })),
+    attendedIds: new Set(detail.eventDateIds),
+    checkedInDateIds,
+  });
   const action = checkInActionBarModel({
     status: detail.status,
     canPerform: permissions.includes("checkin.perform"),
     canUndo: permissions.includes("checkin.undo"),
-    dates: attendedDates.map((date) => ({
-      id: date.id,
-      label: date.name ?? formatEventDate(date.startsAt, timezone),
-    })),
-    checkedInDateIds: new Set(
-      detail.activeCheckIns.map((checkIn) => checkIn.eventDateId),
-    ),
+    dates: panel.rows,
+    checkedInDateIds,
   });
   const toDateId = (dateId: string) => (dateId === "" ? null : dateId);
+  const canCheckInAnyway =
+    permissions.includes("checkin.perform") &&
+    detail.status === "APPROVED" &&
+    panel.otherDates.length > 0;
 
   const canApprove = permissions.includes("attendee.approve");
   const canDecline = permissions.includes("attendee.decline");
@@ -275,10 +284,9 @@ export const AttendeeDetailView = ({
         />
 
         <CheckInPanel
+          activeCheckIns={detail.activeCheckIns}
           canPerform={permissions.includes("checkin.perform")}
           canUndo={permissions.includes("checkin.undo")}
-          dates={dates}
-          detail={detail}
           mode={
             action.kind === "rows"
               ? "rows"
@@ -288,9 +296,13 @@ export const AttendeeDetailView = ({
           }
           onCheckIn={checkInAction.checkIn}
           onUndo={checkInAction.undo}
+          rows={panel.rows}
           timezone={timezone}
           {...(action.kind === "none" && !showApproval
             ? { blockedReason: action.reason }
+            : {})}
+          {...(canCheckInAnyway
+            ? { onOtherDates: () => setPickingOtherDate(true) }
             : {})}
         />
 
@@ -340,6 +352,17 @@ export const AttendeeDetailView = ({
           />
         </Section>
       </Screen>
+
+      <CheckInAnywaySheet
+        attendeeName={detail.name}
+        dates={panel.otherDates}
+        onClose={() => setPickingOtherDate(false)}
+        onConfirm={(eventDateId) => {
+          setPickingOtherDate(false);
+          checkInAction.checkIn(eventDateId);
+        }}
+        visible={pickingOtherDate}
+      />
 
       <Dialog
         actions={[
