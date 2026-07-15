@@ -526,4 +526,30 @@ describeWithTestApp("assign/remove item (resolver)", (getTestApp) => {
       );
     expect(active).toHaveLength(1);
   });
+
+  it("rejects removing an issued copy (issued items are locked, 0035)", async () => {
+    const assigned = await assign({ itemId: fixture.items.open.id });
+    expectNoGraphQLErrors(assigned);
+    const targetId = assigned.data?.assignItem.assignedItems[0]?.id ?? "";
+    await testApp
+      .getDb()
+      .update(assignedItemsTable)
+      .set({ issuedAt: new Date() })
+      .where(eq(assignedItemsTable.id, targetId));
+
+    const removed = await postGraphQL({
+      app: testApp.app,
+      query: REMOVE,
+      variables: { assignedItemId: targetId },
+      headers: fixture.owner.auth,
+    });
+    expectGraphQLErrorCode(removed, "ASSIGNED_ITEM_INVALID_TRANSITION");
+
+    const rows = await testApp
+      .getDb()
+      .select()
+      .from(assignedItemsTable)
+      .where(eq(assignedItemsTable.id, targetId));
+    expect(rows[0]?.deletedAt).toBeNull();
+  });
 });

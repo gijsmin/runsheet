@@ -1541,6 +1541,7 @@ export type MutationResetPasswordArgs = {
 
 export type MutationRestoreAssignedItemsArgs = {
   assignedItemIds: Array<Scalars['ID']['input']>;
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -1596,6 +1597,7 @@ export type MutationRestoreWorkspaceArgs = {
 
 export type MutationRevokeAssignedItemsArgs = {
   assignedItemIds: Array<Scalars['ID']['input']>;
+  clientOperationId?: InputMaybe<Scalars['String']['input']>;
 };
 
 

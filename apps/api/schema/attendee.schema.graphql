@@ -436,8 +436,8 @@ extend type Mutation {
   removeAssignedItem(assignedItemId: ID!): Attendee!
   approveAssignedItems(assignedItemIds: [ID!]!, clientOperationId: String): Attendee!
   declineAssignedItems(assignedItemIds: [ID!]!, clientOperationId: String): Attendee!
-  revokeAssignedItems(assignedItemIds: [ID!]!): Attendee!
-  restoreAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  revokeAssignedItems(assignedItemIds: [ID!]!, clientOperationId: String): Attendee!
+  restoreAssignedItems(assignedItemIds: [ID!]!, clientOperationId: String): Attendee!
   checkInAttendee(attendeeId: ID!, input: CheckInAttendeeInput!): Attendee!
   """
   Undoes the attendee's active check-in for the given event date (omit for the

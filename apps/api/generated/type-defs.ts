@@ -1104,7 +1104,7 @@ type Mutation {
   requestEmailVerification: SuccessResponse!
   requestPasswordReset(input: RequestPasswordResetInput!): SuccessResponse!
   resetPassword(input: ResetPasswordInput!): SuccessResponse!
-  restoreAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  restoreAssignedItems(assignedItemIds: [ID!]!, clientOperationId: String): Attendee!
   restoreAttendee(attendeeId: ID!): Attendee!
   restoreCustomField(customFieldId: ID!): CustomField!
   restoreEvent(eventId: ID!): Event!
@@ -1116,7 +1116,7 @@ type Mutation {
   restoreTemplate(templateId: ID!): Template!
   restoreWorkspace(workspaceId: ID!): RestoreWorkspacePayload!
   revokeAllOtherSessions: RevokeAllOtherSessionsPayload!
-  revokeAssignedItems(assignedItemIds: [ID!]!): Attendee!
+  revokeAssignedItems(assignedItemIds: [ID!]!, clientOperationId: String): Attendee!
   revokeEventMembership(eventMembershipId: ID!): ID!
   revokeSession(sessionId: ID!): RevokeSessionPayload!
   revokeWorkspaceInvitation(invitationId: ID!): WorkspaceInvitation!

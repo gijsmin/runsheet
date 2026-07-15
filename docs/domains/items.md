@@ -920,9 +920,11 @@ Revoked items should not be issued or downloaded.
 Reviewing a pending request and changing an already-approved quantity are the
 two per-cell operations on an attendee's allocation matrix, where a cell is one
 item for one event date (or the not-date-specific "event" column). Each is
-applied server-side as a single atomic operation over that cell's unit records,
-so a partial result is never left behind and the server — not the client —
-decides which records change.
+composed by the client from the batch status/assign mutations; every mutation
+in the composition is individually atomic, receipt-backed (`clientOperationId`),
+and row-locked server-side, so a replay or race never double-applies a step.
+The client selects which unit records each step targets; the server enforces
+the state machine and the issued-copy locks below on every step.
 
 Reviewing a pending request (partial grant): approve the first N pending unit
 records (creation order) and decline the remainder, fully resolving the request

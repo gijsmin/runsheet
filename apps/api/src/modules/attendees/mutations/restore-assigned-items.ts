@@ -11,9 +11,10 @@ import { applyAssignedItemsStatus } from "../helpers/assigned-item-status";
  */
 export const restoreAssignedItemsResolver: NonNullable<
   MutationResolvers["restoreAssignedItems"]
-> = (_parent, { assignedItemIds }, ctx) =>
+> = (_parent, { assignedItemIds, clientOperationId }, ctx) =>
   applyAssignedItemsStatus(ctx, {
     assignedItemIds,
+    clientOperationId,
     status: "pending",
     record: recordAssignedItemRestored,
   });

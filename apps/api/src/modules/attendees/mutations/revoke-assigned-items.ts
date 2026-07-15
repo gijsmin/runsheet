@@ -11,9 +11,10 @@ import { applyAssignedItemsStatus } from "../helpers/assigned-item-status";
  */
 export const revokeAssignedItemsResolver: NonNullable<
   MutationResolvers["revokeAssignedItems"]
-> = (_parent, { assignedItemIds }, ctx) =>
+> = (_parent, { assignedItemIds, clientOperationId }, ctx) =>
   applyAssignedItemsStatus(ctx, {
     assignedItemIds,
+    clientOperationId,
     status: "revoked",
     record: recordAssignedItemRevoked,
   });

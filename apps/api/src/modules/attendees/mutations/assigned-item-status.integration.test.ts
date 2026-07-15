@@ -51,15 +51,21 @@ const STATUS_MUTATIONS = {
     }
   `,
   revoke: /* GraphQL */ `
-    mutation Revoke($ids: [ID!]!) {
-      revokeAssignedItems(assignedItemIds: $ids) {
+    mutation Revoke($ids: [ID!]!, $clientOperationId: String) {
+      revokeAssignedItems(
+        assignedItemIds: $ids
+        clientOperationId: $clientOperationId
+      ) {
         id assignedItems { id status }
       }
     }
   `,
   restore: /* GraphQL */ `
-    mutation Restore($ids: [ID!]!) {
-      restoreAssignedItems(assignedItemIds: $ids) {
+    mutation Restore($ids: [ID!]!, $clientOperationId: String) {
+      restoreAssignedItems(
+        assignedItemIds: $ids
+        clientOperationId: $clientOperationId
+      ) {
         id assignedItems { id status }
       }
     }
@@ -316,6 +322,40 @@ describeWithTestApp(
       );
       expect(await statusOf(pending.id)).toBe("revoked");
       expect(await activityByType("assigned_item.approved")).toHaveLength(1);
+    });
+
+    it("replays a revoke exactly once after a later reactivation", async () => {
+      const approved = await seedRow("approved");
+      const operationId = "9d1c2b52-6a54-4f9e-8f9f-2f4f7a3b1c00";
+      expectNoGraphQLErrors(
+        await mutate("revoke", [approved.id], fixture.owner.auth, operationId),
+      );
+      expectNoGraphQLErrors(await mutate("approve", [approved.id]));
+      expect(await statusOf(approved.id)).toBe("approved");
+
+      // A lost-response retry of the original revoke must not undo the
+      // later approval.
+      expectNoGraphQLErrors(
+        await mutate("revoke", [approved.id], fixture.owner.auth, operationId),
+      );
+      expect(await statusOf(approved.id)).toBe("approved");
+      expect(await activityByType("assigned_item.revoked")).toHaveLength(1);
+    });
+
+    it("replays a restore exactly once after a later approval", async () => {
+      const revoked = await seedRow("revoked");
+      const operationId = "b7e6d1a0-3c2f-4d8e-9a1b-5c6d7e8f9a01";
+      expectNoGraphQLErrors(
+        await mutate("restore", [revoked.id], fixture.owner.auth, operationId),
+      );
+      expectNoGraphQLErrors(await mutate("approve", [revoked.id]));
+      expect(await statusOf(revoked.id)).toBe("approved");
+
+      expectNoGraphQLErrors(
+        await mutate("restore", [revoked.id], fixture.owner.auth, operationId),
+      );
+      expect(await statusOf(revoked.id)).toBe("approved");
+      expect(await activityByType("assigned_item.restored")).toHaveLength(1);
     });
 
     it("rejects an illegal approved -> declined transition (approved may only be revoked)", async () => {
