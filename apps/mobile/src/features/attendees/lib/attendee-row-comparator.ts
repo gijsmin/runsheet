@@ -22,5 +22,8 @@ export const attendeeListRowPropsEqual = (
   previous.row.guestlistColor === next.row.guestlistColor &&
   previous.row.status === next.row.status &&
   previous.row.checkedIn === next.row.checkedIn &&
+  previous.row.remarkCount === next.row.remarkCount &&
+  previous.row.assignedCount === next.row.assignedCount &&
+  previous.row.issuedCount === next.row.issuedCount &&
   previous.row.syncStatus === next.row.syncStatus &&
   previous.row.deletedRemotely === next.row.deletedRemotely;

@@ -11,6 +11,9 @@ const row: AttendeeListRowModel = {
   guestlistColor: null,
   status: "APPROVED",
   checkedIn: false,
+  remarkCount: 0,
+  assignedCount: 0,
+  issuedCount: 0,
   syncStatus: "synced",
   deletedRemotely: false,
 };
@@ -29,6 +32,12 @@ describe("attendeeListRowPropsEqual", () => {
       attendeeListRowPropsEqual(
         { row, connected, onPress },
         { row: { ...row, checkedIn: true }, connected, onPress },
+      ),
+    ).toBe(false);
+    expect(
+      attendeeListRowPropsEqual(
+        { row, connected, onPress },
+        { row: { ...row, issuedCount: 1 }, connected, onPress },
       ),
     ).toBe(false);
   });

@@ -123,6 +123,10 @@ export type AttendeeListRowModel = {
   guestlistColor: string | null;
   status: AttendeeStatusValue;
   checkedIn: boolean;
+  /** Queue indicators; 0 when the viewer's pull carries no such rows. */
+  remarkCount: number;
+  assignedCount: number;
+  issuedCount: number;
   syncStatus: "synced" | "pending" | "conflict" | "failed";
   deletedRemotely: boolean;
 };

@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
+import { plural } from "@/copy/plural";
 import { DELIVERY_COPY } from "@/copy/sync-copy";
 import { useTheme } from "@/theme/theme-provider";
 import { DeliveryStatus } from "@/ui/delivery-status";
@@ -34,6 +35,12 @@ export const AttendeeListRowItem = memo(
           ? "declined"
           : null,
       row.checkedIn ? "checked in" : null,
+      row.assignedCount > 0
+        ? `${row.issuedCount} of ${row.assignedCount} items issued`
+        : null,
+      row.remarkCount > 0
+        ? `${row.remarkCount} ${plural(row.remarkCount, "remark", "remarks")}`
+        : null,
       delivery === "healthy"
         ? null
         : DELIVERY_COPY[delivery].accessibilityLabel,
@@ -76,6 +83,18 @@ export const AttendeeListRowItem = memo(
           </AppText>
         </View>
         <View style={styles.trailing}>
+          {row.assignedCount > 0 ? (
+            <AppText color="secondaryText" variant="caption">
+              {`${row.issuedCount}/${row.assignedCount}`}
+            </AppText>
+          ) : null}
+          {row.remarkCount > 0 ? (
+            <Icon
+              color={theme.colors.mutedText}
+              name="chatbox-outline"
+              size="sm"
+            />
+          ) : null}
           {row.checkedIn ? (
             <Icon
               color={theme.colors.success}

@@ -3,6 +3,7 @@ import type { AppDb } from "@/db/client";
 import {
   assignedItems,
   attendeeCustomFieldValues,
+  attendeeRemarks,
   attendees,
   checkIns,
   guestlists,
@@ -46,6 +47,11 @@ export const listAttendees = (
       syncStatus: attendees.syncStatus,
       deletedRemotely: attendees.deletedRemotely,
       checkedIn: sql<number>`EXISTS (SELECT 1 FROM ${checkIns} WHERE ${checkIns.attendeeId} = ${attendees.id})`,
+      // Row aggregates for the queue indicators. Naturally 0 for viewers whose
+      // pull carries no item or remark rows — permission-gated at the source.
+      remarkCount: sql<number>`(SELECT COUNT(*) FROM ${attendeeRemarks} WHERE ${attendeeRemarks.attendeeId} = ${attendees.id})`,
+      assignedCount: sql<number>`(SELECT COUNT(*) FROM ${assignedItems} WHERE ${assignedItems.attendeeId} = ${attendees.id} AND ${assignedItems.status} IN ('PENDING', 'APPROVED') AND ${assignedItems.deletedLocally} = 0)`,
+      issuedCount: sql<number>`(SELECT COUNT(*) FROM ${assignedItems} WHERE ${assignedItems.attendeeId} = ${attendees.id} AND ${assignedItems.status} = 'APPROVED' AND ${assignedItems.issuedAt} IS NOT NULL AND ${assignedItems.deletedLocally} = 0)`,
     })
     .from(attendees)
     .leftJoin(guestlists, eq(guestlists.id, attendees.guestlistId))
@@ -62,6 +68,9 @@ export const listAttendees = (
     guestlistColor: row.guestlistColor,
     status: row.status as AttendeeStatusValue,
     checkedIn: row.checkedIn === 1,
+    remarkCount: row.remarkCount,
+    assignedCount: row.assignedCount,
+    issuedCount: row.issuedCount,
     syncStatus: row.syncStatus as AttendeeListRowModel["syncStatus"],
     deletedRemotely: row.deletedRemotely === 1,
   }));
