@@ -215,8 +215,8 @@ export const planQuantityChange = (
 export const itemGroupSummary = (group: ItemGroup): string => {
   if (group.awaitingApproval > 0 && group.approved === 0) {
     return group.assigned === 1
-      ? "Waiting for approval"
-      : `${group.awaitingApproval} waiting for approval`;
+      ? "Awaiting approval"
+      : `${group.awaitingApproval} awaiting approval`;
   }
   if (group.approved === 0) return "Not approved";
 
@@ -228,9 +228,20 @@ export const itemGroupSummary = (group: ItemGroup): string => {
   }
   if (group.awaitingApproval > 0) {
     const n = group.awaitingApproval;
-    parts.push(`${n} more ${plural(n, "waiting", "waiting")} for approval`);
+    parts.push(`${n} more ${plural(n, "awaiting", "awaiting")} approval`);
   }
   return parts.join(" · ");
+};
+
+/** Colour tone the summary line carries — the state, never decoration. */
+export const itemGroupSummaryTone = (
+  group: ItemGroup,
+): "success" | "pendingApproval" | "neutral" => {
+  if (group.awaitingApproval > 0 && group.approved === 0) {
+    return "pendingApproval";
+  }
+  if (group.approved > 0 && group.issued === group.approved) return "success";
+  return "neutral";
 };
 
 /** Spoken form: counts read as words in context, and colour is never the signal. */

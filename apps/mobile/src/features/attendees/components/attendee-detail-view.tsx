@@ -1,9 +1,10 @@
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { featureFlags } from "@/config/feature-flags";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
+import { useSelectedEventDate } from "@/features/events/hooks/use-selected-event-date";
 import { useEventPermissions } from "@/features/events/hooks/use-event-permissions";
 import { AttendeeItemsSection } from "@/features/items/components/attendee-items-section";
 import { usePendingUnitCount } from "@/features/items/hooks/use-attendee-items";
@@ -12,13 +13,13 @@ import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provi
 import { userMessage } from "@/lib/app-error";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
-import { ActionBar } from "@/ui/action-bar";
 import { Button } from "@/ui/button";
 import { DeliveryStatus } from "@/ui/delivery-status";
 import { Dialog } from "@/ui/dialog";
-import { IconButton } from "@/ui/icon-button";
-import { ListRow } from "@/ui/list-row";
+import { LabelValueRow } from "@/ui/label-value-row";
+import { MotionPressable } from "@/ui/motion";
 import { Screen } from "@/ui/screen";
+import { ScreenHeader } from "@/ui/screen-header";
 import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
 import { AppText } from "@/ui/text";
@@ -27,22 +28,22 @@ import { useAttendeeStatusAction } from "../hooks/use-attendee-status-action";
 import { useCheckInAction } from "../hooks/use-check-in-action";
 import {
   attendeeDecisionModel,
-  checkInActionBarModel,
   checkInPanelModel,
+  checkInPanelState,
   deliveryState,
 } from "../lib/attendee-presentation";
 import { formatEventDate } from "../lib/format-event-date";
-import { guestlistBarColor } from "../lib/guestlist-color";
 import { AttendeeRemarksSection } from "./attendee-remarks-section";
 import { AttendeeSyncIssuesCard } from "./attendee-sync-issues";
 import { CheckInAnywaySheet } from "./check-in-anyway-sheet";
 import { CheckInPanel } from "./check-in-panel";
 import { CustomFieldValuesSection } from "./custom-field-values-section";
+import { GuestlistMarker } from "./guestlist-marker";
 import { RelatedAttendeesSection } from "./related-attendees-section";
 
 type AttendeeDetailViewProps = {
   localId: string;
-  /** Rendered inside a split-view pane — skips the stack header. */
+  /** Rendered inside a split-view pane — skips the in-content header. */
   embedded?: boolean;
 };
 
@@ -56,6 +57,7 @@ export const AttendeeDetailView = ({
   const { state } = useAuth();
   const { workspace } = useActiveWorkspace();
   const { events, activeEvent } = useActiveEvent();
+  const selectedDate = useSelectedEventDate(activeEvent);
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
   const activeScope =
     accountId && workspace && activeEvent
@@ -103,18 +105,39 @@ export const AttendeeDetailView = ({
   const [confirmDecline, setConfirmDecline] = useState(false);
   const [pickingOtherDate, setPickingOtherDate] = useState(false);
 
+  const header = embedded ? null : (
+    <ScreenHeader
+      leading={{
+        backIcon: true,
+        label: "Attendees",
+        onPress: () => router.back(),
+      }}
+      {...(detail && permissions.includes("attendee.update")
+        ? {
+            trailing: {
+              label: "Edit",
+              onPress: () => router.push(`/attendees/${localId}/edit`),
+            },
+          }
+        : {})}
+    />
+  );
+
   if (error) {
     return (
-      <Screen>
+      <Screen edges={["top", "left", "right"]}>
+        {header}
         <AppText color="destructive">{userMessage(error)}</AppText>
       </Screen>
     );
   }
-  if (detail === undefined) return <Screen>{null}</Screen>;
+  if (detail === undefined) {
+    return <Screen edges={["top", "left", "right"]}>{header}</Screen>;
+  }
   if (detail === null) {
     return (
-      <Screen>
-        {!embedded ? <Stack.Screen options={{ title: "Attendee" }} /> : null}
+      <Screen edges={["top", "left", "right"]}>
+        {header}
         <View style={styles.missing}>
           <AppText variant="bodyEmphasis">Attendee not found</AppText>
           <AppText color="secondaryText" style={styles.missingDetail}>
@@ -125,7 +148,6 @@ export const AttendeeDetailView = ({
     );
   }
 
-  const canEdit = permissions.includes("attendee.update");
   const delivery = deliveryState({
     syncStatus: detail.syncStatus,
     deletedRemotely: detail.deletedRemotely,
@@ -133,12 +155,6 @@ export const AttendeeDetailView = ({
   });
   const timezone =
     events.find((event) => event.id === detail.eventId)?.timezone ?? "UTC";
-  const markerColor = guestlistBarColor(
-    detail.guestlist.id,
-    detail.guestlist.color,
-    theme.scheme,
-    theme.colors.mutedText,
-  );
 
   const checkedInDateIds = new Set(
     detail.activeCheckIns.map((checkIn) => checkIn.eventDateId),
@@ -147,18 +163,16 @@ export const AttendeeDetailView = ({
     allDates: dates.map((date) => ({
       id: date.id,
       label: date.name ?? formatEventDate(date.startsAt, timezone),
+      day: date.startsAt,
     })),
     attendedIds: new Set(detail.eventDateIds),
     checkedInDateIds,
   });
-  const action = checkInActionBarModel({
+  const panelState = checkInPanelState({
     status: detail.status,
     canPerform: permissions.includes("checkin.perform"),
     canUndo: permissions.includes("checkin.undo"),
-    dates: panel.rows,
-    checkedInDateIds,
   });
-  const toDateId = (dateId: string) => (dateId === "" ? null : dateId);
   const canCheckInAnyway =
     permissions.includes("checkin.perform") &&
     detail.status === "APPROVED" &&
@@ -180,77 +194,20 @@ export const AttendeeDetailView = ({
     eventId: detail.eventId,
   };
 
-  // Exactly one surface owns the check-in action. A multi-date attendee has no
-  // sticky bar at all — its dates own their own rows — so the footer is free for
-  // the approval decision, which is what actually unblocks check-in.
-  const renderFooter = () => {
-    if (showApproval) {
-      return (
-        <ActionBar note={decision.note}>
-          {canApprove ? (
-            <Button
-              label="Approve"
-              onPress={() =>
-                statusAction("approve", { includeItems: decision.includeItems })
-              }
-            />
-          ) : null}
-          {canDecline ? (
-            <Button
-              label="Decline"
-              onPress={() => setConfirmDecline(true)}
-              variant="destructive"
-            />
-          ) : null}
-        </ActionBar>
-      );
-    }
-    if (action.kind !== "checkIn" && action.kind !== "undo") return null;
-    return (
-      <ActionBar>
-        <Button
-          label={action.label}
-          onPress={() =>
-            action.kind === "undo"
-              ? checkInAction.undo(toDateId(action.dateId))
-              : checkInAction.checkIn(toDateId(action.dateId))
-          }
-          variant={action.kind === "undo" ? "secondary" : "primary"}
-        />
-      </ActionBar>
-    );
-  };
-
   return (
     <>
-      {!embedded ? (
-        <Stack.Screen
-          options={{
-            title: detail.displayId ?? "Attendee",
-            ...(canEdit
-              ? {
-                  headerRight: () => (
-                    <IconButton
-                      accessibilityLabel="Edit attendee"
-                      icon="create-outline"
-                      onPress={() =>
-                        router.push(`/attendees/${detail.localId}/edit`)
-                      }
-                    />
-                  ),
-                }
-              : {}),
-          }}
-        />
-      ) : null}
-      <Screen footer={renderFooter()} scroll>
+      <Screen edges={["top", "left", "right"]} scroll>
+        {header}
         <View style={styles.header}>
-          <AppText accessibilityRole="header" variant="screenTitle">
+          <AppText accessibilityRole="header" variant="largeTitle">
             {detail.name}
           </AppText>
           <View style={styles.identityMeta}>
-            <View style={[styles.dot, { backgroundColor: markerColor }]} />
-            <AppText color="secondaryText" variant="secondaryBody">
+            <GuestlistMarker
+              color={detail.guestlist.color}
+              guestlistId={detail.guestlist.id}
+            />
+            <AppText color="secondaryText" variant="body">
               {[detail.displayId ?? "Saving…", detail.guestlist.name]
                 .filter(Boolean)
                 .join(" · ")}
@@ -263,17 +220,20 @@ export const AttendeeDetailView = ({
                   ? "success"
                   : detail.status === "DECLINED"
                     ? "destructive"
-                    : "neutral"
+                    : "pendingApproval"
               }
               label={
                 detail.status === "PENDING"
-                  ? "Awaiting approval"
+                  ? "Pending approval"
                   : detail.status === "DECLINED"
                     ? "Declined"
                     : "Approved"
               }
+              textOnly
             />
-            <DeliveryStatus showLabel state={delivery} />
+            {delivery === "healthy" ? null : (
+              <DeliveryStatus showLabel state={delivery} />
+            )}
           </View>
         </View>
 
@@ -283,23 +243,82 @@ export const AttendeeDetailView = ({
           syncScope={syncScope}
         />
 
+        {showApproval ? (
+          <View
+            style={[
+              styles.reviewBanner,
+              { backgroundColor: theme.colors.pendingApprovalSubtle },
+            ]}
+          >
+            <AppText variant="bodyEmphasis">Needs review</AppText>
+            <AppText
+              style={[
+                styles.reviewBody,
+                { color: theme.colors.pendingApproval },
+              ]}
+              variant="secondaryBody"
+            >
+              Approve or decline before check-in.
+            </AppText>
+            {pendingItemCount > 0 ? (
+              <AppText
+                color="secondaryText"
+                style={styles.reviewNote}
+                variant="caption"
+              >
+                {decision.note}
+              </AppText>
+            ) : null}
+            <View style={styles.reviewActions}>
+              {canApprove ? (
+                <Button
+                  label="Approve"
+                  onPress={() =>
+                    statusAction("approve", {
+                      includeItems: decision.includeItems,
+                    })
+                  }
+                  size="sm"
+                />
+              ) : null}
+              {canDecline ? (
+                <MotionPressable
+                  accessibilityLabel="Decline attendee"
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => setConfirmDecline(true)}
+                  style={styles.declineAction}
+                >
+                  <AppText
+                    style={{ color: theme.colors.pendingApproval }}
+                    variant="button"
+                  >
+                    Decline
+                  </AppText>
+                </MotionPressable>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+
         <CheckInPanel
           activeCheckIns={detail.activeCheckIns}
           canPerform={permissions.includes("checkin.perform")}
           canUndo={permissions.includes("checkin.undo")}
-          mode={
-            action.kind === "rows"
-              ? "rows"
-              : action.kind === "none"
-                ? "blocked"
-                : "sticky"
-          }
           onCheckIn={checkInAction.checkIn}
           onUndo={checkInAction.undo}
           rows={panel.rows}
+          selectedDateId={selectedDate.selectedDateId}
+          state={
+            panelState.kind === "actionable"
+              ? "actionable"
+              : panelState.kind === "awaitingApproval"
+                ? "awaitingApproval"
+                : "blocked"
+          }
           timezone={timezone}
-          {...(action.kind === "none" && !showApproval
-            ? { blockedReason: action.reason }
+          {...(panelState.kind === "blocked"
+            ? { blockedReason: panelState.reason }
             : {})}
           {...(canCheckInAnyway
             ? { onOtherDates: () => setPickingOtherDate(true) }
@@ -341,9 +360,10 @@ export const AttendeeDetailView = ({
         />
 
         <Section title="Contact">
-          <ListRow
-            subtitle={detail.email ?? "No email"}
-            title="Email"
+          <LabelValueRow
+            label="Email"
+            value={detail.email ?? "No email"}
+            valueColor={detail.email ? "accentText" : "mutedText"}
             {...(detail.email
               ? {
                   onPress: () => {
@@ -392,20 +412,38 @@ export const AttendeeDetailView = ({
 };
 
 const styles = StyleSheet.create({
-  dot: { borderRadius: 4, height: 8, width: 8 },
-  header: { marginBottom: 20, marginTop: 8 },
+  declineAction: {
+    justifyContent: "center",
+    minHeight: 36,
+    paddingHorizontal: 8,
+  },
+  header: { marginBottom: 24, marginTop: 12 },
   headerStatus: {
+    alignItems: "center",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 16,
-    marginTop: 8,
+    marginTop: 6,
   },
   identityMeta: {
     alignItems: "center",
     flexDirection: "row",
     gap: 8,
-    marginTop: 4,
+    marginTop: 6,
   },
   missing: { alignItems: "center", paddingTop: 80 },
   missingDetail: { marginTop: 4 },
+  reviewBanner: {
+    borderRadius: 12,
+    marginBottom: 24,
+    padding: 16,
+  },
+  reviewActions: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 20,
+    marginTop: 14,
+  },
+  reviewBody: { marginTop: 4 },
+  reviewNote: { marginTop: 6 },
 });

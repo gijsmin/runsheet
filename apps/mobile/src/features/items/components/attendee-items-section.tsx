@@ -15,9 +15,9 @@ import {
   type ItemGroup,
   itemGroupAccessibilityLabel,
   itemGroupSummary,
+  itemGroupSummaryTone,
 } from "../lib/item-grouping";
 import { AddItemSheet } from "./add-item-sheet";
-import { ItemMarker } from "./item-marker";
 import { ItemQuantitySheet } from "./item-quantity-sheet";
 
 type AttendeeItemsSectionProps = {
@@ -91,7 +91,7 @@ export const AttendeeItemsSection = ({
   return (
     <>
       <Section
-        title="Items"
+        title="Assigned items"
         {...(canAssign && catalog.length > 0
           ? {
               action: (
@@ -99,6 +99,7 @@ export const AttendeeItemsSection = ({
                   accessibilityLabel="Add an item"
                   label="Add"
                   onPress={() => setAdding(true)}
+                  size="sm"
                   variant="ghost"
                 />
               ),
@@ -248,9 +249,18 @@ const ItemRow = ({
   onIssuedChange,
 }: ItemRowProps) => {
   const summary = itemGroupSummary(group);
+  const tone = itemGroupSummaryTone(group);
+  const summaryColor =
+    tone === "success"
+      ? theme.colors.success
+      : tone === "pendingApproval"
+        ? theme.colors.pendingApproval
+        : theme.colors.secondaryText;
   // Only a unit the server knows about can be issued, so the ceiling is what is
   // approved AND acknowledged — not the optimistic count on screen.
   const issueCeiling = group.issued + group.issuableIds.length;
+  const awaitingOnly =
+    group.pendingIds.length > 0 && issueCeiling === 0 && !canApprove;
 
   return (
     <View
@@ -271,13 +281,12 @@ const ItemRow = ({
           onPress={onEdit}
           style={styles.identity}
         >
-          <ItemMarker color={group.itemColor} />
           <View style={styles.body}>
             <AppText numberOfLines={1} variant="listPrimary">
               {group.itemName}
             </AppText>
             <View style={styles.meta}>
-              <AppText color="secondaryText" variant="caption">
+              <AppText style={{ color: summaryColor }} variant="listSecondary">
                 {summary}
               </AppText>
               {group.unsyncedCount > 0 && !connected ? (
@@ -285,7 +294,7 @@ const ItemRow = ({
               ) : null}
             </View>
             {dateLabel ? (
-              <AppText color="mutedText" variant="caption">
+              <AppText color="secondaryText" variant="listSecondary">
                 {dateLabel}
               </AppText>
             ) : null}
@@ -302,7 +311,8 @@ const ItemRow = ({
               }
               label={group.issued === 1 ? "Undo" : "Issue"}
               onPress={() => onIssuedChange(group.issued === 1 ? 0 : 1)}
-              variant={group.issued === 1 ? "secondary" : "primary"}
+              size="sm"
+              variant={group.issued === 1 ? "ghost" : "secondary"}
             />
           ) : (
             <Stepper
@@ -314,6 +324,10 @@ const ItemRow = ({
               value={group.issued}
             />
           )
+        ) : awaitingOnly ? (
+          <AppText color="mutedText" variant="secondaryBody">
+            Not yet issuable
+          </AppText>
         ) : null}
       </View>
 
@@ -330,12 +344,14 @@ const ItemRow = ({
                   : "Approve & issue"
               }
               onPress={onApproveAndIssue}
+              size="sm"
             />
           ) : (
             <Button
               accessibilityLabel={`Approve ${group.itemName}`}
               label="Approve"
               onPress={onApprove}
+              size="sm"
               variant="secondary"
             />
           )}
@@ -343,7 +359,8 @@ const ItemRow = ({
             accessibilityLabel={`Decline ${group.itemName}`}
             label="Decline"
             onPress={onDecline}
-            variant="ghost"
+            size="sm"
+            variant="ghostDestructive"
           />
         </View>
       ) : null}
@@ -354,8 +371,8 @@ const ItemRow = ({
 const styles = StyleSheet.create({
   approval: { flexDirection: "row", gap: 8, justifyContent: "flex-end" },
   body: { flex: 1 },
-  bulk: { paddingHorizontal: 16, paddingVertical: 10 },
-  empty: { paddingHorizontal: 16, paddingVertical: 14 },
+  bulk: { paddingVertical: 10 },
+  empty: { paddingVertical: 14 },
   identity: {
     alignItems: "center",
     flex: 1,
@@ -369,5 +386,5 @@ const styles = StyleSheet.create({
     minHeight: 56,
   },
   meta: { alignItems: "center", flexDirection: "row", gap: 8, marginTop: 2 },
-  row: { gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
+  row: { gap: 8, paddingVertical: 8 },
 });

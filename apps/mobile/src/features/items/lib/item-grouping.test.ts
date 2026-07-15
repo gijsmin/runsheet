@@ -3,6 +3,7 @@ import type { AssignedUnit } from "../item.types";
 import {
   groupAssignedUnits,
   itemGroupSummary,
+  itemGroupSummaryTone,
   planQuantityChange,
   quantityFloor,
 } from "./item-grouping";
@@ -140,8 +141,20 @@ describe("itemGroupSummary", () => {
       ),
     ).toBe("2 of 3 issued");
     expect(itemGroupSummary(only([unit({ status: "PENDING" })]))).toBe(
-      "Waiting for approval",
+      "Awaiting approval",
     );
+  });
+
+  it("carries the state as a colour tone", () => {
+    expect(itemGroupSummaryTone(only([unit({ status: "PENDING" })]))).toBe(
+      "pendingApproval",
+    );
+    expect(
+      itemGroupSummaryTone(
+        only([unit({ issuedAt: "2026-07-01T12:00:00.000Z" })]),
+      ),
+    ).toBe("success");
+    expect(itemGroupSummaryTone(only([unit()]))).toBe("neutral");
   });
 });
 

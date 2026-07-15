@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   attendeeDecisionModel,
-  checkInActionBarModel,
+  checkInPanelState,
   checkInPanelModel,
   deliveryState,
   deriveLifecycleStage,
@@ -98,130 +98,50 @@ describe("checkInPanelModel", () => {
     expect(model.otherDates).toHaveLength(3);
   });
 
-  it("flips a single-date attendee to per-row actions once an anyway-check-in adds a second row", () => {
+  it("keeps an anyway-check-in visible as its own row", () => {
     const model = checkInPanelModel({
       allDates,
       attendedIds: new Set(["d1"]),
       checkedInDateIds: new Set(["d3"]),
     });
-    expect(
-      checkInActionBarModel({
-        status: "APPROVED",
-        canPerform: true,
-        canUndo: true,
-        dates: model.rows,
-        checkedInDateIds: new Set(["d3"]),
-      }),
-    ).toEqual({ kind: "rows" });
+    expect(model.rows.map((row) => row.id)).toEqual(["d1", "d3"]);
+    expect(model.rows[1]?.attends).toBe(false);
   });
 });
 
-describe("checkInActionBarModel", () => {
-  const dates = [
-    { id: "d1", label: "Fri" },
-    { id: "d2", label: "Sat" },
-  ];
-
-  it("blocks pending/declined with a reason", () => {
+describe("checkInPanelState", () => {
+  it("blocks pending and declined attendees with the right treatment", () => {
     expect(
-      checkInActionBarModel({
-        status: "PENDING",
-        canPerform: true,
-        canUndo: true,
-        dates,
-        checkedInDateIds: new Set(),
-      }),
-    ).toEqual({ kind: "none", reason: expect.stringContaining("approved") });
+      checkInPanelState({ status: "PENDING", canPerform: true, canUndo: true }),
+    ).toEqual({ kind: "awaitingApproval" });
     expect(
-      checkInActionBarModel({
+      checkInPanelState({
         status: "DECLINED",
         canPerform: true,
         canUndo: true,
-        dates,
-        checkedInDateIds: new Set(),
-      }).kind,
-    ).toBe("none");
-  });
-
-  it("hands a multi-date attendee to its rows, whatever is already checked in", () => {
-    // A sticky bar would have to pick one of the dates, and the operator can't
-    // tell which — so there is no sticky bar at all.
-    for (const checkedIn of [[], ["d1"], ["d1", "d2"]]) {
-      expect(
-        checkInActionBarModel({
-          status: "APPROVED",
-          canPerform: true,
-          canUndo: true,
-          dates,
-          checkedInDateIds: new Set(checkedIn),
-        }),
-      ).toEqual({ kind: "rows" });
-    }
-  });
-
-  it("gives a single date one sticky action", () => {
-    expect(
-      checkInActionBarModel({
-        status: "APPROVED",
-        canPerform: true,
-        canUndo: true,
-        dates: [{ id: "d1", label: "Fri" }],
-        checkedInDateIds: new Set(),
       }),
-    ).toEqual({ kind: "checkIn", dateId: "d1", label: "Check in" });
-    expect(
-      checkInActionBarModel({
-        status: "APPROVED",
-        canPerform: true,
-        canUndo: true,
-        dates: [{ id: "d1", label: "Fri" }],
-        checkedInDateIds: new Set(["d1"]),
-      }),
-    ).toEqual({ kind: "undo", dateId: "d1", label: "Undo check-in" });
+    ).toEqual({ kind: "blocked", reason: expect.stringContaining("declined") });
   });
 
   it("states a reason instead of offering an action the role can't take", () => {
     expect(
-      checkInActionBarModel({
+      checkInPanelState({
         status: "APPROVED",
         canPerform: false,
         canUndo: false,
-        dates,
-        checkedInDateIds: new Set(),
       }),
-    ).toEqual({ kind: "none", reason: expect.stringContaining("role") });
-    // Undo-only: the rows still own it, so an undo is reachable.
+    ).toEqual({ kind: "blocked", reason: expect.stringContaining("role") });
+    // Undo-only roles still get actionable rows — an undo is reachable.
     expect(
-      checkInActionBarModel({
+      checkInPanelState({
         status: "APPROVED",
         canPerform: false,
         canUndo: true,
-        dates,
-        checkedInDateIds: new Set(["d1"]),
       }),
-    ).toEqual({ kind: "rows" });
-    // Single date, checked in, no undo permission: nothing to offer.
+    ).toEqual({ kind: "actionable" });
     expect(
-      checkInActionBarModel({
-        status: "APPROVED",
-        canPerform: true,
-        canUndo: false,
-        dates: [{ id: "d1", label: "Fri" }],
-        checkedInDateIds: new Set(["d1"]),
-      }),
-    ).toEqual({ kind: "none", reason: "Checked in." });
-  });
-
-  it("falls back to a single Event target when there are no dates", () => {
-    expect(
-      checkInActionBarModel({
-        status: "APPROVED",
-        canPerform: true,
-        canUndo: true,
-        dates: [],
-        checkedInDateIds: new Set(),
-      }),
-    ).toEqual({ kind: "checkIn", dateId: "", label: "Check in" });
+      checkInPanelState({ status: "APPROVED", canPerform: true, canUndo: true }),
+    ).toEqual({ kind: "actionable" });
   });
 });
 

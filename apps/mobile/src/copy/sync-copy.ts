@@ -61,3 +61,6 @@ export const savedDataSummary = (args: {
 /** Set on a form's action bar before the write, so the outcome is no surprise. */
 export const OFFLINE_SAVE_NOTE =
   "You’re offline — this saves on this device and updates online when you reconnect.";
+
+/** Inline chip beside a value that is saved locally but not yet online. */
+export const SAVED_ON_DEVICE_LABEL = "Saved on this device";

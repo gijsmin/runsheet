@@ -2,15 +2,16 @@ import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import type { OutboxActionScope } from "@/sync/use-after-outbox-change";
 import { useTheme } from "@/theme/theme-provider";
+import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
 import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
 import type { EventDateRow } from "../hooks/use-attendee-detail";
 import { useRelatedAttendees } from "../hooks/use-attendee-remarks";
 import { formatEventDate } from "../lib/format-event-date";
-import { guestlistBarColor } from "../lib/guestlist-color";
 import { relationTypeLabel } from "../lib/relation-type-label";
 import type { RelatedAttendeeRowModel } from "../repositories/attendee-remark-repository";
+import { GuestlistMarker } from "./guestlist-marker";
 
 type RelatedAttendeesSectionProps = {
   attendeeLocalId: string;
@@ -60,36 +61,38 @@ export const RelatedAttendeesSection = ({
 
   const statusChip = (row: RelatedAttendeeRowModel) => {
     if (row.status === "DECLINED")
-      return <Status kind="destructive" label="Declined" />;
+      return <Status kind="destructive" label="Declined" textOnly />;
     if (row.status === "PENDING")
-      return <Status kind="neutral" label="Awaiting approval" />;
+      return (
+        <Status kind="pendingApproval" label="Pending approval" textOnly />
+      );
     if (row.checkedInDateIds.length > 0)
-      return <Status kind="success" label={checkedInLabel(row)} />;
-    return null;
+      return <Status kind="success" label={checkedInLabel(row)} textOnly />;
+    return <Status kind="neutral" label="To go" textOnly />;
   };
 
   return (
-    <Section title="Related attendees">
+    <Section title="Related">
       {related.map((row, index) => (
         <ListRow
           key={row.localId}
           left={
-            <View
-              style={[
-                styles.dot,
-                {
-                  backgroundColor: guestlistBarColor(
-                    row.guestlistId,
-                    row.guestlistColor,
-                    theme.scheme,
-                    theme.colors.mutedText,
-                  ),
-                },
-              ]}
+            <GuestlistMarker
+              color={row.guestlistColor}
+              guestlistId={row.guestlistId}
             />
           }
           onPress={() => router.push(`/attendees/${row.localId}`)}
-          right={statusChip(row)}
+          right={
+            <View style={styles.trailing}>
+              {statusChip(row)}
+              <Icon
+                color={theme.colors.mutedText}
+                name="chevron-forward"
+                size="sm"
+              />
+            </View>
+          }
           separator={index < related.length - 1}
           subtitle={subtitle(row)}
           title={row.name}
@@ -100,5 +103,5 @@ export const RelatedAttendeesSection = ({
 };
 
 const styles = StyleSheet.create({
-  dot: { borderRadius: 4, height: 8, width: 8 },
+  trailing: { alignItems: "center", flexDirection: "row", gap: 6 },
 });

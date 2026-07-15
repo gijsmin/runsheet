@@ -199,7 +199,13 @@ export const attendeeDecisionModel = (args: {
 
 const ROLE_BLOCKED = "Check-in isn’t allowed for your role.";
 
-export type CheckInPanelRow = { id: string; label: string; attends: boolean };
+export type CheckInPanelRow = {
+  id: string;
+  label: string;
+  /** The date's startsAt ISO — the panel formats the calendar day from it. */
+  day?: string;
+  attends: boolean;
+};
 
 /**
  * What the check-in section renders. Rows are the attendee's dates PLUS any
@@ -210,7 +216,7 @@ export type CheckInPanelRow = { id: string; label: string; attends: boolean };
  * whose check-in rides the null-date sentinel.
  */
 export const checkInPanelModel = (args: {
-  allDates: readonly { id: string; label: string }[];
+  allDates: readonly { id: string; label: string; day?: string }[];
   attendedIds: ReadonlySet<string>;
   checkedInDateIds: ReadonlySet<string>;
 }): {
@@ -237,56 +243,27 @@ export const checkInPanelModel = (args: {
 };
 
 /**
- * Who owns the check-in action.
- *
- * `rows` — a multi-date attendee. Every date carries its own action, aligned to
- * its own row. A single sticky button would have to pick one of the dates, and
- * the operator cannot tell which; that ambiguity is what this replaces.
- *
- * `checkIn` / `undo` — a single-date attendee. The sticky bar owns it, and the
- * date row shows status only.
- *
- * `none` — unavailable, with a plain-language reason. The reason is a line
- * inside the check-in section, never a faded button pretending to be an action.
+ * How the check-in section behaves for this attendee. Every date row owns its
+ * own action (`actionable`); a pending attendee's rows read "Awaiting
+ * approval"; otherwise the section is blocked with a plain-language reason —
+ * never a faded button pretending to be an action.
  */
-export type CheckInAction =
-  | { kind: "none"; reason: string }
-  | { kind: "rows" }
-  | { kind: "checkIn"; dateId: string; label: string }
-  | { kind: "undo"; dateId: string; label: string };
+export type CheckInPanelState =
+  | { kind: "actionable" }
+  | { kind: "awaitingApproval" }
+  | { kind: "blocked"; reason: string };
 
-export const checkInActionBarModel = (args: {
+export const checkInPanelState = (args: {
   status: AttendeeStatusValue;
   canPerform: boolean;
   canUndo: boolean;
-  /** Attended dates with display labels; `id === ""` is the no-date event. */
-  dates: readonly { id: string; label: string }[];
-  checkedInDateIds: ReadonlySet<string>;
-}): CheckInAction => {
+}): CheckInPanelState => {
+  if (args.status === "PENDING") return { kind: "awaitingApproval" };
   if (args.status === "DECLINED") {
-    return { kind: "none", reason: "This attendee was declined." };
-  }
-  if (args.status === "PENDING") {
-    return {
-      kind: "none",
-      reason: "Only approved attendees can be checked in.",
-    };
+    return { kind: "blocked", reason: "This attendee was declined." };
   }
   if (!args.canPerform && !args.canUndo) {
-    return { kind: "none", reason: ROLE_BLOCKED };
+    return { kind: "blocked", reason: ROLE_BLOCKED };
   }
-
-  const dates =
-    args.dates.length > 0 ? args.dates : [{ id: "", label: "Event" }];
-  if (dates.length > 1) return { kind: "rows" };
-
-  const only = dates[0] ?? { id: "", label: "Event" };
-  if (args.checkedInDateIds.has(only.id)) {
-    return args.canUndo
-      ? { kind: "undo", dateId: only.id, label: "Undo check-in" }
-      : { kind: "none", reason: "Checked in." };
-  }
-  return args.canPerform
-    ? { kind: "checkIn", dateId: only.id, label: "Check in" }
-    : { kind: "none", reason: ROLE_BLOCKED };
+  return { kind: "actionable" };
 };

@@ -5,6 +5,7 @@ import type { OutboxActionScope } from "@/sync/use-after-outbox-change";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { DeliveryStatus } from "@/ui/delivery-status";
+import { MotionPressable } from "@/ui/motion";
 import { Section } from "@/ui/section";
 import { RunsheetSheet } from "@/ui/sheet";
 import { AppText } from "@/ui/text";
@@ -55,7 +56,10 @@ export const AttendeeRemarksSection = ({
       formatEventDate(remark.createdAt, timezone, {
         month: "short",
         day: "numeric",
-        hour: "numeric",
+      }),
+      formatEventDate(remark.createdAt, timezone, {
+        hour: "2-digit",
+        hourCycle: "h23",
         minute: "2-digit",
       }),
     ]
@@ -81,44 +85,43 @@ export const AttendeeRemarksSection = ({
       >
         {remarks.length === 0 ? (
           <View style={styles.empty}>
-            <AppText color="secondaryText" variant="caption">
+            <AppText color="secondaryText" variant="listSecondary">
               No remarks yet.
             </AppText>
           </View>
         ) : (
           remarks.map((remark, index) => (
-            <View
+            <MotionPressable
+              accessibilityHint={canManage ? "Edit this remark" : undefined}
+              accessibilityLabel={`Remark: ${remark.body}`}
+              disabled={!canManage}
               key={remark.id}
-              style={[
+              onPress={() => setEditing({ remark })}
+              pressedScale={0.995}
+              {...(canManage ? { accessibilityRole: "button" as const } : {})}
+              style={({ pressed }) => [
                 styles.row,
                 index < remarks.length - 1 && {
                   borderBottomColor: theme.colors.border,
                   borderBottomWidth: StyleSheet.hairlineWidth,
                 },
+                pressed && { backgroundColor: theme.colors.pressedRow },
               ]}
             >
-              <View style={styles.body}>
-                <AppText variant="listPrimary">{remark.body}</AppText>
-                <View style={styles.meta}>
-                  {meta(remark).length > 0 ? (
-                    <AppText color="secondaryText" variant="caption">
-                      {meta(remark)}
-                    </AppText>
-                  ) : null}
-                  {remark.pendingOp !== null && !connected ? (
-                    <DeliveryStatus state="offlinePending" />
-                  ) : null}
-                </View>
+              <View style={styles.meta}>
+                {meta(remark).length > 0 ? (
+                  <AppText color="secondaryText" variant="listSecondary">
+                    {meta(remark)}
+                  </AppText>
+                ) : null}
+                {remark.pendingOp !== null && !connected ? (
+                  <DeliveryStatus state="offlinePending" />
+                ) : null}
               </View>
-              {canManage ? (
-                <Button
-                  accessibilityLabel="Edit this remark"
-                  label="Edit"
-                  onPress={() => setEditing({ remark })}
-                  variant="ghost"
-                />
-              ) : null}
-            </View>
+              <AppText style={styles.remarkBody} variant="body">
+                {remark.body}
+              </AppText>
+            </MotionPressable>
           ))
         )}
       </Section>
@@ -188,14 +191,8 @@ const RemarkComposeSheet = ({
 };
 
 const styles = StyleSheet.create({
-  body: { flex: 1, gap: 2 },
-  empty: { paddingHorizontal: 16, paddingVertical: 14 },
+  empty: { paddingVertical: 14 },
   meta: { alignItems: "center", flexDirection: "row", gap: 8 },
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
+  remarkBody: { marginTop: 4 },
+  row: { paddingVertical: 10 },
 });

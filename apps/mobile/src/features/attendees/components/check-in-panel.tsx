@@ -1,10 +1,11 @@
 import { StyleSheet, View } from "react-native";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
+import { SAVED_ON_DEVICE_LABEL } from "@/copy/sync-copy";
+import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
-import { DeliveryStatus } from "@/ui/delivery-status";
-import { Section } from "@/ui/section";
-import { Status } from "@/ui/status";
+import { Icon } from "@/ui/icon";
 import { AppText } from "@/ui/text";
+import { Section } from "@/ui/section";
 import type { CheckInPanelRow } from "../lib/attendee-presentation";
 import { formatEventDate } from "../lib/format-event-date";
 import type { AttendeeDetailModel } from "../repositories/attendee-repository";
@@ -14,12 +15,14 @@ type CheckInPanelProps = {
   rows: readonly CheckInPanelRow[];
   activeCheckIns: AttendeeDetailModel["activeCheckIns"];
   timezone: string;
+  /** The list's selected event date — highlighted with the accent edge bar. */
+  selectedDateId: string | null;
   /**
-   * `rows` — a multi-date attendee: each date carries its own aligned action.
-   * `sticky` — a single date: the footer owns the action, rows show status only.
+   * `actionable` — rows carry their own Check in / Undo controls.
+   * `awaitingApproval` — a pending attendee: rows state it, no controls.
    * `blocked` — no action anywhere; `blockedReason` says why.
    */
-  mode: "rows" | "sticky" | "blocked";
+  state: "actionable" | "awaitingApproval" | "blocked";
   blockedReason?: string;
   canPerform: boolean;
   canUndo: boolean;
@@ -30,15 +33,17 @@ type CheckInPanelProps = {
 };
 
 /**
- * Check-in state per event date. Every action is an immediate local transaction
- * plus a durable outbox operation — the row flips the moment it is tapped, and
- * only a blocked delivery adds the offline cloud beside it.
+ * Check-in state per event date; every date owns its own aligned action. The
+ * selected event date carries the accent edge treatment so the operator sees
+ * at a glance which date the floor is working. Every action is an immediate
+ * local transaction plus a durable outbox operation.
  */
 export const CheckInPanel = ({
   rows,
   activeCheckIns,
   timezone,
-  mode,
+  selectedDateId,
+  state,
   blockedReason,
   canPerform,
   canUndo,
@@ -46,51 +51,85 @@ export const CheckInPanel = ({
   onUndo,
   onOtherDates,
 }: CheckInPanelProps) => {
+  const { theme } = useTheme();
   const connected = isConnected(useSyncStatus());
 
   return (
     <Section title="Check-in">
-      {rows.map((date) => {
+      {rows.map((date, index) => {
         const activeCheckIn = activeCheckIns.find(
           (candidate) => candidate.eventDateId === date.id,
         );
         const dateId = date.id === "" ? null : date.id;
+        const selected = date.id !== "" && date.id === selectedDateId;
+        const day = date.day ? formatEventDate(date.day, timezone) : null;
+        const savedOnDevice = activeCheckIn?.pending === true && !connected;
+
+        const subtitleBits = [
+          ...(date.attends ? [] : ["Not on this date"]),
+          ...(activeCheckIn || !day ? [] : [day]),
+          ...(activeCheckIn ? [] : ["Not checked in"]),
+        ];
 
         return (
-          <View key={date.id || "event"} style={styles.row}>
+          <View
+            key={date.id || "event"}
+            style={[
+              styles.row,
+              index < rows.length - 1 && {
+                borderBottomColor: theme.colors.border,
+                borderBottomWidth: StyleSheet.hairlineWidth,
+              },
+              selected && { backgroundColor: theme.colors.selectedRow },
+            ]}
+          >
+            {selected ? (
+              <View
+                style={[
+                  styles.selectedBar,
+                  { backgroundColor: theme.colors.accent },
+                ]}
+              />
+            ) : null}
             <View style={styles.rowInfo}>
               <AppText variant="listPrimary">{date.label}</AppText>
-              {date.attends ? null : (
-                <AppText color="mutedText" variant="caption">
-                  Not on this date
-                </AppText>
-              )}
               {activeCheckIn ? (
-                <>
-                  <View style={styles.checkedIn}>
-                    {/* The check-in is already saved; the cloud only reports
-                        that it hasn't reached the server yet. */}
-                    <Status
-                      kind="success"
-                      label={`Checked in${activeCheckIn.checkedInByName ? ` by ${activeCheckIn.checkedInByName}` : ""}`}
-                    />
-                    {activeCheckIn.pending && !connected ? (
-                      <DeliveryStatus state="offlinePending" />
-                    ) : null}
-                  </View>
-                  <AppText color="secondaryText" variant="caption">
-                    {formatEventDate(activeCheckIn.checkedInAt, timezone, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
+                <View style={styles.checkedIn}>
+                  <AppText
+                    accessibilityLabel={`Checked in at ${formatEventDate(activeCheckIn.checkedInAt, timezone, { hour: "2-digit", hourCycle: "h23", minute: "2-digit" })}${activeCheckIn.checkedInByName ? ` by ${activeCheckIn.checkedInByName}` : ""}`}
+                    style={{ color: theme.colors.success }}
+                    variant="listSecondary"
+                  >
+                    {`Checked in at ${formatEventDate(activeCheckIn.checkedInAt, timezone, { hour: "2-digit", hourCycle: "h23", minute: "2-digit" })}`}
                   </AppText>
-                </>
+                  {savedOnDevice ? (
+                    <View style={styles.savedNote}>
+                      <Icon
+                        color={theme.colors.pendingSync}
+                        name="cloud-outline"
+                        size="sm"
+                      />
+                      <AppText
+                        style={{ color: theme.colors.pendingSync }}
+                        variant="listSecondary"
+                      >
+                        {SAVED_ON_DEVICE_LABEL}
+                      </AppText>
+                    </View>
+                  ) : null}
+                </View>
               ) : (
-                <Status kind="neutral" label="Not checked in" />
+                <AppText color="secondaryText" variant="listSecondary">
+                  {subtitleBits.join(" · ")}
+                </AppText>
               )}
             </View>
 
-            {mode === "rows" ? (
+            {state === "awaitingApproval" && !activeCheckIn ? (
+              <AppText color="mutedText" variant="secondaryBody">
+                Awaiting approval
+              </AppText>
+            ) : state === "actionable" ? (
               <View style={styles.action}>
                 {activeCheckIn
                   ? canUndo && (
@@ -98,7 +137,8 @@ export const CheckInPanel = ({
                         accessibilityLabel={`Undo check-in, ${date.label}`}
                         label="Undo"
                         onPress={() => onUndo(dateId)}
-                        variant="secondary"
+                        size="sm"
+                        variant="ghost"
                       />
                     )
                   : canPerform && (
@@ -106,6 +146,8 @@ export const CheckInPanel = ({
                         accessibilityLabel={`Check in, ${date.label}`}
                         label="Check in"
                         onPress={() => onCheckIn(dateId)}
+                        size="sm"
+                        variant={selected ? "primary" : "secondary"}
                       />
                     )}
               </View>
@@ -116,7 +158,7 @@ export const CheckInPanel = ({
 
       {blockedReason ? (
         <View style={styles.note}>
-          <AppText color="secondaryText" variant="caption">
+          <AppText color="secondaryText" variant="listSecondary">
             {blockedReason}
           </AppText>
         </View>
@@ -128,6 +170,7 @@ export const CheckInPanel = ({
             accessibilityLabel="Check in for another date"
             label="Check in for another date…"
             onPress={onOtherDates}
+            size="sm"
             variant="ghost"
           />
         </View>
@@ -137,20 +180,31 @@ export const CheckInPanel = ({
 };
 
 const styles = StyleSheet.create({
-  // A fixed action column keeps every button on the same left edge, so no button
-  // can look like it belongs to the row above or below it.
+  // A fixed action column keeps every button on the same right edge, so no
+  // button can look like it belongs to the row above or below it.
   action: { alignItems: "flex-end", minWidth: 96 },
-  checkedIn: { alignItems: "center", flexDirection: "row", gap: 8 },
-  note: { paddingBottom: 12, paddingHorizontal: 16, paddingTop: 4 },
-  other: { alignItems: "flex-start", paddingBottom: 6, paddingHorizontal: 8 },
+  checkedIn: { gap: 2, marginTop: 2 },
+  note: { paddingBottom: 12, paddingTop: 4 },
+  other: { alignItems: "flex-start", paddingBottom: 6 },
   row: {
     alignItems: "center",
     flexDirection: "row",
     gap: 12,
     justifyContent: "space-between",
-    minHeight: 60,
+    // Bleed to the screen edge so the selected date's accent bar and tint span
+    // the full width, like the list rows.
+    marginHorizontal: -16,
+    minHeight: 64,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
   },
-  rowInfo: { flexShrink: 1, gap: 4 },
+  rowInfo: { flexShrink: 1, gap: 2 },
+  savedNote: { alignItems: "center", flexDirection: "row", gap: 4 },
+  selectedBar: {
+    bottom: 0,
+    left: 0,
+    position: "absolute",
+    top: 0,
+    width: 4,
+  },
 });

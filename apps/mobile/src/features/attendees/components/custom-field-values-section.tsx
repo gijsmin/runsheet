@@ -1,4 +1,4 @@
-import { ListRow } from "@/ui/list-row";
+import { LabelValueRow } from "@/ui/label-value-row";
 import { Section } from "@/ui/section";
 import type { StoredCustomField } from "../attendee.types";
 
@@ -9,7 +9,7 @@ type CustomFieldValuesSectionProps = {
 
 const displayValue = (value: unknown): string => {
   if (value === null || value === undefined) return "—";
-  if (Array.isArray(value)) return value.map(String).join(", ");
+  if (Array.isArray(value)) return value.map(String).join(" · ");
   if (typeof value === "boolean") return value ? "Yes" : "No";
   return String(value);
 };
@@ -25,13 +25,13 @@ export const CustomFieldValuesSection = ({
   if (active.length === 0) return null;
 
   return (
-    <Section title="Details">
+    <Section title="Guestlist">
       {active.map((field, index) => (
-        <ListRow
+        <LabelValueRow
           key={field.id}
+          label={field.label}
           separator={index < active.length - 1}
-          subtitle={displayValue(values.get(field.id))}
-          title={field.label}
+          value={displayValue(values.get(field.id))}
         />
       ))}
     </Section>
