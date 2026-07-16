@@ -17,6 +17,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { DeliveryStatus } from "@/ui/delivery-status";
 import { Dialog } from "@/ui/dialog";
+import { Icon } from "@/ui/icon";
 import { LabelValueRow } from "@/ui/label-value-row";
 import { MotionPressable } from "@/ui/motion";
 import { Screen } from "@/ui/screen";
@@ -128,13 +129,9 @@ export const AttendeeDetailView = ({
     label: "Edit",
     onPress: () => router.push(`/attendees/${localId}/edit`),
   };
-  // Embedded (split-view pane): no back — the roster is beside it — but the
-  // pane keeps its own trailing Edit, per the design.
-  const header = embedded ? (
-    canEdit ? (
-      <ScreenHeader trailing={editAction} />
-    ) : null
-  ) : (
+  // Embedded (split-view pane): no back and no header row — the roster is
+  // beside it, and Edit sits inline on the name line instead.
+  const header = embedded ? null : (
     <ScreenHeader
       leading={{
         backIcon: true,
@@ -240,9 +237,29 @@ export const AttendeeDetailView = ({
       <Screen edges={["top", "left", "right"]} maxContentWidth={560} scroll>
         {header}
         <View style={styles.header}>
-          <AppText accessibilityRole="header" variant="largeTitle">
-            {detail.name}
-          </AppText>
+          <View style={styles.titleRow}>
+            <AppText
+              accessibilityRole="header"
+              style={styles.titleText}
+              variant="largeTitle"
+            >
+              {detail.name}
+            </AppText>
+            {embedded && canEdit ? (
+              <MotionPressable
+                accessibilityLabel={`Edit ${detail.name}`}
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={editAction.onPress}
+                style={styles.inlineEdit}
+              >
+                <Icon color={theme.colors.accentText} name="pencil" size="sm" />
+                <AppText color="accentText" variant="body">
+                  Edit
+                </AppText>
+              </MotionPressable>
+            ) : null}
+          </View>
           {/* One compact identity line: [VOL-22] ● Volunteers · Approved. */}
           <View style={styles.identityMeta}>
             <AttendeeIdBadge displayId={detail.displayId} />
@@ -484,6 +501,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   header: { marginBottom: 20, marginTop: 12 },
+  inlineEdit: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 5,
+    minHeight: 44,
+  },
+  titleRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    justifyContent: "space-between",
+  },
+  titleText: { flexShrink: 1 },
   identityMeta: {
     alignItems: "center",
     flexDirection: "row",
