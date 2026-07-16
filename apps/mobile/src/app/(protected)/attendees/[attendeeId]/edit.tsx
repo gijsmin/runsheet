@@ -24,8 +24,6 @@ import { newLocalId } from "@/lib/ids";
 import { useUnsavedNavigation } from "@/lib/use-unsaved-navigation";
 import { useSyncStatus } from "@/sync/sync-status-store";
 import { useAfterOutboxChange } from "@/sync/use-after-outbox-change";
-import { ActionBar } from "@/ui/action-bar";
-import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
@@ -107,17 +105,6 @@ export default function EditAttendeeScreen() {
     <>
       <Screen
         edges={["top", "left", "right"]}
-        footer={
-          <ActionBar
-            maxContentWidth={CONTENT_MAX_WIDTH.form}
-            {...(deviceOnline ? {} : { note: OFFLINE_SAVE_NOTE })}
-          >
-            <Button
-              label="Save changes"
-              onPress={() => formRef.current?.submit()}
-            />
-          </ActionBar>
-        }
         form
         maxContentWidth={CONTENT_MAX_WIDTH.form}
         scroll
@@ -125,7 +112,20 @@ export default function EditAttendeeScreen() {
         <ScreenHeader
           leading={{ label: "Cancel", onPress: () => router.back() }}
           title="Edit attendee"
+          trailing={{
+            label: "Save",
+            onPress: () => formRef.current?.submit(),
+          }}
         />
+        {deviceOnline ? null : (
+          <AppText
+            color="secondaryText"
+            style={styles.offlineNote}
+            variant="caption"
+          >
+            {OFFLINE_SAVE_NOTE}
+          </AppText>
+        )}
         <AttendeeForm
           dates={dates}
           displayId={detail.displayId}
@@ -180,4 +180,5 @@ export default function EditAttendeeScreen() {
 
 const styles = StyleSheet.create({
   empty: { alignItems: "center", paddingTop: 60 },
+  offlineNote: { marginBottom: 12 },
 });

@@ -33,6 +33,9 @@ export type ColorTokens = {
   /** Fill behind the "Needs review" decision banner. */
   pendingApprovalSubtle: string;
   inputBackground: string;
+  /** Track behind segmented controls — darker than subtleSurface so the
+      white selected segment reads on the grouped background. */
+  controlTrack: string;
   selectedRow: string;
   pressedRow: string;
   pendingSync: string;
@@ -68,6 +71,7 @@ export const lightColors: ColorTokens = {
   pendingApproval: "#846425",
   pendingApprovalSubtle: "#faf4e6",
   inputBackground: "#ffffff",
+  controlTrack: "#eaeaee",
   selectedRow: "#efeff1",
   pressedRow: "rgba(0,0,0,0.04)",
   pendingSync: "#c47c34",
@@ -99,6 +103,7 @@ export const darkColors: ColorTokens = {
   pendingApproval: "#d6b567",
   pendingApprovalSubtle: "rgba(212,180,106,0.14)",
   inputBackground: "#16181f",
+  controlTrack: "#23252c",
   selectedRow: "rgba(255,255,255,0.07)",
   pressedRow: "rgba(255,255,255,0.06)",
   pendingSync: "#d99a55",

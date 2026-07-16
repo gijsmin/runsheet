@@ -11,11 +11,15 @@ import {
   type TextInput,
   View,
 } from "react-native";
+import { isEventDateToday } from "@/features/events/lib/event-date-context";
+import { useTheme } from "@/theme/theme-provider";
 import { Dialog } from "@/ui/dialog";
 import { FormField } from "@/ui/form-field";
 import { haptic } from "@/ui/haptics";
+import { Icon } from "@/ui/icon";
+import { ListRow } from "@/ui/list-row";
+import { Section } from "@/ui/section";
 import { SelectField } from "@/ui/select-field";
-import { SelectableChip } from "@/ui/selectable-chip";
 import { AppText } from "@/ui/text";
 import { TextField } from "@/ui/text-field";
 import type { StoredCustomField } from "../attendee.types";
@@ -23,7 +27,6 @@ import type { EventDateRow } from "../hooks/use-attendee-detail";
 import {
   type AttendeeFormErrors,
   type AttendeeFormValues,
-  INLINE_DATE_MAX,
   type ValidatedAttendeeForm,
   validateAttendeeForm,
 } from "../lib/attendee-form-model";
@@ -77,6 +80,7 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
     },
     ref,
   ) => {
+    const { theme } = useTheme();
     const [values, setValues] = useState<AttendeeFormValues>(initialValues);
     const [errors, setErrors] = useState<AttendeeFormErrors>({});
     const [pendingSwitch, setPendingSwitch] = useState<PendingSwitch | null>(
@@ -169,138 +173,151 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
 
     useImperativeHandle(ref, () => ({ submit }));
 
+    const activeCustomFields = customFields
+      .filter((definition) => definition.status === "ACTIVE")
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+    const now = new Date();
+
     return (
       <View>
-        <FormField error={errors.name} label="Name" separator>
-          <TextField
-            ref={nameRef}
-            accessibilityLabel="Name, required"
-            invalid={Boolean(errors.name)}
-            onChangeText={(name) => setValues((prev) => ({ ...prev, name }))}
-            onSubmitEditing={() => emailRef.current?.focus()}
-            placeholder="Full name"
-            plain
-            returnKeyType="next"
-            value={values.name}
-          />
-        </FormField>
+        <Section compact title="Identity">
+          <FormField error={errors.name} inline label="Name" separator>
+            <TextField
+              ref={nameRef}
+              accessibilityLabel="Name, required"
+              invalid={Boolean(errors.name)}
+              onChangeText={(name) => setValues((prev) => ({ ...prev, name }))}
+              onSubmitEditing={() => emailRef.current?.focus()}
+              placeholder="Full name"
+              plain
+              returnKeyType="next"
+              value={values.name}
+            />
+          </FormField>
 
-        <FormField error={errors.guestlistId} label="Guestlist" separator>
-          <SelectField
-            accessibilityLabel="Guestlist, required"
-            invalid={Boolean(errors.guestlistId)}
-            mode="single"
-            onChange={selectGuestlist}
-            options={effectiveGuestlists.map((guestlist) => ({
-              value: guestlist.id,
-              label: guestlist.name,
-              marker: (
-                <GuestlistMarker
-                  color={guestlist.color}
-                  guestlistId={guestlist.id}
-                />
-              ),
-            }))}
-            placeholder="Select guestlist"
-            plain
-            title="Guestlist"
-            value={values.guestlistId}
-          />
-        </FormField>
+          <FormField inline label="Display ID" separator>
+            <AppText color={displayId ? "text" : "mutedText"} variant="input">
+              {displayId ?? "Auto-generated"}
+            </AppText>
+          </FormField>
 
-        <FormField label="Display ID" separator>
-          <AppText color={displayId ? "text" : "mutedText"} variant="input">
-            {displayId ?? "Auto-generated"}
-          </AppText>
-        </FormField>
+          <FormField error={errors.email} inline label="Email">
+            <TextField
+              ref={emailRef}
+              accessibilityLabel="Email"
+              autoCapitalize="none"
+              autoComplete="email"
+              invalid={Boolean(errors.email)}
+              keyboardType="email-address"
+              onChangeText={(email) =>
+                setValues((prev) => ({ ...prev, email }))
+              }
+              placeholder="name@example.com"
+              plain
+              returnKeyType="done"
+              value={values.email}
+            />
+          </FormField>
+        </Section>
 
-        <FormField error={errors.email} label="Email" separator>
-          <TextField
-            ref={emailRef}
-            accessibilityLabel="Email"
-            autoCapitalize="none"
-            autoComplete="email"
-            invalid={Boolean(errors.email)}
-            keyboardType="email-address"
-            onChangeText={(email) => setValues((prev) => ({ ...prev, email }))}
-            placeholder="name@example.com"
-            plain
-            returnKeyType="done"
-            value={values.email}
-          />
-        </FormField>
+        <Section compact title="Guestlist">
+          <FormField error={errors.guestlistId} inline label="Guestlist">
+            <SelectField
+              accessibilityLabel="Guestlist, required"
+              invalid={Boolean(errors.guestlistId)}
+              mode="single"
+              onChange={selectGuestlist}
+              options={effectiveGuestlists.map((guestlist) => ({
+                value: guestlist.id,
+                label: guestlist.name,
+                marker: (
+                  <GuestlistMarker
+                    color={guestlist.color}
+                    guestlistId={guestlist.id}
+                  />
+                ),
+              }))}
+              placeholder="Select guestlist"
+              plain
+              title="Guestlist"
+              value={values.guestlistId}
+            />
+          </FormField>
+        </Section>
 
         {dates.length > 1 ? (
-          <FormField error={errors.eventDateIds} label="Event dates" separator>
-            {dates.length > INLINE_DATE_MAX ? (
-              <SelectField
-                accessibilityLabel="Event dates"
-                invalid={Boolean(errors.eventDateIds)}
-                mode="multi"
-                onChange={(eventDateIds) =>
-                  setValues((prev) => ({ ...prev, eventDateIds }))
-                }
-                options={dates.map((date) => ({
-                  value: date.id,
-                  label: date.name ?? formatEventDate(date.startsAt, timezone),
-                  // An internal name like "Show 1" tells the operator nothing on
-                  // its own; the real date sits under it.
-                  ...(date.name
-                    ? { description: formatEventDate(date.startsAt, timezone) }
-                    : {}),
-                }))}
-                placeholder="Choose event dates"
-                title="Event dates"
-                value={values.eventDateIds}
-              />
-            ) : (
-              <View style={styles.chips}>
-                {dates.map((date) => {
-                  const selected = values.eventDateIds.includes(date.id);
-                  return (
-                    <SelectableChip
-                      key={date.id}
-                      label={
-                        date.name ?? formatEventDate(date.startsAt, timezone)
-                      }
-                      onPress={() =>
-                        setValues((prev) => ({
-                          ...prev,
-                          eventDateIds: selected
-                            ? prev.eventDateIds.filter((id) => id !== date.id)
-                            : [...prev.eventDateIds, date.id],
-                        }))
-                      }
-                      role="checkbox"
-                      selected={selected}
-                    />
-                  );
-                })}
-              </View>
-            )}
-          </FormField>
+          <Section compact title="Event dates">
+            {dates.map((date, index) => {
+              const selected = values.eventDateIds.includes(date.id);
+              const day = formatEventDate(date.startsAt, timezone);
+              const dateIsToday = isEventDateToday(date, timezone, now);
+              return (
+                <ListRow
+                  accessibilityLabel={`${date.name ?? day}, ${day}${dateIsToday ? ", today" : ""}`}
+                  accessibilityRole="checkbox"
+                  key={date.id}
+                  onPress={() =>
+                    setValues((prev) => ({
+                      ...prev,
+                      eventDateIds: selected
+                        ? prev.eventDateIds.filter((id) => id !== date.id)
+                        : [...prev.eventDateIds, date.id],
+                    }))
+                  }
+                  right={
+                    selected ? (
+                      <Icon color={theme.colors.accentText} name="checkmark" />
+                    ) : undefined
+                  }
+                  separator={index < dates.length - 1}
+                  subtitle={
+                    <>
+                      {day}
+                      {dateIsToday ? (
+                        <AppText color="accentText" variant="listSecondary">
+                          {" · Today"}
+                        </AppText>
+                      ) : null}
+                    </>
+                  }
+                  title={date.name ?? day}
+                />
+              );
+            })}
+            {errors.eventDateIds ? (
+              <AppText
+                accessibilityLiveRegion="polite"
+                color="destructive"
+                style={styles.datesError}
+                variant="caption"
+              >
+                {errors.eventDateIds}
+              </AppText>
+            ) : null}
+          </Section>
         ) : null}
 
-        {customFields
-          .filter((definition) => definition.status === "ACTIVE")
-          .sort((a, b) => a.sortOrder - b.sortOrder)
-          .map((definition) => (
-            <CustomFieldInput
-              definition={definition}
-              error={errors.customFields?.[definition.id]}
-              key={definition.id}
-              onChange={(value) =>
-                setValues((prev) => ({
-                  ...prev,
-                  customFieldValues: {
-                    ...prev.customFieldValues,
-                    [definition.id]: value,
-                  },
-                }))
-              }
-              value={values.customFieldValues[definition.id]}
-            />
-          ))}
+        {activeCustomFields.length > 0 ? (
+          <Section compact title="Guestlist details">
+            {activeCustomFields.map((definition) => (
+              <CustomFieldInput
+                definition={definition}
+                error={errors.customFields?.[definition.id]}
+                key={definition.id}
+                onChange={(value) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    customFieldValues: {
+                      ...prev.customFieldValues,
+                      [definition.id]: value,
+                    },
+                  }))
+                }
+                value={values.customFieldValues[definition.id]}
+              />
+            ))}
+          </Section>
+        ) : null}
 
         <Dialog
           actions={[
@@ -337,5 +354,5 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
 AttendeeForm.displayName = "AttendeeForm";
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  datesError: { paddingBottom: 10 },
 });

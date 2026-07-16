@@ -10,6 +10,11 @@ type FormFieldProps = {
   children: ReactNode;
   /** Hairline under the field — all but the last field of a form group. */
   separator?: boolean;
+  /**
+   * iOS form row: label on the left, control beside it — for fields living
+   * inside a white Section card. Default keeps the stacked label-above look.
+   */
+  inline?: boolean;
 };
 
 /** Label + control + error message grouping for form inputs. */
@@ -18,29 +23,49 @@ export const FormField = ({
   error,
   children,
   separator = false,
+  inline = false,
 }: FormFieldProps) => {
   const { theme } = useTheme();
   return (
     <View
       style={[
-        styles.container,
+        inline ? styles.inlineContainer : styles.container,
         separator && {
           borderBottomColor: theme.colors.border,
           borderBottomWidth: StyleSheet.hairlineWidth,
         },
       ]}
     >
-      <Text
-        style={{
-          color: theme.colors.mutedText,
-          fontSize: theme.fontSize.caption,
-          fontWeight: "400",
-          marginBottom: 6,
-        }}
-      >
-        {label}
-      </Text>
-      {children}
+      {inline ? (
+        <View style={styles.inlineRow}>
+          <Text
+            style={[
+              styles.inlineLabel,
+              {
+                color: theme.colors.text,
+                fontSize: theme.fontSize.body,
+              },
+            ]}
+          >
+            {label}
+          </Text>
+          <View style={styles.inlineControl}>{children}</View>
+        </View>
+      ) : (
+        <>
+          <Text
+            style={{
+              color: theme.colors.mutedText,
+              fontSize: theme.fontSize.caption,
+              fontWeight: "400",
+              marginBottom: 6,
+            }}
+          >
+            {label}
+          </Text>
+          {children}
+        </>
+      )}
       {error ? (
         <Animated.Text
           accessibilityLiveRegion="polite"
@@ -51,6 +76,7 @@ export const FormField = ({
             color: theme.colors.destructive,
             fontSize: theme.fontSize.caption,
             marginTop: 4,
+            ...(inline ? { paddingBottom: 8 } : {}),
           }}
         >
           {error}
@@ -62,4 +88,13 @@ export const FormField = ({
 
 const styles = StyleSheet.create({
   container: { marginBottom: 16, paddingBottom: 4 },
+  inlineContainer: { justifyContent: "center", minHeight: 52 },
+  inlineControl: { flex: 1 },
+  inlineLabel: { width: 110 },
+  inlineRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    paddingVertical: 8,
+  },
 });

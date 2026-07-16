@@ -56,13 +56,6 @@ export const isKnownCustomFieldType = (type: string): boolean =>
 export const pickerPresentation = (optionCount: number): "inline" | "sheet" =>
   optionCount > 6 ? "sheet" : "inline";
 
-/**
- * Beyond these counts a wrapping chip grid costs more vertical space than the
- * form can spare, and stops being scannable. Guestlists are the tighter of the
- * two because each chip also carries a colour mark.
- */
-export const INLINE_DATE_MAX = 2;
-
 const activeFieldsOf = (
   definitions: readonly StoredCustomField[],
 ): StoredCustomField[] =>

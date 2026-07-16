@@ -30,7 +30,7 @@ export const SegmentedControl = <T extends string>({
       style={[
         styles.container,
         {
-          backgroundColor: theme.colors.subtleSurface,
+          backgroundColor: theme.colors.controlTrack,
           borderRadius: theme.radius.lg,
         },
       ]}
