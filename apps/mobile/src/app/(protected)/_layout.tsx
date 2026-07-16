@@ -16,14 +16,16 @@ export default function ProtectedLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="attendees/index" />
+      {/* formSheet: full-height sheet on iPhone, the narrow centered native
+          form sheet on iPad — a plain modal spans nearly the whole screen. */}
       <Stack.Screen
         name="attendees/create"
-        options={{ presentation: "modal" }}
+        options={{ presentation: "formSheet", sheetAllowedDetents: [1.0] }}
       />
       <Stack.Screen name="attendees/[attendeeId]/index" />
       <Stack.Screen
         name="attendees/[attendeeId]/edit"
-        options={{ presentation: "modal" }}
+        options={{ presentation: "formSheet", sheetAllowedDetents: [1.0] }}
       />
       <Stack.Screen name="account/index" />
       <Stack.Screen name="workspace-select" />

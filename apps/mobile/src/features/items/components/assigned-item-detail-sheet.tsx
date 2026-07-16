@@ -68,69 +68,50 @@ export const AssignedItemDetailSheet = ({
   const frozen = confirmingRemove;
 
   return (
-    <>
-      <RunsheetSheet
-        headerAccessory={
-          <MotionPressable
-            accessibilityLabel="Done"
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={onClose}
+    <RunsheetSheet
+      headerAccessory={
+        <MotionPressable
+          accessibilityLabel="Done"
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={onClose}
+        >
+          <AppText color="accentText" variant="bodyEmphasis">
+            Done
+          </AppText>
+        </MotionPressable>
+      }
+      onClose={onClose}
+      {...(dateLabel ? { subtitle: dateLabel } : {})}
+      title={group.itemName}
+      visible={visible}
+    >
+      <View style={{ paddingHorizontal: theme.layout.sheetInsetH }}>
+        {model.approval.visible ? (
+          <Section
+            compact
+            footer="This item must be approved before it can be issued."
+            title="Approval"
           >
-            <AppText color="accentText" variant="bodyEmphasis">
-              Done
-            </AppText>
-          </MotionPressable>
-        }
-        onClose={onClose}
-        {...(dateLabel ? { subtitle: dateLabel } : {})}
-        title={group.itemName}
-        visible={visible}
-      >
-        <View style={{ paddingHorizontal: theme.layout.sheetInsetH }}>
-          {model.approval.visible ? (
-            <Section
-              compact
-              footer="This item must be approved before it can be issued."
-              title="Approval"
-            >
-              <LabelValueRow
-                label="Status"
-                separator={model.approval.actionable}
-                value="Awaiting approval"
-                valueColor="pendingApproval"
-              />
-              {model.approval.actionable ? (
-                <View style={styles.approvalActions}>
-                  {model.approval.approveAndIssue ? (
-                    <>
-                      <Button
-                        accessibilityLabel={`Approve and issue ${group.itemName}`}
-                        label="Approve & issue"
-                        onPress={() => onApproveAndIssue(group)}
-                      />
-                      <View style={styles.approvalRow}>
-                        <Button
-                          accessibilityLabel={`Approve ${group.itemName} without issuing`}
-                          label="Approve only"
-                          onPress={() => onApprove(group)}
-                          size="sm"
-                          variant="secondary"
-                        />
-                        <Button
-                          accessibilityLabel={`Decline ${group.itemName}`}
-                          label="Decline"
-                          onPress={() => onDecline(group)}
-                          size="sm"
-                          variant="ghostDestructive"
-                        />
-                      </View>
-                    </>
-                  ) : (
+            <LabelValueRow
+              label="Status"
+              separator={model.approval.actionable}
+              value="Awaiting approval"
+              valueColor="pendingApproval"
+            />
+            {model.approval.actionable ? (
+              <View style={styles.approvalActions}>
+                {model.approval.approveAndIssue ? (
+                  <>
+                    <Button
+                      accessibilityLabel={`Approve and issue ${group.itemName}`}
+                      label="Approve & issue"
+                      onPress={() => onApproveAndIssue(group)}
+                    />
                     <View style={styles.approvalRow}>
                       <Button
-                        accessibilityLabel={`Approve ${group.itemName}`}
-                        label="Approve"
+                        accessibilityLabel={`Approve ${group.itemName} without issuing`}
+                        label="Approve only"
                         onPress={() => onApprove(group)}
                         size="sm"
                         variant="secondary"
@@ -143,127 +124,144 @@ export const AssignedItemDetailSheet = ({
                         variant="ghostDestructive"
                       />
                     </View>
-                  )}
-                </View>
-              ) : null}
-            </Section>
-          ) : null}
-
-          <Section
-            compact
-            {...(model.assignmentCaption
-              ? { footer: model.assignmentCaption }
-              : {})}
-            title="Assignment"
-          >
-            <View
-              style={[
-                styles.stepperRow,
-                {
-                  borderBottomColor: theme.colors.border,
-                  borderBottomWidth: StyleSheet.hairlineWidth,
-                },
-              ]}
-            >
-              <AppText variant="body">Assigned quantity</AppText>
-              {model.assigned.interactive && !frozen ? (
-                <Stepper
-                  accessibilityLabel={`assigned quantity of ${group.itemName}`}
-                  max={model.assigned.max}
-                  min={model.assigned.min}
-                  onChange={(next) => onQuantityChange(group, next)}
-                  value={model.assigned.value}
-                />
-              ) : (
-                <AppText color="secondaryText" variant="body">
-                  {`${model.assigned.value}`}
-                </AppText>
-              )}
-            </View>
-            <View style={styles.stepperRow}>
-              <AppText variant="body">Issued</AppText>
-              {model.issued.interactive && !frozen ? (
-                <Stepper
-                  accessibilityLabel={`issued ${group.itemName}`}
-                  max={model.issued.max}
-                  min={model.issued.min}
-                  onChange={(next) => onIssuedChange(group, next)}
-                  value={model.issued.value}
-                />
-              ) : (
-                <AppText color="secondaryText" variant="body">
-                  {`${model.issued.value} of ${model.assigned.value}`}
-                </AppText>
-              )}
-            </View>
+                  </>
+                ) : (
+                  <View style={styles.approvalRow}>
+                    <Button
+                      accessibilityLabel={`Approve ${group.itemName}`}
+                      label="Approve"
+                      onPress={() => onApprove(group)}
+                      size="sm"
+                      variant="secondary"
+                    />
+                    <Button
+                      accessibilityLabel={`Decline ${group.itemName}`}
+                      label="Decline"
+                      onPress={() => onDecline(group)}
+                      size="sm"
+                      variant="ghostDestructive"
+                    />
+                  </View>
+                )}
+              </View>
+            ) : null}
           </Section>
+        ) : null}
 
-          {dateLabel ? (
-            <Section compact title="Details">
-              <LabelValueRow label="Event date" value={dateLabel} />
-            </Section>
-          ) : null}
-
-          {model.remove.reason ? (
-            <AppText
-              color="secondaryText"
-              style={styles.removeReason}
-              variant="caption"
-            >
-              {model.remove.reason}
-            </AppText>
-          ) : null}
-          <MotionPressable
-            accessibilityLabel={`Remove ${group.itemName} assignment`}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !model.remove.enabled }}
-            disabled={!model.remove.enabled}
-            onPress={() => setConfirmingRemove(true)}
-            style={({ pressed }) => [
-              styles.remove,
+        <Section
+          compact
+          {...(model.assignmentCaption
+            ? { footer: model.assignmentCaption }
+            : {})}
+          title="Assignment"
+        >
+          <View
+            style={[
+              styles.stepperRow,
               {
-                backgroundColor: pressed
-                  ? theme.colors.pressedRow
-                  : theme.colors.surface,
-                borderRadius: theme.radius.lg,
+                borderBottomColor: theme.colors.border,
+                borderBottomWidth: StyleSheet.hairlineWidth,
               },
             ]}
           >
-            <AppText
-              color={model.remove.enabled ? "destructive" : "mutedText"}
-              variant="body"
-            >
-              Remove assignment
-            </AppText>
-          </MotionPressable>
+            <AppText variant="body">Assigned quantity</AppText>
+            {model.assigned.interactive && !frozen ? (
+              <Stepper
+                accessibilityLabel={`assigned quantity of ${group.itemName}`}
+                max={model.assigned.max}
+                min={model.assigned.min}
+                onChange={(next) => onQuantityChange(group, next)}
+                value={model.assigned.value}
+              />
+            ) : (
+              <AppText color="secondaryText" variant="body">
+                {`${model.assigned.value}`}
+              </AppText>
+            )}
+          </View>
+          <View style={styles.stepperRow}>
+            <AppText variant="body">Issued</AppText>
+            {model.issued.interactive && !frozen ? (
+              <Stepper
+                accessibilityLabel={`issued ${group.itemName}`}
+                max={model.issued.max}
+                min={model.issued.min}
+                onChange={(next) => onIssuedChange(group, next)}
+                value={model.issued.value}
+              />
+            ) : (
+              <AppText color="secondaryText" variant="body">
+                {`${model.issued.value} of ${model.assigned.value}`}
+              </AppText>
+            )}
+          </View>
+        </Section>
 
-          {/* Inside the sheet's Modal on purpose: iOS presents one sibling
+        {dateLabel ? (
+          <Section compact title="Details">
+            <LabelValueRow label="Event date" value={dateLabel} />
+          </Section>
+        ) : null}
+
+        {model.remove.reason ? (
+          <AppText
+            color="secondaryText"
+            style={styles.removeReason}
+            variant="caption"
+          >
+            {model.remove.reason}
+          </AppText>
+        ) : null}
+        <MotionPressable
+          accessibilityLabel={`Remove ${group.itemName} assignment`}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !model.remove.enabled }}
+          disabled={!model.remove.enabled}
+          onPress={() => setConfirmingRemove(true)}
+          style={({ pressed }) => [
+            styles.remove,
+            {
+              backgroundColor: pressed
+                ? theme.colors.pressedRow
+                : theme.colors.surface,
+              borderRadius: theme.radius.lg,
+            },
+          ]}
+        >
+          <AppText
+            color={model.remove.enabled ? "destructive" : "mutedText"}
+            variant="body"
+          >
+            Remove assignment
+          </AppText>
+        </MotionPressable>
+
+        {/* Inside the sheet's Modal on purpose: iOS presents one sibling
               Modal at a time, so a dialog outside would never appear while
               the sheet is up (same nesting the add-item date menu uses). */}
-          <Dialog
-            actions={[
-              {
-                label: "Cancel",
-                onPress: () => setConfirmingRemove(false),
-                variant: "secondary",
+        <Dialog
+          actions={[
+            {
+              label: "Cancel",
+              onPress: () => setConfirmingRemove(false),
+              variant: "secondary",
+            },
+            {
+              label: "Remove",
+              onPress: () => {
+                setConfirmingRemove(false);
+                onRemove(group);
               },
-              {
-                label: "Remove",
-                onPress: () => {
-                  setConfirmingRemove(false);
-                  onRemove(group);
-                },
-                variant: "destructive",
-              },
-            ]}
-            message={`This removes the ${group.assigned} assigned ${plural(group.assigned, "unit", "units")} from this attendee. ${plural(group.assigned, "It", "They")} can be added again later.`}
-            onDismiss={() => setConfirmingRemove(false)}
-            title={`Remove "${group.itemName}"?`}
-            visible={confirmingRemove}
-          />
-        </View>
-      </RunsheetSheet>
-    </>
+              variant: "destructive",
+            },
+          ]}
+          message={`This removes the ${group.assigned} assigned ${plural(group.assigned, "unit", "units")} from this attendee. ${plural(group.assigned, "It", "They")} can be added again later.`}
+          onDismiss={() => setConfirmingRemove(false)}
+          title={`Remove "${group.itemName}"?`}
+          visible={confirmingRemove}
+        />
+      </View>
+    </RunsheetSheet>
   );
 };
 

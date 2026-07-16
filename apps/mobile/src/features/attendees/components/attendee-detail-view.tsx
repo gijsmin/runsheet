@@ -28,7 +28,6 @@ import { AppText } from "@/ui/text";
 import { useAttendeeDetail } from "../hooks/use-attendee-detail";
 import { useAttendeeStatusAction } from "../hooks/use-attendee-status-action";
 import { useAttendeeSyncIssues } from "../hooks/use-attendee-sync-issues";
-import { AttendeeIdBadge } from "./attendee-id-badge";
 import { useCheckInAction } from "../hooks/use-check-in-action";
 import { useEventGuestlists } from "../hooks/use-event-guestlists";
 import { conflictFieldPresentations } from "../lib/attendee-conflict-presentation";
@@ -45,6 +44,7 @@ import {
   conflictFlaggedFieldIds,
   unanchoredConflictFields,
 } from "./attendee-conflict-review";
+import { AttendeeIdBadge } from "./attendee-id-badge";
 import { AttendeeRemarksSection } from "./attendee-remarks-section";
 import { AttendeeSyncIssuesCard } from "./attendee-sync-issues";
 import { CheckInAnywaySheet } from "./check-in-anyway-sheet";
