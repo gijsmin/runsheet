@@ -17,6 +17,8 @@ type SectionProps = {
    * their own surface (segmented controls, banners with a tinted fill).
    */
   bare?: boolean;
+  /** Muted explanatory line under the card (iOS grouped-section footer). */
+  footer?: string;
 };
 
 /**
@@ -30,6 +32,7 @@ export const Section = ({
   compact = false,
   action,
   bare = false,
+  footer,
 }: SectionProps) => {
   const { theme } = useTheme();
   return (
@@ -60,6 +63,13 @@ export const Section = ({
           {children}
         </View>
       )}
+      {footer ? (
+        <View style={styles.footer}>
+          <AppText color="secondaryText" variant="caption">
+            {footer}
+          </AppText>
+        </View>
+      ) : null}
     </Animated.View>
   );
 };
@@ -71,6 +81,7 @@ const styles = StyleSheet.create({
   },
   compactContainer: { marginBottom: 16 },
   container: { marginBottom: 28 },
+  footer: { paddingHorizontal: 8, paddingTop: 8 },
   header: {
     alignItems: "center",
     flexDirection: "row",

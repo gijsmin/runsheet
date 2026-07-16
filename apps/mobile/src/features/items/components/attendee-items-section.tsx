@@ -21,7 +21,7 @@ import {
 } from "../lib/item-grouping";
 import { countAssignedByItem } from "../repositories/assigned-item-repository";
 import { AddItemSheet } from "./add-item-sheet";
-import { ItemQuantitySheet } from "./item-quantity-sheet";
+import { AssignedItemDetailSheet } from "./assigned-item-detail-sheet";
 
 type AttendeeItemsSectionProps = {
   attendeeLocalId: string;
@@ -75,7 +75,10 @@ export const AttendeeItemsSection = ({
   });
 
   const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState<ItemGroup | null>(null);
+  // Track the open group by key and re-derive it from the live query, so the
+  // sheet's numbers move the moment a write lands.
+  const [viewingKey, setViewingKey] = useState<string | null>(null);
+  const viewing = groups.find((group) => group.key === viewingKey) ?? null;
 
   const itemById = new Map(catalog.map((item) => [item.id, item]));
   // The bulk action earns its place only when it covers more than any single
@@ -104,6 +107,12 @@ export const AttendeeItemsSection = ({
     <>
       <Section
         title="Assigned items"
+        {...(groups.some((group) => group.awaitingApproval > 0)
+          ? {
+              footer:
+                "Items awaiting approval must be approved before they can be issued.",
+            }
+          : {})}
         {...(canAssign && catalog.length > 0
           ? {
               action: (
@@ -144,21 +153,7 @@ export const AttendeeItemsSection = ({
                 )
               }
               onApproveAndIssue={() => actions.approveAndIssue(group)}
-              onDecline={() =>
-                actions.unitAction(
-                  "ITEM_DECLINE",
-                  group,
-                  group.pendingIds,
-                  `Declined ${group.itemName}`,
-                )
-              }
-              onEdit={
-                // Quantity edits assign (up) or remove/revoke (down); a viewer
-                // with neither permission gets a plain row, not a dead sheet.
-                itemById.has(group.itemId) && (canAssign || canApprove)
-                  ? () => setEditing(group)
-                  : undefined
-              }
+              onOpen={() => setViewingKey(group.key)}
               onIssuedChange={(next) => {
                 const delta = next - group.issued;
                 if (delta > 0) {
@@ -226,17 +221,57 @@ export const AttendeeItemsSection = ({
         willRequireApproval={!canApprove}
       />
 
-      <ItemQuantitySheet
-        canApprove={canApprove}
+      <AssignedItemDetailSheet
+        canApprove={canReviewHere}
         canAssign={canAssign}
-        group={editing}
-        onClose={() => setEditing(null)}
-        onSubmit={(group, quantity) => {
-          const item = itemById.get(group.itemId);
-          if (item) actions.setQuantity(group, item, quantity);
-          setEditing(null);
+        canIssue={canIssue}
+        dateLabel={viewing ? dateLabel(viewing.eventDateId) : null}
+        group={viewing}
+        inCatalog={viewing ? itemById.has(viewing.itemId) : false}
+        onApprove={(group) =>
+          actions.unitAction(
+            "ITEM_APPROVE",
+            group,
+            group.pendingIds,
+            `Approved ${group.itemName}`,
+          )
+        }
+        onApproveAndIssue={(group) => actions.approveAndIssue(group)}
+        onClose={() => setViewingKey(null)}
+        onDecline={(group) =>
+          actions.unitAction(
+            "ITEM_DECLINE",
+            group,
+            group.pendingIds,
+            `Declined ${group.itemName}`,
+          )
+        }
+        onIssuedChange={(group, next) => {
+          const delta = next - group.issued;
+          if (delta > 0) {
+            actions.unitAction(
+              "ITEM_ISSUE",
+              group,
+              group.issuableIds.slice(0, delta),
+              `Issued ${next} of ${group.approved} ${group.itemName}`,
+            );
+          } else if (delta < 0) {
+            actions.unitAction(
+              "ITEM_UNDO_ISSUE",
+              group,
+              group.issuedIds.slice(0, -delta),
+              `Issued ${next} of ${group.approved} ${group.itemName}`,
+            );
+          }
         }}
-        visible={editing !== null}
+        onQuantityChange={(group, next) =>
+          actions.setQuantity(group, itemById.get(group.itemId) ?? null, next)
+        }
+        onRemove={(group) => {
+          actions.setQuantity(group, itemById.get(group.itemId) ?? null, 0);
+          setViewingKey(null);
+        }}
+        visible={viewing !== null}
       />
     </>
   );
@@ -250,10 +285,10 @@ type ItemRowProps = {
   canIssue: boolean;
   separator: boolean;
   theme: ReturnType<typeof useTheme>["theme"];
-  onEdit: (() => void) | undefined;
+  /** Opens the assigned-item detail sheet — every row is tappable. */
+  onOpen: () => void;
   onApprove: () => void;
   onApproveAndIssue: () => void;
-  onDecline: () => void;
   onIssuedChange: (issued: number) => void;
 };
 
@@ -265,10 +300,9 @@ const ItemRow = ({
   canIssue,
   separator,
   theme,
-  onEdit,
+  onOpen,
   onApprove,
   onApproveAndIssue,
-  onDecline,
   onIssuedChange,
 }: ItemRowProps) => {
   const rawSummary = itemGroupSummary(group);
@@ -300,11 +334,10 @@ const ItemRow = ({
     >
       <View style={styles.main}>
         <Pressable
-          accessibilityHint={onEdit ? "Change the quantity" : undefined}
+          accessibilityHint="Opens the item's detail"
           accessibilityLabel={itemGroupAccessibilityLabel(group)}
-          accessibilityRole={onEdit ? "button" : undefined}
-          disabled={!onEdit}
-          onPress={onEdit}
+          accessibilityRole="button"
+          onPress={onOpen}
           style={styles.identity}
         >
           <View style={styles.body}>
@@ -364,8 +397,8 @@ const ItemRow = ({
       {group.pendingIds.length > 0 && canApprove ? (
         <View style={styles.approval}>
           {canIssue ? (
-            // The door-side override: approve and hand over in one tap. The
-            // decline path stays beside it for a rejected request.
+            // The door-side override: approve and hand over in one tap.
+            // Approve-only and Decline live in the detail sheet.
             <Button
               accessibilityLabel={`Approve and issue ${group.itemName}`}
               label={
@@ -375,6 +408,7 @@ const ItemRow = ({
               }
               onPress={onApproveAndIssue}
               size="sm"
+              variant="secondary"
             />
           ) : (
             <Button
@@ -385,13 +419,6 @@ const ItemRow = ({
               variant="secondary"
             />
           )}
-          <Button
-            accessibilityLabel={`Decline ${group.itemName}`}
-            label="Decline"
-            onPress={onDecline}
-            size="sm"
-            variant="ghostDestructive"
-          />
         </View>
       ) : null}
     </View>

@@ -169,7 +169,7 @@ export const useItemActions = (target: ItemActionTarget) => {
    * composition the dashboard's approved-quantity stepper performs.
    */
   const setQuantity = useCallback(
-    (group: ItemGroup, item: CatalogItem, quantity: number) => {
+    (group: ItemGroup, item: CatalogItem | null, quantity: number) => {
       if (!isCurrentScope) return;
       const plan = planQuantityChange(group, quantity, {
         canApprove: target.canApprove,
@@ -177,6 +177,8 @@ export const useItemActions = (target: ItemActionTarget) => {
       if (plan.kind === "noop") return;
 
       if (plan.kind === "increase") {
+        // Fresh units need the catalog row; without it only reactivation runs.
+        if (plan.assignQuantity > 0 && !item) return;
         if (plan.reactivateIds.length > 0) {
           applyUnitOperationLocal(getDb(), "ITEM_APPROVE", {
             attendeeLocalId: target.localId,
@@ -186,7 +188,7 @@ export const useItemActions = (target: ItemActionTarget) => {
             idempotencyKey: newLocalId(),
           });
         }
-        if (plan.assignQuantity > 0) {
+        if (plan.assignQuantity > 0 && item) {
           assign(item, group.eventDateId, plan.assignQuantity);
           return;
         }
