@@ -29,6 +29,7 @@ const membershipSchema = z
         name: z.string(),
         slug: z.string(),
         deactivatedAt: z.iso.datetime().nullable(),
+        eventCount: z.number(),
         logo: z
           .object({ id: z.string().min(1), url: z.string().min(1) })
           .nullable(),
@@ -48,8 +49,14 @@ export const saveAccountCache = (
   db: AppDb,
   data: { user: AuthUser; memberships: readonly AuthMembership[] },
 ): void => {
+  // The bootstrap now includes REMOVED memberships (workspace-list rows);
+  // only ACTIVE ones authorize local data. A revoked workspace must still be
+  // evicted even though its membership row remains in the response.
+  const activeMemberships = data.memberships.filter(
+    (membership) => membership.status === "ACTIVE",
+  );
   const authorizedIds = new Set(
-    data.memberships.map((membership) => membership.workspace.id),
+    activeMemberships.map((membership) => membership.workspace.id),
   );
   const cachedWorkspaceIds = db
     .select({ workspaceId: workspaceCache.workspaceId })
@@ -70,7 +77,7 @@ export const saveAccountCache = (
         updatedAt: nowIso(),
       })
       .run();
-    for (const membership of data.memberships) {
+    for (const membership of activeMemberships) {
       tx.insert(workspaceCache)
         .values({
           workspaceId: membership.workspace.id,

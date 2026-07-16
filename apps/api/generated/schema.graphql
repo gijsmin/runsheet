@@ -1341,7 +1341,7 @@ type Query {
   mobileEventChanges(after: String, eventId: ID!, first: Int!): MobileEventChangeConnection!
   myActiveSessions: [AuthSessionInfo!]!
   myEmailPreferences: [EmailPreference!]!
-  myWorkspaces: [WorkspaceMembership!]!
+  myWorkspaces(includeRemoved: Boolean = false): [WorkspaceMembership!]!
   partner(id: ID!): Partner
   partnerActivity(after: String, first: Int, partnerId: ID!): ActivityConnection!
   partners(filter: PartnersFilter, workspaceId: ID!): [Partner!]!
@@ -1786,6 +1786,12 @@ type Workspace {
   deactivatedBy: User
   defaultLocale: String
   defaultTimezone: String
+
+  """
+  Non-deleted events in this workspace the viewer can see (event.view,
+  workspace-wide or per event). 0 for non-members.
+  """
+  eventCount: Int!
   id: ID!
   logo: File
   name: String!

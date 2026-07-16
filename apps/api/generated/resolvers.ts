@@ -2094,6 +2094,11 @@ export type QueryMobileEventChangesArgs = {
 };
 
 
+export type QueryMyWorkspacesArgs = {
+  includeRemoved?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
 export type QueryPartnerArgs = {
   id: Scalars['ID']['input'];
 };
@@ -2630,6 +2635,11 @@ export type Workspace = {
   deactivatedBy?: Maybe<User>;
   defaultLocale?: Maybe<Scalars['String']['output']>;
   defaultTimezone?: Maybe<Scalars['String']['output']>;
+  /**
+   * Non-deleted events in this workspace the viewer can see (event.view,
+   * workspace-wide or per event). 0 for non-members.
+   */
+  eventCount: Scalars['Int']['output'];
   id: Scalars['ID']['output'];
   logo?: Maybe<File>;
   name: Scalars['String']['output'];
@@ -3898,7 +3908,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   mobileEventChanges?: Resolver<ResolversTypes['MobileEventChangeConnection'], ParentType, ContextType, RequireFields<QueryMobileEventChangesArgs, 'eventId' | 'first'>>;
   myActiveSessions?: Resolver<Array<ResolversTypes['AuthSessionInfo']>, ParentType, ContextType>;
   myEmailPreferences?: Resolver<Array<ResolversTypes['EmailPreference']>, ParentType, ContextType>;
-  myWorkspaces?: Resolver<Array<ResolversTypes['WorkspaceMembership']>, ParentType, ContextType>;
+  myWorkspaces?: Resolver<Array<ResolversTypes['WorkspaceMembership']>, ParentType, ContextType, RequireFields<QueryMyWorkspacesArgs, 'includeRemoved'>>;
   partner?: Resolver<Maybe<ResolversTypes['Partner']>, ParentType, ContextType, RequireFields<QueryPartnerArgs, 'id'>>;
   partnerActivity?: Resolver<ResolversTypes['ActivityConnection'], ParentType, ContextType, RequireFields<QueryPartnerActivityArgs, 'partnerId'>>;
   partners?: Resolver<Array<ResolversTypes['Partner']>, ParentType, ContextType, RequireFields<QueryPartnersArgs, 'workspaceId'>>;
@@ -4044,6 +4054,7 @@ export type WorkspaceResolvers<ContextType = GraphQLContext, ParentType extends 
   deactivatedBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   defaultLocale?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   defaultTimezone?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  eventCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   logo?: Resolver<Maybe<ResolversTypes['File']>, ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;

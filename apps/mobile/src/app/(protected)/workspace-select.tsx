@@ -1,36 +1,50 @@
 import { useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useAuth } from "@/auth/auth-provider";
 import { WorkspaceList } from "@/features/workspaces/components/workspace-list";
-import { useTheme } from "@/theme/theme-provider";
 import { Screen } from "@/ui/screen";
+import { ScreenHeader } from "@/ui/screen-header";
+import { SearchField } from "@/ui/search-field";
+import { AppText } from "@/ui/text";
 
 // Expo Router requires default exports for route files.
 export default function WorkspaceSelectScreen() {
-  const { theme } = useTheme();
   const router = useRouter();
+  const { logout } = useAuth();
+  const [search, setSearch] = useState("");
 
   return (
     <Screen edges={["top", "left", "right"]} scroll>
+      <ScreenHeader
+        leading={{ label: "Log out", onPress: () => void logout() }}
+      />
       <View style={styles.header}>
-        <Text
-          accessibilityRole="header"
-          style={{
-            color: theme.colors.text,
-            fontSize: theme.fontSize.title,
-            fontWeight: "700",
-          }}
-        >
+        <AppText accessibilityRole="header" variant="largeTitle">
           Choose a workspace
-        </Text>
-        <Text style={{ color: theme.colors.secondaryText, marginTop: 4 }}>
-          Attendee data is scoped to one workspace at a time.
-        </Text>
+        </AppText>
+        <AppText color="secondaryText" style={styles.subtitle}>
+          Select where you want to work.
+        </AppText>
       </View>
-      <WorkspaceList onSelected={() => router.replace("/attendees")} />
+      <View style={styles.search}>
+        <SearchField
+          accessibilityLabel="Search workspaces"
+          onChangeText={setSearch}
+          placeholder="Search workspaces"
+          value={search}
+        />
+      </View>
+      <WorkspaceList
+        filter={search}
+        onSelected={() => router.replace("/attendees")}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { marginBottom: 24, marginTop: 16 },
+  header: { marginBottom: 16, marginTop: 4 },
+  search: { marginBottom: 16 },
+  subtitle: { marginTop: 4 },
 });

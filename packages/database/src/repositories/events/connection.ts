@@ -15,8 +15,55 @@ const EVENT_CURSOR_FIELDS = ["DATE", "UPDATED"] as const;
 const EVENT_VIEW_PERMISSION = "event.view";
 const MAX_SAFE_SORT_VALUE = 9_007_199_254_740_991;
 
+/**
+ * `event.view` visibility for one viewer against the row alias `e`: an active
+ * workspace membership whose role grants it workspace-wide, or a per-event
+ * membership on that event. The single source for list and count queries.
+ */
+const viewerCanSeeEventSql = (viewerId: string) => sql`EXISTS (
+  SELECT 1
+  FROM workspace_memberships wm
+  INNER JOIN roles wr ON wr.id = wm.role_id
+  WHERE wm.user_id = ${viewerId}
+    AND wm.workspace_id = e.workspace_id
+    AND wm.status = 'active'
+    AND wr.deleted_at IS NULL
+    AND (
+      wr.permissions ? ${EVENT_VIEW_PERMISSION}
+      OR EXISTS (
+        SELECT 1
+        FROM event_memberships em
+        INNER JOIN roles er ON er.id = em.role_id
+        WHERE em.workspace_membership_id = wm.id
+          AND em.event_id = e.id
+          AND er.deleted_at IS NULL
+          AND er.permissions ? ${EVENT_VIEW_PERMISSION}
+      )
+    )
+)`;
+
 /** Builds permission-filtered event connection repository methods. */
 export const createEventConnectionRepository = (db: DbClient) => ({
+  /**
+   * Viewer-visible, non-deleted event count for a workspace (the mobile
+   * workspace list's "N events" subtitle). Reuses the connection's
+   * visibility predicate so it can never leak events the list would hide.
+   */
+  // ponytail: one query per membership; dataloader if memberships grow past ~10
+  countVisibleForWorkspace: async (args: {
+    workspaceId: string;
+    viewerId: string;
+  }): Promise<number> => {
+    const result = await db.execute(sql`
+      SELECT COUNT(*)::integer AS count
+      FROM events e
+      WHERE e.workspace_id = ${args.workspaceId}
+        AND e.deleted_at IS NULL
+        AND ${viewerCanSeeEventSql(args.viewerId)}
+    `);
+    const rows = result as unknown as Array<{ count: number | string }>;
+    return Number(rows[0]?.count ?? 0);
+  },
   /**
    * Cursor-paginated, permission-filtered events for the dashboard
    * `events(workspaceSlug, …)` connection. Permission filtering is applied
@@ -142,27 +189,7 @@ const buildVisibleEventConnectionSql = (
       FROM events e
       LEFT JOIN event_dates ed ON ed.event_id = e.id
       WHERE ${sql.join(filters, sql` AND `)}
-        AND EXISTS (
-          SELECT 1
-          FROM workspace_memberships wm
-          INNER JOIN roles wr ON wr.id = wm.role_id
-          WHERE wm.user_id = ${args.viewerId}
-            AND wm.workspace_id = e.workspace_id
-            AND wm.status = 'active'
-            AND wr.deleted_at IS NULL
-            AND (
-              wr.permissions ? ${EVENT_VIEW_PERMISSION}
-              OR EXISTS (
-                SELECT 1
-                FROM event_memberships em
-                INNER JOIN roles er ON er.id = em.role_id
-                WHERE em.workspace_membership_id = wm.id
-                  AND em.event_id = e.id
-                  AND er.deleted_at IS NULL
-                  AND er.permissions ? ${EVENT_VIEW_PERMISSION}
-              )
-            )
-        )
+        AND ${viewerCanSeeEventSql(args.viewerId)}
       GROUP BY e.id, e.updated_at
       ${scheduleHaving}
     ),

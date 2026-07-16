@@ -1,7 +1,7 @@
 type Query {
   me: User!
 
-  myWorkspaces: [WorkspaceMembership!]!
+  myWorkspaces(includeRemoved: Boolean = false): [WorkspaceMembership!]!
   workspace(id: ID, slug: String): Workspace
   workspaceBySlug(slug: String!): Workspace
   restorableWorkspace(workspaceId: ID!): Workspace

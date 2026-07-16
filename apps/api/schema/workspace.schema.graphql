@@ -32,6 +32,11 @@ type Workspace {
   deactivatedBy: User
   role: Role
   permissions: [String!]!
+  """
+  Non-deleted events in this workspace the viewer can see (event.view,
+  workspace-wide or per event). 0 for non-members.
+  """
+  eventCount: Int!
   createdAt: DateTime!
   updatedAt: DateTime!
 }

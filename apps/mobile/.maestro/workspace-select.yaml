@@ -1,0 +1,19 @@
+# Workspace switching: the Account → Workspace switcher renders the shared
+# workspace list (event-count subtitles from Workspace.eventCount) and keeps
+# the current workspace selected. Uses the seeded admin (single workspace);
+# the multi-workspace anatomy (removed rows, search) is captured with the
+# dedicated capture user on the first-run screen.
+appId: events.runsheet.mobile
+---
+- launchApp
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: "Workspace"
+    timeout: 10000
+- tapOn:
+    text: "Workspace"
+    index: 1
+- extendedWaitUntil:
+    visible: ".*events.*"
+    timeout: 15000
+- assertVisible: "Offline workspaces show data saved on this device."

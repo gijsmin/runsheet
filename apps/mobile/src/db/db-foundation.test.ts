@@ -51,11 +51,26 @@ const membershipFixture = [
       name: "Main",
       slug: "main",
       deactivatedAt: null,
+      eventCount: 3,
       logo: null,
     },
     role: { key: "owner", name: "Owner" },
   },
 ] as never;
+
+const removedMembershipFixture = {
+  id: "mem-2",
+  status: "REMOVED",
+  workspace: {
+    id: "ws-2",
+    name: "Former",
+    slug: "former",
+    deactivatedAt: null,
+    eventCount: 0,
+    logo: null,
+  },
+  role: { key: "owner", name: "Owner" },
+} as never;
 
 describe("migrations", () => {
   it("apply cleanly to a fresh database", () => {
@@ -264,6 +279,38 @@ describe("account cache", () => {
       "checkin.perform",
     ]);
     expect(loadWorkspacePermissions(db, "ws-unknown")).toEqual([]);
+  });
+
+  it("keeps removed memberships in the cache but not in workspace_cache, and still evicts their data", () => {
+    const db = makeTestDb();
+    // First bootstrap: ws-2 was still active — its data is cached locally.
+    saveAccountCache(db, {
+      user: userFixture,
+      memberships: [
+        ...(membershipFixture as unknown as unknown[]),
+        {
+          ...(removedMembershipFixture as unknown as Record<string, unknown>),
+          status: "ACTIVE",
+        },
+      ] as never,
+    });
+    expect(db.select().from(workspaceCache).all()).toHaveLength(2);
+
+    // Next bootstrap: the membership comes back REMOVED. The row stays in
+    // membershipsJson for the workspace list, but its local data is evicted
+    // and it no longer occupies workspace_cache.
+    saveAccountCache(db, {
+      user: userFixture,
+      memberships: [
+        ...(membershipFixture as unknown as unknown[]),
+        removedMembershipFixture,
+      ] as never,
+    });
+    const cached = loadAccountCache(db, "user-1");
+    expect(cached?.memberships).toHaveLength(2);
+    const workspaceRows = db.select().from(workspaceCache).all();
+    expect(workspaceRows).toHaveLength(1);
+    expect(workspaceRows[0]?.workspaceId).toBe("ws-1");
   });
 
   it("quarantines corrupt account and permission cache data", () => {

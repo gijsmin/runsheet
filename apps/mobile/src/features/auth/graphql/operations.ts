@@ -30,6 +30,7 @@ const SessionWorkspaceMembership = graphql(`
       name
       slug
       deactivatedAt
+      eventCount
       logo {
         id
         url
@@ -42,13 +43,15 @@ const SessionWorkspaceMembership = graphql(`
   }
 `);
 
+// includeRemoved: revoked memberships stay listed as "Access removed" rows
+// beside their locally cached data (the workspace-selection design).
 const SessionBootstrapDocument = graphql(
   `
   query SessionBootstrap {
     me {
       ...SessionUser
     }
-    myWorkspaces {
+    myWorkspaces(includeRemoved: true) {
       ...SessionWorkspaceMembership
     }
   }

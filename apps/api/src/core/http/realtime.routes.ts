@@ -35,10 +35,11 @@ export const realtimeRoutes: FastifyPluginAsync<RealtimeRoutesOptions> = async (
     }
 
     // Subscription scope = the caller's active workspaces only.
-    const memberships =
-      await appContext.repos.workspaceMemberships.listActiveByUser({
+    const memberships = await appContext.repos.workspaceMemberships.listForUser(
+      {
         userId: auth.user.id,
-      });
+      },
+    );
     const workspaceIds = memberships.map(
       (membership) => membership.workspaceId,
     );

@@ -6,7 +6,12 @@ import {
 } from "@runsheet/database";
 import { seedSystemData } from "@runsheet/database/seed/system";
 import { describeWithTestApp, type TestApp } from "@test/helpers/app";
+import { markWorkspacePro } from "@test/helpers/billing";
 import { truncateAll } from "@test/helpers/db";
+import {
+  createGraphQLEvent,
+  grantGraphQLEventMembership,
+} from "@test/helpers/events";
 import {
   createGraphQLWorkspaceRecord,
   expectGraphQLErrorCode,
@@ -615,7 +620,108 @@ describeWithTestApp("workspace resolvers", (getTestApp) => {
     expect(body.data?.myWorkspaces).toHaveLength(1);
     expect(body.data?.myWorkspaces[0]?.workspace.slug).toBe("live");
   });
+
+  it("myWorkspaces includeRemoved returns removed memberships as REMOVED", async () => {
+    const me = await registerGraphQLUser(testApp.app);
+    await createGraphQLWorkspaceRecord(testApp.app, me.auth, {
+      name: "Gone",
+    });
+
+    const db = testApp.getDb();
+    const ms = await db.select().from(workspaceMemberships);
+    await db
+      .update(workspaceMemberships)
+      .set({ status: "removed", removedAt: new Date() })
+      .where(eq(workspaceMemberships.id, ms[0]?.id ?? ""));
+
+    const withoutFlag = await postGraphQL<{
+      myWorkspaces: Array<{ status: string }>;
+    }>({
+      app: testApp.app,
+      query: MY_WORKSPACES_WITH_COUNT,
+      variables: { includeRemoved: false },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(withoutFlag);
+    expect(withoutFlag.data?.myWorkspaces).toHaveLength(0);
+
+    const withFlag = await postGraphQL<{
+      myWorkspaces: Array<{ status: string; workspace: { slug: string } }>;
+    }>({
+      app: testApp.app,
+      query: MY_WORKSPACES_WITH_COUNT,
+      variables: { includeRemoved: true },
+      headers: me.auth,
+    });
+    expectNoGraphQLErrors(withFlag);
+    expect(withFlag.data?.myWorkspaces).toHaveLength(1);
+    expect(withFlag.data?.myWorkspaces[0]?.status).toBe("REMOVED");
+  });
+
+  it("Workspace.eventCount counts only events the viewer can see", async () => {
+    const owner = await registerGraphQLUser(testApp.app);
+    const ws = await createGraphQLWorkspaceRecord(testApp.app, owner.auth, {
+      name: "Countable",
+    });
+    // Free plan caps active events at 1; the test needs two.
+    await markWorkspacePro(testApp, ws.id);
+    const first = await createGraphQLEvent(testApp.app, owner.auth, {
+      workspaceId: ws.id,
+      name: "Visible One",
+    });
+    await createGraphQLEvent(testApp.app, owner.auth, {
+      workspaceId: ws.id,
+      name: "Visible Two",
+    });
+
+    // A workspace-viewer member without workspace-wide event.view sees only
+    // the event they were granted an event membership on.
+    const limited = await registerGraphQLUser(testApp.app);
+    const db = testApp.getDb();
+    const viewerRole = await getSystemRole(db, "workspace", "viewer");
+    const membership = await insertTestMembership(db, {
+      workspaceId: ws.id,
+      userId: limited.id,
+      roleId: viewerRole.id,
+    });
+    const eventViewerRole = await getSystemRole(db, "event", "viewer");
+    await grantGraphQLEventMembership(testApp.app, owner.auth, {
+      eventId: first.id,
+      workspaceMembershipId: membership.id,
+      roleId: eventViewerRole.id,
+    });
+
+    const forOwner = await postGraphQL<{
+      myWorkspaces: Array<{ workspace: { eventCount: number } }>;
+    }>({
+      app: testApp.app,
+      query: MY_WORKSPACES_WITH_COUNT,
+      variables: { includeRemoved: false },
+      headers: owner.auth,
+    });
+    expectNoGraphQLErrors(forOwner);
+    expect(forOwner.data?.myWorkspaces[0]?.workspace.eventCount).toBe(2);
+
+    const forLimited = await postGraphQL<{
+      myWorkspaces: Array<{ workspace: { eventCount: number } }>;
+    }>({
+      app: testApp.app,
+      query: MY_WORKSPACES_WITH_COUNT,
+      variables: { includeRemoved: false },
+      headers: limited.auth,
+    });
+    expectNoGraphQLErrors(forLimited);
+    expect(forLimited.data?.myWorkspaces[0]?.workspace.eventCount).toBe(1);
+  });
 });
+
+const MY_WORKSPACES_WITH_COUNT = /* GraphQL */ `
+  query MWC($includeRemoved: Boolean) {
+    myWorkspaces(includeRemoved: $includeRemoved) {
+      id status workspace { id slug eventCount }
+    }
+  }
+`;
 
 const listWorkspaceUpdatedActivities = (
   testApp: TestApp,

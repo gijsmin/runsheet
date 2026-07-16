@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, or } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, or } from "drizzle-orm";
 import type { WorkspaceMembership } from "../../schema";
 import { roles, workspaceMemberships, workspaces } from "../../schema";
 import type { DbClient } from "../../types";
@@ -18,9 +18,15 @@ export const createWorkspaceMembershipUserListRepository = (db: DbClient) => ({
       )
       .then(([row]) => Number(row?.value ?? 0)),
 
-  /** Lists active memberships for active workspaces plus deactivated workspaces where the user remains Owner. */
-  listActiveByUser: (args: {
+  /**
+   * Lists the user's memberships for active workspaces plus deactivated
+   * workspaces where the user remains Owner. Active only by default;
+   * `includeRemoved` adds removed memberships (the mobile workspace list's
+   * "Access removed" rows).
+   */
+  listForUser: (args: {
     userId: string;
+    includeRemoved?: boolean;
   }): Promise<WorkspaceMembership[]> =>
     db
       .select({
@@ -45,7 +51,9 @@ export const createWorkspaceMembershipUserListRepository = (db: DbClient) => ({
       .where(
         and(
           eq(workspaceMemberships.userId, args.userId),
-          eq(workspaceMemberships.status, "active"),
+          args.includeRemoved
+            ? inArray(workspaceMemberships.status, ["active", "removed"])
+            : eq(workspaceMemberships.status, "active"),
           or(
             isNull(workspaces.deactivatedAt),
             and(

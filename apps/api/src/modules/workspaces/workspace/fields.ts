@@ -20,4 +20,11 @@ export const workspaceFieldResolvers: WorkspaceResolvers = {
   },
   role: workspaceViewerRoleResolver,
   permissions: workspaceViewerPermissionsResolver,
+  eventCount: async (parent, _args, ctx) => {
+    if (!ctx.user) return 0;
+    return ctx.repos.events.countVisibleForWorkspace({
+      workspaceId: parent.id,
+      viewerId: ctx.user.id,
+    });
+  },
 };
