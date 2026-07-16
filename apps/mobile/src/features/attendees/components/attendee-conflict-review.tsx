@@ -1,7 +1,6 @@
-import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { getDb } from "@/db/client";
-import { parseConflictRecord } from "@/sync/conflict-repository";
+import type { SyncConflictRow } from "@/sync/conflict-repository";
 import {
   type OutboxActionScope,
   useAfterOutboxChange,
@@ -10,24 +9,14 @@ import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { MotionPressable } from "@/ui/motion";
+import { Section } from "@/ui/section";
 import { RunsheetSheet } from "@/ui/sheet";
 import { AppText } from "@/ui/text";
-import { useAttendeeSyncIssues } from "../hooks/use-attendee-sync-issues";
-import type {
-  ConflictContext,
-  ConflictFieldPresentation,
-} from "../lib/attendee-conflict-presentation";
-import { conflictFieldPresentations } from "../lib/attendee-conflict-presentation";
+import type { ConflictFieldPresentation } from "../lib/attendee-conflict-presentation";
 import {
   resolveConflictKeepLocal,
   resolveConflictTakeServer,
 } from "../repositories/attendee-conflict-actions";
-
-type AttendeeConflictReviewProps = {
-  localId: string;
-  syncScope: OutboxActionScope;
-  context: ConflictContext;
-};
 
 /** Flagged custom-field ids for the read rows, from the same conflict record. */
 export const conflictFlaggedFieldIds = (
@@ -41,35 +30,98 @@ export const conflictFlaggedFieldIds = (
     ),
   );
 
+/** Conflicted fields with no read row to carry the inline flag. */
+export const unanchoredConflictFields = (
+  presentations: readonly ConflictFieldPresentation[],
+): readonly ConflictFieldPresentation[] =>
+  presentations.filter(
+    (presentation) =>
+      presentation.anchor.kind !== "customField" &&
+      presentation.anchor.kind !== "email",
+  );
+
+type AttendeeConflictBannerProps = {
+  fields: readonly ConflictFieldPresentation[];
+  onReview: () => void;
+};
+
 /**
- * Field-level changed-elsewhere review: an inline banner on the detail screen
- * and the "Resolve change" sheet showing the online value beside the one saved
- * on this device. Resolution applies to the whole conflict record — Use online
- * value → take-server; Keep my change → keep-local and resend. Deleted-elsewhere
- * and failed-operation cases stay on the Needs-attention card.
+ * Compact entry for conflicted fields that have no detail row to flag —
+ * name, guestlist, and event dates live in the identity header.
+ */
+export const AttendeeConflictBanner = ({
+  fields,
+  onReview,
+}: AttendeeConflictBannerProps) => {
+  const { theme } = useTheme();
+  const first = fields[0];
+  if (!first) return null;
+  const line =
+    fields.length === 1
+      ? `${first.label} changed on another device`
+      : "Some details changed on another device";
+  return (
+    <MotionPressable
+      accessibilityLabel={`${line}. Review`}
+      accessibilityRole="button"
+      onPress={onReview}
+      style={[
+        styles.banner,
+        { backgroundColor: theme.colors.pendingApprovalSubtle },
+      ]}
+    >
+      <Icon
+        color={theme.colors.pendingApproval}
+        name="warning-outline"
+        size="sm"
+      />
+      <AppText
+        numberOfLines={1}
+        style={[styles.bannerText, { color: theme.colors.pendingApproval }]}
+        variant="secondaryBody"
+      >
+        {line}
+      </AppText>
+      <AppText color="accentText" variant="bodyEmphasis">
+        Review
+      </AppText>
+    </MotionPressable>
+  );
+};
+
+type AttendeeConflictReviewProps = {
+  visible: boolean;
+  onClose: () => void;
+  conflict: SyncConflictRow | null;
+  presentations: readonly ConflictFieldPresentation[];
+  syncScope: OutboxActionScope;
+};
+
+/**
+ * The "Resolve" sheet: for each conflicted field, the online value above the
+ * one saved on this device, then one decision. Resolution applies to the whole
+ * conflict record — Use online value → take-server; Keep my change →
+ * keep-local and resend. Deleted-elsewhere and failed-operation cases stay on
+ * the Needs-attention card.
  */
 export const AttendeeConflictReview = ({
-  localId,
+  visible,
+  onClose,
+  conflict,
+  presentations,
   syncScope,
-  context,
 }: AttendeeConflictReviewProps) => {
   const { theme } = useTheme();
-  const { conflict } = useAttendeeSyncIssues(localId, syncScope);
   const { afterOutboxChange, isCurrentScope } = useAfterOutboxChange(
     syncScope,
     "retry",
   );
-  const [open, setOpen] = useState(false);
 
-  const parsed = conflict ? parseConflictRecord(conflict) : null;
-  const presentations = parsed
-    ? conflictFieldPresentations(parsed, context)
-    : [];
   if (!conflict || presentations.length === 0) return null;
 
   const resolve = (action: "useOnline" | "keepMine") => {
     if (!isCurrentScope) return;
-    setOpen(false);
+    onClose();
     if (action === "useOnline") {
       resolveConflictTakeServer(getDb(), conflict);
       afterOutboxChange();
@@ -80,121 +132,85 @@ export const AttendeeConflictReview = ({
   };
 
   const single = presentations.length === 1;
-  const title = single ? "Resolve change" : "Resolve changes";
-  const bodyLine = single
-    ? `${presentations[0]?.label ?? "A detail"} was changed on another device.`
-    : "These details were changed on another device.";
+  const title = single
+    ? `Resolve “${presentations[0]?.label ?? "change"}”`
+    : "Resolve changes";
 
   return (
-    <>
-      <MotionPressable
-        accessibilityLabel={`${bodyLine} Review`}
-        accessibilityRole="button"
-        onPress={() => setOpen(true)}
-        style={[
-          styles.banner,
-          { backgroundColor: theme.colors.conflictSubtle },
-        ]}
-      >
-        <Icon color={theme.colors.conflict} name="warning-outline" size="sm" />
-        <AppText
-          numberOfLines={1}
-          style={[styles.bannerText, { color: theme.colors.conflict }]}
-          variant="secondaryBody"
-        >
-          Changed on another device
-        </AppText>
-        <AppText
-          style={{ color: theme.colors.conflict }}
-          variant="bodyEmphasis"
-        >
-          Review
-        </AppText>
-      </MotionPressable>
-
-      <RunsheetSheet
-        onClose={() => setOpen(false)}
-        title={title}
-        visible={open}
-      >
-        <View style={styles.sheetBody}>
-          <AppText color="secondaryText" variant="secondaryBody">
-            {bodyLine}
-          </AppText>
-
-          {presentations.map((presentation) => (
-            <View key={presentation.field} style={styles.pair}>
-              <View
-                style={[
-                  styles.valueCard,
-                  { backgroundColor: theme.colors.accentSubtle },
-                ]}
-              >
-                <View style={styles.valueHeader}>
-                  <AppText color="accentText" variant="bodyEmphasis">
-                    {single ? "Online value" : `Online · ${presentation.label}`}
-                  </AppText>
-                  <AppText
-                    color="accentText"
-                    style={styles.recommended}
-                    variant="caption"
-                  >
-                    RECOMMENDED
-                  </AppText>
-                </View>
-                <AppText style={styles.valueText} variant="body">
-                  {presentation.serverValue}
-                </AppText>
-              </View>
-              <View
-                style={[
-                  styles.valueCard,
-                  { backgroundColor: theme.colors.subtleSurface },
-                ]}
-              >
-                <AppText color="secondaryText" variant="bodyEmphasis">
-                  Saved on this device
-                </AppText>
-                <AppText style={styles.valueText} variant="body">
-                  {presentation.localValue}
-                </AppText>
-              </View>
-            </View>
-          ))}
-
-          <View style={styles.actions}>
-            <Button
-              accessibilityLabel="Use the online value"
-              label="Use online value"
-              onPress={() => resolve("useOnline")}
-            />
-            <Button
-              accessibilityLabel="Keep the change saved on this device"
-              label="Keep my change"
-              onPress={() => resolve("keepMine")}
-              variant="secondary"
-            />
-            <AppText
-              color="secondaryText"
-              style={styles.caption}
-              variant="caption"
-            >
-              Your value will replace the online value.
-            </AppText>
-            <Button
-              label="Cancel"
-              onPress={() => setOpen(false)}
-              variant="ghost"
-            />
-          </View>
+    <RunsheetSheet
+      footer={
+        <View style={styles.actions}>
+          <Button
+            accessibilityLabel="Use the online value"
+            label="Use online value"
+            onPress={() => resolve("useOnline")}
+          />
+          <Button
+            accessibilityLabel="Keep the change saved on this device"
+            label="Keep my change"
+            onPress={() => resolve("keepMine")}
+            variant="secondary"
+          />
         </View>
-      </RunsheetSheet>
-    </>
+      }
+      headerAccessory={
+        <MotionPressable
+          accessibilityLabel="Cancel"
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={onClose}
+        >
+          <AppText color="accentText" variant="body">
+            Cancel
+          </AppText>
+        </MotionPressable>
+      }
+      onClose={onClose}
+      title={title}
+      visible={visible}
+    >
+      <View style={styles.sheetBody}>
+        <AppText color="secondaryText" variant="secondaryBody">
+          {single
+            ? "This field changed on another device. Choose which value to keep."
+            : "These fields changed on another device. Choose which values to keep."}
+        </AppText>
+
+        {presentations.map((presentation) => (
+          <Section
+            compact
+            key={presentation.field}
+            {...(single ? {} : { title: presentation.label })}
+          >
+            <View style={styles.valueBlock}>
+              <AppText color="mutedText" variant="caption">
+                Online value
+              </AppText>
+              <AppText variant="body">{presentation.serverValue}</AppText>
+            </View>
+            <View
+              style={[
+                styles.valueBlock,
+                {
+                  borderTopColor: theme.colors.border,
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                },
+              ]}
+            >
+              <AppText color="mutedText" variant="caption">
+                On this device
+              </AppText>
+              <AppText variant="body">{presentation.localValue}</AppText>
+            </View>
+          </Section>
+        ))}
+      </View>
+    </RunsheetSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  actions: { gap: 10, marginTop: 4 },
+  actions: { gap: 10 },
   banner: {
     alignItems: "center",
     borderRadius: 10,
@@ -205,15 +221,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   bannerText: { flex: 1 },
-  caption: { textAlign: "center" },
-  pair: { gap: 10 },
-  recommended: { letterSpacing: 0.6 },
   sheetBody: { gap: 14, paddingBottom: 8, paddingHorizontal: 16 },
-  valueCard: { borderRadius: 12, gap: 4, padding: 14 },
-  valueHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  valueText: {},
+  valueBlock: { gap: 3, paddingVertical: 12 },
 });

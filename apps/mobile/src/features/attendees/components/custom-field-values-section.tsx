@@ -5,8 +5,10 @@ import type { StoredCustomField } from "../attendee.types";
 type CustomFieldValuesSectionProps = {
   customFields: readonly StoredCustomField[];
   values: ReadonlyMap<string, unknown>;
-  /** Fields with an unresolved changed-elsewhere conflict — red-dot flagged. */
+  /** Fields with an unresolved changed-elsewhere conflict — amber flagged. */
   flaggedFieldIds?: ReadonlySet<string>;
+  /** Opens the resolve sheet for a flagged field's "Review" link. */
+  onReviewField?: (customFieldId: string) => void;
 };
 
 const displayValue = (value: unknown): string => {
@@ -21,6 +23,7 @@ export const CustomFieldValuesSection = ({
   customFields,
   values,
   flaggedFieldIds,
+  onReviewField,
 }: CustomFieldValuesSectionProps) => {
   const active = customFields
     .filter((field) => field.status === "ACTIVE")
@@ -34,6 +37,9 @@ export const CustomFieldValuesSection = ({
           flagged={flaggedFieldIds?.has(field.id) ?? false}
           key={field.id}
           label={field.label}
+          {...(onReviewField && (flaggedFieldIds?.has(field.id) ?? false)
+            ? { onReview: () => onReviewField(field.id) }
+            : {})}
           separator={index < active.length - 1}
           value={displayValue(values.get(field.id))}
         />

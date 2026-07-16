@@ -38,8 +38,10 @@ import {
 } from "../lib/attendee-presentation";
 import { formatEventDate } from "../lib/format-event-date";
 import {
+  AttendeeConflictBanner,
   AttendeeConflictReview,
   conflictFlaggedFieldIds,
+  unanchoredConflictFields,
 } from "./attendee-conflict-review";
 import { AttendeeRemarksSection } from "./attendee-remarks-section";
 import { AttendeeSyncIssuesCard } from "./attendee-sync-issues";
@@ -114,6 +116,7 @@ export const AttendeeDetailView = ({
   const syncIssues = useAttendeeSyncIssues(localId, activeScope);
   const [confirmDecline, setConfirmDecline] = useState(false);
   const [pickingOtherDate, setPickingOtherDate] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const header = embedded ? null : (
     <ScreenHeader
@@ -212,11 +215,14 @@ export const AttendeeDetailView = ({
   const parsedConflict = syncIssues.conflict
     ? parseConflictRecord(syncIssues.conflict)
     : null;
-  const flaggedFieldIds = conflictFlaggedFieldIds(
-    parsedConflict
-      ? conflictFieldPresentations(parsedConflict, conflictContext)
-      : [],
+  const conflictPresentations = parsedConflict
+    ? conflictFieldPresentations(parsedConflict, conflictContext)
+    : [];
+  const flaggedFieldIds = conflictFlaggedFieldIds(conflictPresentations);
+  const emailFlagged = conflictPresentations.some(
+    (presentation) => presentation.anchor.kind === "email",
   );
+  const bannerFields = unanchoredConflictFields(conflictPresentations);
 
   return (
     <>
@@ -265,11 +271,12 @@ export const AttendeeDetailView = ({
           </View>
         </View>
 
-        <AttendeeConflictReview
-          context={conflictContext}
-          localId={detail.localId}
-          syncScope={syncScope}
-        />
+        {bannerFields.length > 0 ? (
+          <AttendeeConflictBanner
+            fields={bannerFields}
+            onReview={() => setReviewOpen(true)}
+          />
+        ) : null}
 
         <AttendeeSyncIssuesCard
           localId={detail.localId}
@@ -392,12 +399,15 @@ export const AttendeeDetailView = ({
         <CustomFieldValuesSection
           customFields={detail.guestlist.customFields}
           flaggedFieldIds={flaggedFieldIds}
+          onReviewField={() => setReviewOpen(true)}
           values={detail.customFieldValues}
         />
 
         <Section title="Contact">
           <LabelValueRow
+            flagged={emailFlagged}
             label="Email"
+            {...(emailFlagged ? { onReview: () => setReviewOpen(true) } : {})}
             value={detail.email ?? "No email"}
             valueColor={detail.email ? "accentText" : "mutedText"}
             {...(detail.email
@@ -410,6 +420,14 @@ export const AttendeeDetailView = ({
           />
         </Section>
       </Screen>
+
+      <AttendeeConflictReview
+        conflict={syncIssues.conflict}
+        onClose={() => setReviewOpen(false)}
+        presentations={conflictPresentations}
+        syncScope={syncScope}
+        visible={reviewOpen}
+      />
 
       <CheckInAnywaySheet
         attendeeName={detail.name}
