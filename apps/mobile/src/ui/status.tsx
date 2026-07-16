@@ -30,7 +30,7 @@ type StatusProps = {
 // The reused kinds keep the restrained dot: `success` also means Approved, and
 // `destructive` also means Declined, so a cloud or alert glyph would misread.
 const KIND_ICON: Partial<Record<StatusKind, IconName>> = {
-  pending: "cloud-upload-outline",
+  pending: "cloud-outline",
   attention: "alert-circle-outline",
   conflict: "git-compare-outline",
   offline: "cloud-offline-outline",

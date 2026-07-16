@@ -105,6 +105,7 @@ export const AttendeeListRowItem = memo(
           </AppText>
         </View>
         <View style={styles.trailing}>
+          <DeliveryStatus state={delivery} />
           {right.kind === "checkedIn" ? (
             <>
               <Icon color={theme.colors.success} name="checkmark" size="sm" />
@@ -114,13 +115,6 @@ export const AttendeeListRowItem = memo(
               >
                 {right.time}
               </AppText>
-              {right.pendingSync ? (
-                <Icon
-                  color={theme.colors.pendingSync}
-                  name="cloud-outline"
-                  size="sm"
-                />
-              ) : null}
             </>
           ) : right.kind === "declined" ? (
             <Icon
@@ -129,7 +123,6 @@ export const AttendeeListRowItem = memo(
               size="sm"
             />
           ) : null}
-          <DeliveryStatus state={delivery} />
         </View>
       </MotionPressable>
     );

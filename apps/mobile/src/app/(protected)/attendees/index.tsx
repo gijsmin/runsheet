@@ -56,6 +56,7 @@ import { IconButton } from "@/ui/icon-button";
 import { useSplitView } from "@/ui/layout/use-width-class";
 import { motion } from "@/ui/motion";
 import { Screen } from "@/ui/screen";
+import { ScreenHeader } from "@/ui/screen-header";
 import { SearchField } from "@/ui/search-field";
 import { AppText } from "@/ui/text";
 
@@ -302,9 +303,40 @@ export default function AttendeesScreen() {
     [router],
   );
 
+  // A selected-but-never-synced event with no connection is a dead end the
+  // roster chrome would misrepresent — no search, no counts, no add. Render
+  // the dedicated offline shell instead (design: offline-launch-no-data;
+  // the design's "< Events" back has no events root here, so the event name
+  // is the context and "Choose another event" is the way out).
+  const offlineShell =
+    emptyModel.kind === "notAvailableOffline" && activeEvent ? (
+      <View style={styles.offlineShell}>
+        <ScreenHeader title={activeEvent.name} />
+        <View style={styles.offlineBody}>
+          <EmptyState
+            detail="Connect to the internet to download this event."
+            icon="cloud-offline-outline"
+            iconColor="pendingSync"
+            title="Event data isn’t available offline"
+          >
+            <View style={styles.offlineActions}>
+              <View style={styles.offlineRetry}>
+                <Button label="Try again" onPress={onManualRefresh} />
+              </View>
+              <Button
+                label="Choose another event"
+                onPress={() => router.push("/account/event")}
+                variant="ghost"
+              />
+            </View>
+          </EmptyState>
+        </View>
+      </View>
+    ) : null;
+
   // The roster column: header, list, and the add action. In the split view it
   // becomes the left pane; on compact widths it is the whole screen.
-  const roster = (
+  const roster = offlineShell ?? (
     <>
       <View style={styles.header}>
         <View style={styles.titleRow}>
@@ -360,6 +392,7 @@ export default function AttendeesScreen() {
             surface
           />
         </View>
+        <SyncBanner />
         {activeEvent && activeEvent.lastSyncAt !== null ? (
           <View accessible style={styles.countsRow}>
             {zeroLine ? (
@@ -451,7 +484,6 @@ export default function AttendeesScreen() {
 
   return (
     <Screen edges={["top", "left", "right"]} padded={false} surface>
-      <SyncBanner />
       {notice ? (
         <Animated.View
           accessibilityLiveRegion="polite"
@@ -515,6 +547,11 @@ const styles = StyleSheet.create({
   divider: { width: StyleSheet.hairlineWidth },
   emptyPane: { alignItems: "center", flex: 1, justifyContent: "center" },
   emptyState: { alignItems: "center", padding: 40 },
+  offlineActions: { gap: 4 },
+  // Optical upper-center, matching the design's block position.
+  offlineBody: { flex: 1, justifyContent: "center", marginBottom: 60 },
+  offlineRetry: { alignSelf: "center", minWidth: 220 },
+  offlineShell: { flex: 1, paddingHorizontal: 16, paddingTop: 4 },
   // Sits the empty column at the design's vertical position within the list
   // viewport (icon ≈ halfway down the screen).
   rosterEmpty: { paddingBottom: 40, paddingTop: 180 },

@@ -92,7 +92,7 @@ export const describeSyncStatus = (current: SyncStatus): SyncBannerState => {
 };
 
 export const SYNC_BANNER_LABELS: Record<SyncBannerState, string> = {
-  offline: "Offline — changes are saved on this device",
+  offline: "Working offline · changes will update automatically",
   authenticationPaused: "Sign in again to keep updating online",
   poorConnection: "Can’t reach Runsheet — changes are saved on this device",
   syncing: "Checking for updates…",
