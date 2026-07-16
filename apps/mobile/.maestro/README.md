@@ -30,12 +30,20 @@ xcrun simctl spawn <sim-udid> defaults write events.runsheet.mobile \
 | Flow                | Proves                                                                  |
 | ------------------- | ----------------------------------------------------------------------- |
 | `smoke`             | Boots authenticated; the overview renders its design anatomy.           |
+| `auth`              | Login/forgot-password anatomy + a real admin sign-in. RUN SIGNED OUT (fails fast on the roster otherwise). |
 | `account-nav`       | Person icon pushes Account; back returns to the list.                   |
 | `detail-checkin`    | Detail renders; per-date check-in → checked in → undo, all by label.    |
 | `filters`           | Filter sheet opens over the list; backdrop dismiss leaves it untouched. |
+| `empty-states`      | A no-result search shows the search empty state; Clear search restores the roster. |
+| `workspace-select`  | Account → Workspace renders the shared list (event counts, offline footer). |
 | `create-form`       | Create modal renders, accepts input, Cancel returns to the list.        |
 | `item-detail`       | Item row tap opens the detail sheet without disturbing the main window. |
 | `split-view`        | iPad only: roster and detail visible side by side after a row tap. Run against a booted iPad simulator (`maestro --udid <ipad> test .maestro/split-view.yaml`); skip on iPhone. |
+
+Secure-entry gotcha (baked into `auth.yaml`): the password field drops
+synthetic typing when it blurs while secure, and the open keyboard covers
+the submit button — reveal with "Show password" first and submit with the
+keyboard's return key.
 
 ## Dev-client gotchas baked into the selectors
 

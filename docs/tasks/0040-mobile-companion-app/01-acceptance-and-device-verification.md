@@ -5,19 +5,23 @@ what is already verified on a development host, and the device runtime matrix
 that still needs a simulator/device-equipped machine (the authoring machine
 has no Xcode).
 
-## Host-verified (2026-07-15, branch `feature/mobile`)
+## Host-verified (2026-07-16, branch `feature/mobile`)
 
 | Gate | Result |
 | --- | --- |
-| Mobile Vitest (real SQLite migrations) | 338 passed / 41 files |
+| Mobile Vitest (real SQLite migrations) | 383 passed / 45 files |
 | API unit | 684 passed |
-| API integration (per-worker DBs) | 756 passed / 79 files |
+| API integration (per-worker DBs) | 758 passed |
 | Typecheck api / mobile / dashboard | clean |
 | Codegen drift (api + mobile persisted manifest) | none |
 | Biome lint | clean |
 | `pnpm ai:check` + source boundaries | clean |
 | Expo Doctor | 20/20 |
-| Mobile perf benchmark | list/search p95 13.2 ms (budget 50), page merge p95 20.6 ms (budget 250) |
+| Knip | clean |
+| Mobile perf benchmark | list/search p95 16.1 ms (budget 50), page merge p95 30.7 ms (budget 250) |
+| Maestro (iPhone 17 Pro sim) | smoke, account-nav, detail-checkin, filters, empty-states, workspace-select, create-form, item-detail — 8/8 (auth flow runs signed out) |
+| Maestro (iPad Pro 11" sim) | split-view |
+| Design parity captures | 33/33 references have a reviewed `.actual.png` (see `apps/mobile/README.md` § Design parity) |
 
 Parity work landed by this pass (see git history for detail):
 

@@ -28,9 +28,9 @@ type ScreenProps = {
   /** Caps content width and centers it, so wide layouts don't stretch controls. */
   maxContentWidth?: number;
   /**
-   * Pinned action area below the scroll content (sticky Save / primary action).
-   * Sits outside the scroll region so it stays reachable; RunsheetActionBar
-   * handles its own keyboard offset and bottom inset.
+   * Pinned area below the scroll content (a sticky primary action or the
+   * login screen's version caption). Sits outside the scroll region so it
+   * stays reachable.
    */
   footer?: ReactNode;
   /** White canvas instead of the grouped background (the roster overview). */

@@ -373,7 +373,7 @@ git commit -m "fix(mobile): surface snapshot deletions"
 **Files:**
 - Modify: `apps/mobile/src/features/events/repositories/event-repository.ts`
 - Modify: `apps/mobile/src/features/events/repositories/event-repository.test.ts`
-- Modify: `apps/mobile/src/app/(protected)/(tabs)/account/sync.tsx`
+- Modify: `apps/mobile/src/app/(protected)/account/sync.tsx` (the `(tabs)` group no longer exists)
 
 **Interfaces:**
 - Changes: `removeLocalEventData(db: AppDb, eventId: string): boolean`; true means data was removed, false means queued intent exists and nothing changed.
@@ -410,7 +410,7 @@ Expected: all pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add apps/mobile/src/features/events/repositories/event-repository.ts apps/mobile/src/features/events/repositories/event-repository.test.ts 'apps/mobile/src/app/(protected)/(tabs)/account/sync.tsx'
+git add apps/mobile/src/features/events/repositories/event-repository.ts apps/mobile/src/features/events/repositories/event-repository.test.ts 'apps/mobile/src/app/(protected)/account/sync.tsx'
 git commit -m "fix(mobile): preserve queued event work"
 ```
 

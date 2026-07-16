@@ -45,12 +45,17 @@ focused, local-first tool.
   event scoping, durable FIFO outbox, field-baseline conflict handling with
   explicit keep-local/use-server resolution; SQLCipher with a device-only
   SecureStore key and confirmed recovery instead of silent deletion.
-- Screens: login / forgot / reset password (deep link
-  `runsheet://reset-password`), workspace selection + switching, attendee
-  tab (FlashList from SQLite, offline search, filters, item-progress and
-  remark-count row indicators, event selector, detail with per-date check-in
-  + undo and "check in anyway" for non-attended same-event dates behind an
-  explicit warning sheet, create, edit), account tab (identity, appearance
+- Screens (single stack, no tab bar): login (grouped card, version
+  footer) / forgot password with inline neutral success / reset password
+  (deep link `runsheet://reset-password`), workspace selection +
+  switching (event counts, offline rows, Access-removed rows, search,
+  Log out), the attendee overview as root (FlashList from SQLite, offline
+  search, filters with distinct search/filter/empty-event empty states,
+  Working-offline callout, offline no-data shell, event selector, detail
+  with per-date check-in + undo and "check in anyway" for non-attended
+  same-event dates behind an explicit warning sheet, per-section empty
+  states incl. a visible no-item-permission placeholder, create, edit),
+  and Account pushed from the header (identity, appearance
   System/Light/Dark, sync screen, guarded logout).
 - Event-floor workflow on attendee detail (dashboard check-in parity,
   detail order Check-in → Items → Remarks → Related → Custom fields →

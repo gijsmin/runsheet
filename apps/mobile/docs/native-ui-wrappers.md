@@ -16,8 +16,7 @@ where an `@expo/ui` control was considered but not adopted.
 | `segmented-control` | RN `Pressable` | See @expo/ui note below. |
 | `sheet` (`RunsheetSheet`) | RN `Modal` `pageSheet` | System page-sheet chrome; opaque body. |
 | `dialog` | RN `Modal` | Focus-trapped confirm. |
-| `action-bar` | RN + `KeyboardStickyView` (RNKC) | Sticky footer; keyboard-aware. |
-| `tab-bar-background` | `expo-blur` / `expo-glass-effect` | Behind `mobileGlassChrome`; opaque fallback. |
+| `empty-state` | RN primitives | Centered empty/terminal states + `SectionEmptyRow` placeholder. |
 
 ## `@expo/ui` classification (SDK 57, `~57.0.4`)
 
@@ -31,7 +30,7 @@ promising but classified as follows for this MVP:
 | `Picker` / menu | stable but insufficiently styleable | Not adopted — `select-field` sheet gives consistent cross-platform UX and testable behavior. |
 | `ContextMenu` | platform-specific but safe behind a wrapper | Deferred — no MVP surface needs it yet. |
 | `DateTimePicker` | overlaps community picker | Not adopted — `@react-native-community/datetimepicker` is already the Expo-recommended, widely-used control. |
-| SwiftUI-only material views | experimental / iOS-only | Not adopted in feature code; `expo-glass-effect` is used only inside `tab-bar-background`. |
+| SwiftUI-only material views | experimental / iOS-only | Not adopted in feature code (no remaining consumer since the tab bar was removed). |
 
 **Rule:** feature code never imports `@expo/ui/swift-ui`, Compose APIs, or
 `expo-router` internals directly. Any adoption happens inside a `src/ui/`

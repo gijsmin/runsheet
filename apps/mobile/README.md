@@ -121,12 +121,42 @@ Screen → Runsheet UI wrapper → feature hook → local repository
 `docs/designs/mobile/ios-*.png` (plus `ipad-attendees-split-view.png`) is
 the visual source of truth; matching simulator captures live in
 `docs/designs/mobile/implementation/` as `ios-<name>.actual.png` (never
-overwrite the references). Captures come from `xcrun simctl io <udid>
-screenshot` — required for sheet states, which Maestro's `takeScreenshot`
-cannot see (`.maestro/README.md`). A few reference states need staged data
-a plain seed doesn't produce (pending item approval, changed-elsewhere
-conflicts, connectivity-blocked offline rows); their logic is covered by
-unit tests and they are captured manually when the data is staged.
+overwrite the references). Every reference on disk has an `.actual`
+capture. Capture with `scripts/capture.sh <udid> <design-name>` — it
+applies the clean 9:41 status bar and writes the correctly named file.
+`xcrun simctl io` (which the script wraps) is required for sheet states,
+which Maestro's `takeScreenshot` cannot see (`.maestro/README.md`). Hide
+the dev-menu gear first:
+`xcrun simctl spawn <udid> defaults write events.runsheet.mobile EXDevMenuShowFloatingActionButton -bool NO`.
+
+Fixtures: `pnpm db:reset --force` seeds everything the captures need —
+the populated "Northside Summer Festival", the empty "Harbor Nights
+Launch" (empty-attendees), extra workspaces on `capture@runsheet.events`
+(workspace selection, incl. an Access-removed membership), and
+`viewer@runsheet.events` with check-in-staff on Northside (the
+no-item-permission detail). Staged states:
+
+- **Offline** (`ios-offline-launch-*`, `ios-offline-pending`): restart
+  Metro with `EXPO_PUBLIC_FORCE_OFFLINE=1` — the dev-only seam in
+  `src/lib/connectivity.ts`; killing the API only stages *poor
+  connection*, not offline. Queue a check-in for the cloud rows.
+- **Conflict** (`ios-conflict-*`): stop the API, edit a field locally,
+  apply a competing server edit
+  (`UPDATE attendees SET name=…, version=version+5, updated_at=now()`),
+  restart the API and let sync run; open the flagged field's Review.
+- Search/filter empties are driven live (`empty-states.yaml` covers
+  search; the filter sheet is an RN-Modal window Maestro cannot target —
+  stage its two filters by hand).
+
+Intentional deviations from the reference PNGs: seed identities and
+dates differ from the mock values (state parity is what's reviewed); the
+offline no-data screen has no "< Events" back affordance (the overview is
+the root — "Choose another event" is the way out); the login footer shows
+the local version/channel; `ios-empty-assigned-items-no-items-for-date`
+and `ios-empty-related-attendees` exist only as prose specs — the items
+section lists assignments across all dates (a per-date empty cannot
+occur), and the related section keeps a read-only "No related attendees"
+row (mobile has no relation editing).
 
 Surface model: neutral grouped background (`background` token), white inset
 `Section` cards, the roster overview on a white canvas. The app is a single

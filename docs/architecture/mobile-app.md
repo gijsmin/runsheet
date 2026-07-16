@@ -239,13 +239,25 @@ whose only recovery is explicitly discarding the local edit.
 
 `useSyncStatus` (external store) drives the sync affordances of the approved
 design (`docs/designs/mobile/ios-*.png`, simulator captures under
-`implementation/` as `ios-<name>.actual.png`): amber "Saved on this device"
-annotations inline on the affected rows while offline work is pending,
-amber changed-elsewhere flags on the affected detail rows (with a compact
-banner only for fields that have no read row), per-row cloud/warning glyphs
-on the list, and Account → Saved data (connection, last sync, counts,
-sync-now, full event re-download, guarded local-data removal) with a short
-status on the Account row itself. On expanded iPad widths the attendee
+`implementation/` as `ios-<name>.actual.png`): a rounded callout between the
+overview's search row and count line whenever the operator can act — amber
+"Working offline · changes will update automatically" (also poor-connection
+and sign-in-again states), red for failed/conflict states — plus amber
+"Saved on this device" annotations inline on the affected rows while offline
+work is pending, amber changed-elsewhere flags on the affected detail rows
+(with a compact banner only for fields that have no read row), per-row
+cloud/warning glyphs on the list, and Account → Saved data (connection,
+last sync, counts, sync-now, full event re-download, guarded local-data
+removal) with a short status on the Account row itself. A selected event
+that has never synced renders a dedicated offline shell when the device has
+no connection ("Event data isn't available offline", Try again, Choose
+another event) instead of the roster chrome; the same state online keeps
+the "Event not downloaded" empty view. Workspace selection renders event
+counts from `Workspace.eventCount`, marks locally synced workspaces
+"Offline" when disconnected, and keeps revoked memberships visible as
+disabled "Access removed" rows (`myWorkspaces(includeRemoved: true)`), while
+`saveAccountCache` authorizes and caches only ACTIVE memberships so a
+revoked workspace's local data is still evicted. On expanded iPad widths the attendee
 overview renders roster and detail side by side; selection stays in-pane
 and `attendees/[attendeeId]` redirects into `?selected=` so deep links and
 pre-rotation pushes land in the pane. Interface connectivity comes from expo-network; API
