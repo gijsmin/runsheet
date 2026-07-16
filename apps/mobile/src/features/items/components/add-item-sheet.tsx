@@ -361,68 +361,69 @@ const AssigningDateSwitcher = ({
               { backgroundColor: theme.colors.backdrop },
             ]}
           />
-          <View
-            style={[
-              styles.menu,
-              {
-                backgroundColor: theme.colors.elevatedSurface,
-                borderRadius: theme.radius.lg,
-                top: anchorY,
-              },
-            ]}
-          >
-            {dates.map((date, index) => {
-              const staged = selectedUnitsForDate(drafts, date.id);
-              const isCurrent = date.id === selectedDateId;
-              const subtitle = [
-                formatEventDate(date.startsAt, timezone),
-                ...(isEventDateToday(date, timezone, now) ? ["Today"] : []),
-              ].join(" · ");
-              return (
-                <Pressable
-                  accessibilityLabel={`${eventDateLabel(date, timezone)}, ${subtitle}, ${
-                    staged > 0 ? `${staged} selected` : "none selected"
-                  }`}
-                  accessibilityRole="menuitem"
-                  accessibilityState={{ selected: isCurrent }}
-                  key={date.id}
-                  onPress={() => {
-                    onSelect(date.id);
-                    setOpen(false);
-                  }}
-                  style={({ pressed }) => [
-                    styles.menuRow,
-                    index < dates.length - 1 && {
-                      borderBottomColor: theme.colors.border,
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                    },
-                    pressed && { backgroundColor: theme.colors.pressedRow },
-                  ]}
-                >
-                  <View style={styles.menuRowBody}>
-                    <AppText variant="listPrimary">
-                      {eventDateLabel(date, timezone)}
-                    </AppText>
-                    <AppText color="secondaryText" variant="listSecondary">
-                      {subtitle}
-                    </AppText>
-                  </View>
-                  <AppText
-                    color={staged > 0 ? "accentText" : "mutedText"}
-                    variant="listSecondary"
+          <View style={[styles.menuWrap, { top: anchorY }]}>
+            <View
+              style={[
+                styles.menu,
+                {
+                  backgroundColor: theme.colors.elevatedSurface,
+                  borderRadius: theme.radius.lg,
+                },
+              ]}
+            >
+              {dates.map((date, index) => {
+                const staged = selectedUnitsForDate(drafts, date.id);
+                const isCurrent = date.id === selectedDateId;
+                const subtitle = [
+                  formatEventDate(date.startsAt, timezone),
+                  ...(isEventDateToday(date, timezone, now) ? ["Today"] : []),
+                ].join(" · ");
+                return (
+                  <Pressable
+                    accessibilityLabel={`${eventDateLabel(date, timezone)}, ${subtitle}, ${
+                      staged > 0 ? `${staged} selected` : "none selected"
+                    }`}
+                    accessibilityRole="menuitem"
+                    accessibilityState={{ selected: isCurrent }}
+                    key={date.id}
+                    onPress={() => {
+                      onSelect(date.id);
+                      setOpen(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.menuRow,
+                      index < dates.length - 1 && {
+                        borderBottomColor: theme.colors.border,
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                      },
+                      pressed && { backgroundColor: theme.colors.pressedRow },
+                    ]}
                   >
-                    {staged > 0 ? `${staged} selected` : "None"}
-                  </AppText>
-                  {isCurrent ? (
-                    <Icon
-                      color={theme.colors.accentText}
-                      name="checkmark"
-                      size="md"
-                    />
-                  ) : null}
-                </Pressable>
-              );
-            })}
+                    <View style={styles.menuRowBody}>
+                      <AppText variant="listPrimary">
+                        {eventDateLabel(date, timezone)}
+                      </AppText>
+                      <AppText color="secondaryText" variant="listSecondary">
+                        {subtitle}
+                      </AppText>
+                    </View>
+                    <AppText
+                      color={staged > 0 ? "accentText" : "mutedText"}
+                      variant="listSecondary"
+                    >
+                      {staged > 0 ? `${staged} selected` : "None"}
+                    </AppText>
+                    {isCurrent ? (
+                      <Icon
+                        color={theme.colors.accentText}
+                        name="checkmark"
+                        size="md"
+                      />
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         </Modal>
       ) : null}
@@ -566,14 +567,19 @@ const styles = StyleSheet.create({
   empty: { paddingVertical: 20 },
   footer: { gap: 10 },
   menu: {
-    left: 16,
+    maxWidth: 528,
     overflow: "hidden",
-    position: "absolute",
-    right: 16,
     shadowColor: "#000000",
     shadowOffset: { height: 8, width: 0 },
     shadowOpacity: 0.12,
     shadowRadius: 24,
+    width: "100%",
+  },
+  menuWrap: {
+    alignItems: "center",
+    left: 16,
+    position: "absolute",
+    right: 16,
   },
   menuBackdrop: {
     bottom: 0,

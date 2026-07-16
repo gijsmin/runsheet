@@ -241,8 +241,10 @@ const styles = StyleSheet.create({
   backdrop: fullOverlay,
   body: { flexGrow: 0 },
   bodyContent: { flexGrow: 0 },
-  card: { width: "100%" },
-  cardArea: { flex: 1, justifyContent: "flex-end" },
+  // Capped like a native iPad form sheet — full-width on phones, centered
+  // card on expanded widths so rows never stretch edge to edge.
+  card: { maxWidth: 560, width: "100%" },
+  cardArea: { alignItems: "center", flex: 1, justifyContent: "flex-end" },
   fill: { flex: 1 },
   footer: { paddingTop: 12 },
   handle: { borderRadius: 3, height: 5, width: 36 },

@@ -184,24 +184,24 @@ export default function AccountScreen() {
             title="Account"
           />
         </View>
-        <View
-          style={[styles.identity, { borderBottomColor: theme.colors.border }]}
-        >
-          <AppText accessibilityRole="header" variant="largeTitle">
-            {user
-              ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() ||
-                user.email
-              : "Offline"}
-          </AppText>
-          {user ? (
-            <AppText color="secondaryText" variant="body">
-              {user.email}
-            </AppText>
-          ) : null}
-          {offline ? <Status kind="offline" label="Offline" /> : null}
-        </View>
-
         <View style={styles.sections}>
+          <Section>
+            <View style={styles.identity}>
+              <AppText accessibilityRole="header" variant="bodyEmphasis">
+                {user
+                  ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() ||
+                    user.email
+                  : "Offline"}
+              </AppText>
+              {user ? (
+                <AppText color="secondaryText" variant="listSecondary">
+                  {user.email}
+                </AppText>
+              ) : null}
+              {offline ? <Status kind="offline" label="Offline" /> : null}
+            </View>
+          </Section>
+
           <Section title="Workspace">
             <ListRow
               onPress={() => router.push("/account/workspace")}
@@ -241,11 +241,11 @@ export default function AccountScreen() {
                   />
                 </View>
               }
-              title="Selected event"
+              title="Event"
             />
           </Section>
 
-          <Section title="App">
+          <Section title="Appearance">
             <ListRow
               onPress={() => router.push("/account/appearance")}
               plainTitle
@@ -261,9 +261,11 @@ export default function AccountScreen() {
                   />
                 </View>
               }
-              separator
-              title="Appearance"
+              title="Theme"
             />
+          </Section>
+
+          <Section title="Saved data">
             <ListRow
               onPress={() => router.push("/account/sync")}
               plainTitle
@@ -293,7 +295,7 @@ export default function AccountScreen() {
                   />
                 </View>
               }
-              title="Saved data"
+              title="Offline data"
             />
           </Section>
 
@@ -368,15 +370,8 @@ export default function AccountScreen() {
 
 const styles = StyleSheet.create({
   headerPad: { paddingHorizontal: 16 },
-  identity: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 4,
-    marginBottom: 16,
-    marginTop: 12,
-    paddingBottom: 20,
-    paddingHorizontal: 16,
-  },
-  sections: { paddingHorizontal: 16 },
+  identity: { gap: 2, paddingVertical: 12 },
+  sections: { paddingHorizontal: 16, paddingTop: 8 },
   // Cap so the row label ("Selected event") always renders in full; the
   // event name is the part that may ellipsize, like the design.
   value: { alignItems: "center", flexDirection: "row", gap: 6, maxWidth: 210 },
