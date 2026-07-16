@@ -1,4 +1,10 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -45,7 +51,13 @@ const SheetOverlay = ({
   headerAccessory,
   subheader,
   footer,
-}: Omit<SheetProps, "visible">) => {
+  closing,
+  onHidden,
+}: Omit<SheetProps, "visible"> & {
+  /** Parent set visible=false — play the exit, then report `onHidden`. */
+  closing: boolean;
+  onHidden: () => void;
+}) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { reduceMotion } = useAccessibilitySettings();
@@ -60,16 +72,40 @@ const SheetOverlay = ({
 
   useEffect(() => {
     if (reduceMotion) {
-      progress.setValue(1);
+      progress.setValue(closing ? 0 : 1);
+      if (closing) onHidden();
+      return;
+    }
+    if (closing) {
+      Animated.timing(progress, {
+        duration: 180,
+        easing: Easing.in(Easing.cubic),
+        toValue: 0,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        // A reopen interrupts this timing; only a completed exit unmounts.
+        if (finished) onHidden();
+      });
       return;
     }
     Animated.timing(progress, {
-      duration: 220,
+      duration: 260,
       easing: Easing.out(Easing.cubic),
       toValue: 1,
       useNativeDriver: true,
     }).start();
-  }, [progress, reduceMotion]);
+  }, [progress, reduceMotion, closing, onHidden]);
+
+  // Slide up from below the window on entrance, back down on exit; the drag
+  // offset stacks on top so a released card exits from where the finger left
+  // it. Interpolating over the window height keeps the range layout-free.
+  const slideOffset = Animated.add(
+    dragOffset,
+    progress.interpolate({
+      inputRange: [0, 1],
+      outputRange: [windowHeight, 0],
+    }),
+  );
 
   useEffect(() => {
     const handle = findNodeHandle(headingRef.current);
@@ -105,7 +141,7 @@ const SheetOverlay = ({
   ).current;
 
   return (
-    <View pointerEvents="box-none" style={styles.overlay}>
+    <View pointerEvents={closing ? "none" : "box-none"} style={styles.overlay}>
       <Animated.View style={[styles.backdrop, { opacity: progress }]}>
         <Pressable
           accessibilityLabel="Close"
@@ -125,7 +161,7 @@ const SheetOverlay = ({
               borderTopRightRadius: theme.radius.sheet,
               maxHeight: windowHeight * 0.85,
               paddingBottom: Math.max(insets.bottom, theme.spacing.md),
-              transform: [{ translateY: dragOffset }],
+              transform: [{ translateY: slideOffset }],
             },
           ]}
         >
@@ -210,13 +246,21 @@ const SheetOverlay = ({
 /**
  * The one bottom-sheet surface (filters, pickers, add item, resolve change).
  * A transparent native Modal hosting the design's card: dimmed backdrop, drag
- * handle, content-fit height. The modal window gives real touch/focus
- * semantics everywhere (inside form modals too); the E2E runner drives sheet
- * content by coordinates, since its iOS driver cannot traverse modal windows.
- * The entrance jump-cuts under Reduce Motion.
+ * handle, content-fit height. The card slides up from the bottom edge and
+ * slides back out on dismiss (the Modal stays mounted until the exit
+ * finishes). The modal window gives real touch/focus semantics everywhere
+ * (inside form modals too); the E2E runner drives sheet content by
+ * coordinates, since its iOS driver cannot traverse modal windows. Both
+ * transitions jump-cut under Reduce Motion.
  */
 export const RunsheetSheet = ({ visible, ...overlay }: SheetProps) => {
-  if (!visible) return null;
+  const [mounted, setMounted] = useState(visible);
+  useEffect(() => {
+    if (visible) setMounted(true);
+  }, [visible]);
+  const onHidden = useCallback(() => setMounted(false), []);
+
+  if (!mounted) return null;
   return (
     <Modal
       animationType="none"
@@ -224,7 +268,7 @@ export const RunsheetSheet = ({ visible, ...overlay }: SheetProps) => {
       transparent
       visible
     >
-      <SheetOverlay {...overlay} />
+      <SheetOverlay {...overlay} closing={!visible} onHidden={onHidden} />
     </Modal>
   );
 };
