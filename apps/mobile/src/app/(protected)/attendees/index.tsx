@@ -516,9 +516,11 @@ export default function AttendeesScreen() {
               />
             ) : (
               <View style={styles.emptyPane}>
-                <AppText color="secondaryText" variant="body">
-                  Select an attendee
-                </AppText>
+                <EmptyState
+                  detail="Choose someone from the list to see their details."
+                  icon="person-outline"
+                  title="Select an attendee"
+                />
               </View>
             )}
           </View>
