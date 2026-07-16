@@ -56,7 +56,7 @@ focused, local-first tool.
   same-event dates behind an explicit warning sheet, per-section empty
   states incl. a visible no-item-permission placeholder, create, edit),
   and Account pushed from the header (identity, appearance
-  System/Light/Dark, sync screen, guarded logout).
+  System/Light/Dark, offline-data, event, workspace, and theme bottom sheets; guarded logout).
 - Event-floor workflow on attendee detail (dashboard check-in parity,
   detail order Check-in → Items → Remarks → Related → Custom fields →
   Contact): attendee approve/decline with the dashboard's combined

@@ -9,11 +9,15 @@ import { getDb } from "@/db/client";
 import { wipeAllLocalData } from "@/db/maintenance";
 import { useLocalQuery } from "@/db/use-local-query";
 import { seedLocalAttendees } from "@/dev/seed-local-attendees";
+import { SavedDataSheet } from "@/features/account/components/saved-data-sheet";
 import { describeLogoutRisk } from "@/features/account/lib/logout-guard";
 import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
 import { RequestPasswordReset } from "@/features/auth/graphql/operations";
+import { EventPickerSheet } from "@/features/events/components/event-picker-sheet";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
+import { WorkspaceList } from "@/features/workspaces/components/workspace-list";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
+import type { ThemePreference } from "@/theme/theme-preference";
 import { fromCombinedError, isAppError, userMessage } from "@/lib/app-error";
 import { clearBackoffs, countOutbox } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
@@ -26,17 +30,29 @@ import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { ScreenHeader } from "@/ui/screen-header";
 import { Section } from "@/ui/section";
+import { SegmentedControl } from "@/ui/segmented-control";
+import { RunsheetSheet } from "@/ui/sheet";
 import { Status } from "@/ui/status";
 import { AppText } from "@/ui/text";
 
+const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
+type AccountSheet = "workspace" | "event" | "theme" | "savedData" | null;
+
 // Expo Router requires default exports for route files.
 export default function AccountScreen() {
-  const { theme, preference } = useTheme();
+  const { theme, preference, setPreference } = useTheme();
   const router = useRouter();
   const { state, logout } = useAuth();
   const { workspace, clearActiveWorkspace } = useActiveWorkspace();
   const { activeEvent } = useActiveEvent();
   const syncStatus = useSyncStatus();
+  const [openSheet, setOpenSheet] = useState<AccountSheet>(null);
+  const closeSheet = () => setOpenSheet(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [resetRequested, setResetRequested] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -174,7 +190,12 @@ export default function AccountScreen() {
 
   return (
     <>
-      <Screen edges={["top", "left", "right"]} maxContentWidth={CONTENT_MAX_WIDTH.form} padded={false} scroll>
+      <Screen
+        edges={["top", "left", "right"]}
+        maxContentWidth={CONTENT_MAX_WIDTH.form}
+        padded={false}
+        scroll
+      >
         <View style={styles.headerPad}>
           <ScreenHeader
             leading={{
@@ -205,7 +226,7 @@ export default function AccountScreen() {
 
           <Section title="Workspace">
             <ListRow
-              onPress={() => router.push("/account/workspace")}
+              onPress={() => setOpenSheet("workspace")}
               plainTitle
               right={
                 <View style={styles.value}>
@@ -223,7 +244,7 @@ export default function AccountScreen() {
               title="Workspace"
             />
             <ListRow
-              onPress={() => router.push("/account/event")}
+              onPress={() => setOpenSheet("event")}
               plainTitle
               right={
                 <View style={styles.value}>
@@ -248,7 +269,7 @@ export default function AccountScreen() {
 
           <Section title="Appearance">
             <ListRow
-              onPress={() => router.push("/account/appearance")}
+              onPress={() => setOpenSheet("theme")}
               plainTitle
               right={
                 <View style={styles.value}>
@@ -268,7 +289,7 @@ export default function AccountScreen() {
 
           <Section title="Saved data">
             <ListRow
-              onPress={() => router.push("/account/sync")}
+              onPress={() => setOpenSheet("savedData")}
               plainTitle
               right={
                 <View style={styles.value}>
@@ -354,6 +375,41 @@ export default function AccountScreen() {
         </View>
       </Screen>
 
+      <RunsheetSheet
+        onClose={closeSheet}
+        title="Workspace"
+        visible={openSheet === "workspace"}
+      >
+        <View style={styles.sheetBody}>
+          <WorkspaceList onSelected={closeSheet} />
+        </View>
+      </RunsheetSheet>
+
+      <EventPickerSheet onClose={closeSheet} visible={openSheet === "event"} />
+
+      <RunsheetSheet
+        onClose={closeSheet}
+        title="Theme"
+        visible={openSheet === "theme"}
+      >
+        <View style={styles.sheetBody}>
+          <SegmentedControl
+            accessibilityLabel="Theme"
+            onChange={setPreference}
+            options={THEME_OPTIONS}
+            value={preference}
+          />
+          <AppText color="mutedText" style={styles.themeNote} variant="caption">
+            System follows your device's appearance automatically.
+          </AppText>
+        </View>
+      </RunsheetSheet>
+
+      <SavedDataSheet
+        onClose={closeSheet}
+        visible={openSheet === "savedData"}
+      />
+
       <Dialog
         actions={logoutActions}
         message={
@@ -373,6 +429,8 @@ const styles = StyleSheet.create({
   headerPad: { paddingHorizontal: 16 },
   identity: { gap: 2, paddingVertical: 12 },
   sections: { paddingHorizontal: 16, paddingTop: 8 },
+  sheetBody: { paddingBottom: 24, paddingHorizontal: 16, paddingTop: 8 },
+  themeNote: { marginTop: 10 },
   // Cap so the row label ("Selected event") always renders in full; the
   // event name is the part that may ellipsize, like the design.
   value: { alignItems: "center", flexDirection: "row", gap: 6, maxWidth: 210 },

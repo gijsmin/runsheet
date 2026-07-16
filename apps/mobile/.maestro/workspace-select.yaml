@@ -1,19 +1,18 @@
-# Workspace switching: the Account → Workspace switcher renders the shared
-# workspace list (event-count subtitles from Workspace.eventCount) and keeps
-# the current workspace selected. Uses the seeded admin (single workspace);
-# the multi-workspace anatomy (removed rows, search) is captured with the
-# dedicated capture user on the first-run screen.
+# Workspace switching now lives in a bottom sheet on Account. The sheet is a
+# transparent RN Modal — a separate iOS window this driver cannot traverse —
+# so the flow proves the row opens it without breaking the screen; the list's
+# anatomy (event counts, offline/removed rows, footer) is covered by unit
+# tests and the workspace-selection design capture. Relaunch = deterministic
+# dismissal, as in filters.yaml.
 appId: events.runsheet.mobile
 ---
 - launchApp
 - tapOn: "Account"
 - extendedWaitUntil:
-    visible: "Workspace"
+    visible: "Theme"
     timeout: 10000
 - tapOn:
     text: "Workspace"
     index: 1
-- extendedWaitUntil:
-    visible: ".*events.*"
-    timeout: 15000
-- assertVisible: "Offline workspaces show data saved on this device."
+- launchApp
+- assertVisible: "Northside Summer Festival.*"

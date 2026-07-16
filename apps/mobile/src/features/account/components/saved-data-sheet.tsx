@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { Stack } from "expo-router";
 import { useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { getDb } from "@/db/client";
 import { emitInvalidation } from "@/db/invalidation";
@@ -24,13 +24,17 @@ import {
 } from "@/sync/sync-status-store";
 import { Dialog } from "@/ui/dialog";
 import { ListRow } from "@/ui/list-row";
-import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
-import { Screen } from "@/ui/screen";
+import { RunsheetSheet } from "@/ui/sheet";
 import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
 
-// Expo Router requires default exports for route files.
-export default function SyncScreen() {
+type SavedDataSheetProps = {
+  visible: boolean;
+  onClose: () => void;
+};
+
+/** Bottom sheet for offline-data status and sync actions (Account → Offline data). */
+export const SavedDataSheet = ({ visible, onClose }: SavedDataSheetProps) => {
   const { state } = useAuth();
   const { workspace } = useActiveWorkspace();
   const { activeEvent } = useActiveEvent();
@@ -105,91 +109,97 @@ export default function SyncScreen() {
   };
 
   return (
-    <>
-      <Stack.Screen options={{ title: "Saved data" }} />
-      <Screen maxContentWidth={CONTENT_MAX_WIDTH.form} scroll>
-        <Section title="Saving status">
-          <ListRow
-            right={
-              <Status
-                kind={statusKind}
-                label={SYNC_BANNER_LABELS[bannerState]}
-              />
-            }
-            title="Current status"
-          />
-          <ListRow
-            separator
-            subtitle={
-              status.lastSyncAt
-                ? formatRelativeTime(status.lastSyncAt, Date.now())
-                : "Not yet"
-            }
-            title="Last saved online"
-          />
-          {statusExplanation ? (
+    <RunsheetSheet onClose={onClose} title="Offline data" visible={visible}>
+      <ScrollView keyboardShouldPersistTaps="handled">
+        <View style={styles.body}>
+          <Section compact title="Saving status">
+            <ListRow
+              right={
+                <Status
+                  kind={statusKind}
+                  label={SYNC_BANNER_LABELS[bannerState]}
+                />
+              }
+              separator
+              title="Current status"
+            />
             <ListRow
               separator
-              subtitle={statusExplanation}
-              title="What happened"
+              subtitle={
+                status.lastSyncAt
+                  ? formatRelativeTime(status.lastSyncAt, Date.now())
+                  : "Not yet"
+              }
+              title="Last saved online"
             />
-          ) : null}
-          <ListRow
-            subtitle={activeEvent?.name ?? "None selected"}
-            title="Current event"
-          />
-        </Section>
+            {statusExplanation ? (
+              <ListRow
+                separator
+                subtitle={statusExplanation}
+                title="What happened"
+              />
+            ) : null}
+            <ListRow
+              subtitle={activeEvent?.name ?? "None selected"}
+              title="Current event"
+            />
+          </Section>
 
-        <Section title="On this device">
-          <ListRow
-            separator
-            subtitle={String(localState.data?.attendeeCount ?? 0)}
-            title="Attendees available offline"
-          />
-          <ListRow
-            separator
-            subtitle={String(status.pendingCount)}
-            title="Updates not yet online"
-          />
-          <ListRow
-            separator
-            subtitle={String(status.failedCount)}
-            title="Updates that need attention"
-          />
-          <ListRow
-            subtitle={String(status.conflictCount)}
-            title="Choices waiting for you"
-          />
-        </Section>
+          <Section compact title="On this device">
+            <ListRow
+              separator
+              subtitle={String(localState.data?.attendeeCount ?? 0)}
+              title="Attendees available offline"
+            />
+            <ListRow
+              separator
+              subtitle={String(status.pendingCount)}
+              title="Updates not yet online"
+            />
+            <ListRow
+              separator
+              subtitle={String(status.failedCount)}
+              title="Updates that need attention"
+            />
+            <ListRow
+              subtitle={String(status.conflictCount)}
+              title="Choices waiting for you"
+            />
+          </Section>
 
-        <Section title="Actions">
-          <ListRow
-            onPress={() => triggerSync(false)}
-            separator
-            subtitle="Send your updates and get the latest information"
-            title="Update online now"
-          />
-          <ListRow
-            disabled={!eventId}
-            onPress={() => triggerSync(true)}
-            separator
-            subtitle="Replace the downloaded copy with the latest information; updates saved on this device are kept"
-            title="Download event again"
-          />
-          <ListRow
-            destructive
-            disabled={!eventId || (localState.data?.eventPendingCount ?? 0) > 0}
-            onPress={() => setConfirmRemove(true)}
-            subtitle={
-              (localState.data?.eventPendingCount ?? 0) > 0
-                ? "Send or discard this event's updates first"
-                : "Remove this event from this device only; download it again later"
-            }
-            title="Remove downloaded event"
-          />
-        </Section>
-      </Screen>
+          <Section compact title="Actions">
+            <ListRow
+              onPress={() => triggerSync(false)}
+              separator
+              subtitle="Send your updates and get the latest information"
+              title="Update online now"
+            />
+            <ListRow
+              disabled={!eventId}
+              onPress={() => triggerSync(true)}
+              separator
+              subtitle="Replace the downloaded copy with the latest information; updates saved on this device are kept"
+              title="Download event again"
+            />
+            <ListRow
+              destructive
+              disabled={
+                !eventId || (localState.data?.eventPendingCount ?? 0) > 0
+              }
+              onPress={() => setConfirmRemove(true)}
+              subtitle={
+                (localState.data?.eventPendingCount ?? 0) > 0
+                  ? "Send or discard this event's updates first"
+                  : "Remove this event from this device only; download it again later"
+              }
+              title="Remove downloaded event"
+            />
+          </Section>
+        </View>
+      </ScrollView>
 
+      {/* Nested inside the sheet's Modal — iOS presents one sibling Modal at
+          a time, so a Dialog outside would never appear. */}
       <Dialog
         actions={[
           {
@@ -208,6 +218,10 @@ export default function SyncScreen() {
         title="Remove downloaded event?"
         visible={confirmRemove}
       />
-    </>
+    </RunsheetSheet>
   );
-}
+};
+
+const styles = StyleSheet.create({
+  body: { paddingBottom: 16, paddingHorizontal: 16, paddingTop: 8 },
+});

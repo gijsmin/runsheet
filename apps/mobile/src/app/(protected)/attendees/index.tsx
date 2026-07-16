@@ -41,6 +41,7 @@ import {
   countCheckInsByDate,
 } from "@/features/attendees/repositories/attendee-repository";
 import { EventDateSelector } from "@/features/events/components/event-date-selector";
+import { EventPickerSheet } from "@/features/events/components/event-picker-sheet";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useSelectedEventDate } from "@/features/events/hooks/use-selected-event-date";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
@@ -173,6 +174,7 @@ export default function AttendeesScreen() {
     selected?: string;
   }>();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [eventPickerOpen, setEventPickerOpen] = useState(false);
   const listRef = useRef<FlashListRef<AttendeeListRowModel>>(null);
 
   // Split view (iPad, expanded widths): selection renders in the right pane
@@ -325,7 +327,7 @@ export default function AttendeesScreen() {
               </View>
               <Button
                 label="Choose another event"
-                onPress={() => router.push("/account/event")}
+                onPress={() => setEventPickerOpen(true)}
                 variant="ghost"
               />
             </View>
@@ -528,6 +530,10 @@ export default function AttendeesScreen() {
       ) : (
         roster
       )}
+      <EventPickerSheet
+        onClose={() => setEventPickerOpen(false)}
+        visible={eventPickerOpen}
+      />
       <AttendeeFilterSheet
         eventId={eventId}
         filter={list.filter}

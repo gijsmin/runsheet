@@ -1,4 +1,3 @@
-import { Stack, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
@@ -14,8 +13,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
-import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
-import { Screen } from "@/ui/screen";
+import { RunsheetSheet } from "@/ui/sheet";
 import { AppText } from "@/ui/text";
 
 const availabilitySubtitle = (
@@ -27,10 +25,17 @@ const availabilitySubtitle = (
   return `${count} · updated ${formatRelativeTime(event.lastSyncAt, Date.now())}`;
 };
 
-// Expo Router requires default exports for route files.
-export default function SelectedEventScreen() {
+type EventPickerSheetProps = {
+  visible: boolean;
+  onClose: () => void;
+};
+
+/** Bottom-sheet event switcher (Account → Event, offline shell's way out). */
+export const EventPickerSheet = ({
+  visible,
+  onClose,
+}: EventPickerSheetProps) => {
   const { theme } = useTheme();
-  const router = useRouter();
   const { state } = useAuth();
   const { workspace } = useActiveWorkspace();
   const { events, activeEvent, selectEvent } = useActiveEvent();
@@ -63,9 +68,8 @@ export default function SelectedEventScreen() {
   }, [workspace, accountId, activeEvent?.id]);
 
   return (
-    <>
-      <Stack.Screen options={{ headerShown: true, title: "Selected event" }} />
-      <Screen maxContentWidth={CONTENT_MAX_WIDTH.form} padded={false} scroll>
+    <RunsheetSheet onClose={onClose} title="Event" visible={visible}>
+      <ScrollView keyboardShouldPersistTaps="handled">
         <View style={styles.refresh}>
           <Button
             label={refreshing ? "Checking for events…" : "Check for updates"}
@@ -74,7 +78,7 @@ export default function SelectedEventScreen() {
             variant="secondary"
           />
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={false}>
+        <View style={styles.list}>
           {events.length === 0 ? (
             <View style={styles.empty}>
               <AppText color="secondaryText">
@@ -88,7 +92,7 @@ export default function SelectedEventScreen() {
                 key={event.id}
                 onPress={() => {
                   selectEvent(event.id);
-                  router.back();
+                  onClose();
                 }}
                 right={
                   event.id === activeEvent?.id ? (
@@ -105,13 +109,15 @@ export default function SelectedEventScreen() {
               />
             ))
           )}
-        </ScrollView>
-      </Screen>
-    </>
+        </View>
+      </ScrollView>
+    </RunsheetSheet>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  empty: { padding: 16 },
-  refresh: { padding: 16 },
+  empty: { paddingBottom: 16, paddingHorizontal: 16 },
+  // 16pt inset that the ListRow bleed cancels — rows' tints span the sheet.
+  list: { paddingBottom: 16, paddingHorizontal: 16 },
+  refresh: { paddingHorizontal: 16, paddingVertical: 12 },
 });

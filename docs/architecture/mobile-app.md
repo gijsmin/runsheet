@@ -246,9 +246,10 @@ and sign-in-again states), red for failed/conflict states — plus amber
 "Saved on this device" annotations inline on the affected rows while offline
 work is pending, amber changed-elsewhere flags on the affected detail rows
 (with a compact banner only for fields that have no read row), per-row
-cloud/warning glyphs on the list, and Account → Saved data (connection,
+cloud/warning glyphs on the list, and Account → Offline data — a bottom sheet (connection,
 last sync, counts, sync-now, full event re-download, guarded local-data
-removal) with a short status on the Account row itself. A selected event
+removal) with a short status on the Account row itself; the workspace, event,
+and theme switchers are bottom sheets on Account as well. A selected event
 that has never synced renders a dedicated offline shell when the device has
 no connection ("Event data isn't available offline", Try again, Choose
 another event) instead of the roster chrome; the same state online keeps
