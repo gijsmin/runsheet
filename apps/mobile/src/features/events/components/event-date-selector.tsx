@@ -53,7 +53,11 @@ export const EventDateSelector = ({
         pressedScale={0.98}
         style={styles.trigger}
       >
-        <Icon color={theme.colors.text} name="calendar-outline" size="md" />
+        <Icon
+          color={theme.colors.accentText}
+          name="calendar-outline"
+          size="md"
+        />
         <AppText variant="bodyEmphasis">
           {`${eventDateLabel(selected, timezone)} · ${selectedDay}`}
         </AppText>

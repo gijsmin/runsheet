@@ -10,6 +10,8 @@ type IconButtonProps = {
   onPress: () => void;
   disabled?: boolean;
   color?: string;
+  /** Subtle grey chip behind the icon (the overview's filter button). */
+  surface?: boolean;
   /**
    * Accent dot in the corner while > 0 (e.g. active filters), plus an active
    * tint on the button itself. Callers must fold the actual count into
@@ -25,6 +27,7 @@ export const IconButton = ({
   onPress,
   disabled = false,
   color,
+  surface = false,
   badge = 0,
 }: IconButtonProps) => {
   const { theme } = useTheme();
@@ -40,10 +43,11 @@ export const IconButton = ({
       style={({ pressed }) => [
         styles.button,
         {
-          borderRadius: theme.radius.md,
+          borderRadius: theme.radius.lg,
           height: theme.touchTarget,
           width: theme.touchTarget,
         },
+        surface && { backgroundColor: theme.colors.subtleSurface },
         badge > 0 && { backgroundColor: theme.colors.accentSubtle },
         pressed && { backgroundColor: theme.colors.pressedRow },
         disabled && styles.disabled,

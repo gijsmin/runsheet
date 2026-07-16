@@ -230,6 +230,7 @@ export default function AttendeesScreen() {
           </Pressable>
           <IconButton
             accessibilityLabel="Account"
+            color={theme.colors.accentText}
             icon="person-outline"
             onPress={() => router.push("/account")}
           />
@@ -257,8 +258,10 @@ export default function AttendeesScreen() {
                 : "Filters"
             }
             badge={filterCount}
-            icon="options-outline"
+            color={theme.colors.accentText}
+            icon="filter"
             onPress={() => setFiltersOpen(true)}
+            surface
           />
         </View>
         {activeEvent && activeEvent.lastSyncAt !== null ? (
