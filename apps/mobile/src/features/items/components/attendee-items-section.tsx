@@ -8,6 +8,8 @@ import type { OutboxActionScope } from "@/sync/use-after-outbox-change";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { DeliveryStatus } from "@/ui/delivery-status";
+import { SectionEmptyRow } from "@/ui/empty-state";
+import { Icon } from "@/ui/icon";
 import { Section } from "@/ui/section";
 import { Stepper } from "@/ui/stepper";
 import { AppText } from "@/ui/text";
@@ -115,7 +117,7 @@ export const AttendeeItemsSection = ({
                 "Items awaiting approval must be approved before they can be issued.",
             }
           : {})}
-        {...(canAssign && catalog.length > 0
+        {...(canAssign && catalog.length > 0 && groups.length > 0
           ? {
               action: (
                 <Button
@@ -130,13 +132,30 @@ export const AttendeeItemsSection = ({
           : {})}
       >
         {groups.length === 0 ? (
-          <View style={styles.empty}>
-            <AppText color="secondaryText" variant="caption">
-              {canAssign
-                ? "No items assigned yet."
-                : "No items assigned to this attendee."}
-            </AppText>
-          </View>
+          canAssign && catalog.length > 0 ? (
+            <Pressable
+              accessibilityLabel="Add item"
+              accessibilityRole="button"
+              onPress={() => setAdding(true)}
+              style={styles.addRow}
+            >
+              <Icon color={theme.colors.accentText} name="add" />
+              <AppText
+                color="accentText"
+                style={styles.addLabel}
+                variant="listPrimary"
+              >
+                Add item
+              </AppText>
+              <Icon
+                color={theme.colors.mutedText}
+                name="chevron-forward"
+                size="sm"
+              />
+            </Pressable>
+          ) : (
+            <SectionEmptyRow label="No items assigned" />
+          )
         ) : (
           groups.map((group, index) => (
             <ItemRow
@@ -428,10 +447,16 @@ const ItemRow = ({
 };
 
 const styles = StyleSheet.create({
+  addLabel: { flex: 1 },
+  addRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    minHeight: 56,
+  },
   approval: { flexDirection: "row", gap: 8, justifyContent: "flex-end" },
   body: { flex: 1 },
   bulk: { paddingVertical: 10 },
-  empty: { paddingVertical: 14 },
   identity: {
     alignItems: "center",
     flex: 1,

@@ -260,19 +260,25 @@ export const AttendeeDetailView = ({
               </MotionPressable>
             ) : null}
           </View>
-          {/* One compact identity line: [VOL-22] ● Volunteers · Approved. */}
+          {/* One compact identity line: [VOL-22] ● Volunteers · Approved.
+              A viewer without guestlist access has no name to show — drop the
+              marker and separator with it rather than leaving them dangling. */}
           <View style={styles.identityMeta}>
             <AttendeeIdBadge displayId={detail.displayId} />
-            <GuestlistMarker
-              color={detail.guestlist.color}
-              guestlistId={detail.guestlist.id}
-            />
-            <AppText color="secondaryText" variant="secondaryBody">
-              {detail.guestlist.name}
-            </AppText>
-            <AppText color="mutedText" variant="secondaryBody">
-              ·
-            </AppText>
+            {detail.guestlist.name ? (
+              <>
+                <GuestlistMarker
+                  color={detail.guestlist.color}
+                  guestlistId={detail.guestlist.id}
+                />
+                <AppText color="secondaryText" variant="secondaryBody">
+                  {detail.guestlist.name}
+                </AppText>
+                <AppText color="mutedText" variant="secondaryBody">
+                  ·
+                </AppText>
+              </>
+            ) : null}
             <Status
               kind={
                 detail.status === "APPROVED"
@@ -418,12 +424,14 @@ export const AttendeeDetailView = ({
           />
         ) : null}
 
-        <RelatedAttendeesSection
-          attendeeLocalId={detail.localId}
-          dates={dates}
-          syncScope={syncScope}
-          timezone={timezone}
-        />
+        {permissions.includes("attendee.related.view") ? (
+          <RelatedAttendeesSection
+            attendeeLocalId={detail.localId}
+            dates={dates}
+            syncScope={syncScope}
+            timezone={timezone}
+          />
+        ) : null}
 
         <CustomFieldValuesSection
           customFields={detail.guestlist.customFields}

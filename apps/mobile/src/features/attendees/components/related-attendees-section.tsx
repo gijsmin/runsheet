@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import type { OutboxActionScope } from "@/sync/use-after-outbox-change";
 import { useTheme } from "@/theme/theme-provider";
+import { SectionEmptyRow } from "@/ui/empty-state";
 import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
 import { Section } from "@/ui/section";
@@ -24,7 +25,8 @@ type RelatedAttendeesSectionProps = {
  * Operational relationships (plus-one, driver, group lead …). Tapping a row
  * pushes that attendee's own detail, so the operator can hop through a party
  * and return with the back gesture. Counterparts the device hasn't synced
- * simply don't appear; an empty list renders no section at all.
+ * simply don't appear; with none at all the section keeps a read-only empty
+ * row (mobile has no relation editing, so there is no Add action).
  */
 export const RelatedAttendeesSection = ({
   attendeeLocalId,
@@ -35,7 +37,13 @@ export const RelatedAttendeesSection = ({
   const { theme } = useTheme();
   const router = useRouter();
   const related = useRelatedAttendees(attendeeLocalId, syncScope);
-  if (related.length === 0) return null;
+  if (related.length === 0) {
+    return (
+      <Section title="Related">
+        <SectionEmptyRow label="No related attendees" />
+      </Section>
+    );
+  }
 
   const subtitle = (row: RelatedAttendeeRowModel): string =>
     [row.displayId, row.guestlistName, relationTypeLabel(row.relationType)]

@@ -5,6 +5,8 @@ import type { OutboxActionScope } from "@/sync/use-after-outbox-change";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { DeliveryStatus } from "@/ui/delivery-status";
+import { Icon } from "@/ui/icon";
+import { ListRow } from "@/ui/list-row";
 import { MotionPressable } from "@/ui/motion";
 import { Section } from "@/ui/section";
 import { RunsheetSheet } from "@/ui/sheet";
@@ -70,7 +72,7 @@ export const AttendeeRemarksSection = ({
     <>
       <Section
         title="Remarks"
-        {...(canManage
+        {...(canManage && remarks.length > 0
           ? {
               action: (
                 <Button
@@ -84,11 +86,21 @@ export const AttendeeRemarksSection = ({
           : {})}
       >
         {remarks.length === 0 ? (
-          <View style={styles.empty}>
-            <AppText color="secondaryText" variant="listSecondary">
-              No remarks yet.
-            </AppText>
-          </View>
+          <ListRow
+            accent
+            accessibilityLabel="Add remark"
+            left={<Icon color={theme.colors.accentText} name="add" />}
+            onPress={() => setEditing({ remark: null })}
+            right={
+              <Icon
+                color={theme.colors.mutedText}
+                name="chevron-forward"
+                size="sm"
+              />
+            }
+            subtitle="Add an operational note for event staff"
+            title="Add remark"
+          />
         ) : (
           remarks.map((remark, index) => (
             <MotionPressable
@@ -191,7 +203,6 @@ const RemarkComposeSheet = ({
 };
 
 const styles = StyleSheet.create({
-  empty: { paddingVertical: 14 },
   meta: { alignItems: "center", flexDirection: "row", gap: 8 },
   remarkBody: { marginTop: 4 },
   row: { paddingVertical: 10 },
