@@ -123,5 +123,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 16,
   },
-  compact: { alignSelf: "flex-start", paddingHorizontal: 14 },
+  compact: { paddingHorizontal: 14 },
 });

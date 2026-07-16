@@ -70,7 +70,7 @@ export const buildAttendeeListWhere = (filter: AttendeeListFilter): SQL => {
   if (filter.checkedIn === true) {
     conditions.push(checkedInOnDate(dateId));
   } else if (filter.checkedIn === false) {
-    // "To go" = attends the selected date and has no check-in on it.
+    // "Not checked in" = attends the selected date and has no check-in on it.
     conditions.push(attendsDateCondition(dateId));
     conditions.push(sql`NOT ${checkedInOnDate(dateId)}`);
   }

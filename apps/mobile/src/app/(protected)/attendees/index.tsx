@@ -286,6 +286,11 @@ export default function AttendeesScreen() {
             data={rows}
             keyboardShouldPersistTaps="handled"
             keyExtractor={keyExtractor}
+            // flash-list 2.0.2's default scroll anchoring can pin the layout
+            // after the result set shrinks (search), the screen loses focus,
+            // and the set grows back — leaving one rendered row for 30-row
+            // data. Search/filter lists jump to top anyway; anchoring off.
+            maintainVisibleContentPosition={{ disabled: true }}
             ref={listRef}
             ListEmptyComponent={
               <ListEmpty detail={emptyDetail} title={emptyTitle} />

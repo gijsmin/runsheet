@@ -326,7 +326,7 @@ describe("rowRightModel", () => {
   });
 
   it("marks approved attendees on this date as to go", () => {
-    expect(rowRightModel(base, fmt)).toEqual({ kind: "toGo" });
+    expect(rowRightModel(base, fmt)).toEqual({ kind: "none" });
     expect(rowRightModel({ ...base, attendsSelectedDate: false }, fmt)).toEqual(
       { kind: "none" },
     );

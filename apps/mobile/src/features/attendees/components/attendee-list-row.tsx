@@ -55,7 +55,6 @@ export const AttendeeListRowItem = memo(
           ? "declined"
           : null,
       right.kind === "checkedIn" ? `checked in at ${right.time}` : null,
-      right.kind === "toGo" ? "to go" : null,
       right.kind === "checkedIn" && right.pendingSync
         ? "waiting to save"
         : null,
@@ -116,10 +115,6 @@ export const AttendeeListRowItem = memo(
                 />
               ) : null}
             </>
-          ) : right.kind === "toGo" ? (
-            <AppText color="secondaryText" variant="body">
-              To go
-            </AppText>
           ) : right.kind === "declined" ? (
             <Icon
               color={theme.colors.destructive}

@@ -68,7 +68,7 @@ export const RelatedAttendeesSection = ({
       );
     if (row.checkedInDateIds.length > 0)
       return <Status kind="success" label={checkedInLabel(row)} textOnly />;
-    return <Status kind="neutral" label="To go" textOnly />;
+    return null;
   };
 
   return (

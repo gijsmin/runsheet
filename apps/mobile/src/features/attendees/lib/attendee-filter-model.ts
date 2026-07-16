@@ -37,7 +37,7 @@ export const CHECK_IN_FILTER_OPTIONS: readonly FilterOption<CheckInFilterValue>[
   [
     { value: "all", label: "All" },
     { value: "checked-in", label: "Checked in" },
-    { value: "to-go", label: "To go" },
+    { value: "to-go", label: "Not checked in" },
   ];
 
 const labelOf = <T>(options: readonly FilterOption<T>[], value: T): string =>

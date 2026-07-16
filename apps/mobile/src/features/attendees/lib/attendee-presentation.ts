@@ -91,13 +91,12 @@ export const rowMeta = (row: {
 
 /**
  * The row's trailing check-in cell for the selected event date: the check-in
- * time, "To go" for approved attendees still expected, a warning mark for
+ * time, a warning mark for
  * declined ones, or nothing (pending / not attending — the meta line already
  * carries the state).
  */
 export type RowRightModel =
   | { kind: "checkedIn"; time: string; pendingSync: boolean }
-  | { kind: "toGo" }
   | { kind: "declined" }
   | { kind: "none" };
 
@@ -118,9 +117,6 @@ export const rowRightModel = (
     };
   }
   if (row.status === "DECLINED") return { kind: "declined" };
-  if (row.status === "APPROVED" && row.attendsSelectedDate) {
-    return { kind: "toGo" };
-  }
   return { kind: "none" };
 };
 
