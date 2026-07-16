@@ -184,7 +184,7 @@ export const CheckInPanel = ({
       ) : null}
 
       {onOtherDates ? (
-        <View style={styles.other}>
+        <View style={[styles.other, { borderTopColor: theme.colors.border }]}>
           <Button
             accessibilityLabel="Check in for another date"
             label="Check in for another date…"
@@ -214,7 +214,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   note: { paddingBottom: 12, paddingTop: 4 },
-  other: { alignItems: "flex-start", paddingBottom: 6 },
+  // Full-bleed hairline above the full-width action, separating it from the
+  // per-date rows (the rows bleed the same way).
+  other: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: -16,
+    paddingBottom: 8,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
   row: {
     alignItems: "center",
     flexDirection: "row",
