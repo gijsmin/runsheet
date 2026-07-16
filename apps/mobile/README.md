@@ -118,14 +118,29 @@ Screen → Runsheet UI wrapper → feature hook → local repository
 
 ## Design parity
 
-`docs/designs/mobile/*.png` is the visual source of truth; matching
-simulator captures live in `docs/designs/mobile/implementation/` as
-`*.actual.png` (never overwrite the references). The app is a single stack:
-the attendee overview owns a persisted selected event date (header date row,
-counts line, per-date check-in column), the person icon pushes Account, and
-forms present as modal routes. All pickers/filters/confirmations share the
-`RunsheetSheet` bottom sheet (`src/ui/sheet.tsx`). E2E flows and their
-driver caveats are documented in `.maestro/README.md`.
+`docs/designs/mobile/ios-*.png` (plus `ipad-attendees-split-view.png`) is
+the visual source of truth; matching simulator captures live in
+`docs/designs/mobile/implementation/` as `ios-<name>.actual.png` (never
+overwrite the references). Captures come from `xcrun simctl io <udid>
+screenshot` — required for sheet states, which Maestro's `takeScreenshot`
+cannot see (`.maestro/README.md`). A few reference states need staged data
+a plain seed doesn't produce (pending item approval, changed-elsewhere
+conflicts, connectivity-blocked offline rows); their logic is covered by
+unit tests and they are captured manually when the data is staged.
+
+Surface model: neutral grouped background (`background` token), white inset
+`Section` cards, the roster overview on a white canvas. The app is a single
+stack: the attendee overview owns a persisted selected event date (header
+date row, counts line, per-date check-in column), the person icon pushes
+Account, and forms present as modal routes. On expanded iPad widths the
+overview renders roster (40%) and detail side by side — selection stays
+in-pane, `attendees/[attendeeId]` remains the deep-link/narrow route and
+redirects into `?selected=` when the window is expanded. All
+pickers/filters/confirmations share the `RunsheetSheet` bottom sheet
+(`src/ui/sheet.tsx`, capped at 560pt on expanded widths); tapping an
+assigned-item row opens the live item detail sheet, and the add-item sheet
+stages per-(item, date) quantities behind one ASSIGNING FOR date menu. E2E
+flows and their driver caveats are documented in `.maestro/README.md`.
 
 ## User-facing language
 

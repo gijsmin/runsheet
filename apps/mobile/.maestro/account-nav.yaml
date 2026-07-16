@@ -6,7 +6,7 @@ appId: events.runsheet.mobile
 - assertVisible: "Northside Summer Festival.*"
 - tapOn: "Account"
 - assertVisible: "Workspace"
-- assertVisible: "Selected event"
+- assertVisible: "Event"
 - assertVisible: "Saved data"
 - assertVisible: "Log out"
 - takeScreenshot: 11-account

@@ -78,10 +78,28 @@ Steps (run against a seeded event; reset between blocks):
     another date…" — confirm warning copy, row appears ("Not on this date"),
     visible on the dashboard, undoable from mobile.
 
+31. Assigned-item detail sheet: tap an item row — steppers respect the
+    quantity floor and acknowledged-issue ceiling; Approve & issue /
+    Approve only / Decline on a pending group; Remove assignment blocked
+    (with copy) while units are issued; the remove confirm freezes the
+    steppers to plain values. Repeat the quantity edits offline.
+32. Add-item sheet: stage quantities on one date, switch the ASSIGNING FOR
+    menu, stage more — per-date counts in the menu, per-scope footer lines,
+    one Add commits everything; event-wide items keep their own Full event
+    line.
+33. Conflict review: field rows show the amber "Changed elsewhere · Review"
+    line (banner only for identity fields); the resolve sheet shows Online
+    value above On this device with Use online value / Keep my change.
+34. iPad split view: roster (40%) + detail side by side in portrait and
+    landscape; selecting keeps the roster; rotation narrow↔wide hands the
+    open detail between the pushed route and the pane; deep links land in
+    the pane on expanded widths.
+
 Dimensions: one-date event · multi-date event · no-dates event; no items ·
 pending items · issued items; related attendees present; remarks present;
 restricted role (no `item.approve`, no `checkin.undo`); light + dark;
-portrait + landscape (sheets and steppers). iOS and Android.
+portrait + landscape (sheets and steppers). iOS (iPhone + iPad) and
+Android.
 
 ## Remaining outside this artifact
 

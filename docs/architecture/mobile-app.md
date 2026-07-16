@@ -238,13 +238,17 @@ whose only recovery is explicitly discarding the local edit.
 ## Sync status & UX
 
 `useSyncStatus` (external store) drives the sync affordances of the approved
-design (`docs/designs/mobile/`, implementation captures under
-`implementation/`): amber "Saved on this device" annotations inline on the
-affected rows while offline work is pending, red changed-elsewhere review
-banners on the attendee detail, per-row cloud/warning glyphs on the list,
-and Account → Saved data (connection, last sync, counts, sync-now, full
-event re-download, guarded local-data removal) with a short status on the
-Account row itself. Interface connectivity comes from expo-network; API
+design (`docs/designs/mobile/ios-*.png`, simulator captures under
+`implementation/` as `ios-<name>.actual.png`): amber "Saved on this device"
+annotations inline on the affected rows while offline work is pending,
+amber changed-elsewhere flags on the affected detail rows (with a compact
+banner only for fields that have no read row), per-row cloud/warning glyphs
+on the list, and Account → Saved data (connection, last sync, counts,
+sync-now, full event re-download, guarded local-data removal) with a short
+status on the Account row itself. On expanded iPad widths the attendee
+overview renders roster and detail side by side; selection stays in-pane
+and `attendees/[attendeeId]` redirects into `?selected=` so deep links and
+pre-rotation pushes land in the pane. Interface connectivity comes from expo-network; API
 reachability is refined by actual request outcomes, and every GraphQL fetch
 aborts after 20 s so an accepting-but-silent server reads as offline instead
 of hanging the splash. The attendee list stays fully usable while sync
