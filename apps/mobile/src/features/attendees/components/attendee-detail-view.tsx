@@ -235,8 +235,9 @@ export const AttendeeDetailView = ({
 
   return (
     <>
-      {/* Capped so the grouped cards read comfortably on wide iPad panes. */}
-      <Screen edges={["top", "left", "right"]} maxContentWidth={680} scroll>
+      {/* Capped like the sheets (560pt) so the grouped cards read as a
+          centered form on iPad panes instead of stretching edge to edge. */}
+      <Screen edges={["top", "left", "right"]} maxContentWidth={560} scroll>
         {header}
         <View style={styles.header}>
           <AppText accessibilityRole="header" variant="largeTitle">
