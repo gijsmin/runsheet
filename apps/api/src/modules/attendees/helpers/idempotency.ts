@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import type { MutationReceipt, Repositories } from "@runsheet/database";
+import { clientOperationIdSchema } from "@runsheet/validation";
 import { uniqueViolationConstraint } from "@/core/db/errors";
 import { ApiError } from "@/core/errors/api-error";
+import { parseInput } from "@/core/errors/validation";
 
 /** The workspace-scoped unique index on mutation receipts (see schema). */
 const RECEIPT_UNIQUE_CONSTRAINT =
@@ -12,6 +14,12 @@ export type AttendeeIdempotencyOutcome = {
   /** True when a receipt short-circuited the work (the operation already applied). */
   replayed: boolean;
 };
+
+/** Validates an optional client operation id; absent stays `undefined`. */
+export const parseOptionalClientOperationId = (
+  value: string | null | undefined,
+): string | undefined =>
+  value == null ? undefined : parseInput(clientOperationIdSchema, value);
 
 export type AttendeeIdempotencyArgs = {
   repos: Repositories;
@@ -153,7 +161,18 @@ export const hashOperationPayload = (
  * Throws on a top-level value JSON.stringify would drop (undefined, function).
  */
 export const canonicalJson = (value: unknown): string => {
-  const json = stringifyCanonical(value);
+  // JSON.stringify with plain objects re-keyed in sorted order — native JSON
+  // semantics for everything else (undefined-valued keys dropped, undefined
+  // array entries as null).
+  const json = JSON.stringify(value, (_key, entry: unknown) =>
+    entry !== null && typeof entry === "object" && !Array.isArray(entry)
+      ? Object.fromEntries(
+          Object.entries(entry as Record<string, unknown>).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : entry,
+  );
   if (json === undefined) {
     throw new ApiError(
       "INTERNAL_SERVER_ERROR",
@@ -161,26 +180,4 @@ export const canonicalJson = (value: unknown): string => {
     );
   }
   return json;
-};
-
-const stringifyCanonical = (value: unknown): string | undefined => {
-  if (value === null) return "null";
-  if (Array.isArray(value)) {
-    // JSON semantics: undefined array entries serialize as null.
-    return `[${value.map((entry) => stringifyCanonical(entry) ?? "null").join(",")}]`;
-  }
-  if (typeof value === "object") {
-    // JSON semantics: undefined-valued keys are dropped; remaining keys sorted.
-    const entries = Object.entries(value as Record<string, unknown>)
-      .map(([key, entry]) => [key, stringifyCanonical(entry)] as const)
-      .filter(
-        (pair): pair is readonly [string, string] => pair[1] !== undefined,
-      )
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries
-      .map(([key, entry]) => `${JSON.stringify(key)}:${entry}`)
-      .join(",")}}`;
-  }
-  // string | number | boolean → JSON literal; undefined/function/symbol → undefined.
-  return JSON.stringify(value);
 };

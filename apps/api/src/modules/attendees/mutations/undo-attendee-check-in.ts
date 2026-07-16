@@ -1,7 +1,5 @@
 import type { MutationResolvers } from "@generated/resolvers";
-import { undoAttendeeCheckInArgsSchema } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
-import { parseInput } from "@/core/errors/validation";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
@@ -9,10 +7,11 @@ import { recordCheckInUndone } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
 import {
   type AttendeeIdempotencyArgs,
+  parseOptionalClientOperationId,
   runWithAttendeeIdempotency,
   withAttendeeIdempotencyRace,
 } from "../helpers/idempotency";
-import { toAttendeeParent } from "../mapper";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 
 /**
  * Undoes an attendee's active check-in for `eventDateId` (`checkin.undo`; omit
@@ -62,14 +61,11 @@ export const undoAttendeeCheckInResolver: NonNullable<
   }
 
   const actorUserId = ctx.user.id;
-  const parsedArgs = parseInput(undoAttendeeCheckInArgsSchema, {
-    clientOperationId,
-  });
   const idempotency: AttendeeIdempotencyArgs = {
     repos: ctx.repos,
     workspaceId,
     userId: actorUserId,
-    clientOperationId: parsedArgs.clientOperationId,
+    clientOperationId: parseOptionalClientOperationId(clientOperationId),
     operationType: "undoAttendeeCheckIn",
     payload: { attendeeId, eventDateId: eventDateId ?? null },
   };
@@ -104,7 +100,5 @@ export const undoAttendeeCheckInResolver: NonNullable<
     ),
   );
 
-  const current = await ctx.repos.attendees.findById(outcome.attendeeId);
-  if (!current) throw new ApiError("NOT_FOUND", "Attendee not found");
-  return toAttendeeParent(current);
+  return freshAttendeeParent(ctx, outcome.attendeeId);
 };

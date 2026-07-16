@@ -12,8 +12,12 @@ path, and the redesigned single-stack UI on device.
 # Northside seed loaded (pnpm db:reset --force)
 cd apps/mobile
 maestro test .maestro/smoke.yaml            # a single flow
-maestro test .maestro                       # all flows
 ```
+
+Run flows individually — a whole-directory `maestro test .maestro` cannot
+pass from any one starting state: `auth.yaml` requires a signed-out app
+while every other flow requires signed-in, and `split-view.yaml` is
+iPad-only.
 
 `takeScreenshot` writes numbered PNGs to the working directory; they're
 git-ignored (`/*.png`).

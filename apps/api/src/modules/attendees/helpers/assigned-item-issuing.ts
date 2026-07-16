@@ -1,7 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { clientOperationIdSchema } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
-import { parseInput } from "@/core/errors/validation";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
@@ -15,6 +13,7 @@ import { buildAssignedItemActivityLookups } from "./assigned-item-activity-meta"
 import { freshAttendeeParent } from "./fresh-attendee";
 import {
   type AttendeeIdempotencyArgs,
+  parseOptionalClientOperationId,
   runWithAttendeeIdempotency,
   withAttendeeIdempotencyRace,
 } from "./idempotency";
@@ -57,10 +56,9 @@ export const applyIssueAssignedItems = async (
 
   const actorUserId = ctx.user.id;
   const assignedItemIds = [...new Set(args.assignedItemIds)].sort();
-  const clientOperationId =
-    args.clientOperationId == null
-      ? undefined
-      : parseInput(clientOperationIdSchema, args.clientOperationId);
+  const clientOperationId = parseOptionalClientOperationId(
+    args.clientOperationId,
+  );
   const idempotency: AttendeeIdempotencyArgs = {
     repos: ctx.repos,
     workspaceId,
@@ -159,10 +157,9 @@ export const applyUndoIssueAssignedItems = async (
 
   const actorUserId = ctx.user.id;
   const assignedItemIds = [...new Set(args.assignedItemIds)].sort();
-  const clientOperationId =
-    args.clientOperationId == null
-      ? undefined
-      : parseInput(clientOperationIdSchema, args.clientOperationId);
+  const clientOperationId = parseOptionalClientOperationId(
+    args.clientOperationId,
+  );
   const idempotency: AttendeeIdempotencyArgs = {
     repos: ctx.repos,
     workspaceId,

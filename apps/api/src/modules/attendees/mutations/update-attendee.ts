@@ -17,6 +17,7 @@ import {
 import { applyGuestlistMove } from "../helpers/move-guestlist";
 import { applySetCustomFieldValues } from "../helpers/set-values";
 import { toAttendeeParent } from "../mapper";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 import { applyAttendeeDateChange } from "../updates/dates";
 import { buildAttendeeUpdatePlan } from "../updates/patches";
 
@@ -186,9 +187,9 @@ export const updateAttendeeResolver: NonNullable<
       attendeeId: applied.current.id,
       actorUserId,
     });
+    // The committed row is already in hand — no second read for the reply.
+    return toAttendeeParent(applied.current);
   }
 
-  const current = await ctx.repos.attendees.findById(outcome.attendeeId);
-  if (!current) throw new ApiError("NOT_FOUND", "Attendee not found");
-  return toAttendeeParent(current);
+  return freshAttendeeParent(ctx, outcome.attendeeId);
 };

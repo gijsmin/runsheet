@@ -1,6 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import type { preHandlerHookHandler } from "fastify";
-import { readCsrfCookie } from "@/modules/auth/helpers/cookies";
+import {
+  readAccessCookie,
+  readCsrfCookie,
+} from "@/modules/auth/helpers/cookies";
 
 export const CSRF_HEADER_NAME = "x-csrf-token";
 export const CSRF_MODE: "report-only" | "enforce" = "report-only";
@@ -71,6 +74,12 @@ export const buildCsrfPreHandler = (
 ): preHandlerHookHandler => {
   return async (request, reply) => {
     if (isCsrfExempt(request.method, request.url)) return;
+
+    // CSRF rides the browser's ambient session cookie. A request without one
+    // (mobile bearer auth, pre-login mutations) has no credential a forged
+    // cross-site request could reuse — validating it only 403s legitimate
+    // cookieless clients once enforcement flips.
+    if (readAccessCookie(request) === null) return;
 
     const cookieValue = readCsrfCookie(request);
     const headerValue = request.headers[CSRF_HEADER_NAME];

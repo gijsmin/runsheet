@@ -15,7 +15,7 @@ import {
   runWithAttendeeIdempotency,
   withAttendeeIdempotencyRace,
 } from "../helpers/idempotency";
-import { toAttendeeParent } from "../mapper";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 
 /**
  * Performs a check-in (`checkin.perform`). The attendee must be Approved (Pending
@@ -159,7 +159,5 @@ export const checkInAttendeeResolver: NonNullable<
     });
   }
 
-  const current = await ctx.repos.attendees.findById(outcome.attendeeId);
-  if (!current) throw new ApiError("NOT_FOUND", "Attendee not found");
-  return toAttendeeParent(current);
+  return freshAttendeeParent(ctx, outcome.attendeeId);
 };

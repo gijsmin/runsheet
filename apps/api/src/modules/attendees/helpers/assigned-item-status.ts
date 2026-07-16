@@ -4,9 +4,7 @@ import type {
   AssignedItemStatus,
   Repositories,
 } from "@runsheet/database";
-import { clientOperationIdSchema } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
-import { parseInput } from "@/core/errors/validation";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
@@ -17,6 +15,7 @@ import { isAllowedAssignedItemTransition } from "./assigned-item-transitions";
 import { freshAttendeeParent } from "./fresh-attendee";
 import {
   type AttendeeIdempotencyArgs,
+  parseOptionalClientOperationId,
   runWithAttendeeIdempotency,
   withAttendeeIdempotencyRace,
 } from "./idempotency";
@@ -91,10 +90,9 @@ export const applyAssignedItemsStatus = async (
   const target = args.status;
   const actorUserId = ctx.user.id;
   const assignedItemIds = [...new Set(args.assignedItemIds)].sort();
-  const clientOperationId =
-    args.clientOperationId == null
-      ? undefined
-      : parseInput(clientOperationIdSchema, args.clientOperationId);
+  const clientOperationId = parseOptionalClientOperationId(
+    args.clientOperationId,
+  );
   const operationType =
     target === "approved"
       ? "approveAssignedItems"

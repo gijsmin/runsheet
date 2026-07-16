@@ -98,11 +98,13 @@ export const createAuthGraphqlRateLimitPreHandler = (
   };
 };
 
-export const createAuthMobileLoginRateLimitPreHandler = (
+/** Per-IP REST rate limit that 429s with the shared JSON error shape. */
+const createRestRateLimitPreHandler = (
   app: FastifyInstance,
+  args: { max: number; bucket: string },
 ): preHandlerAsyncHookHandler => {
   const rateLimit = app.createRateLimit({
-    max: AUTH_RATE_LIMIT_PER_MINUTE,
+    max: args.max,
     timeWindow: 60_000,
   });
 
@@ -111,32 +113,28 @@ export const createAuthMobileLoginRateLimitPreHandler = (
     if (result.isAllowed || !result.isExceeded) return;
 
     request.log.warn({
-      bucket: "auth-mobile-login",
+      bucket: args.bucket,
       msg: "rate_limit.exceeded",
     });
     sendRestRateLimited(reply);
   };
 };
+
+export const createAuthMobileLoginRateLimitPreHandler = (
+  app: FastifyInstance,
+): preHandlerAsyncHookHandler =>
+  createRestRateLimitPreHandler(app, {
+    max: AUTH_RATE_LIMIT_PER_MINUTE,
+    bucket: "auth-mobile-login",
+  });
 
 export const createAuthRefreshRateLimitPreHandler = (
   app: FastifyInstance,
-): preHandlerAsyncHookHandler => {
-  const rateLimit = app.createRateLimit({
+): preHandlerAsyncHookHandler =>
+  createRestRateLimitPreHandler(app, {
     max: AUTH_REFRESH_RATE_LIMIT_PER_MINUTE,
-    timeWindow: 60_000,
+    bucket: "auth-refresh",
   });
-
-  return async (request, reply) => {
-    const result = await rateLimit(request);
-    if (result.isAllowed || !result.isExceeded) return;
-
-    request.log.warn({
-      bucket: "auth-refresh",
-      msg: "rate_limit.exceeded",
-    });
-    sendRestRateLimited(reply);
-  };
-};
 
 const readOperation = (
   body: unknown,

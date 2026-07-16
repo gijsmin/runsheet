@@ -63,6 +63,7 @@ describe("csrf prehandler", () => {
       createRequestMock({
         method: "POST",
         url: "/graphql?op=Login",
+        cookies: { rs_access: "session-token" },
         log: { debug, info },
       }),
       reply as never,
@@ -106,6 +107,7 @@ describe("csrf prehandler", () => {
       createRequestMock({
         method: "POST",
         url: "/graphql",
+        cookies: { rs_access: "session-token" },
         headers: { origin: "http://localhost:3300" },
         log: { warn },
       }),
@@ -148,6 +150,7 @@ describe("csrf prehandler", () => {
       createRequestMock({
         method: "DELETE",
         url: "/api/custom",
+        cookies: { rs_access: "session-token" },
       }),
       reply as never,
       vi.fn(),
@@ -171,7 +174,7 @@ describe("csrf prehandler", () => {
       url: "/graphql",
       headers: {
         "content-type": "application/json",
-        cookie: "rs_csrf=match-token",
+        cookie: "rs_access=session; rs_csrf=match-token",
         [CSRF_HEADER_NAME]: "match-token",
       },
       payload: JSON.stringify({ query: "{ __typename }" }),
@@ -184,7 +187,7 @@ describe("csrf prehandler", () => {
       url: "/graphql",
       headers: {
         "content-type": "application/json",
-        cookie: "rs_csrf=match-token",
+        cookie: "rs_access=session; rs_csrf=match-token",
       },
       payload: JSON.stringify({ query: "{ __typename }" }),
     });
@@ -197,6 +200,24 @@ describe("csrf prehandler", () => {
         },
       ],
     });
+
+    await app.close();
+  });
+
+  it("skips validation for cookieless requests — mobile bearer auth and pre-login mutations carry no ambient credential", async () => {
+    const app = await buildHarness("enforce");
+
+    const bearerOnly = await app.inject({
+      method: "POST",
+      url: "/graphql",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer some-mobile-token",
+      },
+      payload: JSON.stringify({ query: "{ __typename }" }),
+    });
+    expect(bearerOnly.statusCode).toBe(200);
+    expect(bearerOnly.json()).toEqual({ ok: true });
 
     await app.close();
   });
@@ -243,6 +264,7 @@ describe("csrf prehandler", () => {
         await app.inject({
           method: "POST",
           url: "/webhooks/stripe-trap",
+          headers: { cookie: "rs_access=session" },
         })
       ).statusCode,
     ).toBe(403);
@@ -251,6 +273,7 @@ describe("csrf prehandler", () => {
         await app.inject({
           method: "POST",
           url: "/auth/csrf",
+          headers: { cookie: "rs_access=session" },
         })
       ).statusCode,
     ).toBe(403);
@@ -259,6 +282,7 @@ describe("csrf prehandler", () => {
         await app.inject({
           method: "POST",
           url: "/auth/oauth/google/callback",
+          headers: { cookie: "rs_access=session" },
         })
       ).statusCode,
     ).toBe(403);
@@ -313,6 +337,7 @@ const createRequestMock = (args: {
   method: string;
   url: string;
   headers?: Record<string, string | string[] | undefined>;
+  cookies?: Record<string, string>;
   log?: {
     warn?: ReturnType<typeof vi.fn>;
     debug?: ReturnType<typeof vi.fn>;
@@ -323,7 +348,7 @@ const createRequestMock = (args: {
     method: args.method,
     url: args.url,
     headers: args.headers ?? {},
-    cookies: {},
+    cookies: args.cookies ?? {},
     id: "req-report-only",
     log: args.log ?? { warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
   }) as unknown as Parameters<ReturnType<typeof buildCsrfPreHandler>>[0];

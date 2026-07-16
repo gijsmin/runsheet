@@ -7,8 +7,12 @@ import type { CreateAttendeeInput, UpdateAttendeeInput } from "./types";
 /**
  * Offline-sync change counter (see schema): every write that bumps `updated_at`
  * bumps `version` with it, so `(updated_at, id)` stays a complete watermark.
+ * The watermark comes from the DATABASE clock — app-clock timestamps skew
+ * across instances and can land behind an already-issued sync cursor, which
+ * the keyset pull would then never see.
  */
 const bumpVersion = sql`${attendees.version} + 1`;
+const dbNow = sql`now()`;
 
 /** Repository fragment for attendee creation and lifecycle writes. */
 export const createAttendeesWriteRepository = (db: DbClient) => ({
@@ -29,7 +33,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
       }),
 
   update: (id: string, input: UpdateAttendeeInput): Promise<Attendee> => {
-    const patch: Partial<NewAttendee> = { updatedAt: new Date() };
+    const patch: Partial<NewAttendee> = {};
     if (input.guestlistId !== undefined) patch.guestlistId = input.guestlistId;
     if (input.name !== undefined) patch.name = input.name;
     if (input.email !== undefined) patch.email = input.email;
@@ -39,7 +43,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
     }
     return db
       .update(attendees)
-      .set({ ...patch, version: bumpVersion })
+      .set({ ...patch, updatedAt: dbNow, version: bumpVersion })
       .where(eq(attendees.id, id))
       .returning()
       .then(([row]) => {
@@ -65,7 +69,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
       .update(attendees)
       .set({
         version: bumpVersion,
-        updatedAt: new Date(),
+        updatedAt: dbNow,
         updatedBy: args.updatedBy,
       })
       .where(eq(attendees.id, id))
@@ -90,7 +94,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
       .update(attendees)
       .set({
         deletedAt: args.deletedAt ?? new Date(),
-        updatedAt: new Date(),
+        updatedAt: dbNow,
         version: bumpVersion,
         ...(args.updatedBy !== undefined ? { updatedBy: args.updatedBy } : {}),
       })
@@ -115,7 +119,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
       .update(attendees)
       .set({
         deletedAt: null,
-        updatedAt: new Date(),
+        updatedAt: dbNow,
         version: bumpVersion,
         ...(args.updatedBy !== undefined ? { updatedBy: args.updatedBy } : {}),
       })
@@ -159,7 +163,7 @@ export const createAttendeesWriteRepository = (db: DbClient) => ({
       .update(attendees)
       .set({
         accessKey: args.accessKey,
-        updatedAt: new Date(),
+        updatedAt: dbNow,
         version: bumpVersion,
       })
       .where(eq(attendees.id, args.id))

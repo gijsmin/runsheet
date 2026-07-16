@@ -4,9 +4,7 @@ import type {
   AttendeeStatus,
   Repositories,
 } from "@runsheet/database";
-import { clientOperationIdSchema } from "@runsheet/validation";
 import { ApiError } from "@/core/errors/api-error";
-import { parseInput } from "@/core/errors/validation";
 import type { GraphQLContext } from "@/core/graphql/context";
 import { requireAuth } from "@/core/graphql/guards";
 import { assertEventEditable } from "@/modules/events/helpers/assertions";
@@ -19,6 +17,7 @@ import {
 } from "./assigned-item-activity-meta";
 import {
   type AttendeeIdempotencyArgs,
+  parseOptionalClientOperationId,
   runWithAttendeeIdempotency,
   withAttendeeIdempotencyRace,
 } from "./idempotency";
@@ -172,10 +171,9 @@ export const applyAttendeeDecision = async (
   assertEventEditable(event);
 
   const actorUserId = ctx.user.id;
-  const clientOperationId =
-    args.clientOperationId == null
-      ? undefined
-      : parseInput(clientOperationIdSchema, args.clientOperationId);
+  const clientOperationId = parseOptionalClientOperationId(
+    args.clientOperationId,
+  );
   const idempotency: AttendeeIdempotencyArgs = {
     repos: ctx.repos,
     workspaceId,

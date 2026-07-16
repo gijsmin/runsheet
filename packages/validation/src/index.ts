@@ -26,10 +26,8 @@ export {
   parseAttendeeDisplayId,
   type SetAttendeeCustomFieldValuesInput,
   setAttendeeCustomFieldValuesInputSchema,
-  type UndoAttendeeCheckInArgs,
   type UpdateAttendeeInput,
   type UpdateAttendeeRemarkInput,
-  undoAttendeeCheckInArgsSchema,
   updateAttendeeInputSchema,
   updateAttendeeRemarkInputSchema,
 } from "./attendees";
