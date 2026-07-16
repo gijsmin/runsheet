@@ -367,6 +367,7 @@ export const AttendeeDetailView = ({
             dates={dates}
             guestlistId={detail.guestlist.id}
             permissions={permissions}
+            selectedDateId={selectedDate.selectedDateId}
             syncScope={syncScope}
             timezone={timezone}
           />

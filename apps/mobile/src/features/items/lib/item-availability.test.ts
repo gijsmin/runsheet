@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogItem } from "../item.types";
-import { defaultAssignDateId, itemAvailability } from "./item-availability";
+import {
+  addItemSheetRows,
+  defaultAssignDateId,
+  itemAvailability,
+} from "./item-availability";
 
 const item = (patch: Partial<CatalogItem> = {}): CatalogItem => ({
   id: "item-1",
@@ -121,5 +125,145 @@ describe("defaultAssignDateId", () => {
 
   it("returns null with no eligible dates", () => {
     expect(defaultAssignDateId([], dates, new Date())).toBeNull();
+  });
+});
+
+describe("addItemSheetRows", () => {
+  const sheetAttendee = { guestlistId: "gl-1", eventDateIds: ["d-1", "d-2"] };
+  const none = new Map<string, number>();
+  const label = (id: string): string =>
+    id === "d-1" ? "Show Day 1" : "Build-up Day 2";
+
+  const dated = (patch: Partial<CatalogItem> = {}): CatalogItem =>
+    item({
+      id: "item-d",
+      appliesToMode: "SPECIFIC_DATES",
+      dateIds: ["d-1", "d-2"],
+      ...patch,
+    });
+
+  it("sections a fresh dated item as available on its date", () => {
+    const [row] = addItemSheetRows(
+      [dated()],
+      sheetAttendee,
+      "d-1",
+      none,
+      none,
+      label,
+    );
+    expect(row).toMatchObject({
+      kind: "selectable",
+      section: "available",
+      eventDateId: "d-1",
+      available: null,
+      maxAdd: 250,
+    });
+  });
+
+  it("marks a wrong-date item unavailable with the eligible dates", () => {
+    const [row] = addItemSheetRows(
+      [dated({ dateIds: ["d-2"] })],
+      sheetAttendee,
+      "d-1",
+      none,
+      none,
+      label,
+    );
+    expect(row).toEqual({
+      kind: "unavailable",
+      item: dated({ dateIds: ["d-2"] }),
+      reason: "Only available for Build-up Day 2",
+    });
+  });
+
+  it("keeps an item held anywhere in Already assigned with per-date context", () => {
+    const held = new Map([["item-d:d-1", 3]]);
+    const [onOwnDate] = addItemSheetRows(
+      [dated()],
+      sheetAttendee,
+      "d-1",
+      none,
+      held,
+      label,
+    );
+    expect(onOwnDate).toMatchObject({
+      section: "alreadyAssigned",
+      assignedOnScope: 3,
+      assignedTotal: 3,
+    });
+    const [onOtherDate] = addItemSheetRows(
+      [dated()],
+      sheetAttendee,
+      "d-2",
+      none,
+      held,
+      label,
+    );
+    expect(onOtherDate).toMatchObject({
+      section: "alreadyAssigned",
+      eventDateId: "d-2",
+      assignedOnScope: 0,
+      assignedTotal: 3,
+    });
+  });
+
+  it("classifies a date-less item as event-wide, already-assigned once held", () => {
+    const eventWide = item({ id: "item-e" });
+    const [fresh] = addItemSheetRows(
+      [eventWide],
+      sheetAttendee,
+      "d-1",
+      none,
+      none,
+      label,
+    );
+    expect(fresh).toMatchObject({ section: "eventWide", eventDateId: null });
+    const [held] = addItemSheetRows(
+      [eventWide],
+      sheetAttendee,
+      "d-1",
+      none,
+      new Map([["item-e:", 2]]),
+      label,
+    );
+    expect(held).toMatchObject({
+      section: "alreadyAssigned",
+      assignedOnScope: 2,
+    });
+  });
+
+  it("caps maxAdd at the remaining per-date stock", () => {
+    const limited = dated({
+      quantityLimitMode: "PER_DATE",
+      quantityLimit: 8,
+    });
+    const used = new Map([["item-d:d-1", 5]]);
+    const [row] = addItemSheetRows(
+      [limited],
+      sheetAttendee,
+      "d-1",
+      used,
+      none,
+      label,
+    );
+    expect(row).toMatchObject({ available: 3, maxAdd: 3 });
+  });
+
+  it("marks an exhausted unheld item unavailable", () => {
+    const limited = dated({ quantityLimitMode: "TOTAL", quantityLimit: 1 });
+    const used = new Map([["item-d:d-1", 1]]);
+    const [row] = addItemSheetRows(
+      [limited],
+      sheetAttendee,
+      "d-1",
+      used,
+      none,
+      label,
+    );
+    expect(row).toEqual({
+      kind: "unavailable",
+      item: limited,
+      reason: "None available",
+    });
   });
 });

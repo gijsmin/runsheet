@@ -12,6 +12,7 @@ import { Section } from "@/ui/section";
 import { Stepper } from "@/ui/stepper";
 import { AppText } from "@/ui/text";
 import { useAttendeeItems, useItemActions } from "../hooks/use-attendee-items";
+import { selectionKey } from "../lib/add-item-selection";
 import {
   type ItemGroup,
   itemGroupAccessibilityLabel,
@@ -31,6 +32,8 @@ type AttendeeItemsSectionProps = {
   timezone: string;
   permissions: readonly string[];
   syncScope: OutboxActionScope;
+  /** The overview's selected event date — the Add sheet's starting scope. */
+  selectedDateId: string | null;
 };
 
 /**
@@ -46,6 +49,7 @@ export const AttendeeItemsSection = ({
   timezone,
   permissions,
   syncScope,
+  selectedDateId,
 }: AttendeeItemsSectionProps) => {
   const { theme } = useTheme();
   const connected = isConnected(useSyncStatus());
@@ -200,11 +204,17 @@ export const AttendeeItemsSection = ({
 
       <AddItemSheet
         attendee={{ guestlistId, eventDateIds: attendeeEventDateIds }}
-        attendeeUnitsByItem={
-          new Map(groups.map((group) => [group.itemId, group.assigned]))
+        attendeeUnitsByItemDate={
+          new Map(
+            groups.map((group) => [
+              selectionKey(group.itemId, group.eventDateId),
+              group.assigned,
+            ]),
+          )
         }
         catalog={catalog}
         dates={dates}
+        initialDateId={selectedDateId}
         onClose={() => setAdding(false)}
         onSubmit={(selections) => {
           actions.assignBatch(selections);

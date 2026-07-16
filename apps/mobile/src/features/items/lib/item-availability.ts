@@ -139,6 +139,98 @@ export const addItemRowModel = (
   };
 };
 
+export type AddItemSheetSection = "available" | "eventWide" | "alreadyAssigned";
+
+export type AddItemSheetRow =
+  | {
+      kind: "selectable";
+      section: AddItemSheetSection;
+      item: CatalogItem;
+      /** The scope a draft for this row applies to (null = event-wide). */
+      eventDateId: string | null;
+      /** Remaining units for the scope; null = unlimited (plain "Available"). */
+      available: number | null;
+      /** Attendee's units already on this exact scope. */
+      assignedOnScope: number;
+      /** Attendee's units of this item anywhere — drives "Already assigned". */
+      assignedTotal: number;
+      /** Stepper ceiling for new units on this scope. */
+      maxAdd: number;
+    }
+  | { kind: "unavailable"; item: CatalogItem; reason: string };
+
+const MAX_ADD = 250;
+
+/**
+ * Classifies the catalog for one assigning date. Everything the operator can
+ * act on lands in a selectable section — including items held on other dates
+ * ("Already assigned", so adding more is one stepper, not a hunt) — and
+ * everything else says why it is out of reach rather than hiding.
+ */
+export const addItemSheetRows = (
+  catalog: readonly CatalogItem[],
+  attendee: { guestlistId: string | null; eventDateIds: readonly string[] },
+  chosenDateId: string | null,
+  usedByItemDate: ReadonlyMap<string, number>,
+  attendeeUnitsByItemDate: ReadonlyMap<string, number>,
+  dateLabel: (id: string) => string,
+): readonly AddItemSheetRow[] =>
+  catalog.map((item) => {
+    const availability = itemAvailability(item, attendee);
+    if (!availability.assignable) {
+      return { kind: "unavailable", item, reason: availability.reason };
+    }
+
+    const scopeUnits = (dateId: string | null): number =>
+      attendeeUnitsByItemDate.get(usageKey(item.id, dateId)) ?? 0;
+
+    if (!availability.requiresDate) {
+      const available = remainingForDate(item, null, usedByItemDate);
+      const assignedOnScope = scopeUnits(null);
+      if (available === 0 && assignedOnScope === 0) {
+        return { kind: "unavailable", item, reason: "None available" };
+      }
+      return {
+        kind: "selectable",
+        section: assignedOnScope > 0 ? "alreadyAssigned" : "eventWide",
+        item,
+        eventDateId: null,
+        available,
+        assignedOnScope,
+        assignedTotal: assignedOnScope,
+        maxAdd: available === null ? MAX_ADD : Math.min(available, MAX_ADD),
+      };
+    }
+
+    if (chosenDateId === null || !availability.dateIds.includes(chosenDateId)) {
+      const labels = availability.dateIds.map(dateLabel).join(", ");
+      return {
+        kind: "unavailable",
+        item,
+        reason: `Only available for ${labels}`,
+      };
+    }
+
+    const assignedTotal = availability.dateIds.reduce(
+      (sum, dateId) => sum + scopeUnits(dateId),
+      0,
+    );
+    const available = remainingForDate(item, chosenDateId, usedByItemDate);
+    if (available === 0 && assignedTotal === 0) {
+      return { kind: "unavailable", item, reason: "None available" };
+    }
+    return {
+      kind: "selectable",
+      section: assignedTotal > 0 ? "alreadyAssigned" : "available",
+      item,
+      eventDateId: chosenDateId,
+      available,
+      assignedOnScope: scopeUnits(chosenDateId),
+      assignedTotal,
+      maxAdd: available === null ? MAX_ADD : Math.min(available, MAX_ADD),
+    };
+  });
+
 /**
  * Default date for a new assignment: the eligible date whose window covers
  * "now" — the date the door operator is working — falling back to the first
