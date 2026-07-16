@@ -10,7 +10,6 @@ import {
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { useAuth } from "@/auth/auth-provider";
-import { featureFlags } from "@/config/feature-flags";
 import { useLocalQuery } from "@/db/use-local-query";
 import type { AttendeeListRowModel } from "@/features/attendees/attendee.types";
 import { AttendeeDetailView } from "@/features/attendees/components/attendee-detail-view";
@@ -90,7 +89,7 @@ export default function AttendeesScreen() {
   // instead of pushing the detail route. Plain state survives rotation — the
   // route never remounts on a dimension change.
   const splitCapable = useSplitView();
-  const split = featureFlags.mobileTabletSplitView && splitCapable;
+  const split = splitCapable;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   useEffect(() => {
     // Route↔pane handoff: a pushed detail redirects here with ?selected=…

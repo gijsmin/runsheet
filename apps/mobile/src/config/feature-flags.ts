@@ -8,8 +8,6 @@
 export type FeatureFlags = {
   /** Width-class shell: landscape, tablet widths, max-width containers. */
   mobileResponsiveShell: boolean;
-  /** List + detail split view at expanded widths. Requires the responsive shell. */
-  mobileTabletSplitView: boolean;
   /** Attendee item read + write surfaces. */
   mobileItemManagement: boolean;
   /** Attendee approve / decline from the detail screen. */
@@ -18,7 +16,6 @@ export type FeatureFlags = {
 
 export const featureFlags: FeatureFlags = {
   mobileResponsiveShell: true,
-  mobileTabletSplitView: true,
   mobileItemManagement: true,
   mobileAttendeeApproval: true,
 };

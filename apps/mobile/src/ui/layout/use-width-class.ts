@@ -2,8 +2,7 @@ import { Platform, useWindowDimensions } from "react-native";
 import { type WidthClass, widthClass } from "./width-class";
 
 /** The window's current width class; re-renders on rotation and resize. */
-export const useWidthClass = (): WidthClass =>
-  widthClass(useWindowDimensions().width);
+const useWidthClass = (): WidthClass => widthClass(useWindowDimensions().width);
 
 /**
  * The attendees split view is a tablet layout: gate on iPad hardware as well

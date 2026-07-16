@@ -61,7 +61,6 @@ export const pickerPresentation = (optionCount: number): "inline" | "sheet" =>
  * form can spare, and stops being scannable. Guestlists are the tighter of the
  * two because each chip also carries a colour mark.
  */
-export const INLINE_GUESTLIST_MAX = 4;
 export const INLINE_DATE_MAX = 2;
 
 const activeFieldsOf = (

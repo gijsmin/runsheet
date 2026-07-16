@@ -236,30 +236,33 @@ export const AssignedItemDetailSheet = ({
               Remove assignment
             </AppText>
           </MotionPressable>
+
+          {/* Inside the sheet's Modal on purpose: iOS presents one sibling
+              Modal at a time, so a dialog outside would never appear while
+              the sheet is up (same nesting the add-item date menu uses). */}
+          <Dialog
+            actions={[
+              {
+                label: "Cancel",
+                onPress: () => setConfirmingRemove(false),
+                variant: "secondary",
+              },
+              {
+                label: "Remove",
+                onPress: () => {
+                  setConfirmingRemove(false);
+                  onRemove(group);
+                },
+                variant: "destructive",
+              },
+            ]}
+            message={`This removes the ${group.assigned} assigned ${plural(group.assigned, "unit", "units")} from this attendee. ${plural(group.assigned, "It", "They")} can be added again later.`}
+            onDismiss={() => setConfirmingRemove(false)}
+            title={`Remove "${group.itemName}"?`}
+            visible={confirmingRemove}
+          />
         </View>
       </RunsheetSheet>
-
-      <Dialog
-        actions={[
-          {
-            label: "Cancel",
-            onPress: () => setConfirmingRemove(false),
-            variant: "secondary",
-          },
-          {
-            label: "Remove",
-            onPress: () => {
-              setConfirmingRemove(false);
-              onRemove(group);
-            },
-            variant: "destructive",
-          },
-        ]}
-        message={`This removes the ${group.assigned} assigned ${plural(group.assigned, "unit", "units")} from this attendee. ${plural(group.assigned, "It", "They")} can be added again later.`}
-        onDismiss={() => setConfirmingRemove(false)}
-        title={`Remove "${group.itemName}"?`}
-        visible={confirmingRemove}
-      />
     </>
   );
 };

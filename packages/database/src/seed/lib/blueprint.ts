@@ -59,7 +59,7 @@ export type CustomFieldBlueprint = {
   fillRate?: number;
 };
 
-export type NamedAssignmentBlueprint = {
+type NamedAssignmentBlueprint = {
   itemName: string;
   /** Pin the assignment to one event date; omit for a date-less row. */
   dateRef?: string;
@@ -71,7 +71,7 @@ export type NamedAssignmentBlueprint = {
   issuedQuantity?: number;
 };
 
-export type NamedCheckInBlueprint = {
+type NamedCheckInBlueprint = {
   dateRef: string;
   /** Local time-of-day on that event date. */
   hour: number;

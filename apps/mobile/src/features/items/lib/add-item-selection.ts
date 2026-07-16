@@ -64,9 +64,7 @@ const pluralName = (name: string, count: number): string =>
   count === 1 || name.endsWith("s") ? name : `${name}s`;
 
 /** Footer recap: "1 Day crew pass · 3 Meal vouchers · 2 Drink tokens". */
-export const addItemsSummary = (
-  selections: readonly AddItemSelection[],
-): string =>
+const addItemsSummary = (selections: readonly AddItemSelection[]): string =>
   selections
     .map(
       (selection) =>
