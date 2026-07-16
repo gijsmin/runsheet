@@ -29,6 +29,37 @@ export const APP_SEED_USERS = {
     firstName: "Creator",
     lastName: "User",
   },
+  capture: {
+    email: "capture@runsheet.events",
+    firstName: "Capture",
+    lastName: "User",
+  },
+} as const;
+
+/**
+ * Extra workspaces for the mobile workspace-selection design captures.
+ * Memberships attach only to the dedicated capture user so every other seed
+ * login keeps its single-workspace auto-select.
+ */
+export const APP_SEED_EXTRA_WORKSPACES = {
+  demo: {
+    name: "Runsheet Demo",
+    slug: "runsheet-demo",
+    eventCount: 3,
+    removed: false,
+  },
+  coastal: {
+    name: "Coastal Live Events",
+    slug: "coastal-live-events",
+    eventCount: 6,
+    removed: false,
+  },
+  harborArts: {
+    name: "Harbor Arts Collective",
+    slug: "harbor-arts-collective",
+    eventCount: 0,
+    removed: true,
+  },
 } as const;
 
 /** Invitation row ids used by the app seed dataset. */

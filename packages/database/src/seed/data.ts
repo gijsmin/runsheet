@@ -3,6 +3,7 @@ import { toWorkspaceSlugBase } from "@runsheet/validation";
 import type { Repositories, Tx } from "../index";
 import { seedAppBilling } from "./app/billing";
 import { seedAppEventMemberships } from "./app/event-memberships";
+import { seedAppExtraWorkspaces } from "./app/extra-workspaces";
 import { seedAppInvitations } from "./app/invitations";
 import { seedAppPartners } from "./app/partners";
 import { resolveAppSeedRoles } from "./app/roles";
@@ -44,6 +45,9 @@ export const seedAppData = async (
   // Workspace-level demo partners + contacts (reused across all events).
   await seedAppPartners(repos, { workspaceId, createdBy: users.admin.id });
 
+  // Mobile workspace-selection fixtures: extra workspaces on the capture user.
+  await seedAppExtraWorkspaces(repos, { captureUser: users.capture, roles });
+
   faker.seed(FAKER_SEED);
   const ctx: SeedContext = {
     db,
@@ -76,6 +80,31 @@ export const seedAppData = async (
   // items, attendees, assignments, backdated activity) from its blueprint.
   for (const blueprint of buildEventBlueprints(now)) {
     await seedEvent(ctx, blueprint);
+  }
+
+  // Restricted mobile capture profile: the viewer user gets check-in staff on
+  // the mobile demo event (attendee.view + item.view + checkin.*, no
+  // item.assign, no remarks) for the no-permission design captures.
+  const northside = await repos.events.findNonDeletedByWorkspaceAndSlug({
+    workspaceId,
+    slug: toWorkspaceSlugBase("Northside Summer Festival"),
+  });
+  if (northside) {
+    const hasCheckinStaff =
+      await repos.eventMemberships.existsByMembershipEventRole({
+        workspaceMembershipId: workspace.memberships.viewer.id,
+        eventId: northside.id,
+        roleId: roles.eventCheckinStaff.id,
+      });
+    if (!hasCheckinStaff) {
+      await repos.eventMemberships.create({
+        workspaceId,
+        eventId: northside.id,
+        workspaceMembershipId: workspace.memberships.viewer.id,
+        roleId: roles.eventCheckinStaff.id,
+        createdBy: users.admin.id,
+      });
+    }
   }
 
   // Grant the manager + viewer event roles on the multi-date festival.

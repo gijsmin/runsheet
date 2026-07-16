@@ -10,6 +10,7 @@ export type AppSeedWorkspace = {
     manager: WorkspaceMembership;
     viewer: WorkspaceMembership;
     creator: WorkspaceMembership;
+    capture: WorkspaceMembership;
   };
 };
 
@@ -45,6 +46,11 @@ export const seedAppWorkspace = async (
         workspaceId: workspace.id,
         userId: args.users.creator.id,
         roleId: args.roles.eventCreator.id,
+      }),
+      capture: await ensureMembership(repos, {
+        workspaceId: workspace.id,
+        userId: args.users.capture.id,
+        roleId: args.roles.admin.id,
       }),
     },
   };

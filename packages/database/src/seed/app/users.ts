@@ -7,6 +7,7 @@ export type AppSeedUsers = {
   manager: User;
   viewer: User;
   creator: User;
+  capture: User;
 };
 
 /** Seeds the app users and their password identities. Safe to rerun. */
@@ -27,6 +28,10 @@ export const seedAppUsers = async (
   }),
   creator: await ensureSeedUser(repos, {
     ...APP_SEED_USERS.creator,
+    password: APP_SEED_PASSWORD,
+  }),
+  capture: await ensureSeedUser(repos, {
+    ...APP_SEED_USERS.capture,
     password: APP_SEED_PASSWORD,
   }),
 });

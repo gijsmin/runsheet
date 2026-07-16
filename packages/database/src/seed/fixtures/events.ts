@@ -804,11 +804,42 @@ const buildArchived = (now: Date): EventBlueprint => {
   };
 };
 
-/** The five seeded events, with dates resolved relative to `now`. */
+// ---------------------------------------------------------------------------
+// Empty event — one show day today, zero guestlists/attendees/items. The
+// mobile empty-roster design fixture (ios-empty-attendees).
+// ---------------------------------------------------------------------------
+
+const buildEmptyLaunch = (now: Date): EventBlueprint => {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return {
+    ref: "emptyLaunch",
+    name: "Harbor Nights Launch",
+    status: "active",
+    timezone: "Europe/Amsterdam",
+    location: "Harbor Docks, Amsterdam",
+    createdDaysAgo: 3,
+    dates: [
+      {
+        ref: "show1",
+        name: "Show Day 1",
+        isShowDay: true,
+        startsAt: atTime(today, 18),
+        endsAt: atTime(today, 23, 30),
+      },
+    ],
+    guestlists: [],
+    items: [],
+    customFields: [],
+  };
+};
+
+/** The six seeded events, with dates resolved relative to `now`. */
 export const buildEventBlueprints = (now: Date): readonly EventBlueprint[] => [
   buildFestival(),
   buildNorthside(now),
   buildSingle(now),
   buildDraft(),
   buildArchived(now),
+  buildEmptyLaunch(now),
 ];

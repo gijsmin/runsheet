@@ -7,6 +7,7 @@ export type AppSeedRoles = {
   eventCreator: Role;
   eventManager: Role;
   eventViewer: Role;
+  eventCheckinStaff: Role;
 };
 
 /** Resolves all system roles required by the app seed dataset. */
@@ -30,6 +31,10 @@ export const resolveAppSeedRoles = async (
   eventViewer: await resolveRequiredRole(repos, {
     scope: "event",
     key: "viewer",
+  }),
+  eventCheckinStaff: await resolveRequiredRole(repos, {
+    scope: "event",
+    key: "checkin_staff",
   }),
 });
 
