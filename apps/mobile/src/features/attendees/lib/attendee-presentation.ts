@@ -121,6 +121,50 @@ export const rowRightModel = (
 };
 
 /**
+ * Which empty state the roster shows. Search wins over filters when both are
+ * active — the search term is what the operator typed last and can see.
+ */
+export type OverviewEmptyModel =
+  | { kind: "noEvent" }
+  | { kind: "notDownloaded" }
+  | { kind: "notAvailableOffline" }
+  | { kind: "search"; term: string }
+  | { kind: "filters" }
+  | { kind: "noAttendees" };
+
+export const overviewEmptyModel = (args: {
+  hasEvent: boolean;
+  downloaded: boolean;
+  deviceOnline: boolean;
+  searchTerm: string;
+  filterCount: number;
+}): OverviewEmptyModel => {
+  if (!args.hasEvent) return { kind: "noEvent" };
+  if (!args.downloaded) {
+    return args.deviceOnline
+      ? { kind: "notDownloaded" }
+      : { kind: "notAvailableOffline" };
+  }
+  const term = args.searchTerm.trim();
+  if (term.length > 0) return { kind: "search", term };
+  if (args.filterCount > 0) return { kind: "filters" };
+  return { kind: "noAttendees" };
+};
+
+/**
+ * The count line's zero-result form: search reads a plain "No results";
+ * filters and the empty event keep the bold-zero figure ("0 results",
+ * "0 attendees") per the empty-state designs.
+ */
+export const attendeeZeroLine = (
+  kind: "search" | "filters" | "noAttendees",
+): { count: number | null; label: string } => {
+  if (kind === "search") return { count: null, label: "No results" };
+  if (kind === "filters") return { count: 0, label: "results" };
+  return { count: 0, label: "attendees" };
+};
+
+/**
  * The line above the list. Unfiltered it reports the date's progress
  * ("142 checked in · 34 remaining"); with a filter or search active it
  * reports the result set instead ("34 results · 18 checked in").

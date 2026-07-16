@@ -1,0 +1,21 @@
+# Overview empty states: a no-result search shows the search empty state and
+# Clear search restores the roster. Runs against the seeded Northside event.
+# The filter empty state (0 results + Reset filters) needs choices inside the
+# filter sheet — an RN-Modal window this driver can't target reliably — so it
+# is staged by hand for captures; its model logic is unit-tested.
+appId: events.runsheet.mobile
+---
+- launchApp
+- assertVisible: "Northside Summer Festival.*"
+- tapOn: "Search attendees"
+- inputText: "zzzznope"
+- extendedWaitUntil:
+    visible: "No attendees found"
+    timeout: 15000
+- assertVisible: "No results for .*zzzznope.*"
+- assertVisible: "No results"
+- tapOn: "Clear search"
+- extendedWaitUntil:
+    visible: "Amara Diallo.*"
+    timeout: 15000
+- assertVisible: ".*checked in.*remaining.*"

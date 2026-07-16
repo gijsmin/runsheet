@@ -1,6 +1,13 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -20,8 +27,14 @@ import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestli
 import {
   activeFilterCount,
   activeFilterSummary,
+  DEFAULT_ATTENDEE_FILTER,
 } from "@/features/attendees/lib/attendee-filter-model";
-import { attendeeCountsLine } from "@/features/attendees/lib/attendee-presentation";
+import {
+  attendeeCountsLine,
+  attendeeZeroLine,
+  type OverviewEmptyModel,
+  overviewEmptyModel,
+} from "@/features/attendees/lib/attendee-presentation";
 import {
   type CheckInStats,
   countCheckInStats,
@@ -37,6 +50,7 @@ import { runSync } from "@/sync/sync-coordinator";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
+import { EmptyState } from "@/ui/empty-state";
 import { Fab } from "@/ui/fab";
 import { IconButton } from "@/ui/icon-button";
 import { useSplitView } from "@/ui/layout/use-width-class";
@@ -45,17 +59,92 @@ import { Screen } from "@/ui/screen";
 import { SearchField } from "@/ui/search-field";
 import { AppText } from "@/ui/text";
 
-const ListEmpty = memo(
-  ({ title, detail }: { title: string; detail: string }) => (
-    <View style={styles.emptyState}>
-      <AppText variant="bodyEmphasis">{title}</AppText>
-      <AppText color="secondaryText" style={styles.emptyDetail}>
-        {detail}
-      </AppText>
-    </View>
-  ),
+type RosterEmptyProps = {
+  model: OverviewEmptyModel;
+  canCreate: boolean;
+  onAddAttendee: () => void;
+  onClearSearch: () => void;
+  onResetFilters: () => void;
+  onCheckForUpdates: () => void;
+};
+
+/** The roster's empty views, one per `OverviewEmptyModel` kind. */
+const RosterEmpty = memo(
+  ({
+    model,
+    canCreate,
+    onAddAttendee,
+    onClearSearch,
+    onResetFilters,
+    onCheckForUpdates,
+  }: RosterEmptyProps) => {
+    let body: ReactNode;
+    switch (model.kind) {
+      case "noEvent":
+        body = (
+          <EmptyState
+            detail="Choose an event under Account to load its guestlists."
+            icon="calendar-outline"
+            title="No event selected"
+          />
+        );
+        break;
+      case "notDownloaded":
+        body = (
+          <EmptyState
+            action={{ label: "Check for updates", onPress: onCheckForUpdates }}
+            detail="Check for updates to download this event for offline use."
+            icon="cloud-download-outline"
+            title="Event not downloaded"
+          />
+        );
+        break;
+      case "notAvailableOffline":
+        body = (
+          <EmptyState
+            detail="Reconnect, then check for updates before using this event offline."
+            icon="cloud-offline-outline"
+            title="Not available offline"
+          />
+        );
+        break;
+      case "search":
+        body = (
+          <EmptyState
+            action={{ label: "Clear search", onPress: onClearSearch }}
+            detail={`No results for “${model.term}”. Try another search.`}
+            icon="search-outline"
+            title="No attendees found"
+          />
+        );
+        break;
+      case "filters":
+        body = (
+          <EmptyState
+            action={{ label: "Reset filters", onPress: onResetFilters }}
+            detail="No attendees match these filters."
+            icon="filter"
+            title="No attendees found"
+          />
+        );
+        break;
+      default:
+        body = (
+          <EmptyState
+            detail="Add the first attendee to this event."
+            icon="list-outline"
+            title="No attendees yet"
+            {...(canCreate
+              ? { action: { label: "Add attendee", onPress: onAddAttendee } }
+              : {})}
+          />
+        );
+        break;
+    }
+    return <View style={styles.rosterEmpty}>{body}</View>;
+  },
 );
-ListEmpty.displayName = "ListEmpty";
+RosterEmpty.displayName = "RosterEmpty";
 
 // Stable reference — FlashList v2 is sensitive to prop identity.
 const keyExtractor = (item: AttendeeListRowModel) => item.localId;
@@ -128,24 +217,13 @@ export default function AttendeesScreen() {
   const filterCount = activeFilterCount(list.filter);
   const filterSummary = activeFilterSummary(list.filter, guestlists);
   const hasFilters = list.search.trim().length > 0 || filterCount > 0;
-  const emptyTitle = !activeEvent
-    ? "No event selected"
-    : activeEvent.lastSyncAt === null
-      ? syncStatus.deviceOnline
-        ? "Event not downloaded"
-        : "Not available offline"
-      : hasFilters
-        ? "No matches"
-        : "No attendees yet";
-  const emptyDetail = !activeEvent
-    ? "Choose an event under Account to load its guestlists."
-    : activeEvent.lastSyncAt === null
-      ? syncStatus.deviceOnline
-        ? "Check for updates to download this event for offline use."
-        : "Reconnect, then check for updates before using this event offline."
-      : hasFilters
-        ? "Try changing the search or filters."
-        : "This event currently has no attendees.";
+  const emptyModel = overviewEmptyModel({
+    hasEvent: activeEvent != null,
+    downloaded: activeEvent?.lastSyncAt != null,
+    deviceOnline: syncStatus.deviceOnline,
+    searchTerm: list.search,
+    filterCount,
+  });
 
   const refresh = useCallback(async () => {
     if (!workspace || !accountId) return;
@@ -205,6 +283,24 @@ export default function AttendeesScreen() {
     resultCheckedIn:
       rows?.filter((row) => row.checkedInAt !== null).length ?? 0,
   });
+  const zeroLine =
+    rows !== undefined &&
+    rows.length === 0 &&
+    (emptyModel.kind === "search" ||
+      emptyModel.kind === "filters" ||
+      emptyModel.kind === "noAttendees")
+      ? attendeeZeroLine(emptyModel.kind)
+      : null;
+
+  const onClearSearch = useCallback(() => list.setSearch(""), [list.setSearch]);
+  const onResetFilters = useCallback(
+    () => list.setFilter(DEFAULT_ATTENDEE_FILTER),
+    [list.setFilter],
+  );
+  const onAddAttendee = useCallback(
+    () => router.push("/attendees/create"),
+    [router],
+  );
 
   // The roster column: header, list, and the add action. In the split view it
   // becomes the left pane; on compact widths it is the whole screen.
@@ -266,12 +362,21 @@ export default function AttendeesScreen() {
         </View>
         {activeEvent && activeEvent.lastSyncAt !== null ? (
           <View accessible style={styles.countsRow}>
-            <AppText color="secondaryText" variant="secondaryBody">
-              <AppText variant="bodyEmphasis">{`${counts.leadCount} `}</AppText>
-              {`${counts.leadLabel} · `}
-              <AppText variant="bodyEmphasis">{`${counts.tailCount} `}</AppText>
-              {counts.tailLabel}
-            </AppText>
+            {zeroLine ? (
+              <AppText color="secondaryText" variant="secondaryBody">
+                {zeroLine.count !== null ? (
+                  <AppText variant="bodyEmphasis">{`${zeroLine.count} `}</AppText>
+                ) : null}
+                {zeroLine.label}
+              </AppText>
+            ) : (
+              <AppText color="secondaryText" variant="secondaryBody">
+                <AppText variant="bodyEmphasis">{`${counts.leadCount} `}</AppText>
+                {`${counts.leadLabel} · `}
+                <AppText variant="bodyEmphasis">{`${counts.tailCount} `}</AppText>
+                {counts.tailLabel}
+              </AppText>
+            )}
           </View>
         ) : null}
       </View>
@@ -311,7 +416,14 @@ export default function AttendeesScreen() {
             maintainVisibleContentPosition={{ disabled: true }}
             ref={listRef}
             ListEmptyComponent={
-              <ListEmpty detail={emptyDetail} title={emptyTitle} />
+              <RosterEmpty
+                canCreate={canCreate}
+                model={emptyModel}
+                onAddAttendee={onAddAttendee}
+                onCheckForUpdates={onManualRefresh}
+                onClearSearch={onClearSearch}
+                onResetFilters={onResetFilters}
+              />
             }
             refreshControl={
               <RefreshControl
@@ -401,9 +513,11 @@ const styles = StyleSheet.create({
   countsRow: { paddingBottom: 4 },
   detailPane: { flex: 1 },
   divider: { width: StyleSheet.hairlineWidth },
-  emptyDetail: { marginTop: 4, textAlign: "center" },
   emptyPane: { alignItems: "center", flex: 1, justifyContent: "center" },
   emptyState: { alignItems: "center", padding: 40 },
+  // Sits the empty column at the design's vertical position within the list
+  // viewport (icon ≈ halfway down the screen).
+  rosterEmpty: { paddingBottom: 40, paddingTop: 180 },
   header: { gap: 6, paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 },
   list: { flex: 1 },
   notice: { paddingHorizontal: 16, paddingVertical: 10 },

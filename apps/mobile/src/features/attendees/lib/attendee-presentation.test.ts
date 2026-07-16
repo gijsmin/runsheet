@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   attendeeCountsLine,
   attendeeDecisionModel,
+  attendeeZeroLine,
   checkInPanelModel,
   checkInPanelState,
   deliveryState,
   deriveLifecycleStage,
+  overviewEmptyModel,
   rowMeta,
   rowRightModel,
   rowSubtitle,
@@ -366,6 +368,59 @@ describe("attendeeCountsLine", () => {
       leadLabel: "results",
       tailCount: 18,
       tailLabel: "checked in",
+    });
+  });
+});
+
+describe("overviewEmptyModel", () => {
+  const base = {
+    hasEvent: true,
+    downloaded: true,
+    deviceOnline: true,
+    searchTerm: "",
+    filterCount: 0,
+  };
+
+  it("resolves the event/download states before roster states", () => {
+    expect(overviewEmptyModel({ ...base, hasEvent: false })).toEqual({
+      kind: "noEvent",
+    });
+    expect(overviewEmptyModel({ ...base, downloaded: false })).toEqual({
+      kind: "notDownloaded",
+    });
+    expect(
+      overviewEmptyModel({ ...base, downloaded: false, deviceOnline: false }),
+    ).toEqual({ kind: "notAvailableOffline" });
+  });
+
+  it("distinguishes search, filters, and a genuinely empty event", () => {
+    expect(overviewEmptyModel({ ...base, searchTerm: " marik " })).toEqual({
+      kind: "search",
+      term: "marik",
+    });
+    expect(overviewEmptyModel({ ...base, filterCount: 2 })).toEqual({
+      kind: "filters",
+    });
+    expect(overviewEmptyModel(base)).toEqual({ kind: "noAttendees" });
+  });
+
+  it("lets search win when search and filters are both active", () => {
+    expect(
+      overviewEmptyModel({ ...base, searchTerm: "x", filterCount: 3 }),
+    ).toEqual({ kind: "search", term: "x" });
+  });
+});
+
+describe("attendeeZeroLine", () => {
+  it("maps each empty kind to its count-line form", () => {
+    expect(attendeeZeroLine("search")).toEqual({
+      count: null,
+      label: "No results",
+    });
+    expect(attendeeZeroLine("filters")).toEqual({ count: 0, label: "results" });
+    expect(attendeeZeroLine("noAttendees")).toEqual({
+      count: 0,
+      label: "attendees",
     });
   });
 });
