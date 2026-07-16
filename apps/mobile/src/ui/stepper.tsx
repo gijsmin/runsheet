@@ -15,7 +15,7 @@ type StepperProps = {
 };
 
 /**
- * Compact − n + control: one bordered pill with hairline-separated cells.
+ * Compact − n + control: one soft grey pill, borderless per the design.
  * Cells keep a 44pt-tall target — this is used on a moving floor, one-handed,
  * and a missed tap costs an operator far more than the row costs in pixels.
  */
@@ -58,13 +58,13 @@ export const Stepper = ({
         style={[
           styles.container,
           {
-            borderColor: theme.colors.strongBorder,
+            backgroundColor: theme.colors.subtleSurface,
             borderRadius: theme.radius.lg,
           },
         ]}
       >
         {step(Math.max(min, value - 1), `Decrease ${accessibilityLabel}`, true)}
-        <View style={[styles.readout, { borderColor: theme.colors.border }]}>
+        <View style={styles.readout}>
           <AppText variant="bodyEmphasis">{String(value)}</AppText>
         </View>
         {step(
@@ -91,18 +91,15 @@ const styles = StyleSheet.create({
   },
   container: {
     alignItems: "stretch",
-    borderWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     overflow: "hidden",
   },
   disabled: { opacity: 0.35 },
   readout: {
     alignItems: "center",
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
     justifyContent: "center",
-    minWidth: 40,
-    paddingHorizontal: 6,
+    minWidth: 34,
+    paddingHorizontal: 4,
   },
   wrap: { alignItems: "center", gap: 2 },
 });

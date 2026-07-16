@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { SAVED_ON_DEVICE_LABEL } from "@/copy/sync-copy";
+import { isEventDateToday } from "@/features/events/lib/event-date-context";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
@@ -67,11 +68,20 @@ export const CheckInPanel = ({
           date.id === selectedDateId;
         const day = date.day ? formatEventDate(date.day, timezone) : null;
         const savedOnDevice = activeCheckIn?.pending === true && !connected;
+        const isToday =
+          date.day !== null &&
+          date.day !== undefined &&
+          isEventDateToday(
+            { startsAt: date.day, endsAt: date.day },
+            timezone,
+            new Date(),
+          );
 
+        // "Sat 12 Jul · Today" — the action button already says "not checked
+        // in", so the subtitle carries only the calendar context.
         const subtitleBits = [
           ...(date.attends ? [] : ["Not on this date"]),
           ...(activeCheckIn || !day ? [] : [day]),
-          ...(activeCheckIn ? [] : ["Not checked in"]),
         ];
 
         return (
@@ -120,11 +130,18 @@ export const CheckInPanel = ({
                     </View>
                   ) : null}
                 </View>
-              ) : (
-                <AppText color="secondaryText" variant="listSecondary">
-                  {subtitleBits.join(" · ")}
-                </AppText>
-              )}
+              ) : subtitleBits.length > 0 || isToday ? (
+                <View style={styles.subtitleLine}>
+                  <AppText color="secondaryText" variant="listSecondary">
+                    {subtitleBits.join(" · ")}
+                  </AppText>
+                  {isToday ? (
+                    <AppText color="accentText" variant="listSecondary">
+                      {subtitleBits.length > 0 ? " · Today" : "Today"}
+                    </AppText>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
 
             {state === "awaitingApproval" && !activeCheckIn ? (
@@ -212,6 +229,7 @@ const styles = StyleSheet.create({
   },
   rowInfo: { flexShrink: 1, gap: 2 },
   savedNote: { alignItems: "center", flexDirection: "row", gap: 4 },
+  subtitleLine: { flexDirection: "row" },
   selectedBar: {
     bottom: 0,
     left: 0,

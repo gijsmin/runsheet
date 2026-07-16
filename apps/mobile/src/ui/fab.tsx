@@ -25,7 +25,7 @@ export const Fab = ({ accessibilityLabel, onPress }: FabProps) => {
           backgroundColor: pressed
             ? theme.colors.accentPressed
             : theme.colors.accent,
-          borderRadius: theme.radius.xl,
+          borderRadius: theme.radius.pill,
           bottom: Math.max(insets.bottom, theme.spacing.lg),
           height: theme.fabSize,
           right: theme.spacing.lg,

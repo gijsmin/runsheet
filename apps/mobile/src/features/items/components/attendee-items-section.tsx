@@ -96,11 +96,13 @@ export const AttendeeItemsSection = ({
     involvedGroups.reduce((sum, group) => sum + group.issuableIds.length, 0) +
     bulkPendingCount;
   const showIssueAll = canIssue && involvedGroups.length > 1;
+  // "Show Day 1 · Sat 12 Jul" — operational name first, calendar day beside.
   const dateLabel = (eventDateId: string | null): string | null => {
     if (!eventDateId) return null;
     const date = dates.find((candidate) => candidate.id === eventDateId);
     if (!date) return null;
-    return date.name ?? formatEventDate(date.startsAt, timezone);
+    const day = formatEventDate(date.startsAt, timezone);
+    return date.name ? `${date.name} · ${day}` : day;
   };
 
   return (

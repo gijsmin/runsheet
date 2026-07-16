@@ -27,6 +27,7 @@ import { AppText } from "@/ui/text";
 import { useAttendeeDetail } from "../hooks/use-attendee-detail";
 import { useAttendeeStatusAction } from "../hooks/use-attendee-status-action";
 import { useAttendeeSyncIssues } from "../hooks/use-attendee-sync-issues";
+import { AttendeeIdBadge } from "./attendee-id-badge";
 import { useCheckInAction } from "../hooks/use-check-in-action";
 import { useEventGuestlists } from "../hooks/use-event-guestlists";
 import { conflictFieldPresentations } from "../lib/attendee-conflict-presentation";
@@ -239,18 +240,19 @@ export const AttendeeDetailView = ({
           <AppText accessibilityRole="header" variant="largeTitle">
             {detail.name}
           </AppText>
+          {/* One compact identity line: [VOL-22] ● Volunteers · Approved. */}
           <View style={styles.identityMeta}>
+            <AttendeeIdBadge displayId={detail.displayId} />
             <GuestlistMarker
               color={detail.guestlist.color}
               guestlistId={detail.guestlist.id}
             />
-            <AppText color="secondaryText" variant="body">
-              {[detail.displayId ?? "Saving…", detail.guestlist.name]
-                .filter(Boolean)
-                .join(" · ")}
+            <AppText color="secondaryText" variant="secondaryBody">
+              {detail.guestlist.name}
             </AppText>
-          </View>
-          <View style={styles.headerStatus}>
+            <AppText color="mutedText" variant="secondaryBody">
+              ·
+            </AppText>
             <Status
               kind={
                 detail.status === "APPROVED"
@@ -478,19 +480,13 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 8,
   },
-  header: { marginBottom: 24, marginTop: 12 },
-  headerStatus: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 16,
-    marginTop: 6,
-  },
+  header: { marginBottom: 20, marginTop: 12 },
   identityMeta: {
     alignItems: "center",
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
-    marginTop: 6,
+    marginTop: 8,
   },
   missing: { alignItems: "center", paddingTop: 80 },
   missingDetail: { marginTop: 4 },

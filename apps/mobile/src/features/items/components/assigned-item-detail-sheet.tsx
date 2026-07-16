@@ -213,15 +213,29 @@ export const AssignedItemDetailSheet = ({
               {model.remove.reason}
             </AppText>
           ) : null}
-          <View style={styles.remove}>
-            <Button
-              accessibilityLabel={`Remove ${group.itemName} assignment`}
-              disabled={!model.remove.enabled}
-              label="Remove assignment"
-              onPress={() => setConfirmingRemove(true)}
-              variant="destructive"
-            />
-          </View>
+          <MotionPressable
+            accessibilityLabel={`Remove ${group.itemName} assignment`}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !model.remove.enabled }}
+            disabled={!model.remove.enabled}
+            onPress={() => setConfirmingRemove(true)}
+            style={({ pressed }) => [
+              styles.remove,
+              {
+                backgroundColor: pressed
+                  ? theme.colors.pressedRow
+                  : theme.colors.surface,
+                borderRadius: theme.radius.lg,
+              },
+            ]}
+          >
+            <AppText
+              color={model.remove.enabled ? "destructive" : "mutedText"}
+              variant="body"
+            >
+              Remove assignment
+            </AppText>
+          </MotionPressable>
         </View>
       </RunsheetSheet>
 
@@ -257,7 +271,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
   },
-  remove: { marginBottom: 8 },
+  remove: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+    minHeight: 50,
+  },
   removeReason: { marginBottom: 8, paddingHorizontal: 8 },
   stepperRow: {
     alignItems: "center",
