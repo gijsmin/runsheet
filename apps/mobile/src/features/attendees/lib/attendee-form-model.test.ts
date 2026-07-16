@@ -3,18 +3,10 @@ import type { StoredCustomField } from "../attendee.types";
 import {
   isEmptyPatch,
   isKnownCustomFieldType,
-  pickerPresentation,
   toCreatePayload,
   toUpdatePatch,
   validateAttendeeForm,
 } from "./attendee-form-model";
-
-describe("pickerPresentation", () => {
-  it("uses a sheet only above six options", () => {
-    expect(pickerPresentation(6)).toBe("inline");
-    expect(pickerPresentation(7)).toBe("sheet");
-  });
-});
 
 describe("isKnownCustomFieldType", () => {
   it("accepts the supported types case-insensitively and rejects others", () => {

@@ -246,7 +246,7 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
         </Section>
 
         {activeCustomFields.length > 0 ? (
-          <Section compact title="Guestlist details">
+          <Section compact title="Attendee details">
             {activeCustomFields.map((definition, index) => (
               <CustomFieldInput
                 definition={definition}

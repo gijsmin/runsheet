@@ -2,7 +2,6 @@ import { StyleSheet, View } from "react-native";
 import { DateField } from "@/ui/date-field";
 import { FormField } from "@/ui/form-field";
 import { SelectField } from "@/ui/select-field";
-import { SelectableChip } from "@/ui/selectable-chip";
 import { AppSwitch } from "@/ui/switch";
 import { AppText } from "@/ui/text";
 import { TextField } from "@/ui/text-field";
@@ -10,7 +9,6 @@ import type { StoredCustomField } from "../attendee.types";
 import {
   customFieldOptions,
   isKnownCustomFieldType,
-  pickerPresentation,
 } from "../lib/attendee-form-model";
 
 type CustomFieldInputProps = {
@@ -25,8 +23,8 @@ type CustomFieldInputProps = {
 /**
  * One input per CustomFieldType, driven entirely by the guestlist definition.
  * Single-line controls render as the same inline label/control rows as the
- * built-in Name/Email fields; only block controls (chips, long text) keep the
- * stacked label.
+ * built-in Name/Email fields; only long text keeps the stacked label for the
+ * full row width.
  */
 export const CustomFieldInput = ({
   definition,
@@ -62,64 +60,31 @@ export const CustomFieldInput = ({
           ? [value]
           : [];
 
-    if (pickerPresentation(options.length) === "sheet") {
-      return (
-        <FormField error={error} inline label={label} separator={separator}>
-          {type === "SELECT" ? (
-            <SelectField
-              accessibilityLabel={definition.label}
-              invalid={Boolean(error)}
-              mode="single"
-              plain
-              onChange={(next) => onChange(next)}
-              options={options}
-              title={definition.label}
-              value={typeof value === "string" ? value : null}
-            />
-          ) : (
-            <SelectField
-              accessibilityLabel={definition.label}
-              invalid={Boolean(error)}
-              mode="multi"
-              plain
-              onChange={(next) => onChange(next)}
-              options={options}
-              title={definition.label}
-              value={selectedValues}
-            />
-          )}
-        </FormField>
-      );
-    }
-
     return (
-      <FormField error={error} label={label} separator={separator}>
-        <View style={styles.chips}>
-          {options.map((option) => {
-            const selected = selectedValues.includes(option.value);
-            return (
-              <SelectableChip
-                key={option.value}
-                label={option.label}
-                onPress={() => {
-                  if (type === "SELECT") {
-                    onChange(selected ? undefined : option.value);
-                  } else {
-                    onChange(
-                      selected
-                        ? selectedValues.filter(
-                            (entry) => entry !== option.value,
-                          )
-                        : [...selectedValues, option.value],
-                    );
-                  }
-                }}
-                role={type === "SELECT" ? "radio" : "checkbox"}
-                selected={selected}
-              />
-            );
-          })}
-        </View>
+      <FormField error={error} inline label={label} separator={separator}>
+        {type === "SELECT" ? (
+          <SelectField
+            accessibilityLabel={definition.label}
+            invalid={Boolean(error)}
+            mode="single"
+            plain
+            onChange={(next) => onChange(next)}
+            options={options}
+            title={definition.label}
+            value={typeof value === "string" ? value : null}
+          />
+        ) : (
+          <SelectField
+            accessibilityLabel={definition.label}
+            invalid={Boolean(error)}
+            mode="multi"
+            plain
+            onChange={(next) => onChange(next)}
+            options={options}
+            title={definition.label}
+            value={selectedValues}
+          />
+        )}
       </FormField>
     );
   }
@@ -205,6 +170,5 @@ export const CustomFieldInput = ({
 };
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   switchRow: { alignItems: "flex-end" },
 });

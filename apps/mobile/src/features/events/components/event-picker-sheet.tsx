@@ -10,9 +10,11 @@ import { formatRelativeTime } from "@/lib/format-relative-time";
 import { runSync } from "@/sync/sync-coordinator";
 import { useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
-import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
+import { IconButton } from "@/ui/icon-button";
 import { ListRow } from "@/ui/list-row";
+import { SearchField } from "@/ui/search-field";
+import { Section } from "@/ui/section";
 import { RunsheetSheet } from "@/ui/sheet";
 import { AppText } from "@/ui/text";
 
@@ -41,6 +43,7 @@ export const EventPickerSheet = ({
   const { events, activeEvent, selectEvent } = useActiveEvent();
   const syncStatus = useSyncStatus();
   const [manualRefreshing, setManualRefreshing] = useState(false);
+  const [search, setSearch] = useState("");
 
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
   const attendeeCounts = useLocalQuery(
@@ -67,47 +70,70 @@ export const EventPickerSheet = ({
     ).finally(() => setManualRefreshing(false));
   }, [workspace, accountId, activeEvent?.id]);
 
+  const term = search.trim().toLowerCase();
+  const visibleEvents =
+    term.length === 0
+      ? events
+      : events.filter((event) => event.name.toLowerCase().includes(term));
+
   return (
-    <RunsheetSheet onClose={onClose} title="Event" visible={visible}>
+    <RunsheetSheet
+      headerAccessory={
+        <IconButton
+          accessibilityLabel={
+            refreshing ? "Checking for events" : "Check for updates"
+          }
+          disabled={refreshing}
+          icon={refreshing ? "hourglass-outline" : "refresh"}
+          onPress={refresh}
+        />
+      }
+      onClose={onClose}
+      title="Event"
+      visible={visible}
+    >
       <ScrollView keyboardShouldPersistTaps="handled">
-        <View style={styles.refresh}>
-          <Button
-            label={refreshing ? "Checking for events…" : "Check for updates"}
-            loading={refreshing}
-            onPress={refresh}
-            variant="secondary"
-          />
-        </View>
-        <View style={styles.list}>
-          {events.length === 0 ? (
+        <View style={styles.body}>
+          <View style={styles.search}>
+            <SearchField
+              accessibilityLabel="Search events"
+              onChangeText={setSearch}
+              placeholder="Search events"
+              value={search}
+            />
+          </View>
+          {visibleEvents.length === 0 ? (
             <View style={styles.empty}>
               <AppText color="secondaryText">
-                No events are available yet. Choose a workspace, then check for
-                updates.
+                {events.length === 0
+                  ? "No events are available yet. Choose a workspace, then check for updates."
+                  : "No events match this search."}
               </AppText>
             </View>
           ) : (
-            events.map((event, index) => (
-              <ListRow
-                key={event.id}
-                onPress={() => {
-                  selectEvent(event.id);
-                  onClose();
-                }}
-                right={
-                  event.id === activeEvent?.id ? (
-                    <Icon color={theme.colors.accentText} name="checkmark" />
-                  ) : undefined
-                }
-                selected={event.id === activeEvent?.id}
-                separator={index < events.length - 1}
-                subtitle={availabilitySubtitle(
-                  event,
-                  attendeeCounts.data?.get(event.id) ?? 0,
-                )}
-                title={event.name}
-              />
-            ))
+            <Section compact>
+              {visibleEvents.map((event, index) => (
+                <ListRow
+                  key={event.id}
+                  onPress={() => {
+                    selectEvent(event.id);
+                    onClose();
+                  }}
+                  right={
+                    event.id === activeEvent?.id ? (
+                      <Icon color={theme.colors.accentText} name="checkmark" />
+                    ) : undefined
+                  }
+                  selected={event.id === activeEvent?.id}
+                  separator={index < visibleEvents.length - 1}
+                  subtitle={availabilitySubtitle(
+                    event,
+                    attendeeCounts.data?.get(event.id) ?? 0,
+                  )}
+                  title={event.name}
+                />
+              ))}
+            </Section>
           )}
         </View>
       </ScrollView>
@@ -116,8 +142,7 @@ export const EventPickerSheet = ({
 };
 
 const styles = StyleSheet.create({
-  empty: { paddingBottom: 16, paddingHorizontal: 16 },
-  // 16pt inset that the ListRow bleed cancels — rows' tints span the sheet.
-  list: { paddingBottom: 16, paddingHorizontal: 16 },
-  refresh: { paddingHorizontal: 16, paddingVertical: 12 },
+  body: { paddingBottom: 16, paddingHorizontal: 16, paddingTop: 8 },
+  empty: { paddingVertical: 16 },
+  search: { marginBottom: 12 },
 });

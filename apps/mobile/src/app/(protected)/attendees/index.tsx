@@ -245,7 +245,10 @@ export default function AttendeesScreen() {
     setManualRefreshing(true);
     void refresh().finally(() => setManualRefreshing(false));
   }, [refresh]);
-  const refreshing = manualRefreshing || syncStatus.phase !== "idle";
+  // Only user-initiated pulls animate the RefreshControl. Background syncs
+  // (a write's push, a foreground trigger) must not yank the list down —
+  // healthy delivery is silent; problem states speak through the banner.
+  const refreshing = manualRefreshing;
 
   const openDetail = useCallback(
     (localId: string) => {

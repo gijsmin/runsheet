@@ -52,10 +52,6 @@ const KNOWN_CUSTOM_FIELD_TYPES = new Set([
 export const isKnownCustomFieldType = (type: string): boolean =>
   KNOWN_CUSTOM_FIELD_TYPES.has(type.toLowerCase());
 
-/** Option sets larger than this render in a sheet picker, not inline chips. */
-export const pickerPresentation = (optionCount: number): "inline" | "sheet" =>
-  optionCount > 6 ? "sheet" : "inline";
-
 const activeFieldsOf = (
   definitions: readonly StoredCustomField[],
 ): StoredCustomField[] =>

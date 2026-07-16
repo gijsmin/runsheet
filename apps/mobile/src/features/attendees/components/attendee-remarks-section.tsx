@@ -79,6 +79,7 @@ export const AttendeeRemarksSection = ({
                   accessibilityLabel="Add a remark"
                   label="Add"
                   onPress={() => setEditing({ remark: null })}
+                  size="sm"
                   variant="ghost"
                 />
               ),

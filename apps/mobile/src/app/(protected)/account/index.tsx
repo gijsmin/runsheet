@@ -2,7 +2,6 @@ import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
-import { useMutation } from "urql";
 import { useAuth } from "@/auth/auth-provider";
 import { savedDataShortStatus } from "@/copy/sync-copy";
 import { getDb } from "@/db/client";
@@ -12,13 +11,12 @@ import { seedLocalAttendees } from "@/dev/seed-local-attendees";
 import { SavedDataSheet } from "@/features/account/components/saved-data-sheet";
 import { describeLogoutRisk } from "@/features/account/lib/logout-guard";
 import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
-import { RequestPasswordReset } from "@/features/auth/graphql/operations";
 import { EventPickerSheet } from "@/features/events/components/event-picker-sheet";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { WorkspaceList } from "@/features/workspaces/components/workspace-list";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import type { ThemePreference } from "@/theme/theme-preference";
-import { fromCombinedError, isAppError, userMessage } from "@/lib/app-error";
+import { isAppError, userMessage } from "@/lib/app-error";
 import { clearBackoffs, countOutbox } from "@/sync/outbox-repository";
 import { runSync } from "@/sync/sync-coordinator";
 import { isConnected, useSyncStatus } from "@/sync/sync-status-store";
@@ -54,25 +52,11 @@ export default function AccountScreen() {
   const [openSheet, setOpenSheet] = useState<AccountSheet>(null);
   const closeSheet = () => setOpenSheet(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
-  const [resetRequested, setResetRequested] = useState(false);
-  const [resetError, setResetError] = useState<string | null>(null);
-  const [, requestReset] = useMutation(RequestPasswordReset);
 
   const user = state.phase === "authenticated" ? state.user : null;
   const offline =
     state.phase === "authenticated" && state.connectivity === "offlineLocal";
   const appVersion = Constants.expoConfig?.version ?? "dev";
-
-  const requestPasswordReset = async () => {
-    if (!user || resetRequested) return;
-    setResetError(null);
-    const result = await requestReset({ input: { email: user.email } });
-    if (result.error) {
-      setResetError(userMessage(fromCombinedError(result.error)));
-      return;
-    }
-    setResetRequested(true);
-  };
 
   const outboxCounts = useLocalQuery(
     (db) =>
@@ -321,51 +305,21 @@ export default function AccountScreen() {
             />
           </Section>
 
-          <Section title="Security">
-            <ListRow
-              disabled={!user || resetRequested}
-              onPress={() => void requestPasswordReset()}
-              plainTitle
-              right={
-                <Icon
-                  color={theme.colors.mutedText}
-                  name="chevron-forward"
-                  size="sm"
-                />
-              }
-              title="Reset password"
-              {...(resetRequested || resetError
-                ? {
-                    subtitle: resetRequested
-                      ? "Check your email for a password reset link"
-                      : (resetError ?? ""),
-                  }
-                : {})}
-            />
-          </Section>
-
           <Section>
             <ListRow
               destructive
               onPress={() => setConfirmLogout(true)}
               plainTitle
+              separator={__DEV__}
               title="Log out"
             />
             {__DEV__ ? (
-              <>
-                <ListRow
-                  onPress={() => router.push("/account/gallery")}
-                  plainTitle
-                  separator
-                  title="Component gallery (dev)"
-                />
-                <ListRow
-                  onPress={seedPerformanceDataset}
-                  plainTitle
-                  subtitle="Adds 5,000 synthetic attendees to the active event"
-                  title="Seed performance dataset (dev)"
-                />
-              </>
+              <ListRow
+                onPress={seedPerformanceDataset}
+                plainTitle
+                subtitle="Adds 5,000 synthetic attendees to the active event"
+                title="Seed performance dataset (dev)"
+              />
             ) : null}
           </Section>
 
