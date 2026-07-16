@@ -18,7 +18,7 @@ export type FeatureFlags = {
 
 export const featureFlags: FeatureFlags = {
   mobileResponsiveShell: true,
-  mobileTabletSplitView: false,
+  mobileTabletSplitView: true,
   mobileItemManagement: true,
   mobileAttendeeApproval: true,
 };

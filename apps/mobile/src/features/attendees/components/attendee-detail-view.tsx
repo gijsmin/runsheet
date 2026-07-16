@@ -118,21 +118,28 @@ export const AttendeeDetailView = ({
   const [pickingOtherDate, setPickingOtherDate] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
 
-  const header = embedded ? null : (
+  const canEdit =
+    detail !== null &&
+    detail !== undefined &&
+    permissions.includes("attendee.update");
+  const editAction = {
+    label: "Edit",
+    onPress: () => router.push(`/attendees/${localId}/edit`),
+  };
+  // Embedded (split-view pane): no back — the roster is beside it — but the
+  // pane keeps its own trailing Edit, per the design.
+  const header = embedded ? (
+    canEdit ? (
+      <ScreenHeader trailing={editAction} />
+    ) : null
+  ) : (
     <ScreenHeader
       leading={{
         backIcon: true,
         label: "Attendees",
         onPress: () => router.back(),
       }}
-      {...(detail && permissions.includes("attendee.update")
-        ? {
-            trailing: {
-              label: "Edit",
-              onPress: () => router.push(`/attendees/${localId}/edit`),
-            },
-          }
-        : {})}
+      {...(canEdit ? { trailing: editAction } : {})}
     />
   );
 

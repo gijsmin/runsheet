@@ -27,7 +27,13 @@ const formatCheckInTime = (iso: string, timezone: string): string =>
 
 /** Compact operational row: edge guestlist bar, identity, per-date check-in. Memoized — one check-in re-renders one row. */
 export const AttendeeListRowItem = memo(
-  ({ row, connected, timezone, onPress }: AttendeeListRowProps) => {
+  ({
+    row,
+    connected,
+    timezone,
+    selected = false,
+    onPress,
+  }: AttendeeListRowProps) => {
     const { theme } = useTheme();
     const delivery = deliveryState({
       syncStatus: row.syncStatus,
@@ -77,6 +83,7 @@ export const AttendeeListRowItem = memo(
             borderBottomColor: theme.colors.border,
             minHeight: theme.listRowMinHeight,
           },
+          selected && { backgroundColor: theme.colors.selectedRow },
           pressed && { backgroundColor: theme.colors.pressedRow },
         ]}
       >

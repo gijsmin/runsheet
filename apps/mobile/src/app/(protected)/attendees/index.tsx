@@ -1,6 +1,6 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { memo, useCallback, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -10,8 +10,10 @@ import {
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { useAuth } from "@/auth/auth-provider";
+import { featureFlags } from "@/config/feature-flags";
 import { useLocalQuery } from "@/db/use-local-query";
 import type { AttendeeListRowModel } from "@/features/attendees/attendee.types";
+import { AttendeeDetailView } from "@/features/attendees/components/attendee-detail-view";
 import { AttendeeFilterSheet } from "@/features/attendees/components/attendee-filter-sheet";
 import { AttendeeListRowItem } from "@/features/attendees/components/attendee-list-row";
 import { useAttendeesList } from "@/features/attendees/hooks/use-attendees-list";
@@ -38,6 +40,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Fab } from "@/ui/fab";
 import { IconButton } from "@/ui/icon-button";
+import { useSplitView } from "@/ui/layout/use-width-class";
 import { motion } from "@/ui/motion";
 import { Screen } from "@/ui/screen";
 import { SearchField } from "@/ui/search-field";
@@ -76,9 +79,24 @@ export default function AttendeesScreen() {
   );
   const syncStatus = useSyncStatus();
   const [manualRefreshing, setManualRefreshing] = useState(false);
-  const { notice } = useLocalSearchParams<{ notice?: string }>();
+  const { notice, selected } = useLocalSearchParams<{
+    notice?: string;
+    selected?: string;
+  }>();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const listRef = useRef<FlashListRef<AttendeeListRowModel>>(null);
+
+  // Split view (iPad, expanded widths): selection renders in the right pane
+  // instead of pushing the detail route. Plain state survives rotation — the
+  // route never remounts on a dimension change.
+  const splitCapable = useSplitView();
+  const split = featureFlags.mobileTabletSplitView && splitCapable;
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  useEffect(() => {
+    // Route↔pane handoff: a pushed detail redirects here with ?selected=…
+    // when the window turns expanded (and iPad deep links land the same way).
+    if (selected) setSelectedId(selected);
+  }, [selected]);
 
   const accountId = state.phase === "authenticated" ? state.user?.id : null;
   const eventId = activeEvent?.id ?? null;
@@ -151,9 +169,13 @@ export default function AttendeesScreen() {
 
   const openDetail = useCallback(
     (localId: string) => {
+      if (split) {
+        setSelectedId(localId);
+        return;
+      }
       router.push(`/attendees/${localId}`);
     },
-    [router],
+    [router, split],
   );
 
   const scrollToTop = useCallback(() => {
@@ -162,16 +184,18 @@ export default function AttendeesScreen() {
 
   // Hoisted: 5,000 rows must not each subscribe to the sync store.
   const connected = isConnected(syncStatus);
+  const paneSelectedId = split ? selectedId : null;
   const renderRow = useCallback(
     ({ item }: { item: AttendeeListRowModel }) => (
       <AttendeeListRowItem
         connected={connected}
         onPress={openDetail}
         row={item}
+        selected={paneSelectedId === item.localId}
         timezone={timezone}
       />
     ),
-    [openDetail, connected, timezone],
+    [openDetail, connected, timezone, paneSelectedId],
   );
 
   const rows = list.rows;
@@ -183,21 +207,10 @@ export default function AttendeesScreen() {
       rows?.filter((row) => row.checkedInAt !== null).length ?? 0,
   });
 
-  return (
-    <Screen edges={["top", "left", "right"]} padded={false}>
-      <SyncBanner />
-      {notice ? (
-        <Animated.View
-          accessibilityLiveRegion="polite"
-          entering={motion.settleIn}
-          style={[
-            styles.notice,
-            { backgroundColor: theme.colors.subtleSurface },
-          ]}
-        >
-          <AppText color="secondaryText">{notice}</AppText>
-        </Animated.View>
-      ) : null}
+  // The roster column: header, list, and the add action. In the split view it
+  // becomes the left pane; on compact widths it is the whole screen.
+  const roster = (
+    <>
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Pressable
@@ -319,6 +332,49 @@ export default function AttendeesScreen() {
           onPress={() => router.push("/attendees/create")}
         />
       ) : null}
+    </>
+  );
+
+  return (
+    <Screen edges={["top", "left", "right"]} padded={false}>
+      <SyncBanner />
+      {notice ? (
+        <Animated.View
+          accessibilityLiveRegion="polite"
+          entering={motion.settleIn}
+          style={[
+            styles.notice,
+            { backgroundColor: theme.colors.subtleSurface },
+          ]}
+        >
+          <AppText color="secondaryText">{notice}</AppText>
+        </Animated.View>
+      ) : null}
+      {split ? (
+        <View style={styles.split}>
+          <View style={styles.rosterPane}>{roster}</View>
+          <View
+            style={[styles.divider, { backgroundColor: theme.colors.border }]}
+          />
+          <View style={styles.detailPane}>
+            {selectedId ? (
+              <AttendeeDetailView
+                embedded
+                key={selectedId}
+                localId={selectedId}
+              />
+            ) : (
+              <View style={styles.emptyPane}>
+                <AppText color="secondaryText" variant="body">
+                  Select an attendee
+                </AppText>
+              </View>
+            )}
+          </View>
+        </View>
+      ) : (
+        roster
+      )}
       <AttendeeFilterSheet
         eventId={eventId}
         filter={list.filter}
@@ -336,11 +392,16 @@ export default function AttendeesScreen() {
 
 const styles = StyleSheet.create({
   countsRow: { paddingBottom: 4 },
+  detailPane: { flex: 1 },
+  divider: { width: StyleSheet.hairlineWidth },
   emptyDetail: { marginTop: 4, textAlign: "center" },
+  emptyPane: { alignItems: "center", flex: 1, justifyContent: "center" },
   emptyState: { alignItems: "center", padding: 40 },
   header: { gap: 6, paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 },
   list: { flex: 1 },
   notice: { paddingHorizontal: 16, paddingVertical: 10 },
+  rosterPane: { flexBasis: "34%", flexGrow: 0, flexShrink: 0 },
+  split: { flex: 1, flexDirection: "row" },
   retry: { marginTop: 12 },
   searchRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   searchSlot: { flex: 1 },

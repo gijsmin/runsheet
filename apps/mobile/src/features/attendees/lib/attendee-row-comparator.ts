@@ -6,6 +6,8 @@ export type AttendeeListRowProps = {
   connected: boolean;
   /** Event timezone — check-in times render in it, never the device's. */
   timezone: string;
+  /** Split-view selection — neutral tint behind the open attendee's row. */
+  selected?: boolean;
   onPress: (localId: string) => void;
 };
 
@@ -17,6 +19,7 @@ export const attendeeListRowPropsEqual = (
   previous.onPress === next.onPress &&
   previous.connected === next.connected &&
   previous.timezone === next.timezone &&
+  previous.selected === next.selected &&
   previous.row.localId === next.row.localId &&
   previous.row.name === next.row.name &&
   previous.row.displayId === next.row.displayId &&
