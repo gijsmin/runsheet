@@ -18,6 +18,8 @@ type ListRowProps = {
   onPress?: () => void;
   selected?: boolean;
   destructive?: boolean;
+  /** Accent-colored title for full-width action rows ("+ Add item"). */
+  accent?: boolean;
   disabled?: boolean;
   /** Overrides the accessibility label when the visible text is not enough. */
   accessibilityLabel?: string;
@@ -44,6 +46,7 @@ export const ListRow = ({
   onPress,
   selected = false,
   destructive = false,
+  accent = false,
   disabled = false,
   accessibilityLabel,
   accessibilityRole,
@@ -85,7 +88,7 @@ export const ListRow = ({
       {left ? <View style={styles.side}>{left}</View> : null}
       <View style={styles.body}>
         <AppText
-          color={destructive ? "destructive" : "text"}
+          color={destructive ? "destructive" : accent ? "accentText" : "text"}
           numberOfLines={1}
           variant={plainTitle ? "body" : "listPrimary"}
         >

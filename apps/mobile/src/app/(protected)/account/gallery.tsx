@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
+import { EmptyState, SectionEmptyRow } from "@/ui/empty-state";
 import { FormField } from "@/ui/form-field";
 import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
@@ -65,8 +66,47 @@ export default function GalleryScreen() {
             <FormField label="Secure field">
               <SecureField onChangeText={setSecret} value={secret} />
             </FormField>
+            <FormField label="Secure field (text toggle)">
+              <SecureField
+                onChangeText={setSecret}
+                toggle="text"
+                value={secret}
+              />
+            </FormField>
             <SearchField onChangeText={setSearch} value={search} />
           </View>
+        </Section>
+
+        <Section title="Empty states" bare>
+          <EmptyState
+            action={{ label: "Add attendee", onPress: () => {} }}
+            detail="Add the first attendee to this event."
+            icon="list-outline"
+            title="No attendees yet"
+          />
+          <View style={styles.pad} />
+          <EmptyState
+            icon="checkmark"
+            iconAccent
+            title="Check your email"
+            detail="If an account exists for this address, a reset link has been sent."
+          >
+            <Button label="Back to sign in" onPress={() => {}} />
+          </EmptyState>
+        </Section>
+
+        <Section title="Section empty row">
+          <SectionEmptyRow label="No items assigned" />
+        </Section>
+
+        <Section title="Accent action row">
+          <ListRow
+            accent
+            left={<Icon color={theme.colors.accentText} name="add" />}
+            onPress={() => {}}
+            right={<Icon name="chevron-forward" size="sm" />}
+            title="Add item"
+          />
         </Section>
 
         <Section title="Segmented">

@@ -53,9 +53,9 @@ export const lightColors: ColorTokens = {
   elevatedSurface: "#ffffff",
   subtleSurface: "#f6f6f8",
   text: "#1c1c1d",
-  secondaryText: "#5e5e5e",
-  mutedText: "#8f8f97",
-  border: "#e8e8ec",
+  secondaryText: "#6e6e73",
+  mutedText: "#8e8e93",
+  border: "#e5e5e8",
   strongBorder: "#d9d9df",
   accent: "#616acb",
   // Slightly darker than the fill so link text clears WCAG AA on the grouped
@@ -170,7 +170,6 @@ const dimensions = {
     rowInsetH: 16,
     rowInsetV: 8,
     footerSpacing: 12,
-    tabBarClearance: 16,
   },
   /** Opacity applied to disabled controls (single source for the value). */
   disabledOpacity: 0.5,
