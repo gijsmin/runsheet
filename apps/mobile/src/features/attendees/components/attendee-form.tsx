@@ -195,11 +195,11 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
             />
           </FormField>
 
-          <FormField inline label="Display ID" separator>
-            <AppText color={displayId ? "text" : "mutedText"} variant="input">
-              {displayId ?? "Auto-generated"}
-            </AppText>
-          </FormField>
+          {displayId ? (
+            <FormField inline label="Display ID" separator>
+              <AppText variant="input">{displayId}</AppText>
+            </FormField>
+          ) : null}
 
           <FormField error={errors.email} inline label="Email">
             <TextField
@@ -244,6 +244,29 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
             />
           </FormField>
         </Section>
+
+        {activeCustomFields.length > 0 ? (
+          <Section compact title="Guestlist details">
+            {activeCustomFields.map((definition, index) => (
+              <CustomFieldInput
+                definition={definition}
+                error={errors.customFields?.[definition.id]}
+                key={definition.id}
+                onChange={(value) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    customFieldValues: {
+                      ...prev.customFieldValues,
+                      [definition.id]: value,
+                    },
+                  }))
+                }
+                separator={index < activeCustomFields.length - 1}
+                value={values.customFieldValues[definition.id]}
+              />
+            ))}
+          </Section>
+        ) : null}
 
         {dates.length > 1 ? (
           <Section compact title="Event dates">
@@ -294,28 +317,6 @@ export const AttendeeForm = forwardRef<AttendeeFormHandle, AttendeeFormProps>(
                 {errors.eventDateIds}
               </AppText>
             ) : null}
-          </Section>
-        ) : null}
-
-        {activeCustomFields.length > 0 ? (
-          <Section compact title="Guestlist details">
-            {activeCustomFields.map((definition) => (
-              <CustomFieldInput
-                definition={definition}
-                error={errors.customFields?.[definition.id]}
-                key={definition.id}
-                onChange={(value) =>
-                  setValues((prev) => ({
-                    ...prev,
-                    customFieldValues: {
-                      ...prev.customFieldValues,
-                      [definition.id]: value,
-                    },
-                  }))
-                }
-                value={values.customFieldValues[definition.id]}
-              />
-            ))}
           </Section>
         ) : null}
 

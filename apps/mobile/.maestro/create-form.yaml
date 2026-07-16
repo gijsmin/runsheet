@@ -11,7 +11,7 @@ appId: events.runsheet.mobile
 - assertVisible: "Cancel"
 - assertVisible: "Name"
 - assertVisible: "Guestlist"
-- assertVisible: "Display ID"
+- assertVisible: "Email"
 - takeScreenshot: 08-create-form
 # Focus the input by its placeholder (tapping the "Name" label would not).
 - tapOn: "Full name"

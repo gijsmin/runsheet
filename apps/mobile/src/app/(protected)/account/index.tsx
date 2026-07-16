@@ -22,6 +22,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { Dialog } from "@/ui/dialog";
 import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { ScreenHeader } from "@/ui/screen-header";
 import { Section } from "@/ui/section";
@@ -173,7 +174,7 @@ export default function AccountScreen() {
 
   return (
     <>
-      <Screen edges={["top", "left", "right"]} padded={false} scroll>
+      <Screen edges={["top", "left", "right"]} maxContentWidth={CONTENT_MAX_WIDTH.form} padded={false} scroll>
         <View style={styles.headerPad}>
           <ScreenHeader
             leading={{

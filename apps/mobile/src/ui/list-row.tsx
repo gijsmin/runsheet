@@ -73,13 +73,14 @@ export const ListRow = ({
         { minHeight: compact ? theme.touchTarget : theme.listRowMinHeight },
         selected && { backgroundColor: theme.colors.selectedRow },
         pressed && { backgroundColor: theme.colors.pressedRow },
-        separator && {
-          borderBottomColor: theme.colors.border,
-          borderBottomWidth: StyleSheet.hairlineWidth,
-        },
         disabled && styles.disabled,
       ]}
     >
+      {separator ? (
+        <View
+          style={[styles.separator, { backgroundColor: theme.colors.border }]}
+        />
+      ) : null}
       {selected ? (
         <View
           style={[styles.selectedBar, { backgroundColor: theme.colors.accent }]}
@@ -114,11 +115,15 @@ const styles = StyleSheet.create({
   body: { flex: 1, justifyContent: "center" },
   compact: { paddingVertical: 4 },
   disabled: { opacity: 0.5 },
+  // Bleeds through the parent card/sheet inset (16pt everywhere) so the
+  // selected/pressed tint and the accent edge bar reach the surface's edges;
+  // the padding puts the content back on the shared grid.
   row: {
     alignItems: "center",
     flexDirection: "row",
     gap: 12,
-    paddingHorizontal: 16,
+    marginHorizontal: -16,
+    paddingHorizontal: 32,
     paddingVertical: 10,
   },
   selectedBar: {
@@ -127,6 +132,15 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     width: 4,
+  },
+  // iOS-style inset hairline: starts at the content edge, runs to the
+  // surface's trailing edge.
+  separator: {
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
+    left: 32,
+    position: "absolute",
+    right: 0,
   },
   side: { alignItems: "center", justifyContent: "center" },
   subtitle: { marginTop: 2 },

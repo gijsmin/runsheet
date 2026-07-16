@@ -24,6 +24,7 @@ import {
 } from "@/sync/sync-status-store";
 import { Dialog } from "@/ui/dialog";
 import { ListRow } from "@/ui/list-row";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { Section } from "@/ui/section";
 import { Status } from "@/ui/status";
@@ -106,7 +107,7 @@ export default function SyncScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Saved data" }} />
-      <Screen scroll>
+      <Screen maxContentWidth={CONTENT_MAX_WIDTH.form} scroll>
         <Section title="Saving status">
           <ListRow
             right={

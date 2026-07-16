@@ -3,6 +3,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { WorkspaceList } from "@/features/workspaces/components/workspace-list";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { ScreenHeader } from "@/ui/screen-header";
 import { SearchField } from "@/ui/search-field";
@@ -15,7 +16,11 @@ export default function WorkspaceSelectScreen() {
   const [search, setSearch] = useState("");
 
   return (
-    <Screen edges={["top", "left", "right"]} scroll>
+    <Screen
+      edges={["top", "left", "right"]}
+      maxContentWidth={CONTENT_MAX_WIDTH.form}
+      scroll
+    >
       <ScreenHeader
         leading={{ label: "Log out", onPress: () => void logout() }}
       />

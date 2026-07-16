@@ -18,14 +18,22 @@ type CustomFieldInputProps = {
   value: unknown;
   error?: string | undefined;
   onChange: (value: unknown) => void;
+  /** Hairline under the row — all but the section's last field. */
+  separator?: boolean;
 };
 
-/** One input per CustomFieldType, driven entirely by the guestlist definition. */
+/**
+ * One input per CustomFieldType, driven entirely by the guestlist definition.
+ * Single-line controls render as the same inline label/control rows as the
+ * built-in Name/Email fields; only block controls (chips, long text) keep the
+ * stacked label.
+ */
 export const CustomFieldInput = ({
   definition,
   value,
   error,
   onChange,
+  separator = false,
 }: CustomFieldInputProps) => {
   const label = definition.required
     ? `${definition.label} *`
@@ -34,7 +42,7 @@ export const CustomFieldInput = ({
 
   if (!isKnownCustomFieldType(definition.type)) {
     return (
-      <FormField label={label} separator>
+      <FormField label={label} separator={separator}>
         <AppText color="mutedText" variant="caption">
           This field type isn’t supported on this app yet. Edit it on the
           dashboard.
@@ -56,7 +64,7 @@ export const CustomFieldInput = ({
 
     if (pickerPresentation(options.length) === "sheet") {
       return (
-        <FormField error={error} label={label} separator>
+        <FormField error={error} inline label={label} separator={separator}>
           {type === "SELECT" ? (
             <SelectField
               accessibilityLabel={definition.label}
@@ -85,7 +93,7 @@ export const CustomFieldInput = ({
     }
 
     return (
-      <FormField error={error} label={label} separator>
+      <FormField error={error} label={label} separator={separator}>
         <View style={styles.chips}>
           {options.map((option) => {
             const selected = selectedValues.includes(option.value);
@@ -119,7 +127,7 @@ export const CustomFieldInput = ({
   if (type === "CHECKBOX") {
     const checked = value === true;
     return (
-      <FormField error={error} label={label} separator>
+      <FormField error={error} inline label={label} separator={separator}>
         <View style={styles.switchRow}>
           <AppSwitch
             accessibilityLabel={definition.label}
@@ -133,7 +141,7 @@ export const CustomFieldInput = ({
 
   if (type === "DATE") {
     return (
-      <FormField error={error} label={label} separator>
+      <FormField error={error} inline label={label} separator={separator}>
         <DateField
           accessibilityLabel={definition.label}
           invalid={Boolean(error)}
@@ -152,37 +160,51 @@ export const CustomFieldInput = ({
         : type === "PHONE"
           ? "phone-pad"
           : "default";
+  const multiline = type === "LONG_TEXT";
 
+  const input = (
+    <TextField
+      accessibilityLabel={definition.label}
+      autoCapitalize={type === "EMAIL" ? "none" : "sentences"}
+      invalid={Boolean(error)}
+      keyboardType={keyboardType}
+      multiline={multiline}
+      plain
+      onChangeText={(text) => {
+        if (type === "NUMBER") {
+          const parsed = Number(text);
+          onChange(
+            text.trim().length === 0
+              ? undefined
+              : Number.isFinite(parsed)
+                ? parsed
+                : text,
+          );
+        } else {
+          onChange(text.length === 0 ? undefined : text);
+        }
+      }}
+      value={value === undefined || value === null ? "" : String(value)}
+    />
+  );
+
+  // Long text needs the full row width; every other text input sits beside
+  // its label like the built-in fields.
+  if (multiline) {
+    return (
+      <FormField error={error} label={label} separator={separator}>
+        {input}
+      </FormField>
+    );
+  }
   return (
-    <FormField error={error} label={label} separator>
-      <TextField
-        accessibilityLabel={definition.label}
-        autoCapitalize={type === "EMAIL" ? "none" : "sentences"}
-        invalid={Boolean(error)}
-        keyboardType={keyboardType}
-        multiline={type === "LONG_TEXT"}
-        plain
-        onChangeText={(text) => {
-          if (type === "NUMBER") {
-            const parsed = Number(text);
-            onChange(
-              text.trim().length === 0
-                ? undefined
-                : Number.isFinite(parsed)
-                  ? parsed
-                  : text,
-            );
-          } else {
-            onChange(text.length === 0 ? undefined : text);
-          }
-        }}
-        value={value === undefined || value === null ? "" : String(value)}
-      />
+    <FormField error={error} inline label={label} separator={separator}>
+      {input}
     </FormField>
   );
 };
 
 const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  switchRow: { alignItems: "flex-start" },
+  switchRow: { alignItems: "flex-end" },
 });

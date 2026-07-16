@@ -14,6 +14,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { AppText } from "@/ui/text";
 
@@ -64,7 +65,7 @@ export default function SelectedEventScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: true, title: "Selected event" }} />
-      <Screen padded={false} scroll>
+      <Screen maxContentWidth={CONTENT_MAX_WIDTH.form} padded={false} scroll>
         <View style={styles.refresh}>
           <Button
             label={refreshing ? "Checking for events…" : "Check for updates"}

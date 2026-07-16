@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import type { ThemePreference } from "@/theme/theme-preference";
 import { useTheme } from "@/theme/theme-provider";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { Section } from "@/ui/section";
 import { SegmentedControl } from "@/ui/segmented-control";
@@ -19,7 +20,7 @@ export default function AppearanceScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Appearance" }} />
-      <Screen scroll>
+      <Screen maxContentWidth={CONTENT_MAX_WIDTH.form} scroll>
         <Section title="Theme">
           <View style={styles.control}>
             <SegmentedControl

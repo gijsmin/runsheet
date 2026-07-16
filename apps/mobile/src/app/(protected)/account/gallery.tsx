@@ -8,6 +8,7 @@ import { EmptyState, SectionEmptyRow } from "@/ui/empty-state";
 import { FormField } from "@/ui/form-field";
 import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
+import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { SearchField } from "@/ui/search-field";
 import { Section } from "@/ui/section";
@@ -35,7 +36,7 @@ export default function GalleryScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Gallery" }} />
-      <Screen scroll>
+      <Screen maxContentWidth={CONTENT_MAX_WIDTH.form} scroll>
         <Section title="Buttons">
           <View style={styles.pad}>
             <Button label="Primary" onPress={() => {}} />

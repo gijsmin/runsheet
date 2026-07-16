@@ -98,7 +98,6 @@ export const AttendeeRemarksSection = ({
                 size="sm"
               />
             }
-            subtitle="Add an operational note for event staff"
             title="Add remark"
           />
         ) : (
