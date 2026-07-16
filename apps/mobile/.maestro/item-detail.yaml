@@ -1,0 +1,12 @@
+# Assigned-item detail sheet opens from an item row without disturbing the
+# main window. The sheet itself is a transparent RN Modal — invisible to the
+# driver (see README), so its content is covered by the detail-model unit
+# tests and the design-capture workflow; this flow proves the trigger path.
+appId: events.runsheet.mobile
+---
+- launchApp
+- assertVisible: "Northside Summer Festival.*"
+- tapOn: "Amara Diallo, VOL.*"
+- assertVisible: "Assigned items"
+- tapOn: "Meal voucher.*"
+- assertVisible: "Amara Diallo"

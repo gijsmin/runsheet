@@ -1,0 +1,15 @@
+# iPad split view: roster and detail render side by side, so both panes are
+# ordinary main-window views — unlike sheets, everything here is assertable.
+# Run against a booted iPad simulator (portrait or landscape; both ≥ 700pt).
+appId: events.runsheet.mobile
+---
+- launchApp
+- assertVisible: "Northside Summer Festival.*"
+- assertVisible: "Select an attendee"
+- tapOn: "Amara Diallo, VOL.*"
+# Detail pane content and the roster's search field visible at once — the
+# defining property of the split layout (a push would cover the roster).
+- assertVisible: "Check-in"
+- assertVisible: "Search attendees"
+- assertVisible: "Assigned items"
+- takeScreenshot: split-view

@@ -34,6 +34,8 @@ xcrun simctl spawn <sim-udid> defaults write events.runsheet.mobile \
 | `detail-checkin`    | Detail renders; per-date check-in → checked in → undo, all by label.    |
 | `filters`           | Filter sheet opens over the list; backdrop dismiss leaves it untouched. |
 | `create-form`       | Create modal renders, accepts input, Cancel returns to the list.        |
+| `item-detail`       | Item row tap opens the detail sheet without disturbing the main window. |
+| `split-view`        | iPad only: roster and detail visible side by side after a row tap. Run against a booted iPad simulator (`maestro --udid <ipad> test .maestro/split-view.yaml`); skip on iPhone. |
 
 ## Dev-client gotchas baked into the selectors
 
