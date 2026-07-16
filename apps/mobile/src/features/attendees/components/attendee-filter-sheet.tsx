@@ -169,7 +169,7 @@ export const AttendeeFilterSheet = ({
             </Section>
           ) : null}
 
-          <Section compact title="Approval">
+          <Section bare compact title="Approval">
             <SegmentedControl
               accessibilityLabel="Approval filter"
               onChange={(approval) => setDraft({ ...draft, approval })}
@@ -178,7 +178,7 @@ export const AttendeeFilterSheet = ({
             />
           </Section>
 
-          <Section compact title="Check-in">
+          <Section bare compact title="Check-in">
             <SegmentedControl
               accessibilityLabel="Check-in filter"
               onChange={(checkIn) => setDraft({ ...draft, checkIn })}
@@ -187,18 +187,18 @@ export const AttendeeFilterSheet = ({
             />
           </Section>
 
-          <View
-            style={[styles.toggleRow, { borderTopColor: theme.colors.border }]}
-          >
-            <AppText variant="body">Needs attention</AppText>
-            <AppSwitch
-              accessibilityLabel="Only show attendees that need attention"
-              onValueChange={(needsAttention) =>
-                setDraft({ ...draft, needsAttention })
-              }
-              value={draft.needsAttention}
-            />
-          </View>
+          <Section compact>
+            <View style={styles.toggleRow}>
+              <AppText variant="body">Needs attention</AppText>
+              <AppSwitch
+                accessibilityLabel="Only show attendees that need attention"
+                onValueChange={(needsAttention) =>
+                  setDraft({ ...draft, needsAttention })
+                }
+                value={draft.needsAttention}
+              />
+            </View>
+          </Section>
         </View>
       </ScrollView>
     </RunsheetSheet>
@@ -209,7 +209,6 @@ const styles = StyleSheet.create({
   disabledAction: { opacity: 0.4 },
   toggleRow: {
     alignItems: "center",
-    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     justifyContent: "space-between",
     paddingVertical: 14,

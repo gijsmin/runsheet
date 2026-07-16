@@ -126,7 +126,7 @@ export const AttendeeSyncIssuesCard = ({
 
   return (
     <>
-      <Section title="Needs attention">
+      <Section bare title="Needs attention">
         {cardConflict ? (
           <View style={styles.card}>
             <AppText variant="bodyEmphasis">

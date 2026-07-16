@@ -281,7 +281,10 @@ export default function AttendeesScreen() {
           <ActivityIndicator color={theme.colors.accentText} />
         </Animated.View>
       ) : (
-        <Animated.View entering={motion.fadeIn} style={styles.list}>
+        <Animated.View
+          entering={motion.fadeIn}
+          style={[styles.list, { backgroundColor: theme.colors.surface }]}
+        >
           <FlashList
             data={rows}
             keyboardShouldPersistTaps="handled"

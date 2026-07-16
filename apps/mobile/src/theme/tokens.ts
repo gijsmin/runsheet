@@ -45,7 +45,7 @@ export type ColorTokens = {
 };
 
 export const lightColors: ColorTokens = {
-  background: "#fcfcfd",
+  background: "#f3f3f4",
   surface: "#ffffff",
   elevatedSurface: "#ffffff",
   subtleSurface: "#f6f6f8",
@@ -55,7 +55,9 @@ export const lightColors: ColorTokens = {
   border: "#e8e8ec",
   strongBorder: "#d9d9df",
   accent: "#616acb",
-  accentText: "#616acb",
+  // Slightly darker than the fill so link text clears WCAG AA on the grouped
+  // background (#f3f3f4), not just on white cards.
+  accentText: "#5a62c5",
   accentPressed: "#4f57ad",
   accentSubtle: "#ececf8",
   onAccent: "#ffffff",
@@ -66,7 +68,7 @@ export const lightColors: ColorTokens = {
   pendingApproval: "#846425",
   pendingApprovalSubtle: "#faf4e6",
   inputBackground: "#ffffff",
-  selectedRow: "#f4f4fb",
+  selectedRow: "#efeff1",
   pressedRow: "rgba(0,0,0,0.04)",
   pendingSync: "#c47c34",
   conflict: "#b74a35",
@@ -97,7 +99,7 @@ export const darkColors: ColorTokens = {
   pendingApproval: "#d6b567",
   pendingApprovalSubtle: "rgba(212,180,106,0.14)",
   inputBackground: "#16181f",
-  selectedRow: "rgba(97,106,203,0.16)",
+  selectedRow: "rgba(255,255,255,0.07)",
   pressedRow: "rgba(255,255,255,0.06)",
   pendingSync: "#d99a55",
   conflict: "#e08972",

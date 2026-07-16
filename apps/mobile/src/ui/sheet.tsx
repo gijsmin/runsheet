@@ -22,10 +22,14 @@ type SheetProps = {
   visible: boolean;
   onClose: () => void;
   title: string;
+  /** Muted line under the centered title (e.g. the item's event date). */
+  subtitle?: string;
   /** Sheet body. Provide your own ScrollView when content can exceed ~85% height. */
   children: ReactNode;
   /** Text action beside the title (Reset / Cancel / Done). */
   headerAccessory?: ReactNode;
+  /** Pinned between the header and the scrolling body (e.g. a date switcher). */
+  subheader?: ReactNode;
   /** Pinned area above the bottom safe area (e.g. the primary CTA). */
   footer?: ReactNode;
 };
@@ -36,8 +40,10 @@ const DRAG_DISMISS_VELOCITY = 0.8;
 const SheetOverlay = ({
   onClose,
   title,
+  subtitle,
   children,
   headerAccessory,
+  subheader,
   footer,
 }: Omit<SheetProps, "visible">) => {
   const { theme } = useTheme();
@@ -114,7 +120,7 @@ const SheetOverlay = ({
           style={[
             styles.card,
             {
-              backgroundColor: theme.colors.surface,
+              backgroundColor: theme.colors.background,
               borderTopLeftRadius: theme.radius.sheet,
               borderTopRightRadius: theme.radius.sheet,
               maxHeight: windowHeight * 0.85,
@@ -143,16 +149,36 @@ const SheetOverlay = ({
                 { paddingHorizontal: theme.layout.sheetInsetH },
               ]}
             >
-              <AppText
-                accessibilityRole="header"
-                ref={headingRef}
-                variant="screenTitle"
-              >
-                {title}
-              </AppText>
-              {headerAccessory}
+              <View style={styles.headerSide} />
+              <View style={styles.headerCenter}>
+                <AppText
+                  accessibilityRole="header"
+                  numberOfLines={1}
+                  ref={headingRef}
+                  variant="navTitle"
+                >
+                  {title}
+                </AppText>
+                {subtitle ? (
+                  <AppText
+                    color="secondaryText"
+                    numberOfLines={1}
+                    variant="listSecondary"
+                  >
+                    {subtitle}
+                  </AppText>
+                ) : null}
+              </View>
+              <View style={[styles.headerSide, styles.headerAccessory]}>
+                {headerAccessory}
+              </View>
             </View>
           </View>
+          {subheader ? (
+            <View style={{ paddingHorizontal: theme.layout.sheetInsetH }}>
+              {subheader}
+            </View>
+          ) : null}
           {/* The body is always a ScrollView: a plain flex-shrink View here
               measured to zero height, leaving visible children outside its
               bounds — and iOS clips hit-testing to bounds, so every control
@@ -229,9 +255,11 @@ const styles = StyleSheet.create({
   header: {
     alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
     paddingBottom: 12,
     paddingTop: 2,
   },
+  headerAccessory: { alignItems: "flex-end" },
+  headerCenter: { alignItems: "center", flexShrink: 1, gap: 1 },
+  headerSide: { flex: 1 },
   overlay: fullOverlay,
 });

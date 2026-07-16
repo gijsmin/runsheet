@@ -5,6 +5,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { Icon } from "@/ui/icon";
 import { ListRow } from "@/ui/list-row";
 import { MotionPressable } from "@/ui/motion";
+import { Section } from "@/ui/section";
 import { RunsheetSheet } from "@/ui/sheet";
 import { AppText } from "@/ui/text";
 import {
@@ -82,35 +83,37 @@ export const EventDateSelector = ({
         visible={open}
       >
         <View style={styles.sheetBody}>
-          {dates.map((date) => {
-            const isSelected = date.id === selectedDateId;
-            const count = countsByDate.get(date.id) ?? 0;
-            const dateIsToday = isEventDateToday(date, timezone, now);
-            const subtitleParts = [
-              formatEventDate(date.startsAt, timezone),
-              ...(count > 0 ? [`${count} checked in`] : []),
-              ...(dateIsToday ? ["Today"] : []),
-            ];
-            return (
-              <ListRow
-                accessibilityLabel={`${eventDateLabel(date, timezone)}, ${subtitleParts.join(", ")}`}
-                accessibilityRole="radio"
-                key={date.id}
-                onPress={() => {
-                  onSelect(date.id);
-                  setOpen(false);
-                }}
-                right={
-                  isSelected ? (
-                    <Icon color={theme.colors.accentText} name="checkmark" />
-                  ) : undefined
-                }
-                selected={isSelected}
-                subtitle={subtitleParts.join(" · ")}
-                title={eventDateLabel(date, timezone)}
-              />
-            );
-          })}
+          <Section compact>
+            {dates.map((date, index) => {
+              const isSelected = date.id === selectedDateId;
+              const count = countsByDate.get(date.id) ?? 0;
+              const dateIsToday = isEventDateToday(date, timezone, now);
+              const subtitleParts = [
+                formatEventDate(date.startsAt, timezone),
+                ...(count > 0 ? [`${count} checked in`] : []),
+                ...(dateIsToday ? ["Today"] : []),
+              ];
+              return (
+                <ListRow
+                  accessibilityLabel={`${eventDateLabel(date, timezone)}, ${subtitleParts.join(", ")}`}
+                  accessibilityRole="radio"
+                  key={date.id}
+                  onPress={() => {
+                    onSelect(date.id);
+                    setOpen(false);
+                  }}
+                  right={
+                    isSelected ? (
+                      <Icon color={theme.colors.accentText} name="checkmark" />
+                    ) : undefined
+                  }
+                  separator={index < dates.length - 1}
+                  subtitle={subtitleParts.join(" · ")}
+                  title={eventDateLabel(date, timezone)}
+                />
+              );
+            })}
+          </Section>
         </View>
       </RunsheetSheet>
     </>

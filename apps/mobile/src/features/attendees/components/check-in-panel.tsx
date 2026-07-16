@@ -83,7 +83,6 @@ export const CheckInPanel = ({
                 borderBottomColor: theme.colors.border,
                 borderBottomWidth: StyleSheet.hairlineWidth,
               },
-              selected && { backgroundColor: theme.colors.selectedRow },
             ]}
           >
             {selected ? (
