@@ -1,14 +1,19 @@
 import { Image } from "expo-image";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet } from "react-native";
 import Animated from "react-native-reanimated";
-import { useTheme } from "@/theme/theme-provider";
 import { motion } from "@/ui/motion";
+import { AppText } from "@/ui/text";
 
 const icon = require("../../../../assets/images/splash-icon.png") as number;
 
-/** Brand header for the public auth screens. */
-export const AuthScreenHeader = ({ title }: { title: string }) => {
-  const { theme } = useTheme();
+/** Brand header for the public auth screens: icon tile, title, subtitle. */
+export const AuthScreenHeader = ({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle?: string;
+}) => {
   return (
     <Animated.View entering={motion.riseIn} style={styles.container}>
       <Image
@@ -17,21 +22,19 @@ export const AuthScreenHeader = ({ title }: { title: string }) => {
         source={icon}
         style={styles.logo}
       />
-      <Text
-        accessibilityRole="header"
-        style={{
-          color: theme.colors.text,
-          fontSize: theme.fontSize.title,
-          fontWeight: "700",
-        }}
-      >
+      <AppText accessibilityRole="header" variant="largeTitle">
         {title}
-      </Text>
+      </AppText>
+      {subtitle ? (
+        <AppText color="secondaryText" variant="secondaryBody">
+          {subtitle}
+        </AppText>
+      ) : null}
     </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { alignItems: "center", gap: 16, marginBottom: 32 },
+  container: { alignItems: "center", gap: 10, marginBottom: 28 },
   logo: { borderRadius: 14, height: 56, width: 56 },
 });

@@ -1,0 +1,34 @@
+# Auth screens: login anatomy, forgot-password round trip, then a real
+# sign-in as the seed admin. RUN SIGNED OUT (fails fast on the roster
+# otherwise) — revoke sessions or reinstall to stage.
+# Secure-entry fields drop synthetic typing on blur, so the flow reveals the
+# password first and submits with the keyboard's return key.
+appId: events.runsheet.mobile
+---
+- launchApp
+- assertVisible: "Sign in to continue"
+- assertVisible: "Email"
+- assertVisible: "Password"
+- assertVisible: "Forgot password?"
+- assertVisible: "Runsheet 0.*"
+- tapOn: "Forgot password?"
+- extendedWaitUntil:
+    visible: "Reset password"
+    timeout: 10000
+- assertVisible: "Enter your email and we’ll send a reset link."
+- assertVisible: "Send reset link"
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Sign in to continue"
+    timeout: 10000
+- tapOn: "Show password"
+- tapOn: "Email"
+- inputText: "admin@runsheet.events"
+- tapOn:
+    text: "Password"
+    index: 0
+- inputText: "Password123!"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Northside Summer Festival.*"
+    timeout: 90000

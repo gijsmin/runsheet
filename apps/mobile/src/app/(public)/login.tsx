@@ -1,11 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type LoginInput, loginInputSchema } from "@runsheet/validation";
+import Constants from "expo-constants";
 import { Link } from "expo-router";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useAuth } from "@/auth/auth-provider";
 import { loginWithPassword } from "@/auth/session-store";
+import { AuthCard } from "@/features/auth/components/auth-card";
 import { AuthScreenHeader } from "@/features/auth/components/auth-screen-header";
 import { isAppError, userMessage } from "@/lib/app-error";
 import { deviceLabel } from "@/lib/device-label";
@@ -14,12 +16,15 @@ import { useSyncStatus } from "@/sync/sync-status-store";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "@/ui/button";
 import { FormError } from "@/ui/form-error";
-import { FormField } from "@/ui/form-field";
 import { CONTENT_MAX_WIDTH } from "@/ui/layout/layout-class";
 import { Screen } from "@/ui/screen";
 import { SecureField } from "@/ui/secure-field";
 import { AppText } from "@/ui/text";
 import { TextField } from "@/ui/text-field";
+
+const appVersion = Constants.expoConfig?.version ?? "dev";
+const envLabel =
+  process.env.EXPO_PUBLIC_ENV_LABEL ?? (__DEV__ ? "Dev" : "Release");
 
 // Expo Router requires default exports for route files.
 export default function LoginScreen() {
@@ -57,20 +62,27 @@ export default function LoginScreen() {
     }
   });
 
+  const fieldError = errors.email?.message ?? errors.password?.message ?? null;
+
   return (
     <Screen
       centered
       edges={["top", "left", "right", "bottom"]}
+      footer={
+        <AppText color="mutedText" style={styles.version} variant="caption">
+          Runsheet {appVersion} · {envLabel}
+        </AppText>
+      }
       form
       maxContentWidth={CONTENT_MAX_WIDTH.auth}
       scroll
     >
-      <AuthScreenHeader title="Sign in to Runsheet" />
-      <Controller
-        control={control}
-        name="email"
-        render={({ field }) => (
-          <FormField error={errors.email?.message} label="Email">
+      <AuthScreenHeader subtitle="Sign in to continue" title="Runsheet" />
+      <AuthCard>
+        <Controller
+          control={control}
+          name="email"
+          render={({ field }) => (
             <TextField
               accessibilityLabel="Email"
               autoCapitalize="none"
@@ -80,17 +92,17 @@ export default function LoginScreen() {
               keyboardType="email-address"
               onBlur={field.onBlur}
               onChangeText={field.onChange}
+              placeholder="Email"
+              plain
               returnKeyType="next"
               value={field.value}
             />
-          </FormField>
-        )}
-      />
-      <Controller
-        control={control}
-        name="password"
-        render={({ field }) => (
-          <FormField error={errors.password?.message} label="Password">
+          )}
+        />
+        <Controller
+          control={control}
+          name="password"
+          render={({ field }) => (
             <SecureField
               accessibilityLabel="Password"
               autoComplete="current-password"
@@ -98,19 +110,24 @@ export default function LoginScreen() {
               onBlur={field.onBlur}
               onChangeText={field.onChange}
               onSubmitEditing={submit}
+              placeholder="Password"
+              plain
               returnKeyType="go"
+              toggle="text"
               value={field.value}
             />
-          </FormField>
-        )}
-      />
-      <FormError message={rootError} />
-      <Button
-        disabled={!isValid}
-        label="Sign in"
-        loading={isSubmitting}
-        onPress={() => void submit()}
-      />
+          )}
+        />
+      </AuthCard>
+      <FormError message={rootError ?? fieldError} />
+      <View style={styles.submit}>
+        <Button
+          disabled={!isValid}
+          label="Sign in"
+          loading={isSubmitting}
+          onPress={() => void submit()}
+        />
+      </View>
       {deviceOnline ? null : (
         <AppText color="secondaryText" style={styles.offline} variant="caption">
           You’re offline. Signing in needs a connection.
@@ -127,6 +144,8 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  link: { marginTop: 20, textAlign: "center" },
+  link: { fontSize: 17, marginTop: 20, textAlign: "center" },
   offline: { marginTop: 12, textAlign: "center" },
+  submit: { marginTop: 16 },
+  version: { paddingBottom: 8, textAlign: "center" },
 });
