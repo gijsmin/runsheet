@@ -10,6 +10,8 @@ type HeaderAction = {
   disabled?: boolean;
   /** Chevron back affordance before the label (stack back links). */
   backIcon?: boolean;
+  /** Glyph before the label (e.g. "pencil" beside Edit). */
+  icon?: Parameters<typeof Icon>[0]["name"];
 };
 
 type ScreenHeaderProps = {
@@ -46,6 +48,9 @@ const ActionButton = ({
     >
       {action.backIcon ? (
         <Icon color={theme.colors.accentText} name="chevron-back" size="md" />
+      ) : null}
+      {action.icon ? (
+        <Icon color={theme.colors.accentText} name={action.icon} size="sm" />
       ) : null}
       <AppText color="accentText" variant="body">
         {action.label}
@@ -85,6 +90,7 @@ const styles = StyleSheet.create({
   action: {
     alignItems: "center",
     flexDirection: "row",
+    gap: 5,
     minHeight: 44,
   },
   actionRight: { justifyContent: "flex-end" },

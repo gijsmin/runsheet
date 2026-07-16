@@ -124,6 +124,7 @@ export const AttendeeDetailView = ({
     detail !== undefined &&
     permissions.includes("attendee.update");
   const editAction = {
+    icon: "pencil" as const,
     label: "Edit",
     onPress: () => router.push(`/attendees/${localId}/edit`),
   };

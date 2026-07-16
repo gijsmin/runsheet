@@ -7,7 +7,8 @@ import { AppText } from "./text";
 
 type ListRowProps = {
   title: string;
-  subtitle?: string;
+  /** Plain text, or inline spans for mixed-color lines ("Sat 12 Jul · Today"). */
+  subtitle?: ReactNode;
   /** Semantic color for the subtitle (status lines: Issued, Checked in…). */
   subtitleColor?: keyof ColorTokens;
   /** Regular-weight title for settings/label rows; default is emphasized. */

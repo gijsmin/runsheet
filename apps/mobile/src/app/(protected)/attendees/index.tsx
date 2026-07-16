@@ -336,7 +336,7 @@ export default function AttendeesScreen() {
   );
 
   return (
-    <Screen edges={["top", "left", "right"]} padded={false}>
+    <Screen edges={["top", "left", "right"]} padded={false} surface>
       <SyncBanner />
       {notice ? (
         <Animated.View
@@ -356,7 +356,12 @@ export default function AttendeesScreen() {
           <View
             style={[styles.divider, { backgroundColor: theme.colors.border }]}
           />
-          <View style={styles.detailPane}>
+          <View
+            style={[
+              styles.detailPane,
+              { backgroundColor: theme.colors.background },
+            ]}
+          >
             {selectedId ? (
               <AttendeeDetailView
                 embedded
@@ -400,7 +405,9 @@ const styles = StyleSheet.create({
   header: { gap: 6, paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 },
   list: { flex: 1 },
   notice: { paddingHorizontal: 16, paddingVertical: 10 },
-  rosterPane: { flexBasis: "34%", flexGrow: 0, flexShrink: 0 },
+  // Wide enough for full names and trailing check-in times on both iPad
+  // orientations; the detail pane keeps the remainder.
+  rosterPane: { flexBasis: "40%", flexGrow: 0, flexShrink: 0, minWidth: 360 },
   split: { flex: 1, flexDirection: "row" },
   retry: { marginTop: 12 },
   searchRow: { alignItems: "center", flexDirection: "row", gap: 8 },

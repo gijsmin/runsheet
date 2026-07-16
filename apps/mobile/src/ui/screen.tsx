@@ -33,6 +33,8 @@ type ScreenProps = {
    * handles its own keyboard offset and bottom inset.
    */
   footer?: ReactNode;
+  /** White canvas instead of the grouped background (the roster overview). */
+  surface?: boolean;
 };
 
 /** The only screen container — owns safe areas, background, and keyboard handling. */
@@ -45,6 +47,7 @@ export const Screen = ({
   centered = false,
   maxContentWidth,
   footer,
+  surface = false,
 }: ScreenProps) => {
   const { theme } = useTheme();
   const { canvas, column } = resolveScreenLayout({
@@ -94,7 +97,14 @@ export const Screen = ({
   return (
     <SafeAreaView
       edges={edges}
-      style={[styles.fill, { backgroundColor: theme.colors.background }]}
+      style={[
+        styles.fill,
+        {
+          backgroundColor: surface
+            ? theme.colors.surface
+            : theme.colors.background,
+        },
+      ]}
     >
       {content}
       {footer}

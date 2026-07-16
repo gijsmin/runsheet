@@ -91,11 +91,10 @@ export const EventDateSelector = ({
               const subtitleParts = [
                 formatEventDate(date.startsAt, timezone),
                 ...(count > 0 ? [`${count} checked in`] : []),
-                ...(dateIsToday ? ["Today"] : []),
               ];
               return (
                 <ListRow
-                  accessibilityLabel={`${eventDateLabel(date, timezone)}, ${subtitleParts.join(", ")}`}
+                  accessibilityLabel={`${eventDateLabel(date, timezone)}, ${subtitleParts.join(", ")}${dateIsToday ? ", today" : ""}`}
                   accessibilityRole="radio"
                   key={date.id}
                   onPress={() => {
@@ -108,7 +107,16 @@ export const EventDateSelector = ({
                     ) : undefined
                   }
                   separator={index < dates.length - 1}
-                  subtitle={subtitleParts.join(" · ")}
+                  subtitle={
+                    <>
+                      {subtitleParts.join(" · ")}
+                      {dateIsToday ? (
+                        <AppText color="accentText" variant="listSecondary">
+                          {" · Today"}
+                        </AppText>
+                      ) : null}
+                    </>
+                  }
                   title={eventDateLabel(date, timezone)}
                 />
               );

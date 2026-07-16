@@ -13,7 +13,9 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   ios: {
     bundleIdentifier: "events.runsheet.mobile",
-    supportsTablet: false,
+    // Native iPad app (UIDeviceFamily 1,2) — without this iPadOS letterboxes
+    // the app in iPhone-compatibility mode and the split view can never run.
+    supportsTablet: true,
   },
   android: {
     package: "events.runsheet.mobile",
