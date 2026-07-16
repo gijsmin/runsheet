@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
   countsRow: { paddingBottom: 4 },
   emptyDetail: { marginTop: 4, textAlign: "center" },
   emptyState: { alignItems: "center", padding: 40 },
-  header: { gap: 12, paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 },
+  header: { gap: 6, paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 },
   list: { flex: 1 },
   notice: { paddingHorizontal: 16, paddingVertical: 10 },
   retry: { marginTop: 12 },
