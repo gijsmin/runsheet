@@ -123,5 +123,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     padding: 20,
   },
-  cardShell: { width: "100%" },
+  // Alert-sized on every screen — a confirmation must never span an iPad.
+  cardShell: { maxWidth: 420, width: "100%" },
 });
