@@ -541,6 +541,7 @@ const AddItemRow = ({
       ) : selectable ? (
         <Pressable
           accessibilityElementsHidden
+          hitSlop={8}
           importantForAccessibility="no"
           onPress={toggle}
           style={[
