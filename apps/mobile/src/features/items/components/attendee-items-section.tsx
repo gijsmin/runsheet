@@ -20,6 +20,7 @@ import {
   itemGroupAccessibilityLabel,
   itemGroupSummary,
   itemGroupSummaryTone,
+  planIssuedChange,
 } from "../lib/item-grouping";
 import { countAssignedByItem } from "../repositories/assigned-item-repository";
 import { AddItemSheet } from "./add-item-sheet";
@@ -75,6 +76,25 @@ export const AttendeeItemsSection = ({
     syncScope,
     canApprove,
   });
+
+  const approve = (group: ItemGroup) =>
+    actions.unitAction(
+      "ITEM_APPROVE",
+      group,
+      group.pendingIds,
+      `Approved ${group.itemName}`,
+    );
+  const applyIssuedChange = (group: ItemGroup, next: number) => {
+    const change = planIssuedChange(group, next);
+    if (change) {
+      actions.unitAction(
+        change.type,
+        group,
+        change.unitIds,
+        change.announcement,
+      );
+    }
+  };
 
   const [adding, setAdding] = useState(false);
   // Track the open group by key and re-derive it from the live query, so the
@@ -165,34 +185,10 @@ export const AttendeeItemsSection = ({
               dateLabel={dateLabel(group.eventDateId)}
               group={group}
               key={group.key}
-              onApprove={() =>
-                actions.unitAction(
-                  "ITEM_APPROVE",
-                  group,
-                  group.pendingIds,
-                  `Approved ${group.itemName}`,
-                )
-              }
+              onApprove={() => approve(group)}
               onApproveAndIssue={() => actions.approveAndIssue(group)}
               onOpen={() => setViewingKey(group.key)}
-              onIssuedChange={(next) => {
-                const delta = next - group.issued;
-                if (delta > 0) {
-                  actions.unitAction(
-                    "ITEM_ISSUE",
-                    group,
-                    group.issuableIds.slice(0, delta),
-                    `Issued ${next} of ${group.approved} ${group.itemName}`,
-                  );
-                } else if (delta < 0) {
-                  actions.unitAction(
-                    "ITEM_UNDO_ISSUE",
-                    group,
-                    group.issuedIds.slice(0, -delta),
-                    `Issued ${next} of ${group.approved} ${group.itemName}`,
-                  );
-                }
-              }}
+              onIssuedChange={(next) => applyIssuedChange(group, next)}
               separator={index < groups.length - 1 || showIssueAll}
               theme={theme}
             />
@@ -249,14 +245,7 @@ export const AttendeeItemsSection = ({
         dateLabel={viewing ? dateLabel(viewing.eventDateId) : null}
         group={viewing}
         inCatalog={viewing ? itemById.has(viewing.itemId) : false}
-        onApprove={(group) =>
-          actions.unitAction(
-            "ITEM_APPROVE",
-            group,
-            group.pendingIds,
-            `Approved ${group.itemName}`,
-          )
-        }
+        onApprove={approve}
         onApproveAndIssue={(group) => actions.approveAndIssue(group)}
         onClose={() => setViewingKey(null)}
         onDecline={(group) =>
@@ -267,24 +256,7 @@ export const AttendeeItemsSection = ({
             `Declined ${group.itemName}`,
           )
         }
-        onIssuedChange={(group, next) => {
-          const delta = next - group.issued;
-          if (delta > 0) {
-            actions.unitAction(
-              "ITEM_ISSUE",
-              group,
-              group.issuableIds.slice(0, delta),
-              `Issued ${next} of ${group.approved} ${group.itemName}`,
-            );
-          } else if (delta < 0) {
-            actions.unitAction(
-              "ITEM_UNDO_ISSUE",
-              group,
-              group.issuedIds.slice(0, -delta),
-              `Issued ${next} of ${group.approved} ${group.itemName}`,
-            );
-          }
-        }}
+        onIssuedChange={applyIssuedChange}
         onQuantityChange={(group, next) =>
           actions.setQuantity(group, itemById.get(group.itemId) ?? null, next)
         }

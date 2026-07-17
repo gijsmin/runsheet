@@ -4,6 +4,7 @@ import {
   groupAssignedUnits,
   itemGroupSummary,
   itemGroupSummaryTone,
+  planIssuedChange,
   planQuantityChange,
   quantityFloor,
 } from "./item-grouping";
@@ -271,5 +272,44 @@ describe("planQuantityChange", () => {
     expect(planQuantityChange(group, 3, noApprove)).toEqual({
       kind: "noop",
     });
+  });
+});
+
+describe("planIssuedChange", () => {
+  // Three approved units, the newest of them already issued.
+  const group = () =>
+    only([
+      unit({ id: "u-1", createdAt: "2026-07-01T10:00:00.000Z" }),
+      unit({ id: "u-2", createdAt: "2026-07-01T11:00:00.000Z" }),
+      unit({
+        id: "u-3",
+        createdAt: "2026-07-01T12:00:00.000Z",
+        issuedAt: "2026-07-01T13:00:00.000Z",
+      }),
+    ]);
+
+  it("issues the next issuable units when the count goes up", () => {
+    expect(planIssuedChange(group(), 3)).toEqual({
+      type: "ITEM_ISSUE",
+      unitIds: ["u-1", "u-2"],
+      announcement: "Issued 3 of 3 Drink tokens",
+    });
+  });
+
+  it("undoes only as many issues as the count drops", () => {
+    expect(planIssuedChange(group(), 0)).toEqual({
+      type: "ITEM_UNDO_ISSUE",
+      unitIds: ["u-3"],
+      announcement: "Issued 0 of 3 Drink tokens",
+    });
+  });
+
+  it("plans nothing when the count is already right", () => {
+    expect(planIssuedChange(group(), 1)).toBeNull();
+  });
+
+  it("never issues more units than are issuable", () => {
+    const plan = planIssuedChange(group(), 99);
+    expect(plan?.unitIds).toEqual(["u-1", "u-2"]);
   });
 });

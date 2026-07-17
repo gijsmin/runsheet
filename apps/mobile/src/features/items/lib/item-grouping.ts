@@ -153,6 +153,37 @@ export type QuantityPlan =
       revokeIds: readonly string[];
     };
 
+export type IssuedChangePlan = {
+  type: "ITEM_ISSUE" | "ITEM_UNDO_ISSUE";
+  unitIds: readonly string[];
+  announcement: string;
+};
+
+/**
+ * Turns "issued should be N" into the unit ids that get there: issue the next
+ * issuable units, or undo the most recent issues. One arithmetic, because the
+ * row's stepper and the detail sheet must pick the same physical units.
+ */
+export const planIssuedChange = (
+  group: ItemGroup,
+  next: number,
+): IssuedChangePlan | null => {
+  const delta = next - group.issued;
+  if (delta === 0) return null;
+  const announcement = `Issued ${next} of ${group.approved} ${group.itemName}`;
+  return delta > 0
+    ? {
+        type: "ITEM_ISSUE",
+        unitIds: group.issuableIds.slice(0, delta),
+        announcement,
+      }
+    : {
+        type: "ITEM_UNDO_ISSUE",
+        unitIds: group.issuedIds.slice(0, -delta),
+        announcement,
+      };
+};
+
 /**
  * The lowest quantity a decrease can reach. Issued units are never droppable —
  * an issued wristband is on someone's wrist — and approved units come back
