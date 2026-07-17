@@ -23,6 +23,19 @@ export const encodeMobileEventChangesCursor = (
   ).toString("base64url");
 
 /**
+ * Cursor for a bare instant, with no row to anchor the tie-break on. The
+ * minimum uuid sorts below every real id, so the keyset resumes at every row
+ * stamped at or after `updatedAtIso` — the inclusive boundary a lagged resume
+ * watermark needs.
+ */
+export const cursorAtInstant = (
+  updatedAtIso: string,
+): MobileEventChangesCursor => ({
+  updatedAtIso,
+  id: "00000000-0000-0000-0000-000000000000",
+});
+
+/**
  * Decodes a change-feed cursor; anything malformed (bad base64/JSON, missing
  * fields, non-parsing timestamp, non-uuid id) rejects with `INVALID_INPUT` so
  * garbage never reaches the SQL `::timestamptz` / uuid casts.

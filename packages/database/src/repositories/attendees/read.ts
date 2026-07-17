@@ -40,6 +40,21 @@ import type {
 const changeCursorUpdatedAtSql = sql<string>`to_char(${attendees.updatedAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
 /**
+ * How far behind the database clock a resumable change-feed watermark is held.
+ *
+ * `updated_at` is stamped inside the writing transaction, which opens by taking
+ * the attendee's row lock — so a blocked write commits arbitrarily later than
+ * the timestamp it carries, and a keyset cursor issued in between would step
+ * over it forever. This must therefore exceed the longest attendee write
+ * transaction, lock wait included. Re-reading the lag window on every drain is
+ * free: the mobile merge is idempotent.
+ */
+const CHANGE_WATERMARK_LAG_SECONDS = 60;
+
+/** Same wire format as `changeCursorUpdatedAtSql`, so the two compare lexically. */
+const safeWatermarkSql = sql<string>`to_char((clock_timestamp() - make_interval(secs => ${CHANGE_WATERMARK_LAG_SECONDS})) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+
+/**
  * Keyset condition resuming strictly after `(updatedAt, id)` under
  * `ORDER BY updated_at ASC, id ASC`, comparing `updated_at` at full
  * microsecond precision (the cursor carries a `timestamptz` literal).
@@ -307,8 +322,9 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
    * event whose `(updated_at, id)` is strictly after the cursor, in ascending
    * order. Soft-deleted rows are INCLUDED — they are the delete tombstones the
    * client applies. Returns per-row microsecond-precision `updated_at` text so
-   * the API layer can build lossless cursors, and fetches limit+1 for
-   * hasNextPage.
+   * the API layer can build lossless cursors, `safeWatermarkIso` for the resume
+   * cursor it hands back (see CHANGE_WATERMARK_LAG_SECONDS), and fetches
+   * limit+1 for hasNextPage.
    */
   listChangedForEvent: async (args: {
     eventId: string;
@@ -317,6 +333,7 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
   }): Promise<{
     rows: Attendee[];
     cursorUpdatedAts: string[];
+    safeWatermarkIso: string | null;
     hasNextPage: boolean;
   }> => {
     const filters: SQL[] = [eq(attendees.eventId, args.eventId)];
@@ -326,6 +343,7 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
       .select({
         attendee: attendees,
         cursorUpdatedAt: changeCursorUpdatedAtSql,
+        safeWatermark: safeWatermarkSql,
       })
       .from(attendees)
       .where(and(...filters))
@@ -336,6 +354,7 @@ export const createAttendeesReadRepository = (db: DbClient) => ({
     return {
       rows: page.map((row) => row.attendee),
       cursorUpdatedAts: page.map((row) => row.cursorUpdatedAt),
+      safeWatermarkIso: rows[0]?.safeWatermark ?? null,
       hasNextPage: rows.length > args.limit,
     };
   },

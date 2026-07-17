@@ -993,6 +993,17 @@ the API clock at read time, for client staleness display.
 type MobileEventChangeConnection {
   edges: [MobileEventChangeEdge!]!
   pageInfo: PageInfo!
+
+  """
+  The cursor to PERSIST as the resume point — page with pageInfo.endCursor, but
+  store this. It is held a fixed lag behind the database clock because
+  updated_at is stamped at transaction start: a write that blocks on the row
+  lock commits later than the timestamp it carries, so a client that persisted
+  endCursor would step over it permanently. Re-reading the lag window each drain
+  is free — the merge is idempotent. Null when the page is empty, meaning the
+  client keeps the cursor it already has.
+  """
+  resumeCursor: String
   serverTime: DateTime!
 }
 

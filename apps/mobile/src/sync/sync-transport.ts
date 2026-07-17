@@ -225,6 +225,7 @@ export const createSyncTransport = (
           : {}),
       })),
       endCursor: connection.pageInfo.endCursor ?? null,
+      resumeCursor: connection.resumeCursor ?? null,
       hasNextPage: connection.pageInfo.hasNextPage,
     };
   },

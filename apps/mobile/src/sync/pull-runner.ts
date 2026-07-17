@@ -210,11 +210,14 @@ export const runPull = async (
         ),
       { count: result.nodes.length, phase: "pull" },
     );
-    if (result.endCursor !== null) {
-      cursor = result.endCursor;
-      // Persist per page so a killed app resumes mid-drain.
+    if (result.endCursor !== null) cursor = result.endCursor;
+    // Page with endCursor, but persist resumeCursor: the server holds it behind
+    // the page so a write that commits after this read — stamped before it — is
+    // re-read rather than stepped over. Persisted per page so a killed app
+    // resumes mid-drain. Null means an empty page, so keep the stored cursor.
+    if (result.resumeCursor !== null) {
       saveEventSyncMeta(db, scope.workspaceId, scope.eventId, {
-        changesCursor: cursor,
+        changesCursor: result.resumeCursor,
         syncGeneration: generation,
       });
     }

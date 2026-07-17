@@ -6,13 +6,21 @@ import type { CreateAttendeeInput, UpdateAttendeeInput } from "./types";
 
 /**
  * Offline-sync change counter (see schema): every write that bumps `updated_at`
- * bumps `version` with it, so `(updated_at, id)` stays a complete watermark.
- * The watermark comes from the DATABASE clock — app-clock timestamps skew
- * across instances and can land behind an already-issued sync cursor, which
- * the keyset pull would then never see.
+ * bumps `version` with it, so `(updated_at, id)` orders the change feed.
+ *
+ * The timestamp comes from the DATABASE clock — app-clock timestamps skew across
+ * instances and can land behind an already-issued sync cursor. It is
+ * `clock_timestamp()`, not `now()`: `now()` is transaction-START time, and these
+ * writes run in transactions that open by taking the attendee's row lock, so a
+ * contended write would stamp itself before the lock wait and commit long after.
+ *
+ * That still leaves a window — the stamp is taken before this transaction
+ * commits, so a reader can issue a cursor past it and never see the row. The
+ * feed closes that on the read side by handing clients a resume cursor held a
+ * fixed lag behind the clock; see `CHANGE_WATERMARK_LAG_SECONDS` in `read.ts`.
  */
 const bumpVersion = sql`${attendees.version} + 1`;
-const dbNow = sql`now()`;
+const dbNow = sql`clock_timestamp()`;
 
 /** Repository fragment for attendee creation and lifecycle writes. */
 export const createAttendeesWriteRepository = (db: DbClient) => ({

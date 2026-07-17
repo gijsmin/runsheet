@@ -78,7 +78,11 @@ const attendeeNode = (
   ...overrides,
 });
 
-const pagedTransport = (pages: ChangesPage[]): SyncTransport => {
+/** A page whose resume cursor defaults to its end cursor; set it to pin the split. */
+type FakePage = Omit<ChangesPage, "resumeCursor"> &
+  Partial<Pick<ChangesPage, "resumeCursor">>;
+
+const pagedTransport = (pages: FakePage[]): SyncTransport => {
   let call = 0;
   return {
     fetchEventsOverview: vi.fn(async () => []),
@@ -87,7 +91,7 @@ const pagedTransport = (pages: ChangesPage[]): SyncTransport => {
       const page = pages[call];
       call += 1;
       if (!page) throw new Error("no more pages");
-      return page;
+      return { ...page, resumeCursor: page.resumeCursor ?? page.endCursor };
     }),
     fetchEventItems: vi.fn(async () => []),
     fetchWorkspacePermissions: vi.fn(async () => null),
@@ -144,6 +148,64 @@ describe("runPull", () => {
     expect(db.select().from(events).all()).toEqual([]);
     expect(db.select().from(attendees).all()).toEqual([]);
     expect(transport.fetchEventChanges).not.toHaveBeenCalled();
+  });
+
+  it("pages with the end cursor but persists the server's lagged resume cursor", async () => {
+    const db = makeTestDb();
+    const transport = pagedTransport([
+      {
+        nodes: [attendeeNode("a1")],
+        endCursor: "end-1",
+        resumeCursor: "lagged-1",
+        hasNextPage: true,
+      },
+      {
+        nodes: [attendeeNode("a2")],
+        endCursor: "end-2",
+        resumeCursor: "lagged-2",
+        hasNextPage: false,
+      },
+    ]);
+
+    await runPull(db, transport, pullScope);
+
+    // Paging follows endCursor, so the drain still advances at full speed...
+    expect(transport.fetchEventChanges).toHaveBeenNthCalledWith(
+      2,
+      "ev-1",
+      "end-1",
+      100,
+      false,
+      false,
+      false,
+    );
+    // ...while the stored resume point stays behind it. Persisting endCursor
+    // here would step over any write that commits after this page was read.
+    expect(getEventSyncMeta(db, "ws-1", "ev-1")).toMatchObject({
+      changesCursor: "lagged-2",
+    });
+  });
+
+  it("keeps the stored cursor when a later drain finds nothing changed", async () => {
+    const db = makeTestDb();
+    const transport = pagedTransport([
+      {
+        nodes: [attendeeNode("a1")],
+        endCursor: "end-1",
+        resumeCursor: "lagged-1",
+        hasNextPage: false,
+      },
+      { nodes: [], endCursor: null, resumeCursor: null, hasNextPage: false },
+    ]);
+
+    await runPull(db, transport, pullScope);
+    await runPull(db, transport, pullScope);
+
+    // An empty page carries no resume cursor; a quiet event must not lose the
+    // one it already has.
+    expect(getEventSyncMeta(db, "ws-1", "ev-1")).toMatchObject({
+      changesCursor: "lagged-1",
+    });
   });
 
   it("drains all pages, persists the cursor per page, and reports progress", async () => {

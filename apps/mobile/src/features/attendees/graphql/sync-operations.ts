@@ -108,6 +108,7 @@ const SyncEventChangesDocument = graphql(
         hasNextPage
         endCursor
       }
+      resumeCursor
       serverTime
     }
   }

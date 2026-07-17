@@ -1036,6 +1036,16 @@ export type MobileEventChangeConnection = {
   __typename?: 'MobileEventChangeConnection';
   edges: Array<MobileEventChangeEdge>;
   pageInfo: PageInfo;
+  /**
+   * The cursor to PERSIST as the resume point — page with pageInfo.endCursor, but
+   * store this. It is held a fixed lag behind the database clock because
+   * updated_at is stamped at transaction start: a write that blocks on the row
+   * lock commits later than the timestamp it carries, so a client that persisted
+   * endCursor would step over it permanently. Re-reading the lag window each drain
+   * is free — the merge is idempotent. Null when the page is empty, meaning the
+   * client keeps the cursor it already has.
+   */
+  resumeCursor?: Maybe<Scalars['String']['output']>;
   serverTime: Scalars['DateTime']['output'];
 };
 
@@ -3655,6 +3665,7 @@ export interface JsonScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes
 export type MobileEventChangeConnectionResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['MobileEventChangeConnection'] = ResolversParentTypes['MobileEventChangeConnection']> = {
   edges?: Resolver<Array<ResolversTypes['MobileEventChangeEdge']>, ParentType, ContextType>;
   pageInfo?: Resolver<ResolversTypes['PageInfo'], ParentType, ContextType>;
+  resumeCursor?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   serverTime?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
 };
 

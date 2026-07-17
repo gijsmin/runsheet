@@ -13,7 +13,7 @@ import {
   type GraphQLBody,
   postGraphQL,
 } from "@test/helpers/graphql";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 
 /**
@@ -68,6 +68,7 @@ const CHANGES = /* GraphQL */ `
         node { id name version deletedAt }
       }
       pageInfo { hasNextPage endCursor }
+      resumeCursor
       serverTime
     }
   }
@@ -85,6 +86,7 @@ type ChangesData = {
       };
     }>;
     pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    resumeCursor: string | null;
     serverTime: string;
   };
 };
@@ -146,6 +148,9 @@ describeWithTestApp("mobileEventChanges (resolver)", (getTestApp) => {
       variables: { eventId: fixture.eventId, first: 100, ...variables },
       headers,
     });
+
+  const idsOf = (body: GraphQLBody<ChangesData>): string[] =>
+    (body.data?.mobileEventChanges.edges ?? []).map((edge) => edge.node.id);
 
   const dbVersion = async (id: string): Promise<number> => {
     const [row] = await testApp
@@ -287,6 +292,40 @@ describeWithTestApp("mobileEventChanges (resolver)", (getTestApp) => {
       delta.data?.mobileEventChanges.edges.map((edge) => edge.node.id),
     ).toEqual([id]);
     expect(delta.data?.mobileEventChanges.edges[0]?.node.version).toBe(2);
+  });
+
+  it("delivers a change whose transaction commits after a cursor was issued", async () => {
+    const late = await createAttendee("Late commit");
+    await createAttendee("Concurrent");
+
+    const drained = await changes({});
+    expectNoGraphQLErrors(drained);
+    const { pageInfo, resumeCursor } = drained.data!.mobileEventChanges;
+
+    // Postgres now() is transaction-START time, so a write that begins before a
+    // drain and commits after it lands its row BEHIND the endCursor that drain
+    // issued. Reproduce that shape directly: stamp the row back into the window
+    // the drain already read past. A real one gets here by blocking on the row
+    // lock that every attendee mutation takes.
+    await testApp
+      .getDb()
+      .update(attendees)
+      .set({
+        updatedAt: sql`clock_timestamp() - interval '1 second'`,
+        version: 99,
+      })
+      .where(eq(attendees.id, late));
+
+    // Resuming from endCursor loses it forever — nothing re-triggers a full
+    // snapshot, so the device would show this attendee as never checked in.
+    const fromEnd = await changes({ after: pageInfo.endCursor });
+    expectNoGraphQLErrors(fromEnd);
+    expect(idsOf(fromEnd)).not.toContain(late);
+
+    // resumeCursor is lagged behind the newest row precisely so it doesn't.
+    const fromResume = await changes({ after: resumeCursor });
+    expectNoGraphQLErrors(fromResume);
+    expect(idsOf(fromResume)).toContain(late);
   });
 
   it("rejects callers without attendee.view with FORBIDDEN", async () => {

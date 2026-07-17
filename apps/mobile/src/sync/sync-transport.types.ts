@@ -14,6 +14,12 @@ export type EventScopePayload = {
 export type ChangesPage = {
   nodes: readonly SyncAttendeeNode[];
   endCursor: string | null;
+  /**
+   * Cursor to persist, held behind `endCursor` by the server so a write that
+   * commits after this page was read is not stepped over. Page with
+   * `endCursor`, store this. Null on an empty page — keep the stored cursor.
+   */
+  resumeCursor: string | null;
   hasNextPage: boolean;
 };
 
