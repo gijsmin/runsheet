@@ -6,7 +6,7 @@ import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { useActiveWorkspace } from "@/features/workspaces/active-workspace-provider";
 import { isDeviceOnline, onConnectivityChange } from "@/lib/connectivity";
 import { getUrqlClient } from "@/lib/urql-client";
-import { clearBackoffs } from "./outbox-repository";
+import { clearConnectivityBackoffs } from "./outbox-repository";
 import { refreshOutboxCounts, runPush } from "./push-runner";
 import { createPushTransport } from "./push-transport";
 import {
@@ -101,9 +101,9 @@ export const SyncTriggers = () => {
     return onConnectivityChange((connected) => {
       updateSyncStatus({ deviceOnline: connected });
       if (connected) {
-        // Scheduled backoffs are network-shaped waits; a fresh connection
-        // makes everything due immediately.
-        clearBackoffs(getDb());
+        // Only the network-shaped waits are due — a server that asked for time
+        // did not change its mind because the radio did.
+        clearConnectivityBackoffs(getDb());
         void refetchBootstrap().then(() =>
           triggerRef.current("connectivity-restored"),
         );

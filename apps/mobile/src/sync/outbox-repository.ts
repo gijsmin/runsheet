@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { outboxOperations, syncConflicts } from "@/db/schema";
+import { CONNECTIVITY_CATEGORIES } from "./error-classification";
 import type {
   BaselineSnapshot,
   OutboxOperationType,
@@ -169,11 +170,31 @@ export const retargetEntity = (
     .run();
 };
 
-/** Clears scheduled backoffs so a connectivity-restore retries immediately. */
+/** Clears every scheduled backoff, so an explicit user retry starts now. */
 export const clearBackoffs = (db: DbLike): void => {
   db.update(outboxOperations)
     .set({ nextAttemptAt: null })
     .where(eq(outboxOperations.status, "pending"))
+    .run();
+};
+
+/**
+ * Clears only the waits a reconnect actually resolves. A `rateLimited` or
+ * `serverFailure` backoff is the server asking for time, and a Wi-Fi/cellular
+ * handover is not the server changing its mind — collapsing those would turn
+ * every flap into a retry burst against a server already pushing back.
+ */
+export const clearConnectivityBackoffs = (db: DbLike): void => {
+  db.update(outboxOperations)
+    .set({ nextAttemptAt: null })
+    .where(
+      and(
+        eq(outboxOperations.status, "pending"),
+        inArray(outboxOperations.lastErrorCategory, [
+          ...CONNECTIVITY_CATEGORIES,
+        ]),
+      ),
+    )
     .run();
 };
 

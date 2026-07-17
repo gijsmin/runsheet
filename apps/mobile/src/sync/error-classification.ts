@@ -20,18 +20,22 @@ export type DispatchOutcome =
   | "needs_review"
   | "auth";
 
-const CONNECTIVITY_CATEGORIES: ReadonlySet<AppErrorCategory> = new Set([
+export const CONNECTIVITY_CATEGORIES = [
   "offline",
   "poorConnection",
   "timeout",
-]);
+] as const satisfies readonly AppErrorCategory[];
+
+const CONNECTIVITY_CATEGORY_SET: ReadonlySet<AppErrorCategory> = new Set(
+  CONNECTIVITY_CATEGORIES,
+);
 
 /**
  * The network being down is never the operation's fault, so these categories
  * retry forever and never count towards `MAX_DELIVERY_ATTEMPTS`.
  */
 export const isConnectivityCategory = (category: AppErrorCategory): boolean =>
-  CONNECTIVITY_CATEGORIES.has(category);
+  CONNECTIVITY_CATEGORY_SET.has(category);
 
 export const classifyDispatchError = (
   category: AppErrorCategory,
