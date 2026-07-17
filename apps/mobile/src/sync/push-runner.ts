@@ -448,6 +448,8 @@ const failTerminally = (
 export type PushSummary = {
   acked: number;
   paused: boolean;
+  /** The drain halted with work still queued, and needs another pass after the pull. */
+  stoppedEarly: boolean;
 };
 
 export type PushScope = {
@@ -467,7 +469,7 @@ export const runPush = async (
   scope: PushScope,
 ): Promise<PushSummary> => {
   if (!isLocalDataOwnedBy(db, scope.accountId)) {
-    return { acked: 0, paused: false };
+    return { acked: 0, paused: false, stoppedEarly: false };
   }
   // Operations stuck inflight from a killed process are safe to resend —
   // clientOperationId makes the replay idempotent.
@@ -483,14 +485,14 @@ export const runPush = async (
     try {
       const node = await dispatch(db, transport, operation);
       if (!isLocalDataOwnedBy(db, scope.accountId)) {
-        return { acked, paused: false };
+        return { acked, paused: false, stoppedEarly: false };
       }
       acknowledge(db, operation, node);
       acked += 1;
       updateSyncStatus({ apiReachable: true });
     } catch (cause) {
       if (!isLocalDataOwnedBy(db, scope.accountId)) {
-        return { acked, paused: false };
+        return { acked, paused: false, stoppedEarly: false };
       }
       const appError = isAppError(cause) ? cause : fromFetchFailure(cause);
       const outcome = classifyDispatchError(
@@ -518,10 +520,12 @@ export const runPush = async (
         case "success_equivalent":
           acknowledge(db, operation, null);
           acked += 1;
-          // "Already checked in" may also include edits from another device.
-          // Pull and merge those fields before a later local edit can be sent.
+          // "Already checked in" may also include edits from another device, so
+          // stop and let the coordinator pull them before a later local edit is
+          // sent against a stale baseline. `stoppedEarly` is what gets the rest
+          // of the queue moving again once that pull lands.
           refreshOutboxCounts(db, scope);
-          return { acked, paused: false };
+          return { acked, paused: false, stoppedEarly: true };
         case "retryable": {
           // `markInflight` already counted this attempt.
           const attempts = operation.attemptCount + 1;
@@ -549,7 +553,7 @@ export const runPush = async (
           });
           updateSyncStatus({ authPaused: true });
           refreshOutboxCounts(db, scope);
-          return { acked, paused: true };
+          return { acked, paused: true, stoppedEarly: false };
         case "conflict":
         case "permanent":
           failTerminally(db, operation, "failed", error);
@@ -567,10 +571,10 @@ export const runPush = async (
   }
 
   if (!isLocalDataOwnedBy(db, scope.accountId)) {
-    return { acked, paused: false };
+    return { acked, paused: false, stoppedEarly: false };
   }
   refreshOutboxCounts(db, scope);
-  return { acked, paused: false };
+  return { acked, paused: false, stoppedEarly: false };
 };
 
 /** Keeps the status store's queue and conflict counters current. */

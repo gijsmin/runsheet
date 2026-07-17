@@ -32,8 +32,15 @@ export type SyncReason =
   | "outbox-append"
   | "retry";
 
-/** Registered by the write path (phase 8): drains the outbox before pulling. */
-export type PushRunner = (db: AppDb, scope: SyncScope) => Promise<void>;
+/**
+ * Registered by the write path (phase 8): drains the outbox before pulling.
+ * `stoppedEarly` means the drain halted so this pull could land first, and the
+ * rest of the queue still needs a pass.
+ */
+export type PushRunner = (
+  db: AppDb,
+  scope: SyncScope,
+) => Promise<{ stoppedEarly: boolean }>;
 
 let pushRunner: PushRunner | null = null;
 export const registerPushRunner = (runner: PushRunner | null): void => {
@@ -106,10 +113,11 @@ const executeSync = async (scope: SyncScope): Promise<void> => {
   updateSyncStatus({ deviceOnline: online });
   if (!online) return;
 
+  let pushStoppedEarly = false;
   try {
     if (pushRunner) {
       updateSyncStatus({ phase: "pushing" });
-      await pushRunner(db, scope);
+      pushStoppedEarly = (await pushRunner(db, scope)).stoppedEarly;
       if (!isLocalDataOwnedBy(db, scope.accountId)) return;
     }
 
@@ -167,6 +175,11 @@ const executeSync = async (scope: SyncScope): Promise<void> => {
         return;
       }
     }
+
+    // The push stopped so this pull could merge another device's fields first.
+    // Those are in now, so the rest of the queue gets its pass — via the same
+    // trailing rerun a concurrent trigger would have queued.
+    if (pushStoppedEarly) rerunQueued.add(scopeKey(scope));
 
     updateSyncStatus({
       phase: "idle",

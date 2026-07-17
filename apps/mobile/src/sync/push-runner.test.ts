@@ -480,6 +480,9 @@ describe("runPush", () => {
     });
     const summary = await runPush(db, transport, scope);
     expect(summary.acked).toBe(1);
+    // Stopping is only half of it — the queued edit behind this one must not be
+    // stranded, so the coordinator is told to come back after its pull.
+    expect(summary.stoppedEarly).toBe(true);
     expect(transport.updateAttendee).not.toHaveBeenCalled();
     const rows = db.select().from(checkIns).all();
     expect(rows).toEqual([expect.objectContaining({ pending: 0 })]);
@@ -505,6 +508,7 @@ describe("runPush", () => {
     expect(await runPush(db, transport, scope)).toEqual({
       acked: 0,
       paused: false,
+      stoppedEarly: false,
     });
     expect(transport.updateAttendee).not.toHaveBeenCalled();
 
@@ -514,6 +518,7 @@ describe("runPush", () => {
     expect(await runPush(db, transport, scope)).toEqual({
       acked: 1,
       paused: false,
+      stoppedEarly: false,
     });
     expect(transport.updateAttendee).toHaveBeenCalledOnce();
   });

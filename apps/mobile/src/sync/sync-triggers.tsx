@@ -61,7 +61,8 @@ export const SyncTriggers = () => {
     });
     const pushTransport = createPushTransport(getUrqlClient);
     registerPushRunner(async (db, scope) => {
-      await runPush(db, pushTransport, scope);
+      const { stoppedEarly } = await runPush(db, pushTransport, scope);
+      return { stoppedEarly };
     });
     return () => {
       configureSyncCoordinator(null);
