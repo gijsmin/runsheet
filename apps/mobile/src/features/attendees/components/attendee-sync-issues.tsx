@@ -24,7 +24,6 @@ import {
 type AttendeeSyncIssuesProps = {
   localId: string;
   syncScope: OutboxActionScope;
-  onChanged: () => void;
 };
 
 // `satisfies` keeps this map total: a new outbox operation type fails the
@@ -79,7 +78,6 @@ const failureCopy = (operation: OutboxRow): string => {
 export const AttendeeSyncIssuesCard = ({
   localId,
   syncScope,
-  onChanged,
 }: AttendeeSyncIssuesProps) => {
   const permissions = useEventPermissions(syncScope.eventId);
   const { failedOperations, conflict } = useAttendeeSyncIssues(
@@ -110,7 +108,6 @@ export const AttendeeSyncIssuesCard = ({
     if (!isCurrentScope) return;
     action();
     afterOutboxChange(syncNow);
-    onChanged();
   };
 
   // Keeping local changes on a deletion queues a server restore first.

@@ -6,8 +6,6 @@
  * stable.
  */
 export type FeatureFlags = {
-  /** Width-class shell: landscape, tablet widths, max-width containers. */
-  mobileResponsiveShell: boolean;
   /** Attendee item read + write surfaces. */
   mobileItemManagement: boolean;
   /** Attendee approve / decline from the detail screen. */
@@ -15,7 +13,6 @@ export type FeatureFlags = {
 };
 
 export const featureFlags: FeatureFlags = {
-  mobileResponsiveShell: true,
   mobileItemManagement: true,
   mobileAttendeeApproval: true,
 };

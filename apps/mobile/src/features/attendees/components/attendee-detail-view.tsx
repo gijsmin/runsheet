@@ -315,7 +315,6 @@ export const AttendeeDetailView = ({
 
         <AttendeeSyncIssuesCard
           localId={detail.localId}
-          onChanged={() => {}}
           syncScope={syncScope}
         />
 
