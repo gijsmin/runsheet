@@ -35,6 +35,7 @@ export default function WorkspaceSelectScreen() {
       <View style={styles.search}>
         <SearchField
           accessibilityLabel="Search workspaces"
+          background="surface"
           onChangeText={setSearch}
           placeholder="Search workspaces"
           value={search}

@@ -133,7 +133,8 @@ export const EventDateSelector = ({
 };
 
 const styles = StyleSheet.create({
-  sheetBody: { paddingBottom: 8 },
+  // 16pt inset so the Section renders as an inset card, not full-bleed rows.
+  sheetBody: { paddingBottom: 8, paddingHorizontal: 16, paddingTop: 8 },
   trigger: {
     alignItems: "center",
     flexDirection: "row",

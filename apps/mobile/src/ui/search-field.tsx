@@ -10,6 +10,8 @@ type SearchFieldProps = {
   onChangeText: (value: string) => void;
   placeholder?: string;
   accessibilityLabel?: string;
+  /** "surface" (white) for fields sitting on the grouped background (sheets). */
+  background?: "subtle" | "surface";
 };
 
 /** Search input with icon and clear action. The input updates immediately; debounce queries, not typing. */
@@ -18,6 +20,7 @@ export const SearchField = ({
   onChangeText,
   placeholder = "Search",
   accessibilityLabel = "Search",
+  background = "subtle",
 }: SearchFieldProps) => {
   const { theme } = useTheme();
   return (
@@ -25,7 +28,10 @@ export const SearchField = ({
       style={[
         styles.container,
         {
-          backgroundColor: theme.colors.subtleSurface,
+          backgroundColor:
+            background === "surface"
+              ? theme.colors.surface
+              : theme.colors.subtleSurface,
           borderRadius: theme.radius.lg,
           minHeight: theme.controlHeight.md,
         },

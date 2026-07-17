@@ -7,10 +7,8 @@ import { savedDataShortStatus } from "@/copy/sync-copy";
 import { getDb } from "@/db/client";
 import { wipeAllLocalData } from "@/db/maintenance";
 import { useLocalQuery } from "@/db/use-local-query";
-import { seedLocalAttendees } from "@/dev/seed-local-attendees";
 import { SavedDataSheet } from "@/features/account/components/saved-data-sheet";
 import { describeLogoutRisk } from "@/features/account/lib/logout-guard";
-import { useEventGuestlists } from "@/features/attendees/hooks/use-event-guestlists";
 import { EventPickerSheet } from "@/features/events/components/event-picker-sheet";
 import { useActiveEvent } from "@/features/events/hooks/use-active-event";
 import { WorkspaceList } from "@/features/workspaces/components/workspace-list";
@@ -95,22 +93,6 @@ export default function AccountScreen() {
           : "The secure session could not be removed. Please try again.",
       );
     }
-  };
-
-  const devGuestlists = useEventGuestlists(
-    __DEV__ ? (activeEvent?.id ?? null) : null,
-  );
-  const seedPerformanceDataset = () => {
-    const guestlist = devGuestlists[0];
-    if (!user || !workspace || !activeEvent || !guestlist) return;
-    seedLocalAttendees({
-      accountId: user.id,
-      workspaceId: workspace.id,
-      eventId: activeEvent.id,
-      guestlistId: guestlist.id,
-      guestlistName: guestlist.name,
-      count: 5_000,
-    });
   };
 
   const syncNow = () => {
@@ -310,17 +292,8 @@ export default function AccountScreen() {
               destructive
               onPress={() => setConfirmLogout(true)}
               plainTitle
-              separator={__DEV__}
               title="Log out"
             />
-            {__DEV__ ? (
-              <ListRow
-                onPress={seedPerformanceDataset}
-                plainTitle
-                subtitle="Adds 5,000 synthetic attendees to the active event"
-                title="Seed performance dataset (dev)"
-              />
-            ) : null}
           </Section>
 
           <AppText color="mutedText" style={styles.version} variant="caption">

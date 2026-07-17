@@ -97,6 +97,7 @@ export const EventPickerSheet = ({
           <View style={styles.search}>
             <SearchField
               accessibilityLabel="Search events"
+              background="surface"
               onChangeText={setSearch}
               placeholder="Search events"
               value={search}
