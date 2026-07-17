@@ -15,7 +15,7 @@ acceptance criterion plus the design-specific criteria are met.
   [`briefing.mobile.png`](../../designs/external/briefing/briefing.mobile.png).
 - All prior tasks (01–09) — this task aggregates and fills gaps; most tests live with their tasks.
 - Memory: integration suites need `TEST_DATABASE_URL` (disposable PG on port 55432) or they silently
-  skip; Node 24 `check:gql` crashes — run `tsc`/`vitest` directly; verify a11y contrast **at rest**.
+  skip; verify a11y contrast **at rest**.
 
 ## Scope
 

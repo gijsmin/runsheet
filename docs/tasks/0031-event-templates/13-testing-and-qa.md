@@ -40,7 +40,7 @@ Add focused unit + integration coverage and a manual QA pass over the design scr
   - `docs/designs/templates/editor.preview-mode.png` — **removed** (render preview dropped; verify no render/preview tab exists)
   - `docs/designs/templates/editor.preview.mobile.png` — **removed** (verify absent)
   - `docs/designs/templates/components.png` — reference only
-- **Toolchain:** `pnpm codegen`, `pnpm typecheck` (run `tsc`/`vitest` directly — `check:gql` crashes on Node 24), `pnpm test`, `pnpm test:integration` (disposable PG on :55432 with `TEST_DATABASE_URL`), `pnpm verify`.
+- **Toolchain:** `pnpm codegen`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration` (disposable PG on :55432 with `TEST_DATABASE_URL`), `pnpm verify`.
 
 ## Non-scope
 

@@ -25,7 +25,7 @@ This is the engineering reference for code structure, runtime conventions, comma
 - `pnpm storybook` — dashboard Storybook with restart-on-exit keepalive
 - `pnpm codegen` — runs API + dashboard/mobile GraphQL codegen and app route generation
 - `pnpm codegen:check` — regenerates committed generated artifacts and fails on drift
-- `pnpm typecheck` — runs `gql.tada check` then `tsc --noEmit`. Note: under Node 24 the `gql.tada` CLI (`check:gql` / `generate-output`) crashes on cleanup (`TypeError: t.unref is not a function`) **after** it has validated with no GraphQL errors and regenerated `graphql-env.d.ts`; the documented workaround is to run `tsc` directly (and `codegen:check` for drift), which validates the gql.tada operations at the TS layer.
+- `pnpm typecheck` — runs `gql.tada check` then `tsc --noEmit`.
 - `pnpm build`
 - `pnpm test` / `pnpm test:unit` — unit and non-DB workspace tests
 - `pnpm test:integration` — DB-backed API integration tests; requires `TEST_DATABASE_URL`

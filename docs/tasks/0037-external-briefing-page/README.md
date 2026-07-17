@@ -169,8 +169,6 @@ flows · accommodation flows · forms · login/account UI · profile/avatar UI.
   non-credentialed (no urql/cookies/dashboard chrome).
 - **Shared-renderer placement** (`@runsheet/ui` vs a new `packages/briefing-renderer`) is a task-07
   decision; both apps consume it; external must not pull in dashboard-only deps.
-- **Node 24 `check:gql` crash** (memory) — run `tsc`/`vitest` directly for dashboard checks
-  (`verify:fast` aborts).
 - **Integration tests need `TEST_DATABASE_URL`** (memory) — spin up a disposable PG on port 55432;
   suites silently skip otherwise.
 

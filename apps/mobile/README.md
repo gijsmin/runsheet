@@ -192,5 +192,6 @@ actions must explain what is removed and ask for confirmation.
   `runsheet://reset-password?token=…` — universal links (AASA / App Links)
   and a dashboard "Open in Runsheet" hand-off are follow-ups.
 - Receipt pruning for `mutation_receipts` is a documented backend follow-up.
-- On-device performance numbers must be captured with the dev seeder
-  (Account → Seed performance dataset); none are claimed in docs.
+- The perf budget is verified only by `pnpm --filter @runsheet/mobile benchmark`
+  (a synthetic 5,000-attendee dataset: list/search p95 50 ms, page merge p95
+  250 ms); no on-device numbers are claimed in docs.
