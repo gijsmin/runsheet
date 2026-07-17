@@ -5,13 +5,14 @@ import {
   Modal,
   Pressable,
   StyleSheet,
-  Text,
+  type Text,
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTheme } from "@/theme/theme-provider";
 import { Button } from "./button";
 import { motion } from "./motion";
+import { AppText } from "./text";
 import { useAccessibilitySettings } from "./use-accessibility-settings";
 
 type DialogAction = {
@@ -55,7 +56,7 @@ export const Dialog = ({
         <Pressable
           accessible={false}
           onPress={onDismiss}
-          style={styles.backdrop}
+          style={[styles.backdrop, { backgroundColor: theme.colors.backdrop }]}
         >
           <Animated.View entering={motion.settleIn} style={styles.cardShell}>
             <Pressable
@@ -70,27 +71,21 @@ export const Dialog = ({
                 },
               ]}
             >
-              <Text
+              <AppText
                 accessibilityRole="header"
                 ref={headingRef}
-                style={{
-                  color: theme.colors.text,
-                  fontSize: theme.fontSize.heading,
-                  fontWeight: "600",
-                }}
+                variant="navTitle"
               >
                 {title}
-              </Text>
+              </AppText>
               {message ? (
-                <Text
-                  style={{
-                    color: theme.colors.secondaryText,
-                    fontSize: theme.fontSize.body,
-                    marginTop: 8,
-                  }}
+                <AppText
+                  color="secondaryText"
+                  style={styles.message}
+                  variant="secondaryBody"
                 >
                   {message}
-                </Text>
+                </AppText>
               ) : null}
               <View style={styles.actions}>
                 {actions.map((action) => (
@@ -114,7 +109,6 @@ const styles = StyleSheet.create({
   actions: { gap: 8, marginTop: 20 },
   backdrop: {
     alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.45)",
     flex: 1,
     justifyContent: "center",
     padding: 24,
@@ -125,4 +119,5 @@ const styles = StyleSheet.create({
   },
   // Alert-sized on every screen — a confirmation must never span an iPad.
   cardShell: { maxWidth: 420, width: "100%" },
+  message: { marginTop: 8 },
 });
