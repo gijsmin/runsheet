@@ -1,27 +1,33 @@
 # 0040 — Acceptance and device verification
 
 Acceptance artifact for `docs/specs/0040-mobile-companion-app.md`. Two halves:
-what is already verified on a development host, and the device runtime matrix
-that still needs a simulator/device-equipped machine (the authoring machine
-has no Xcode).
+what is verified on a development host, and the device runtime matrix that still
+needs a person driving a simulator or device.
 
-## Host-verified (2026-07-16, branch `feature/mobile`)
+## Host-verified (2026-07-17, branch `feature/mobile`)
+
+Re-run from scratch on an Xcode-equipped host; supersedes the 2026-07-16 table.
 
 | Gate | Result |
 | --- | --- |
-| Mobile Vitest (real SQLite migrations) | 383 passed / 45 files |
-| API unit | 684 passed |
-| API integration (per-worker DBs) | 758 passed |
+| Mobile Vitest (real SQLite migrations) | 392 passed / 46 files |
+| API integration (per-worker DBs) | 759 passed / 79 files, 0 skipped |
+| Database integration | 112 passed / 19 files |
 | Typecheck api / mobile / dashboard | clean |
-| Codegen drift (api + mobile persisted manifest) | none |
-| Biome lint | clean |
-| `pnpm ai:check` + source boundaries | clean |
-| Expo Doctor | 20/20 |
-| Knip | clean |
-| Mobile perf benchmark | list/search p95 16.1 ms (budget 50), page merge p95 30.7 ms (budget 250) |
-| Maestro (iPhone 17 Pro sim) | smoke, account-nav, detail-checkin, filters, empty-states, workspace-select, create-form, item-detail — 8/8 (auth flow runs signed out) |
-| Maestro (iPad Pro 11" sim) | split-view |
-| Design parity captures | 33/33 references have a reviewed `.actual.png` (see `apps/mobile/README.md` § Design parity) |
+| `pnpm check` (Biome incl. assist) | clean — **was failing**: 6 files had unsorted imports (`pnpm lint` does not run the assist rules that CI's `pnpm check` does) |
+| Codegen drift | clean — **was failing**: `apps/dashboard/graphql-env.d.ts` predated `Workspace.eventCount` |
+| `pnpm knip` / `ai:check` / `db:check` / `lint:promises` | clean |
+| `pnpm verify:fast` | clean (39/39 tasks) |
+| Type coverage (mobile) | 99.87% (threshold 99) |
+| Expo Doctor | **19/20** — 5 Expo packages are patch-behind upstream (`expo` 57.0.6 vs `~57.0.7`, etc.). Not a code regression; SDK 57 moved since 2026-07-16. Fix with `npx expo install --check` before merge. |
+| Mobile perf benchmark | list/search p95 11.8 ms (budget 50), page merge p95 22.0 ms (budget 250) |
+| Maestro (iPhone 17 Pro sim, iOS 26.0) | smoke, account-nav, detail-checkin, filters, empty-states, workspace-select, create-form, item-detail — 8/8 |
+| Maestro (iPad Pro 11" M5 sim) | auth (real sign-in), split-view — 2/2 |
+| Design parity captures | 33/33 references have an `.actual.png`, but **most predate 22 source files** changed after the last refresh (`8816c008`), including the shared `sheet`/`search-field`/`list-row`/`screen` primitives. `ios-attendees-overview` and `ios-event-date-selector` re-captured and reviewed 2026-07-17; **the rest still need a refresh pass** (`apps/mobile/README.md` § Design parity). |
+
+Not run: the device runtime matrix below, and Android (never once exercised on
+this branch). Product CI is `workflow_dispatch:`-only (`.github/workflows/ci.yml`),
+so none of these gates run automatically on push or PR.
 
 Parity work landed by this pass (see git history for detail):
 
