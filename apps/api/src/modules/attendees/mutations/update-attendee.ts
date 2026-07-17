@@ -9,6 +9,7 @@ import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordAttendeeUpdated } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 import {
   type AttendeeIdempotencyArgs,
   runWithAttendeeIdempotency,
@@ -17,7 +18,6 @@ import {
 import { applyGuestlistMove } from "../helpers/move-guestlist";
 import { applySetCustomFieldValues } from "../helpers/set-values";
 import { toAttendeeParent } from "../mapper";
-import { freshAttendeeParent } from "../helpers/fresh-attendee";
 import { applyAttendeeDateChange } from "../updates/dates";
 import { buildAttendeeUpdatePlan } from "../updates/patches";
 

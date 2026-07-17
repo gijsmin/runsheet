@@ -9,13 +9,13 @@ import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordCheckInPerformed } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 import {
   type AttendeeIdempotencyArgs,
   type AttendeeIdempotencyOutcome,
   runWithAttendeeIdempotency,
   withAttendeeIdempotencyRace,
 } from "../helpers/idempotency";
-import { freshAttendeeParent } from "../helpers/fresh-attendee";
 
 /**
  * Performs a check-in (`checkin.perform`). The attendee must be Approved (Pending

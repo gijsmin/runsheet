@@ -1,6 +1,6 @@
 import { isNotNull } from "drizzle-orm";
-import { useLocalQuery } from "@/db/use-local-query";
 import { workspaceSyncState } from "@/db/schema";
+import { useLocalQuery } from "@/db/use-local-query";
 
 /**
  * Workspaces with any synced data on this device — the workspace list's

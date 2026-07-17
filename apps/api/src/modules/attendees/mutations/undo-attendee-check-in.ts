@@ -5,13 +5,13 @@ import { assertEventEditable } from "@/modules/events/helpers/assertions";
 import { requireEventPermission } from "@/modules/events/helpers/permissions";
 import { recordCheckInUndone } from "../activity";
 import { requireAttendeeForMutation } from "../helpers/access";
+import { freshAttendeeParent } from "../helpers/fresh-attendee";
 import {
   type AttendeeIdempotencyArgs,
   parseOptionalClientOperationId,
   runWithAttendeeIdempotency,
   withAttendeeIdempotencyRace,
 } from "../helpers/idempotency";
-import { freshAttendeeParent } from "../helpers/fresh-attendee";
 
 /**
  * Undoes an attendee's active check-in for `eventDateId` (`checkin.undo`; omit
