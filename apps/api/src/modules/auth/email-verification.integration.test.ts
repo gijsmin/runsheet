@@ -312,47 +312,53 @@ describeWithTestApp("email verification", (getTestApp) => {
     ["malformed", "not-a-token"],
     ["too-long", "C".repeat(25)],
     ["nonexistent", SECOND_VALID_TOKEN],
-  ])("verifyEmail rejects %s links with generic invalid input", async (_case, token) => {
-    const body = await postGraphQL<{ verifyEmail: { success: boolean } }>({
-      app: testApp.app,
-      query: VERIFY_EMAIL_MUTATION,
-      variables: { token },
-    });
+  ])(
+    "verifyEmail rejects %s links with generic invalid input",
+    async (_case, token) => {
+      const body = await postGraphQL<{ verifyEmail: { success: boolean } }>({
+        app: testApp.app,
+        query: VERIFY_EMAIL_MUTATION,
+        variables: { token },
+      });
 
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
-  });
+      expectGraphQLErrorCode(body, "INVALID_INPUT");
+    },
+  );
 
   it.each([
     ["expired", { expiresAt: new Date(Date.now() - 1_000) }],
     ["consumed", { consumedAt: new Date() }],
     ["superseded", { supersededAt: new Date() }],
     ["email mismatch", { email: "old@example.com" }],
-  ])("verifyEmail rejects %s tokens with generic invalid input", async (_case, patch) => {
-    const { input } = await registerUser(testApp.app);
-    const user = await resetActiveTokenForUser(input.email, VALID_TOKEN);
-    // Patch only the active row. Registration leaves a superseded verification
-    // row, and a superseded row cannot also be marked consumed (DB check
-    // constraint), so a userId-only update would violate it for the "consumed"
-    // case.
-    await testApp
-      .getDb()
-      .update(emailVerifications)
-      .set(patch)
-      .where(
-        and(
-          eq(emailVerifications.userId, user.id),
-          isNull(emailVerifications.supersededAt),
-        ),
-      );
+  ])(
+    "verifyEmail rejects %s tokens with generic invalid input",
+    async (_case, patch) => {
+      const { input } = await registerUser(testApp.app);
+      const user = await resetActiveTokenForUser(input.email, VALID_TOKEN);
+      // Patch only the active row. Registration leaves a superseded verification
+      // row, and a superseded row cannot also be marked consumed (DB check
+      // constraint), so a userId-only update would violate it for the "consumed"
+      // case.
+      await testApp
+        .getDb()
+        .update(emailVerifications)
+        .set(patch)
+        .where(
+          and(
+            eq(emailVerifications.userId, user.id),
+            isNull(emailVerifications.supersededAt),
+          ),
+        );
 
-    const body = await postGraphQL<{ verifyEmail: { success: boolean } }>({
-      app: testApp.app,
-      query: VERIFY_EMAIL_MUTATION,
-      variables: { token: VALID_TOKEN },
-    });
+      const body = await postGraphQL<{ verifyEmail: { success: boolean } }>({
+        app: testApp.app,
+        query: VERIFY_EMAIL_MUTATION,
+        variables: { token: VALID_TOKEN },
+      });
 
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
-  });
+      expectGraphQLErrorCode(body, "INVALID_INPUT");
+    },
+  );
 
   it("re-clicking a consumed link returns the generic invalid-link behavior", async () => {
     const { input } = await registerUser(testApp.app);

@@ -14,15 +14,12 @@ describe("isAllowedAvatarMimeType", () => {
     expect(isAllowedAvatarMimeType(makeFile(10, type))).toBe(true);
   });
 
-  it.each([
-    "image/gif",
-    "image/heic",
-    "application/pdf",
-    "text/plain",
-    "",
-  ])("rejects %s", (type) => {
-    expect(isAllowedAvatarMimeType(makeFile(10, type))).toBe(false);
-  });
+  it.each(["image/gif", "image/heic", "application/pdf", "text/plain", ""])(
+    "rejects %s",
+    (type) => {
+      expect(isAllowedAvatarMimeType(makeFile(10, type))).toBe(false);
+    },
+  );
 });
 
 describe("isAllowedAvatarFile", () => {

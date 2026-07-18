@@ -23,29 +23,34 @@ describe("workspaceResolver", () => {
   it.each([
     ["id", { id: workspaceRow.id }],
     ["slug", { slug: workspaceRow.slug }],
-  ])("returns null for an active member without workspace.view when queried by %s", async (_lookup, args) => {
-    const ctx = {
-      user: { id: "user-1" },
-      session: { id: "session-1", userId: "user-1", expiresAt: new Date() },
-      repos: {
-        workspaces: {
-          findById: vi.fn().mockResolvedValue(workspaceRow),
-          findBySlug: vi.fn().mockResolvedValue(workspaceRow),
+  ])(
+    "returns null for an active member without workspace.view when queried by %s",
+    async (_lookup, args) => {
+      const ctx = {
+        user: { id: "user-1" },
+        session: { id: "session-1", userId: "user-1", expiresAt: new Date() },
+        repos: {
+          workspaces: {
+            findById: vi.fn().mockResolvedValue(workspaceRow),
+            findBySlug: vi.fn().mockResolvedValue(workspaceRow),
+          },
         },
-      },
-      loaders: {
-        workspacePermissions: {
-          load: vi.fn().mockResolvedValue(new Set(["workspace.members.view"])),
+        loaders: {
+          workspacePermissions: {
+            load: vi
+              .fn()
+              .mockResolvedValue(new Set(["workspace.members.view"])),
+          },
         },
-      },
-    };
+      };
 
-    const result = await callWorkspaceResolver({}, args, ctx, {} as never);
+      const result = await callWorkspaceResolver({}, args, ctx, {} as never);
 
-    expect(result).toBeNull();
-    expect(ctx.loaders.workspacePermissions.load).toHaveBeenCalledWith({
-      userId: "user-1",
-      workspaceId: workspaceRow.id,
-    });
-  });
+      expect(result).toBeNull();
+      expect(ctx.loaders.workspacePermissions.load).toHaveBeenCalledWith({
+        userId: "user-1",
+        workspaceId: workspaceRow.id,
+      });
+    },
+  );
 });

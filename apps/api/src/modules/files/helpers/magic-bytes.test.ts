@@ -80,11 +80,14 @@ describe("file magic-byte detection", () => {
     ["ODS", odsBytes(), "application/vnd.oasis.opendocument.spreadsheet"],
     ["ODP", odpBytes(), "application/vnd.oasis.opendocument.presentation"],
     ["ICS", icsBytes(), "text/calendar"],
-  ])("detects an allowed template-media %s by bytes", async (_label, body, mime) => {
-    await expect(
-      detectAllowedMimeTypeForFileKind(Readable.from(body), "template_media"),
-    ).resolves.toBe(mime);
-  });
+  ])(
+    "detects an allowed template-media %s by bytes",
+    async (_label, body, mime) => {
+      await expect(
+        detectAllowedMimeTypeForFileKind(Readable.from(body), "template_media"),
+      ).resolves.toBe(mime);
+    },
+  );
 
   it("keeps document bytes out of image-only file kinds", async () => {
     await expect(

@@ -252,30 +252,30 @@ describeWithTestApp("email change", (getTestApp) => {
     expectGraphQLErrorDetailCode(body, "EMAIL_UNCHANGED");
   });
 
-  it.each([
-    true,
-    false,
-  ])("requestEmailChange rejects another user's email (verified=%s) with EMAIL_ALREADY_IN_USE", async (otherVerified) => {
-    await seedUserWithSession("taken@example.com");
-    if (otherVerified) {
-      await testApp
-        .getDb()
-        .update(users)
-        .set({ emailVerifiedAt: new Date() })
-        .where(eq(users.email, "taken@example.com"));
-    }
-    const owner = await seedUserWithSession("owner@example.com");
+  it.each([true, false])(
+    "requestEmailChange rejects another user's email (verified=%s) with EMAIL_ALREADY_IN_USE",
+    async (otherVerified) => {
+      await seedUserWithSession("taken@example.com");
+      if (otherVerified) {
+        await testApp
+          .getDb()
+          .update(users)
+          .set({ emailVerifiedAt: new Date() })
+          .where(eq(users.email, "taken@example.com"));
+      }
+      const owner = await seedUserWithSession("owner@example.com");
 
-    const body = await postGraphQL<{
-      requestEmailChange: { request: { id: string } };
-    }>({
-      app: testApp.app,
-      query: REQUEST_EMAIL_CHANGE_MUTATION,
-      variables: { newEmail: "taken@example.com" },
-      headers: { cookie: owner.cookie },
-    });
-    expectGraphQLErrorCode(body, "EMAIL_ALREADY_IN_USE");
-  });
+      const body = await postGraphQL<{
+        requestEmailChange: { request: { id: string } };
+      }>({
+        app: testApp.app,
+        query: REQUEST_EMAIL_CHANGE_MUTATION,
+        variables: { newEmail: "taken@example.com" },
+        headers: { cookie: owner.cookie },
+      });
+      expectGraphQLErrorCode(body, "EMAIL_ALREADY_IN_USE");
+    },
+  );
 
   it("requestEmailChange enforces the per-user daily limit", async () => {
     const owner = await seedUserWithSession("owner@example.com");
@@ -380,16 +380,19 @@ describeWithTestApp("email change", (getTestApp) => {
   it.each([
     ["malformed", "not-a-token"],
     ["nonexistent", SECOND_VALID_TOKEN],
-  ])("cancelEmailChangeByToken rejects %s tokens with INVALID_INPUT", async (_case, token) => {
-    const body = await postGraphQL<{
-      cancelEmailChangeByToken: { success: boolean };
-    }>({
-      app: testApp.app,
-      query: CANCEL_EMAIL_CHANGE_BY_TOKEN_MUTATION,
-      variables: { token },
-    });
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
-  });
+  ])(
+    "cancelEmailChangeByToken rejects %s tokens with INVALID_INPUT",
+    async (_case, token) => {
+      const body = await postGraphQL<{
+        cancelEmailChangeByToken: { success: boolean };
+      }>({
+        app: testApp.app,
+        query: CANCEL_EMAIL_CHANGE_BY_TOKEN_MUTATION,
+        variables: { token },
+      });
+      expectGraphQLErrorCode(body, "INVALID_INPUT");
+    },
+  );
 
   it("confirmEmailChange happy path updates users/auth_identities, revokes sessions, clears cookies", async () => {
     const owner = await seedUserWithSession("owner@example.com");
@@ -501,30 +504,33 @@ describeWithTestApp("email change", (getTestApp) => {
     ["consumed", { consumedAt: new Date() }],
     ["cancelled", { cancelledAt: new Date() }],
     ["superseded", { supersededAt: new Date() }],
-  ])("confirmEmailChange rejects %s tokens with INVALID_INPUT", async (_case, patch) => {
-    const owner = await seedUserWithSession("owner@example.com");
-    await insertActiveRequest({
-      userId: owner.userId,
-      oldEmail: owner.email,
-      newEmail: "next@example.com",
-      rawToken: VALID_TOKEN,
-      rawCancelToken: VALID_CANCEL_TOKEN,
-    });
-    await testApp
-      .getDb()
-      .update(emailChangeRequests)
-      .set(patch)
-      .where(eq(emailChangeRequests.userId, owner.userId));
+  ])(
+    "confirmEmailChange rejects %s tokens with INVALID_INPUT",
+    async (_case, patch) => {
+      const owner = await seedUserWithSession("owner@example.com");
+      await insertActiveRequest({
+        userId: owner.userId,
+        oldEmail: owner.email,
+        newEmail: "next@example.com",
+        rawToken: VALID_TOKEN,
+        rawCancelToken: VALID_CANCEL_TOKEN,
+      });
+      await testApp
+        .getDb()
+        .update(emailChangeRequests)
+        .set(patch)
+        .where(eq(emailChangeRequests.userId, owner.userId));
 
-    const body = await postGraphQL<{
-      confirmEmailChange: { user: { id: string } };
-    }>({
-      app: testApp.app,
-      query: CONFIRM_EMAIL_CHANGE_MUTATION,
-      variables: { token: VALID_TOKEN },
-    });
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
-  });
+      const body = await postGraphQL<{
+        confirmEmailChange: { user: { id: string } };
+      }>({
+        app: testApp.app,
+        query: CONFIRM_EMAIL_CHANGE_MUTATION,
+        variables: { token: VALID_TOKEN },
+      });
+      expectGraphQLErrorCode(body, "INVALID_INPUT");
+    },
+  );
 
   it("confirmEmailChange short-circuits malformed tokens without a DB lookup", async () => {
     const findSpy = vi.spyOn(

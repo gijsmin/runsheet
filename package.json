@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@11.10.0",
+  "packageManager": "pnpm@11.14.0",
   "scripts": {
     "dev": "turbo run dev",
     "dev:api": "pnpm --filter @runsheet/api dev",
@@ -59,10 +59,10 @@
     "clean:all": "pnpm run clean:dist && pnpm run clean:cache && rm -rf node_modules"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.2",
-    "@changesets/cli": "^2.31.0",
-    "knip": "^6.24.0",
-    "turbo": "^2.10.4",
+    "@biomejs/biome": "^2.5.4",
+    "@changesets/cli": "^2.31.1",
+    "knip": "^6.27.0",
+    "turbo": "^2.10.5",
     "type-coverage": "^2.29.7"
   }
 }

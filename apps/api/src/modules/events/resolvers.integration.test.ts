@@ -709,7 +709,7 @@ describeWithTestApp("event resolvers", (getTestApp) => {
         ),
       );
     expect(rows).toHaveLength(1);
-    expect((rows[0]?.metadata as { prior_status?: string }).prior_status).toBe(
+    expect((rows[0]?.metadata as { prior_status?: string })?.prior_status).toBe(
       "active",
     );
   });

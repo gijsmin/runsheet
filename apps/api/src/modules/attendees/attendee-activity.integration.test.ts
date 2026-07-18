@@ -232,7 +232,7 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
     );
 
     const [row] = await customFieldAuditRows(id);
-    const audit = (row?.metadata as { audit?: Record<string, unknown> }).audit;
+    const audit = (row?.metadata as { audit?: Record<string, unknown> })?.audit;
     expect(audit).toMatchObject({
       field_id: fixture.crewSelectField.id,
       field_label: "Shirt size",
@@ -263,7 +263,7 @@ describeWithTestApp("attendee activity (resolver)", (getTestApp) => {
     );
 
     const [row] = await customFieldAuditRows(id);
-    const audit = (row?.metadata as { audit?: Record<string, unknown> }).audit;
+    const audit = (row?.metadata as { audit?: Record<string, unknown> })?.audit;
     expect(audit).toMatchObject({
       field_id: fixture.crewTextField.id,
       audit_visibility: "field_only",

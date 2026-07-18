@@ -237,38 +237,41 @@ describeWithTestApp("password reset and change", (getTestApp) => {
     ["expired", "E".repeat(24)],
     ["used", "U".repeat(24)],
     ["superseded", "S".repeat(24)],
-  ])("resetPassword rejects %s tokens with a generic invalid-link error", async (_case, rawToken) => {
-    const { input } = await registerUser(testApp);
-    const identity =
-      await testApp.repos.authIdentities.findPasswordIdentityByEmail(
-        input.email.toLowerCase(),
-      );
-    if (_case !== "missing") {
-      await testApp
-        .getDb()
-        .insert(passwordResets)
-        .values({
-          userId: identity!.user.id,
-          tokenHash: hashPasswordResetToken(rawToken),
-          expiresAt:
-            _case === "expired"
-              ? new Date(Date.now() - 1_000)
-              : new Date(Date.now() + 60_000),
-          consumedAt: _case === "used" ? new Date() : null,
-          supersededAt: _case === "superseded" ? new Date() : null,
-        });
-    }
+  ])(
+    "resetPassword rejects %s tokens with a generic invalid-link error",
+    async (_case, rawToken) => {
+      const { input } = await registerUser(testApp);
+      const identity =
+        await testApp.repos.authIdentities.findPasswordIdentityByEmail(
+          input.email.toLowerCase(),
+        );
+      if (_case !== "missing") {
+        await testApp
+          .getDb()
+          .insert(passwordResets)
+          .values({
+            userId: identity!.user.id,
+            tokenHash: hashPasswordResetToken(rawToken),
+            expiresAt:
+              _case === "expired"
+                ? new Date(Date.now() - 1_000)
+                : new Date(Date.now() + 60_000),
+            consumedAt: _case === "used" ? new Date() : null,
+            supersededAt: _case === "superseded" ? new Date() : null,
+          });
+      }
 
-    const body = await postGraphQL<{ resetPassword: { success: boolean } }>({
-      app: testApp.app,
-      query: RESET_PASSWORD_MUTATION,
-      variables: {
-        input: { token: rawToken, newPassword: "NewPassword123" },
-      },
-    });
+      const body = await postGraphQL<{ resetPassword: { success: boolean } }>({
+        app: testApp.app,
+        query: RESET_PASSWORD_MUTATION,
+        variables: {
+          input: { token: rawToken, newPassword: "NewPassword123" },
+        },
+      });
 
-    expectGraphQLErrorCode(body, "INVALID_INPUT");
-  });
+      expectGraphQLErrorCode(body, "INVALID_INPUT");
+    },
+  );
 
   it("resetPassword rejects weak passwords without consuming the token", async () => {
     const { input } = await registerUser(testApp);

@@ -9,96 +9,76 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AuthRouteRouteImport } from './routes/_auth/route'
-import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthVerifyEmailRequiredRouteImport } from './routes/_auth/verify-email-required'
-import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email'
-import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-password'
-import { Route as AuthRegisterRouteImport } from './routes/_auth/register'
-import { Route as AuthOauthErrorRouteImport } from './routes/_auth/oauth-error'
-import { Route as AuthLoginRouteImport } from './routes/_auth/login'
-import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
-import { Route as AuthCancelEmailChangeRouteImport } from './routes/_auth/cancel-email-change'
+import { Route as AppRouteRouteImport } from './routes/_app/route'
+import { Route as AuthRouteRouteImport } from './routes/_auth/route'
 import { Route as AppWorkspaceSlugRouteRouteImport } from './routes/_app/$workspaceSlug/route'
-import { Route as AppWorkspacesIndexRouteImport } from './routes/_app/workspaces.index'
+import { Route as AuthCancelEmailChangeRouteImport } from './routes/_auth/cancel-email-change'
+import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
+import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as AuthOauthErrorRouteImport } from './routes/_auth/oauth-error'
+import { Route as AuthRegisterRouteImport } from './routes/_auth/register'
+import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-password'
+import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email'
+import { Route as AuthVerifyEmailRequiredRouteImport } from './routes/_auth/verify-email-required'
 import { Route as AppWorkspaceSlugIndexRouteImport } from './routes/_app/$workspaceSlug/index'
-import { Route as AuthInviteTokenRouteImport } from './routes/_auth/invite.$token'
-import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces.new'
-import { Route as AppWorkspaceSlugClosedRouteImport } from './routes/_app/$workspaceSlug.closed'
-import { Route as AppWorkspaceSlugActivityRouteImport } from './routes/_app/$workspaceSlug/activity'
 import { Route as AppWorkspaceSlugSplatRouteImport } from './routes/_app/$workspaceSlug/$'
+import { Route as AppWorkspaceSlugActivityRouteImport } from './routes/_app/$workspaceSlug/activity'
+import { Route as AppWorkspaceSlugClosedRouteImport } from './routes/_app/$workspaceSlug.closed'
 import { Route as AppWorkspaceSlugSettingsRouteRouteImport } from './routes/_app/$workspaceSlug/settings/route'
-import { Route as AppWorkspaceSlugSettingsIndexRouteImport } from './routes/_app/$workspaceSlug/settings/index'
+import { Route as AppWorkspacesIndexRouteImport } from './routes/_app/workspaces.index'
+import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces.new'
+import { Route as AuthInviteTokenRouteImport } from './routes/_auth/invite.$token'
 import { Route as AppWorkspaceSlugEventsIndexRouteImport } from './routes/_app/$workspaceSlug/events/index'
-import { Route as AppWorkspaceSlugEventsNewRouteImport } from './routes/_app/$workspaceSlug/events/new'
 import { Route as AppWorkspaceSlugEventsEventSlugRouteRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/route'
-import { Route as AppWorkspaceSlugSettingsBillingIndexRouteImport } from './routes/_app/$workspaceSlug/settings/billing/index'
+import { Route as AppWorkspaceSlugEventsNewRouteImport } from './routes/_app/$workspaceSlug/events/new'
+import { Route as AppWorkspaceSlugSettingsIndexRouteImport } from './routes/_app/$workspaceSlug/settings/index'
 import { Route as AppWorkspaceSlugEventsEventSlugIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/index'
-import { Route as AppWorkspaceSlugSettingsBillingUpgradeRouteImport } from './routes/_app/$workspaceSlug/settings/billing/upgrade'
-import { Route as AppWorkspaceSlugSettingsBillingPlansRouteImport } from './routes/_app/$workspaceSlug/settings/billing/plans'
 import { Route as AppWorkspaceSlugEventsEventSlugSettingsRouteRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/route'
-import { Route as AppWorkspaceSlugEventsEventSlugTemplatesIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/templates/index'
-import { Route as AppWorkspaceSlugEventsEventSlugSettingsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/index'
-import { Route as AppWorkspaceSlugEventsEventSlugMembersIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/members/index'
-import { Route as AppWorkspaceSlugEventsEventSlugItemsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/items/index'
-import { Route as AppWorkspaceSlugEventsEventSlugGuestlistsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/guestlists/index'
+import { Route as AppWorkspaceSlugSettingsBillingIndexRouteImport } from './routes/_app/$workspaceSlug/settings/billing/index'
+import { Route as AppWorkspaceSlugSettingsBillingPlansRouteImport } from './routes/_app/$workspaceSlug/settings/billing/plans'
+import { Route as AppWorkspaceSlugSettingsBillingUpgradeRouteImport } from './routes/_app/$workspaceSlug/settings/billing/upgrade'
 import { Route as AppWorkspaceSlugEventsEventSlugAttendeesIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/attendees/index'
-import { Route as AppWorkspaceSlugPartnersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport } from './routes/_app/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-import { Route as AppWorkspaceSlugMembersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport } from './routes/_app/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-import { Route as AppWorkspaceSlugEventsEventSlugTemplatesNewRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/templates/new'
-import { Route as AppWorkspaceSlugEventsEventSlugTemplatesAssignmentsRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/templates/assignments'
-import { Route as AppWorkspaceSlugEventsEventSlugTemplatesTemplateIdRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/templates/$templateId'
 import { Route as AppWorkspaceSlugEventsEventSlugCheckInChar123AttendeeIdChar125RouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/check-in/{-$attendeeId}'
-import { Route as AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/memberships/index'
+import { Route as AppWorkspaceSlugEventsEventSlugGuestlistsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/guestlists/index'
+import { Route as AppWorkspaceSlugEventsEventSlugItemsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/items/index'
+import { Route as AppWorkspaceSlugEventsEventSlugMembersIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/members/index'
+import { Route as AppWorkspaceSlugEventsEventSlugSettingsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/index'
+import { Route as AppWorkspaceSlugEventsEventSlugTemplatesIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/templates/index'
+import { Route as AppWorkspaceSlugEventsEventSlugTemplatesTemplateIdRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/templates/$templateId'
+import { Route as AppWorkspaceSlugEventsEventSlugTemplatesAssignmentsRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/templates/assignments'
+import { Route as AppWorkspaceSlugEventsEventSlugTemplatesNewRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/templates/new'
+import { Route as AppWorkspaceSlugMembersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport } from './routes/_app/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+import { Route as AppWorkspaceSlugPartnersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport } from './routes/_app/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
 import { Route as AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/index'
-import { Route as AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport } from './routes/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
 import { Route as AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new'
-import { Route as AppWorkspaceSlugEventsEventSlugSettingsItemsChar123ItemIdChar125Char123TabChar125RouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}'
-import { Route as AppWorkspaceSlugEventsEventSlugSettingsGuestlistsChar123GuestlistIdChar125Char123TabChar125RouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/guestlists/{-$guestlistId}/{-$tab}'
+import { Route as AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/memberships/index'
+import { Route as AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport } from './routes/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
 import { Route as AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugAttendeeIdChar123TabChar125RouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/$attendeeId/{-$tab}'
+import { Route as AppWorkspaceSlugEventsEventSlugSettingsGuestlistsChar123GuestlistIdChar125Char123TabChar125RouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/guestlists/{-$guestlistId}/{-$tab}'
+import { Route as AppWorkspaceSlugEventsEventSlugSettingsItemsChar123ItemIdChar125Char123TabChar125RouteImport } from './routes/_app/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}'
 
-const AuthRouteRoute = AuthRouteRouteImport.update({
-  id: '/_auth',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthRouteRoute = AuthRouteRouteImport.update({
+  id: '/_auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthVerifyEmailRequiredRoute = AuthVerifyEmailRequiredRouteImport.update({
-  id: '/verify-email-required',
-  path: '/verify-email-required',
-  getParentRoute: () => AuthRouteRoute,
+const AppWorkspaceSlugRouteRoute = AppWorkspaceSlugRouteRouteImport.update({
+  id: '/$workspaceSlug',
+  path: '/$workspaceSlug',
+  getParentRoute: () => AppRouteRoute,
 } as any)
-const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
-  id: '/verify-email',
-  path: '/verify-email',
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const AuthRegisterRoute = AuthRegisterRouteImport.update({
-  id: '/register',
-  path: '/register',
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const AuthOauthErrorRoute = AuthOauthErrorRouteImport.update({
-  id: '/oauth-error',
-  path: '/oauth-error',
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const AuthLoginRoute = AuthLoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const AuthCancelEmailChangeRoute = AuthCancelEmailChangeRouteImport.update({
+  id: '/cancel-email-change',
+  path: '/cancel-email-change',
   getParentRoute: () => AuthRouteRoute,
 } as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
@@ -106,39 +86,44 @@ const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
   path: '/forgot-password',
   getParentRoute: () => AuthRouteRoute,
 } as any)
-const AuthCancelEmailChangeRoute = AuthCancelEmailChangeRouteImport.update({
-  id: '/cancel-email-change',
-  path: '/cancel-email-change',
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => AuthRouteRoute,
 } as any)
-const AppWorkspaceSlugRouteRoute = AppWorkspaceSlugRouteRouteImport.update({
-  id: '/$workspaceSlug',
-  path: '/$workspaceSlug',
-  getParentRoute: () => AppRouteRoute,
+const AuthOauthErrorRoute = AuthOauthErrorRouteImport.update({
+  id: '/oauth-error',
+  path: '/oauth-error',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
-const AppWorkspacesIndexRoute = AppWorkspacesIndexRouteImport.update({
-  id: '/workspaces/',
-  path: '/workspaces/',
-  getParentRoute: () => AppRouteRoute,
+const AuthRegisterRoute = AuthRegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthVerifyEmailRequiredRoute = AuthVerifyEmailRequiredRouteImport.update({
+  id: '/verify-email-required',
+  path: '/verify-email-required',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
 const AppWorkspaceSlugIndexRoute = AppWorkspaceSlugIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppWorkspaceSlugRouteRoute,
 } as any)
-const AuthInviteTokenRoute = AuthInviteTokenRouteImport.update({
-  id: '/invite/$token',
-  path: '/invite/$token',
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const AppWorkspacesNewRoute = AppWorkspacesNewRouteImport.update({
-  id: '/workspaces/new',
-  path: '/workspaces/new',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppWorkspaceSlugClosedRoute = AppWorkspaceSlugClosedRouteImport.update({
-  id: '/closed',
-  path: '/closed',
+const AppWorkspaceSlugSplatRoute = AppWorkspaceSlugSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => AppWorkspaceSlugRouteRoute,
 } as any)
 const AppWorkspaceSlugActivityRoute =
@@ -147,9 +132,9 @@ const AppWorkspaceSlugActivityRoute =
     path: '/activity',
     getParentRoute: () => AppWorkspaceSlugRouteRoute,
   } as any)
-const AppWorkspaceSlugSplatRoute = AppWorkspaceSlugSplatRouteImport.update({
-  id: '/$',
-  path: '/$',
+const AppWorkspaceSlugClosedRoute = AppWorkspaceSlugClosedRouteImport.update({
+  id: '/closed',
+  path: '/closed',
   getParentRoute: () => AppWorkspaceSlugRouteRoute,
 } as any)
 const AppWorkspaceSlugSettingsRouteRoute =
@@ -158,22 +143,25 @@ const AppWorkspaceSlugSettingsRouteRoute =
     path: '/settings',
     getParentRoute: () => AppWorkspaceSlugRouteRoute,
   } as any)
-const AppWorkspaceSlugSettingsIndexRoute =
-  AppWorkspaceSlugSettingsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AppWorkspaceSlugSettingsRouteRoute,
-  } as any)
+const AppWorkspacesIndexRoute = AppWorkspacesIndexRouteImport.update({
+  id: '/workspaces/',
+  path: '/workspaces/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppWorkspacesNewRoute = AppWorkspacesNewRouteImport.update({
+  id: '/workspaces/new',
+  path: '/workspaces/new',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AuthInviteTokenRoute = AuthInviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
 const AppWorkspaceSlugEventsIndexRoute =
   AppWorkspaceSlugEventsIndexRouteImport.update({
     id: '/events/',
     path: '/events/',
-    getParentRoute: () => AppWorkspaceSlugRouteRoute,
-  } as any)
-const AppWorkspaceSlugEventsNewRoute =
-  AppWorkspaceSlugEventsNewRouteImport.update({
-    id: '/events/new',
-    path: '/events/new',
     getParentRoute: () => AppWorkspaceSlugRouteRoute,
   } as any)
 const AppWorkspaceSlugEventsEventSlugRouteRoute =
@@ -182,10 +170,16 @@ const AppWorkspaceSlugEventsEventSlugRouteRoute =
     path: '/events/$eventSlug',
     getParentRoute: () => AppWorkspaceSlugRouteRoute,
   } as any)
-const AppWorkspaceSlugSettingsBillingIndexRoute =
-  AppWorkspaceSlugSettingsBillingIndexRouteImport.update({
-    id: '/billing/',
-    path: '/billing/',
+const AppWorkspaceSlugEventsNewRoute =
+  AppWorkspaceSlugEventsNewRouteImport.update({
+    id: '/events/new',
+    path: '/events/new',
+    getParentRoute: () => AppWorkspaceSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugSettingsIndexRoute =
+  AppWorkspaceSlugSettingsIndexRouteImport.update({
+    id: '/',
+    path: '/',
     getParentRoute: () => AppWorkspaceSlugSettingsRouteRoute,
   } as any)
 const AppWorkspaceSlugEventsEventSlugIndexRoute =
@@ -194,10 +188,16 @@ const AppWorkspaceSlugEventsEventSlugIndexRoute =
     path: '/',
     getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
   } as any)
-const AppWorkspaceSlugSettingsBillingUpgradeRoute =
-  AppWorkspaceSlugSettingsBillingUpgradeRouteImport.update({
-    id: '/billing/upgrade',
-    path: '/billing/upgrade',
+const AppWorkspaceSlugEventsEventSlugSettingsRouteRoute =
+  AppWorkspaceSlugEventsEventSlugSettingsRouteRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugSettingsBillingIndexRoute =
+  AppWorkspaceSlugSettingsBillingIndexRouteImport.update({
+    id: '/billing/',
+    path: '/billing/',
     getParentRoute: () => AppWorkspaceSlugSettingsRouteRoute,
   } as any)
 const AppWorkspaceSlugSettingsBillingPlansRoute =
@@ -206,80 +206,16 @@ const AppWorkspaceSlugSettingsBillingPlansRoute =
     path: '/billing/plans',
     getParentRoute: () => AppWorkspaceSlugSettingsRouteRoute,
   } as any)
-const AppWorkspaceSlugEventsEventSlugSettingsRouteRoute =
-  AppWorkspaceSlugEventsEventSlugSettingsRouteRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
-  } as any)
-const AppWorkspaceSlugEventsEventSlugTemplatesIndexRoute =
-  AppWorkspaceSlugEventsEventSlugTemplatesIndexRouteImport.update({
-    id: '/templates/',
-    path: '/templates/',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
-  } as any)
-const AppWorkspaceSlugEventsEventSlugSettingsIndexRoute =
-  AppWorkspaceSlugEventsEventSlugSettingsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugSettingsRouteRoute,
-  } as any)
-const AppWorkspaceSlugEventsEventSlugMembersIndexRoute =
-  AppWorkspaceSlugEventsEventSlugMembersIndexRouteImport.update({
-    id: '/members/',
-    path: '/members/',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
-  } as any)
-const AppWorkspaceSlugEventsEventSlugItemsIndexRoute =
-  AppWorkspaceSlugEventsEventSlugItemsIndexRouteImport.update({
-    id: '/items/',
-    path: '/items/',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
-  } as any)
-const AppWorkspaceSlugEventsEventSlugGuestlistsIndexRoute =
-  AppWorkspaceSlugEventsEventSlugGuestlistsIndexRouteImport.update({
-    id: '/guestlists/',
-    path: '/guestlists/',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+const AppWorkspaceSlugSettingsBillingUpgradeRoute =
+  AppWorkspaceSlugSettingsBillingUpgradeRouteImport.update({
+    id: '/billing/upgrade',
+    path: '/billing/upgrade',
+    getParentRoute: () => AppWorkspaceSlugSettingsRouteRoute,
   } as any)
 const AppWorkspaceSlugEventsEventSlugAttendeesIndexRoute =
   AppWorkspaceSlugEventsEventSlugAttendeesIndexRouteImport.update({
     id: '/attendees/',
     path: '/attendees/',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
-  } as any)
-const AppWorkspaceSlugPartnersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125Route =
-  AppWorkspaceSlugPartnersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport.update(
-    {
-      id: '/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}',
-      path: '/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}',
-      getParentRoute: () => AppWorkspaceSlugRouteRoute,
-    } as any,
-  )
-const AppWorkspaceSlugMembersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125Route =
-  AppWorkspaceSlugMembersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport.update(
-    {
-      id: '/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}',
-      path: '/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}',
-      getParentRoute: () => AppWorkspaceSlugRouteRoute,
-    } as any,
-  )
-const AppWorkspaceSlugEventsEventSlugTemplatesNewRoute =
-  AppWorkspaceSlugEventsEventSlugTemplatesNewRouteImport.update({
-    id: '/templates/new',
-    path: '/templates/new',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
-  } as any)
-const AppWorkspaceSlugEventsEventSlugTemplatesAssignmentsRoute =
-  AppWorkspaceSlugEventsEventSlugTemplatesAssignmentsRouteImport.update({
-    id: '/templates/assignments',
-    path: '/templates/assignments',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
-  } as any)
-const AppWorkspaceSlugEventsEventSlugTemplatesTemplateIdRoute =
-  AppWorkspaceSlugEventsEventSlugTemplatesTemplateIdRouteImport.update({
-    id: '/templates/$templateId',
-    path: '/templates/$templateId',
     getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
   } as any)
 const AppWorkspaceSlugEventsEventSlugCheckInChar123AttendeeIdChar125Route =
@@ -290,17 +226,87 @@ const AppWorkspaceSlugEventsEventSlugCheckInChar123AttendeeIdChar125Route =
       getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
     } as any,
   )
-const AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRoute =
-  AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRouteImport.update({
-    id: '/memberships/',
-    path: '/memberships/',
+const AppWorkspaceSlugEventsEventSlugGuestlistsIndexRoute =
+  AppWorkspaceSlugEventsEventSlugGuestlistsIndexRouteImport.update({
+    id: '/guestlists/',
+    path: '/guestlists/',
+    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugEventsEventSlugItemsIndexRoute =
+  AppWorkspaceSlugEventsEventSlugItemsIndexRouteImport.update({
+    id: '/items/',
+    path: '/items/',
+    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugEventsEventSlugMembersIndexRoute =
+  AppWorkspaceSlugEventsEventSlugMembersIndexRouteImport.update({
+    id: '/members/',
+    path: '/members/',
+    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugEventsEventSlugSettingsIndexRoute =
+  AppWorkspaceSlugEventsEventSlugSettingsIndexRouteImport.update({
+    id: '/',
+    path: '/',
     getParentRoute: () => AppWorkspaceSlugEventsEventSlugSettingsRouteRoute,
   } as any)
+const AppWorkspaceSlugEventsEventSlugTemplatesIndexRoute =
+  AppWorkspaceSlugEventsEventSlugTemplatesIndexRouteImport.update({
+    id: '/templates/',
+    path: '/templates/',
+    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugEventsEventSlugTemplatesTemplateIdRoute =
+  AppWorkspaceSlugEventsEventSlugTemplatesTemplateIdRouteImport.update({
+    id: '/templates/$templateId',
+    path: '/templates/$templateId',
+    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugEventsEventSlugTemplatesAssignmentsRoute =
+  AppWorkspaceSlugEventsEventSlugTemplatesAssignmentsRouteImport.update({
+    id: '/templates/assignments',
+    path: '/templates/assignments',
+    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugEventsEventSlugTemplatesNewRoute =
+  AppWorkspaceSlugEventsEventSlugTemplatesNewRouteImport.update({
+    id: '/templates/new',
+    path: '/templates/new',
+    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugMembersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125Route =
+  AppWorkspaceSlugMembersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport.update(
+    {
+      id: '/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}',
+      path: '/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}',
+      getParentRoute: () => AppWorkspaceSlugRouteRoute,
+    } as any,
+  )
+const AppWorkspaceSlugPartnersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125Route =
+  AppWorkspaceSlugPartnersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport.update(
+    {
+      id: '/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}',
+      path: '/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}',
+      getParentRoute: () => AppWorkspaceSlugRouteRoute,
+    } as any,
+  )
 const AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRoute =
   AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRouteImport.update({
     id: '/attendees/$guestlistSlug/',
     path: '/attendees/$guestlistSlug/',
     getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRoute =
+  AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRouteImport.update({
+    id: '/attendees/$guestlistSlug/new',
+    path: '/attendees/$guestlistSlug/new',
+    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+  } as any)
+const AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRoute =
+  AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRouteImport.update({
+    id: '/memberships/',
+    path: '/memberships/',
+    getParentRoute: () => AppWorkspaceSlugEventsEventSlugSettingsRouteRoute,
   } as any)
 const AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125Route =
   AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport.update(
@@ -310,18 +316,12 @@ const AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetai
       getParentRoute: () => AppWorkspaceSlugSettingsRouteRoute,
     } as any,
   )
-const AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRoute =
-  AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRouteImport.update({
-    id: '/attendees/$guestlistSlug/new',
-    path: '/attendees/$guestlistSlug/new',
-    getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
-  } as any)
-const AppWorkspaceSlugEventsEventSlugSettingsItemsChar123ItemIdChar125Char123TabChar125Route =
-  AppWorkspaceSlugEventsEventSlugSettingsItemsChar123ItemIdChar125Char123TabChar125RouteImport.update(
+const AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugAttendeeIdChar123TabChar125Route =
+  AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugAttendeeIdChar123TabChar125RouteImport.update(
     {
-      id: '/items/{-$itemId}/{-$tab}',
-      path: '/items/{-$itemId}/{-$tab}',
-      getParentRoute: () => AppWorkspaceSlugEventsEventSlugSettingsRouteRoute,
+      id: '/attendees/$guestlistSlug/$attendeeId/{-$tab}',
+      path: '/attendees/$guestlistSlug/$attendeeId/{-$tab}',
+      getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
     } as any,
   )
 const AppWorkspaceSlugEventsEventSlugSettingsGuestlistsChar123GuestlistIdChar125Char123TabChar125Route =
@@ -332,12 +332,12 @@ const AppWorkspaceSlugEventsEventSlugSettingsGuestlistsChar123GuestlistIdChar125
       getParentRoute: () => AppWorkspaceSlugEventsEventSlugSettingsRouteRoute,
     } as any,
   )
-const AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugAttendeeIdChar123TabChar125Route =
-  AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugAttendeeIdChar123TabChar125RouteImport.update(
+const AppWorkspaceSlugEventsEventSlugSettingsItemsChar123ItemIdChar125Char123TabChar125Route =
+  AppWorkspaceSlugEventsEventSlugSettingsItemsChar123ItemIdChar125Char123TabChar125RouteImport.update(
     {
-      id: '/attendees/$guestlistSlug/$attendeeId/{-$tab}',
-      path: '/attendees/$guestlistSlug/$attendeeId/{-$tab}',
-      getParentRoute: () => AppWorkspaceSlugEventsEventSlugRouteRoute,
+      id: '/items/{-$itemId}/{-$tab}',
+      path: '/items/{-$itemId}/{-$tab}',
+      getParentRoute: () => AppWorkspaceSlugEventsEventSlugSettingsRouteRoute,
     } as any,
   )
 
@@ -637,11 +637,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_auth': {
-      id: '/_auth'
-      path: ''
+    '/': {
+      id: '/'
+      path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AuthRouteRouteImport
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app': {
@@ -651,53 +651,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
+    '/_auth': {
+      id: '/_auth'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AuthRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_auth/verify-email-required': {
-      id: '/_auth/verify-email-required'
-      path: '/verify-email-required'
-      fullPath: '/verify-email-required'
-      preLoaderRoute: typeof AuthVerifyEmailRequiredRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/_app/$workspaceSlug': {
+      id: '/_app/$workspaceSlug'
+      path: '/$workspaceSlug'
+      fullPath: '/$workspaceSlug'
+      preLoaderRoute: typeof AppWorkspaceSlugRouteRouteImport
+      parentRoute: typeof AppRouteRoute
     }
-    '/_auth/verify-email': {
-      id: '/_auth/verify-email'
-      path: '/verify-email'
-      fullPath: '/verify-email'
-      preLoaderRoute: typeof AuthVerifyEmailRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    '/_auth/reset-password': {
-      id: '/_auth/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof AuthResetPasswordRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    '/_auth/register': {
-      id: '/_auth/register'
-      path: '/register'
-      fullPath: '/register'
-      preLoaderRoute: typeof AuthRegisterRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    '/_auth/oauth-error': {
-      id: '/_auth/oauth-error'
-      path: '/oauth-error'
-      fullPath: '/oauth-error'
-      preLoaderRoute: typeof AuthOauthErrorRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    '/_auth/login': {
-      id: '/_auth/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof AuthLoginRouteImport
+    '/_auth/cancel-email-change': {
+      id: '/_auth/cancel-email-change'
+      path: '/cancel-email-change'
+      fullPath: '/cancel-email-change'
+      preLoaderRoute: typeof AuthCancelEmailChangeRouteImport
       parentRoute: typeof AuthRouteRoute
     }
     '/_auth/forgot-password': {
@@ -707,60 +679,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthForgotPasswordRouteImport
       parentRoute: typeof AuthRouteRoute
     }
-    '/_auth/cancel-email-change': {
-      id: '/_auth/cancel-email-change'
-      path: '/cancel-email-change'
-      fullPath: '/cancel-email-change'
-      preLoaderRoute: typeof AuthCancelEmailChangeRouteImport
+    '/_auth/login': {
+      id: '/_auth/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
       parentRoute: typeof AuthRouteRoute
     }
-    '/_app/$workspaceSlug': {
-      id: '/_app/$workspaceSlug'
-      path: '/$workspaceSlug'
-      fullPath: '/$workspaceSlug'
-      preLoaderRoute: typeof AppWorkspaceSlugRouteRouteImport
-      parentRoute: typeof AppRouteRoute
+    '/_auth/oauth-error': {
+      id: '/_auth/oauth-error'
+      path: '/oauth-error'
+      fullPath: '/oauth-error'
+      preLoaderRoute: typeof AuthOauthErrorRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
-    '/_app/workspaces/': {
-      id: '/_app/workspaces/'
-      path: '/workspaces'
-      fullPath: '/workspaces/'
-      preLoaderRoute: typeof AppWorkspacesIndexRouteImport
-      parentRoute: typeof AppRouteRoute
+    '/_auth/register': {
+      id: '/_auth/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof AuthRegisterRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/reset-password': {
+      id: '/_auth/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/verify-email': {
+      id: '/_auth/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof AuthVerifyEmailRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/verify-email-required': {
+      id: '/_auth/verify-email-required'
+      path: '/verify-email-required'
+      fullPath: '/verify-email-required'
+      preLoaderRoute: typeof AuthVerifyEmailRequiredRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
     '/_app/$workspaceSlug/': {
       id: '/_app/$workspaceSlug/'
       path: '/'
       fullPath: '/$workspaceSlug/'
       preLoaderRoute: typeof AppWorkspaceSlugIndexRouteImport
-      parentRoute: typeof AppWorkspaceSlugRouteRoute
-    }
-    '/_auth/invite/$token': {
-      id: '/_auth/invite/$token'
-      path: '/invite/$token'
-      fullPath: '/invite/$token'
-      preLoaderRoute: typeof AuthInviteTokenRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    '/_app/workspaces/new': {
-      id: '/_app/workspaces/new'
-      path: '/workspaces/new'
-      fullPath: '/workspaces/new'
-      preLoaderRoute: typeof AppWorkspacesNewRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/$workspaceSlug/closed': {
-      id: '/_app/$workspaceSlug/closed'
-      path: '/closed'
-      fullPath: '/$workspaceSlug/closed'
-      preLoaderRoute: typeof AppWorkspaceSlugClosedRouteImport
-      parentRoute: typeof AppWorkspaceSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/activity': {
-      id: '/_app/$workspaceSlug/activity'
-      path: '/activity'
-      fullPath: '/$workspaceSlug/activity'
-      preLoaderRoute: typeof AppWorkspaceSlugActivityRouteImport
       parentRoute: typeof AppWorkspaceSlugRouteRoute
     }
     '/_app/$workspaceSlug/$': {
@@ -770,6 +735,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugSplatRouteImport
       parentRoute: typeof AppWorkspaceSlugRouteRoute
     }
+    '/_app/$workspaceSlug/activity': {
+      id: '/_app/$workspaceSlug/activity'
+      path: '/activity'
+      fullPath: '/$workspaceSlug/activity'
+      preLoaderRoute: typeof AppWorkspaceSlugActivityRouteImport
+      parentRoute: typeof AppWorkspaceSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/closed': {
+      id: '/_app/$workspaceSlug/closed'
+      path: '/closed'
+      fullPath: '/$workspaceSlug/closed'
+      preLoaderRoute: typeof AppWorkspaceSlugClosedRouteImport
+      parentRoute: typeof AppWorkspaceSlugRouteRoute
+    }
     '/_app/$workspaceSlug/settings': {
       id: '/_app/$workspaceSlug/settings'
       path: '/settings'
@@ -777,25 +756,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugSettingsRouteRouteImport
       parentRoute: typeof AppWorkspaceSlugRouteRoute
     }
-    '/_app/$workspaceSlug/settings/': {
-      id: '/_app/$workspaceSlug/settings/'
-      path: '/'
-      fullPath: '/$workspaceSlug/settings/'
-      preLoaderRoute: typeof AppWorkspaceSlugSettingsIndexRouteImport
-      parentRoute: typeof AppWorkspaceSlugSettingsRouteRoute
+    '/_app/workspaces/': {
+      id: '/_app/workspaces/'
+      path: '/workspaces'
+      fullPath: '/workspaces/'
+      preLoaderRoute: typeof AppWorkspacesIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/workspaces/new': {
+      id: '/_app/workspaces/new'
+      path: '/workspaces/new'
+      fullPath: '/workspaces/new'
+      preLoaderRoute: typeof AppWorkspacesNewRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_auth/invite/$token': {
+      id: '/_auth/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof AuthInviteTokenRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
     '/_app/$workspaceSlug/events/': {
       id: '/_app/$workspaceSlug/events/'
       path: '/events'
       fullPath: '/$workspaceSlug/events/'
       preLoaderRoute: typeof AppWorkspaceSlugEventsIndexRouteImport
-      parentRoute: typeof AppWorkspaceSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/events/new': {
-      id: '/_app/$workspaceSlug/events/new'
-      path: '/events/new'
-      fullPath: '/$workspaceSlug/events/new'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsNewRouteImport
       parentRoute: typeof AppWorkspaceSlugRouteRoute
     }
     '/_app/$workspaceSlug/events/$eventSlug': {
@@ -805,11 +791,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRouteImport
       parentRoute: typeof AppWorkspaceSlugRouteRoute
     }
-    '/_app/$workspaceSlug/settings/billing/': {
-      id: '/_app/$workspaceSlug/settings/billing/'
-      path: '/billing'
-      fullPath: '/$workspaceSlug/settings/billing/'
-      preLoaderRoute: typeof AppWorkspaceSlugSettingsBillingIndexRouteImport
+    '/_app/$workspaceSlug/events/new': {
+      id: '/_app/$workspaceSlug/events/new'
+      path: '/events/new'
+      fullPath: '/$workspaceSlug/events/new'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsNewRouteImport
+      parentRoute: typeof AppWorkspaceSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/settings/': {
+      id: '/_app/$workspaceSlug/settings/'
+      path: '/'
+      fullPath: '/$workspaceSlug/settings/'
+      preLoaderRoute: typeof AppWorkspaceSlugSettingsIndexRouteImport
       parentRoute: typeof AppWorkspaceSlugSettingsRouteRoute
     }
     '/_app/$workspaceSlug/events/$eventSlug/': {
@@ -819,11 +812,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugIndexRouteImport
       parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
     }
-    '/_app/$workspaceSlug/settings/billing/upgrade': {
-      id: '/_app/$workspaceSlug/settings/billing/upgrade'
-      path: '/billing/upgrade'
-      fullPath: '/$workspaceSlug/settings/billing/upgrade'
-      preLoaderRoute: typeof AppWorkspaceSlugSettingsBillingUpgradeRouteImport
+    '/_app/$workspaceSlug/events/$eventSlug/settings': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/settings'
+      path: '/settings'
+      fullPath: '/$workspaceSlug/events/$eventSlug/settings'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsRouteRouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/settings/billing/': {
+      id: '/_app/$workspaceSlug/settings/billing/'
+      path: '/billing'
+      fullPath: '/$workspaceSlug/settings/billing/'
+      preLoaderRoute: typeof AppWorkspaceSlugSettingsBillingIndexRouteImport
       parentRoute: typeof AppWorkspaceSlugSettingsRouteRoute
     }
     '/_app/$workspaceSlug/settings/billing/plans': {
@@ -833,88 +833,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugSettingsBillingPlansRouteImport
       parentRoute: typeof AppWorkspaceSlugSettingsRouteRoute
     }
-    '/_app/$workspaceSlug/events/$eventSlug/settings': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/settings'
-      path: '/settings'
-      fullPath: '/$workspaceSlug/events/$eventSlug/settings'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsRouteRouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/events/$eventSlug/templates/': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/templates/'
-      path: '/templates'
-      fullPath: '/$workspaceSlug/events/$eventSlug/templates/'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesIndexRouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/events/$eventSlug/settings/': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/settings/'
-      path: '/'
-      fullPath: '/$workspaceSlug/events/$eventSlug/settings/'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsIndexRouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsRouteRoute
-    }
-    '/_app/$workspaceSlug/events/$eventSlug/members/': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/members/'
-      path: '/members'
-      fullPath: '/$workspaceSlug/events/$eventSlug/members/'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugMembersIndexRouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/events/$eventSlug/items/': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/items/'
-      path: '/items'
-      fullPath: '/$workspaceSlug/events/$eventSlug/items/'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugItemsIndexRouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/events/$eventSlug/guestlists/': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/guestlists/'
-      path: '/guestlists'
-      fullPath: '/$workspaceSlug/events/$eventSlug/guestlists/'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugGuestlistsIndexRouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    '/_app/$workspaceSlug/settings/billing/upgrade': {
+      id: '/_app/$workspaceSlug/settings/billing/upgrade'
+      path: '/billing/upgrade'
+      fullPath: '/$workspaceSlug/settings/billing/upgrade'
+      preLoaderRoute: typeof AppWorkspaceSlugSettingsBillingUpgradeRouteImport
+      parentRoute: typeof AppWorkspaceSlugSettingsRouteRoute
     }
     '/_app/$workspaceSlug/events/$eventSlug/attendees/': {
       id: '/_app/$workspaceSlug/events/$eventSlug/attendees/'
       path: '/attendees'
       fullPath: '/$workspaceSlug/events/$eventSlug/attendees/'
       preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugAttendeesIndexRouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}': {
-      id: '/_app/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-      path: '/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-      fullPath: '/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-      preLoaderRoute: typeof AppWorkspaceSlugPartnersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport
-      parentRoute: typeof AppWorkspaceSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}': {
-      id: '/_app/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-      path: '/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-      fullPath: '/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-      preLoaderRoute: typeof AppWorkspaceSlugMembersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport
-      parentRoute: typeof AppWorkspaceSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/events/$eventSlug/templates/new': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/templates/new'
-      path: '/templates/new'
-      fullPath: '/$workspaceSlug/events/$eventSlug/templates/new'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesNewRouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/events/$eventSlug/templates/assignments': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/templates/assignments'
-      path: '/templates/assignments'
-      fullPath: '/$workspaceSlug/events/$eventSlug/templates/assignments'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesAssignmentsRouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
-    }
-    '/_app/$workspaceSlug/events/$eventSlug/templates/$templateId': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/templates/$templateId'
-      path: '/templates/$templateId'
-      fullPath: '/$workspaceSlug/events/$eventSlug/templates/$templateId'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesTemplateIdRouteImport
       parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
     }
     '/_app/$workspaceSlug/events/$eventSlug/check-in/{-$attendeeId}': {
@@ -924,12 +854,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugCheckInChar123AttendeeIdChar125RouteImport
       parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
     }
-    '/_app/$workspaceSlug/events/$eventSlug/settings/memberships/': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/settings/memberships/'
-      path: '/memberships'
-      fullPath: '/$workspaceSlug/events/$eventSlug/settings/memberships/'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRouteImport
+    '/_app/$workspaceSlug/events/$eventSlug/guestlists/': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/guestlists/'
+      path: '/guestlists'
+      fullPath: '/$workspaceSlug/events/$eventSlug/guestlists/'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugGuestlistsIndexRouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/events/$eventSlug/items/': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/items/'
+      path: '/items'
+      fullPath: '/$workspaceSlug/events/$eventSlug/items/'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugItemsIndexRouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/events/$eventSlug/members/': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/members/'
+      path: '/members'
+      fullPath: '/$workspaceSlug/events/$eventSlug/members/'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugMembersIndexRouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/events/$eventSlug/settings/': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/settings/'
+      path: '/'
+      fullPath: '/$workspaceSlug/events/$eventSlug/settings/'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsIndexRouteImport
       parentRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsRouteRoute
+    }
+    '/_app/$workspaceSlug/events/$eventSlug/templates/': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/templates/'
+      path: '/templates'
+      fullPath: '/$workspaceSlug/events/$eventSlug/templates/'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesIndexRouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/events/$eventSlug/templates/$templateId': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/templates/$templateId'
+      path: '/templates/$templateId'
+      fullPath: '/$workspaceSlug/events/$eventSlug/templates/$templateId'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesTemplateIdRouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/events/$eventSlug/templates/assignments': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/templates/assignments'
+      path: '/templates/assignments'
+      fullPath: '/$workspaceSlug/events/$eventSlug/templates/assignments'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesAssignmentsRouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/events/$eventSlug/templates/new': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/templates/new'
+      path: '/templates/new'
+      fullPath: '/$workspaceSlug/events/$eventSlug/templates/new'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugTemplatesNewRouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}': {
+      id: '/_app/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+      path: '/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+      fullPath: '/$workspaceSlug/members/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+      preLoaderRoute: typeof AppWorkspaceSlugMembersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport
+      parentRoute: typeof AppWorkspaceSlugRouteRoute
+    }
+    '/_app/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}': {
+      id: '/_app/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+      path: '/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+      fullPath: '/$workspaceSlug/partners/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+      preLoaderRoute: typeof AppWorkspaceSlugPartnersChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport
+      parentRoute: typeof AppWorkspaceSlugRouteRoute
     }
     '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/': {
       id: '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/'
@@ -938,13 +931,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugIndexRouteImport
       parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
     }
-    '/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}': {
-      id: '/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-      path: '/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-      fullPath: '/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
-      preLoaderRoute: typeof AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport
-      parentRoute: typeof AppWorkspaceSlugSettingsRouteRoute
-    }
     '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new': {
       id: '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/new'
       path: '/attendees/$guestlistSlug/new'
@@ -952,12 +938,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugNewRouteImport
       parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
     }
-    '/_app/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}'
-      path: '/items/{-$itemId}/{-$tab}'
-      fullPath: '/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsItemsChar123ItemIdChar125Char123TabChar125RouteImport
+    '/_app/$workspaceSlug/events/$eventSlug/settings/memberships/': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/settings/memberships/'
+      path: '/memberships'
+      fullPath: '/$workspaceSlug/events/$eventSlug/settings/memberships/'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsMembershipsIndexRouteImport
       parentRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsRouteRoute
+    }
+    '/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}': {
+      id: '/_app/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+      path: '/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+      fullPath: '/$workspaceSlug/settings/roles/{-$drawerSegment}/{-$drawerDetailSegment}/{-$drawerTabSegment}'
+      preLoaderRoute: typeof AppWorkspaceSlugSettingsRolesChar123DrawerSegmentChar125Char123DrawerDetailSegmentChar125Char123DrawerTabSegmentChar125RouteImport
+      parentRoute: typeof AppWorkspaceSlugSettingsRouteRoute
+    }
+    '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/$attendeeId/{-$tab}': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/$attendeeId/{-$tab}'
+      path: '/attendees/$guestlistSlug/$attendeeId/{-$tab}'
+      fullPath: '/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/$attendeeId/{-$tab}'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugAttendeeIdChar123TabChar125RouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
     }
     '/_app/$workspaceSlug/events/$eventSlug/settings/guestlists/{-$guestlistId}/{-$tab}': {
       id: '/_app/$workspaceSlug/events/$eventSlug/settings/guestlists/{-$guestlistId}/{-$tab}'
@@ -966,12 +966,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsGuestlistsChar123GuestlistIdChar125Char123TabChar125RouteImport
       parentRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsRouteRoute
     }
-    '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/$attendeeId/{-$tab}': {
-      id: '/_app/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/$attendeeId/{-$tab}'
-      path: '/attendees/$guestlistSlug/$attendeeId/{-$tab}'
-      fullPath: '/$workspaceSlug/events/$eventSlug/attendees/$guestlistSlug/$attendeeId/{-$tab}'
-      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugAttendeesGuestlistSlugAttendeeIdChar123TabChar125RouteImport
-      parentRoute: typeof AppWorkspaceSlugEventsEventSlugRouteRoute
+    '/_app/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}': {
+      id: '/_app/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}'
+      path: '/items/{-$itemId}/{-$tab}'
+      fullPath: '/$workspaceSlug/events/$eventSlug/settings/items/{-$itemId}/{-$tab}'
+      preLoaderRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsItemsChar123ItemIdChar125Char123TabChar125RouteImport
+      parentRoute: typeof AppWorkspaceSlugEventsEventSlugSettingsRouteRoute
     }
   }
 }

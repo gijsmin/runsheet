@@ -130,19 +130,22 @@ describe("resolveTemplate", () => {
     ["wrong-type", { type: "order_page" as Template["type"] }],
     ["cross-event", { eventId: "ev-other" }],
     ["cross-workspace", { workspaceId: "ws-other" }],
-  ])("falls through a %s guestlist template (reason invalid)", async (_l, over) => {
-    const { repos } = makeRepos({
-      assignments: { guestlist: makeAssignment({ templateId: "tpl-1" }) },
-      templatesById: { "tpl-1": makeTemplate(over) },
-    });
-    const result = await resolveTemplate(repos, ctx());
-    expect(result).toMatchObject({
-      template: null,
-      source: "unusable_assignment_fallthrough",
-      unusableTemplateId: "tpl-1",
-      unusableReason: "invalid",
-    });
-  });
+  ])(
+    "falls through a %s guestlist template (reason invalid)",
+    async (_l, over) => {
+      const { repos } = makeRepos({
+        assignments: { guestlist: makeAssignment({ templateId: "tpl-1" }) },
+        templatesById: { "tpl-1": makeTemplate(over) },
+      });
+      const result = await resolveTemplate(repos, ctx());
+      expect(result).toMatchObject({
+        template: null,
+        source: "unusable_assignment_fallthrough",
+        unusableTemplateId: "tpl-1",
+        unusableReason: "invalid",
+      });
+    },
+  );
 
   it("excludes the event-default slot by default", async () => {
     const { repos, findAssignmentBySlot } = makeRepos({

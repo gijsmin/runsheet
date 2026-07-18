@@ -199,37 +199,37 @@ describeWithTestApp("attendee event dates (spec 0036)", (getTestApp) => {
     expect(conflicts?.[0]?.itemId).toBe(fixture.items.dated.id);
   });
 
-  it.each([
-    "revoked",
-    "declined",
-  ] as const)("allows removing a date whose only assigned items are %s", async (status) => {
-    const created = await createVipAttendee({
-      eventDateIds: [day1(), day2()],
-    });
-    const attendeeId = created.data?.createAttendee.id ?? "";
+  it.each(["revoked", "declined"] as const)(
+    "allows removing a date whose only assigned items are %s",
+    async (status) => {
+      const created = await createVipAttendee({
+        eventDateIds: [day1(), day2()],
+      });
+      const attendeeId = created.data?.createAttendee.id ?? "";
 
-    expectNoGraphQLErrors(
-      await assignItem(attendeeId, {
-        itemId: fixture.items.dated.id,
-        eventDateId: day1(),
-      }),
-    );
-    const rows = await testApp.repos.assignedItems.listByAttendeeIds({
-      attendeeIds: [attendeeId],
-    });
-    await testApp.repos.assignedItems.updateStatusByIds({
-      ids: rows.map((row) => row.id),
-      status,
-    });
+      expectNoGraphQLErrors(
+        await assignItem(attendeeId, {
+          itemId: fixture.items.dated.id,
+          eventDateId: day1(),
+        }),
+      );
+      const rows = await testApp.repos.assignedItems.listByAttendeeIds({
+        attendeeIds: [attendeeId],
+      });
+      await testApp.repos.assignedItems.updateStatusByIds({
+        ids: rows.map((row) => row.id),
+        status,
+      });
 
-    const removed = await updateAttendee(attendeeId, {
-      eventDateIds: [day2()],
-    });
-    expectNoGraphQLErrors(removed);
-    expect(
-      removed.data?.updateAttendee.eventDates.map((date) => date.id),
-    ).toEqual([day2()]);
-  });
+      const removed = await updateAttendee(attendeeId, {
+        eventDateIds: [day2()],
+      });
+      expectNoGraphQLErrors(removed);
+      expect(
+        removed.data?.updateAttendee.eventDates.map((date) => date.id),
+      ).toEqual([day2()]);
+    },
+  );
 
   it("records dates_updated with from/to in canonical order regardless of storage order", async () => {
     // Two dates whose id order reverses their chronological order, so a raw

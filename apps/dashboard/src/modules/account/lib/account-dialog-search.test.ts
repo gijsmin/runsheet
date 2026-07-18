@@ -17,16 +17,12 @@ describe("resolveAccountTab", () => {
     expect(resolveAccountTab(tab)).toBe(tab);
   });
 
-  it.each([
-    undefined,
-    null,
-    42,
-    "unknown",
-    "PROFILE",
-    "",
-  ])("returns undefined for invalid value %s", (input) => {
-    expect(resolveAccountTab(input)).toBeUndefined();
-  });
+  it.each([undefined, null, 42, "unknown", "PROFILE", ""])(
+    "returns undefined for invalid value %s",
+    (input) => {
+      expect(resolveAccountTab(input)).toBeUndefined();
+    },
+  );
 });
 
 describe("withAccountDialogSearch", () => {

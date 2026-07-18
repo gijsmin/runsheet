@@ -44,9 +44,10 @@ describe.each([
   ["light", lightColors, guestlistPalette.light],
   ["dark", darkColors, guestlistPalette.dark],
 ] as const)("%s guestlist palette", (_scheme, colors, palette) => {
-  it.each(
-    palette.map((hue, index) => [index, hue]),
-  )("hue %i clears ≥3:1 on surface", (_index, hue) => {
-    expect(contrastRatio(hue, colors.surface)).toBeGreaterThanOrEqual(3);
-  });
+  it.each(palette.map((hue, index) => [index, hue]))(
+    "hue %i clears ≥3:1 on surface",
+    (_index, hue) => {
+      expect(contrastRatio(hue, colors.surface)).toBeGreaterThanOrEqual(3);
+    },
+  );
 });

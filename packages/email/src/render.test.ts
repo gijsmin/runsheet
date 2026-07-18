@@ -6,24 +6,25 @@ import type { EmailInput } from "./schemas";
 import type { TemplateKey } from "./types";
 
 describe("renderEmail", () => {
-  it.each(
-    TEMPLATE_KEYS,
-  )("renders %s with preview data", async (templateKey) => {
-    const input = {
-      templateKey,
-      ...(previewData[templateKey] as Record<string, unknown>),
-    } as unknown as EmailInput;
-    const rendered = await renderEmail(input);
-    expect(rendered.subject.length).toBeGreaterThan(0);
-    expect(rendered.html).toMatch(/<html/i);
-    expect(rendered.text.length).toBeGreaterThan(0);
-    expect(rendered.version).toBe(registry[templateKey].version);
-    expect(rendered.bodyRetentionMs).toBe(
-      registry[templateKey].bodyRetentionMs,
-    );
-    expect(rendered.criticality).toBe(registry[templateKey].criticality);
-    expect(rendered.locale).toBe("en");
-  });
+  it.each(TEMPLATE_KEYS)(
+    "renders %s with preview data",
+    async (templateKey) => {
+      const input = {
+        templateKey,
+        ...(previewData[templateKey] as Record<string, unknown>),
+      } as unknown as EmailInput;
+      const rendered = await renderEmail(input);
+      expect(rendered.subject.length).toBeGreaterThan(0);
+      expect(rendered.html).toMatch(/<html/i);
+      expect(rendered.text.length).toBeGreaterThan(0);
+      expect(rendered.version).toBe(registry[templateKey].version);
+      expect(rendered.bodyRetentionMs).toBe(
+        registry[templateKey].bodyRetentionMs,
+      );
+      expect(rendered.criticality).toBe(registry[templateKey].criticality);
+      expect(rendered.locale).toBe("en");
+    },
+  );
 
   it("renders with explicit locale", async () => {
     const rendered = await renderEmail({
@@ -270,31 +271,35 @@ describe("billing email payload safety", () => {
     "system.billing.subscription_canceled.v1",
     "system.billing.subscription_reactivated.v1",
     "system.billing.trial_ending.v1",
-  ] as const)("%s renders without Stripe identifiers or hosted URLs", async (templateKey) => {
-    const out = await renderEmail({
-      ...(previewData[templateKey] as object),
-      templateKey,
-      locale: "en",
-    } as unknown as EmailInput);
-    const rendered = `${out.subject}\n${out.html}\n${out.text}`;
+  ] as const)(
+    "%s renders without Stripe identifiers or hosted URLs",
+    async (templateKey) => {
+      const out = await renderEmail({
+        ...(previewData[templateKey] as object),
+        templateKey,
+        locale: "en",
+      } as unknown as EmailInput);
+      const rendered = `${out.subject}\n${out.html}\n${out.text}`;
 
-    expect(rendered).not.toMatch(/\b(cs|cus|evt|in|sub)_[A-Za-z0-9_]+/);
-    expect(rendered).not.toContain("billing.stripe.com");
-    expect(rendered).not.toContain("checkout.stripe.com");
-  });
+      expect(rendered).not.toMatch(/\b(cs|cus|evt|in|sub)_[A-Za-z0-9_]+/);
+      expect(rendered).not.toContain("billing.stripe.com");
+      expect(rendered).not.toContain("checkout.stripe.com");
+    },
+  );
 });
 
 describe("design-token usage in rendered HTML", () => {
-  it.each([
-    ...TEMPLATE_KEYS,
-  ])("%s uses the app-bg colour token", async (templateKey) => {
-    const out = await renderEmail({
-      ...(previewData[templateKey] as object),
-      templateKey,
-      locale: "en",
-    } as unknown as EmailInput);
-    expect(out.html.toLowerCase()).toContain("#f4f4f5");
-  });
+  it.each([...TEMPLATE_KEYS])(
+    "%s uses the app-bg colour token",
+    async (templateKey) => {
+      const out = await renderEmail({
+        ...(previewData[templateKey] as object),
+        templateKey,
+        locale: "en",
+      } as unknown as EmailInput);
+      expect(out.html.toLowerCase()).toContain("#f4f4f5");
+    },
+  );
 });
 
 const escapeRegExp = (str: string) =>
