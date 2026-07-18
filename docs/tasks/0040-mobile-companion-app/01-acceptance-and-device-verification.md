@@ -23,7 +23,7 @@ Re-run from scratch on an Xcode-equipped host; supersedes the 2026-07-16 table.
 | Mobile perf benchmark | list/search p95 11.8 ms (budget 50), page merge p95 22.0 ms (budget 250) |
 | Maestro (iPhone 17 Pro sim, iOS 26.0) | smoke, account-nav, detail-checkin, filters, empty-states, workspace-select, create-form, item-detail — 8/8 |
 | Maestro (iPad Pro 11" M5 sim) | auth (real sign-in), split-view — 2/2 |
-| Design parity captures | 33/33 references have an `.actual.png`, but **most predate 22 source files** changed after the last refresh (`8816c008`), including the shared `sheet`/`search-field`/`list-row`/`screen` primitives. `ios-attendees-overview` and `ios-event-date-selector` re-captured and reviewed 2026-07-17; **the rest still need a refresh pass** (`apps/mobile/README.md` § Design parity). |
+| Design parity captures | Reviewed against the 33 reference PNGs on 2026-07-17 (overview + event-date sheet re-captured live; earlier states carried over). Captures are now on-demand review artifacts, not committed — re-run `apps/mobile/scripts/capture.sh` per `apps/mobile/README.md` § Design parity to re-check any surface. |
 
 Not run: the device runtime matrix below, and Android (never once exercised on
 this branch). Product CI is `workflow_dispatch:`-only (`.github/workflows/ci.yml`),

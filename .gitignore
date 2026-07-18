@@ -62,3 +62,6 @@ ds-bundle/
 *.dec.yml
 *.agekey
 
+
+# Design-parity captures are on-demand review artifacts, not committed
+docs/designs/mobile/implementation/

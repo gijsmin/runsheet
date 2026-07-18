@@ -119,11 +119,11 @@ Screen → Runsheet UI wrapper → feature hook → local repository
 ## Design parity
 
 `docs/designs/mobile/ios-*.png` (plus `ipad-attendees-split-view.png`) is
-the visual source of truth; matching simulator captures live in
-`docs/designs/mobile/implementation/` as `ios-<name>.actual.png` (never
-overwrite the references). Every reference on disk has an `.actual`
-capture. Capture with `scripts/capture.sh <udid> <design-name>` — it
-applies the clean 9:41 status bar and writes the correctly named file.
+the visual source of truth. Captures of the built app are on-demand review
+artifacts, not committed — `scripts/capture.sh <udid> <design-name>` writes
+`docs/designs/mobile/implementation/<name>.actual.png` (gitignored) for a
+side-by-side against the reference of the same name, then you diff by eye and
+discard. The script applies the clean 9:41 status bar and names the file.
 `xcrun simctl io` (which the script wraps) is required for sheet states,
 which Maestro's `takeScreenshot` cannot see (`.maestro/README.md`). Hide
 the dev-menu gear first:

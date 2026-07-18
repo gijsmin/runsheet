@@ -238,8 +238,8 @@ whose only recovery is explicitly discarding the local edit.
 ## Sync status & UX
 
 `useSyncStatus` (external store) drives the sync affordances of the approved
-design (`docs/designs/mobile/ios-*.png`, simulator captures under
-`implementation/` as `ios-<name>.actual.png`): a rounded callout between the
+design (`docs/designs/mobile/ios-*.png`; capture the built app on demand with
+`apps/mobile/scripts/capture.sh`): a rounded callout between the
 overview's search row and count line whenever the operator can act — amber
 "Working offline · changes will update automatically" (also poor-connection
 and sign-in-again states), red for failed/conflict states — plus amber
